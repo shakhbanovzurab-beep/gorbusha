@@ -56,6 +56,7 @@ class BestOfferFacts:
     """The cheapest in-stock offer of a catalogue row."""
 
     id: UUID
+    price_list_id: UUID
     vendor: str
     country: str | None
     category_emoji: str | None
@@ -352,6 +353,7 @@ def _row(
 def _best(row: ProductOffer, vendor: str) -> BestOfferFacts:
     return BestOfferFacts(
         id=row.id,
+        price_list_id=row.price_list_id,
         vendor=vendor,
         country=row.place_code if row.place_kind == PlaceKind.COUNTRY.value else None,
         category_emoji=row.place_emoji if row.place_kind == PlaceKind.CATEGORY.value else None,

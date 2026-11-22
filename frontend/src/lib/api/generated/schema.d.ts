@@ -6066,6 +6066,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Price List Id
+             * Format: uuid
+             */
+            price_list_id: string;
             /** Vendor */
             vendor: string;
             /** Country */

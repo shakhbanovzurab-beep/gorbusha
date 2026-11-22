@@ -77,8 +77,9 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   bundled Unicode font. Manual recalculation has settings, a run history and the `catalog.recompute_listings`
   task; auto-update without a source is refused. A changed purchase or sale price writes `catalog.price.changed`
   in the same transaction as the listing. The price-list tab now uploads Excel/CSV through `/v1/me/uploads`
-  and reads the price-list API; the catalogue, market, markup, SQL and automation tabs remain demo until
-  G1.8b. The 50k-row benchmark remains to be run on the test host.
+  and reads the price-list API. The catalogue and store market read their API too; markup, SQL, saved
+  views/export and automation remain demo until G1.8c. The 50k-row benchmark remains to be run on the test
+  host.
 - **G0.5 (account and team API) is implemented in the working tree.** `GET /v1/account`,
   `GET /v1/account/team`, `PATCH /v1/account/team/{id}`, `DELETE /v1/account/team/{id}` and
   `POST /v1/account/ownership/transfer` resolve the active account by `X-Portal-Role` or the primary

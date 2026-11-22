@@ -1,19 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { PackageSearch } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { buildCatalog } from "@/features/prices/domain/catalog";
-import { usePricesStore } from "@/features/prices/model/prices-store";
 import { useStoreOrdersStore } from "@/features/store-orders/model/store";
 import { OrderDraftSheet } from "@/features/store-orders/ui/order-draft-sheet";
 import { integer } from "@/features/store-portal/domain/format";
 import { useSearchParams } from "@/lib/navigation";
 
-import { SUPPLIER_DIRECTORY } from "../data/suppliers";
+import { listMarket, supplierProfileOf } from "../api/market-api";
 import {
   buildStoreRows,
   EMPTY_STORE_PRODUCT_FILTERS,
@@ -36,9 +34,7 @@ const PAGE_SIZE = 80;
 
 /** The market: every supplier's goods with quick quantity, bulk add and a live draft order strip. */
 export function ProductsScreen() {
-  const lists = usePricesStore((state) => state.priceLists);
-  const products = usePricesStore((state) => state.products);
-  const suppliers = usePricesStore((state) => state.suppliers);
+  const [rows, setRows] = useState<StoreProductRow[]>([]);
   const orders = useStoreOrdersStore((state) => state.orders);
   const activeDraftId = useStoreOrdersStore((state) => state.activeDraftId);
   const addItems = useStoreOrdersStore((state) => state.addItems);
@@ -47,7 +43,17 @@ export function ProductsScreen() {
   const initialSupplier = params.get("supplier");
   const initialQuery = params.get("q") ?? "";
 
-  const rows = useMemo(() => buildStoreRows(buildCatalog(lists, products, suppliers)), [lists, products, suppliers]);
+  useEffect(() => {
+    void listMarket().then(setRows).catch(() => undefined);
+  }, []);
+  const suppliers = useMemo(
+    () =>
+      [...new Map(rows.flatMap((row) => {
+        const profile = supplierProfileOf(row.product);
+        return profile ? [[profile.id, profile] as const] : [];
+      })).values()],
+    [rows],
+  );
   const [filters, setFilters] = useState<StoreProductFilters>({
     ...EMPTY_STORE_PRODUCT_FILTERS,
     query: initialQuery,
@@ -122,7 +128,7 @@ export function ProductsScreen() {
           onChange={changeFilters}
           sort={sort}
           onSortChange={setSort}
-          suppliers={SUPPLIER_DIRECTORY}
+          suppliers={suppliers}
           found={visible.length}
         />
 

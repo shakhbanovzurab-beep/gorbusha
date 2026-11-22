@@ -143,6 +143,7 @@ class BestOfferOut(BaseModel):
     """The cheapest in-stock offer of a catalogue row."""
 
     id: UUID
+    price_list_id: UUID
     vendor: str
     country: str | None
     category_emoji: str | None
@@ -300,6 +301,7 @@ def detail_out(facts: PriceListDetailFacts) -> PriceListDetailOut:
 def best_out(facts: BestOfferFacts) -> BestOfferOut:
     return BestOfferOut(
         id=facts.id,
+        price_list_id=facts.price_list_id,
         vendor=facts.vendor,
         country=facts.country,
         category_emoji=facts.category_emoji,

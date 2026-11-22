@@ -1,17 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Percent, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { buildCatalog } from "@/features/prices/domain/catalog";
-import { enrichCatalog } from "@/features/prices/domain/catalog-view";
+import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import { usePricesStore } from "@/features/prices/model/prices-store";
+import { listCatalog } from "../api/catalog-api";
 import { UploadDialog } from "@/features/prices/ui/upload-dialog";
 
-import { useMarkupStore } from "../model/markup-store";
 import { AutomationTab } from "./automation-tab";
 import { CatalogTab } from "./catalog-tab";
 import { MarkupTab } from "./markup-tab";
@@ -23,14 +22,13 @@ type TabValue = "catalog" | "prices" | "markup" | "sql" | "automation";
 /** The products centre: one catalogue over every price list, markups, exports, SQL and automation. */
 export function ProductsScreen() {
   const lists = usePricesStore((state) => state.priceLists);
-  const products = usePricesStore((state) => state.products);
   const suppliers = usePricesStore((state) => state.suppliers);
-  const rules = useMarkupStore((state) => state.rules);
-  const overrides = useMarkupStore((state) => state.overrides);
   const load = usePricesStore((state) => state.load);
+  const [rows, setRows] = useState<CatalogRow[]>([]);
 
   useEffect(() => {
     void load().catch(() => undefined);
+    void listCatalog().then(setRows).catch(() => undefined);
   }, [load]);
 
   const [tab, setTab] = useState<TabValue>("catalog");
@@ -38,8 +36,6 @@ export function ProductsScreen() {
   // Запрос на переход к прайсу: новый объект перемонтирует каталог и применяет фильтр заново.
   const [focusList, setFocusList] = useState<{ id: string; nonce: number } | null>(null);
 
-  const catalog = useMemo(() => buildCatalog(lists, products, suppliers), [lists, products, suppliers]);
-  const rows = useMemo(() => enrichCatalog(catalog, rules, overrides), [catalog, rules, overrides]);
   const showProducts = (id: string) => {
     setFocusList({ id, nonce: Date.now() });
     setTab("catalog");

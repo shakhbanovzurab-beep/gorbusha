@@ -24,7 +24,7 @@ Tests: `backend/tests/features/catalog/test_domain.py` and `test_tables.py`.
 ## Next
 
 - G1.6c follow-up — PDF export with a bundled Unicode font;
-- G1.8b — the catalogue, market, markup, SQL and automation screens on the API.
+- G1.8c — markup, SQL, saved views/export and automation screens on the API.
 
 G1.1–G1.5 and G1.6a–c are in place, plus G1.7a: tables, import, supplier catalogue reads, markup with
 recompute, the safe store market view, a grammar-only catalogue query, personal saved views, CSV/XLSX/MD
