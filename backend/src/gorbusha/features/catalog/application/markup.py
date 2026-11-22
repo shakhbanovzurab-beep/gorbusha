@@ -10,6 +10,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
@@ -83,9 +84,15 @@ class OverrideValue:
 class Markup:
     """CRUD over rules and overrides, and the rebuild each change schedules."""
 
-    def __init__(self, transactions: HomeTransactions, tasks: CatalogTaskSender) -> None:
+    def __init__(
+        self,
+        transactions: HomeTransactions,
+        tasks: CatalogTaskSender,
+        outbox: EventOutbox | None = None,
+    ) -> None:
         self._transactions = transactions
         self._tasks = tasks
+        self._outbox = outbox
 
     async def rules(self, home: Home, org_id: UUID) -> tuple[MarkupRuleFacts, ...]:
         """The account's rules, narrowest scope first and highest priority first."""
@@ -176,7 +183,7 @@ class Markup:
             product_id = await _product(session, org_id, key)
             await _upsert_override(session, org_id, product_id, kind, value.value)
             await session.flush()
-            await recompute_listings(session, org_id, {product_id})
+            await recompute_listings(session, org_id, {product_id}, outbox=self._outbox)
 
     async def clear_override(self, home: Home, org_id: UUID, key: str) -> None:
         """Remove a product's override and rebuild its listing now."""
@@ -188,7 +195,7 @@ class Markup:
                     MarkupOverrideRecord.product_id == product_id,
                 )
             )
-            await recompute_listings(session, org_id, {product_id})
+            await recompute_listings(session, org_id, {product_id}, outbox=self._outbox)
 
     async def bulk_override(
         self, home: Home, org_id: UUID, keys: list[str], value: OverrideValue
@@ -213,7 +220,7 @@ class Markup:
             for product_id in found.values():
                 await _upsert_override(session, org_id, product_id, kind, value.value)
             await session.flush()
-            await recompute_listings(session, org_id, set(found.values()))
+            await recompute_listings(session, org_id, set(found.values()), outbox=self._outbox)
             return len(found)
 
     async def clear_all(self, home: Home, org_id: UUID) -> None:

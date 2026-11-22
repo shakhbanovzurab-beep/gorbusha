@@ -23,7 +23,7 @@ from gorbusha.features.catalog.application.markup import (
 )
 from gorbusha.features.catalog.application.recompute import RecomputeListings
 from gorbusha.features.catalog.application.tasks import RecomputePayload
-from gorbusha.features.catalog.contracts.events import PriceListUpdated
+from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.infrastructure.records import (
     MarkupOverride,
@@ -86,7 +86,7 @@ async def seed(homes: DatabaseAccess) -> uuid.UUID:
             )
         )
     importer = PriceListImporter(
-        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated]))
+        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
     )
     await importer._write(
         Home.RU,

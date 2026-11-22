@@ -8,6 +8,7 @@ from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import recompute_listings
 from gorbusha.features.catalog.application.tasks import RecomputePayload
@@ -21,6 +22,7 @@ class RecomputeListings:
     """Applies one markup scope to the listings in batches."""
 
     transactions: HomeTransactions
+    outbox: EventOutbox | None = None
 
     async def run(self, payload: RecomputePayload) -> None:
         """Rebuild the affected products; an unknown scope or product changes nothing."""
@@ -36,7 +38,7 @@ class RecomputeListings:
             async with self.transactions.begin(
                 TenancyScope(payload.home, org_id=org_id)
             ) as session:
-                await recompute_listings(session, org_id, batch, datetime.now(UTC))
+                await recompute_listings(session, org_id, batch, datetime.now(UTC), self.outbox)
 
 
 async def _product_ids(

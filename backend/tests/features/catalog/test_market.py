@@ -19,7 +19,7 @@ from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.application.market_query import MarketFilters, MarketSort
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.channels.http.access import require_store
-from gorbusha.features.catalog.contracts.events import PriceListUpdated
+from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.infrastructure.records import (
     MarketListing,
@@ -97,7 +97,7 @@ async def seed_supplier(homes: DatabaseAccess, rows: tuple[ParsedRow, ...]) -> u
             )
         )
     await PriceListImporter(
-        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated]))
+        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
     )._write(Home.RU, org, price_id, ParseResult(rows, ()))
     return org
 

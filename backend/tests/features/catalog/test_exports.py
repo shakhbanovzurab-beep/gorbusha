@@ -32,7 +32,7 @@ from gorbusha.features.catalog.application.exports import (
 )
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.application.tasks import BuildExportPayload
-from gorbusha.features.catalog.contracts.events import PriceListUpdated
+from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.infrastructure.records import (
     PriceList,
@@ -152,7 +152,7 @@ async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
             )
         )
     await PriceListImporter(
-        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated]))
+        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
     )._write(
         Home.RU,
         org,

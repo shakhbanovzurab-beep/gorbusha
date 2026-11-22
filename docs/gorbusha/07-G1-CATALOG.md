@@ -81,7 +81,8 @@ All account tables use `AccountAccessPolicy` and row-level security on `org_id` 
    `GET /v1/catalog/automation/runs`. Settings live in `catalog_automation`; runs in `catalog_runs`. A manual
    run queues `catalog.recompute_listings` for the whole account and records the run; a repeat is safe because
    the rebuild is idempotent. Auto-update without a source is refused as `auto_update_unavailable` (GB-D10).
-   Per-product price-change events are the remaining G1.7b piece.
+   Per-product price changes write `catalog.price.changed` in the same transaction as the listing; the event
+   carries the old and new purchase/sale prices and the account/product ids.
 9. **G1.8 — frontend switch.**
    `features/prices` and `features/products` move to the generated client; mocks deleted; store market uses
    the API sale price; the draft price editor stays in G2. Acceptance: screens work on `dev:api`; no mock;

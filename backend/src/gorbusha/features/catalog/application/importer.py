@@ -23,7 +23,7 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.errors import ObjectNotFoundError
 from gorbusha.core.storage.port import ObjectStorage
-from gorbusha.features.catalog.contracts.events import PriceListUpdated
+from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.categories import category_of
 from gorbusha.features.catalog.domain.imports import (
     ParsedRow,
@@ -196,8 +196,8 @@ class PriceListImporter:
         kind = PriceListKind(record.kind)
         deduped = _dedupe(rows)
         if kind is PriceListKind.STOCK:
-            return await _restock(session, org_id, record, deduped)
-        return await _replace(session, org_id, record, deduped, now)
+            return await _restock(session, org_id, record, deduped, self._outbox)
+        return await _replace(session, org_id, record, deduped, self._outbox)
 
 
 def _dedupe(rows: tuple[ParsedRow, ...]) -> list[ParsedRow]:
@@ -213,11 +213,12 @@ async def _replace(
     org_id: UUID,
     record: PriceList,
     rows: Sequence[ParsedRow],
-    now: datetime,
+    outbox: EventOutbox | None,
 ) -> int:
     """Replace the list's offers and recompute its products' listings."""
     if not rows:
         return 0
+    now = datetime.now(UTC)
     keys = {product_key(row.brand, row.name) for row in rows}
     existing = {
         product.key: product
@@ -277,7 +278,7 @@ async def _replace(
         for row in rows
     ]
     await _insert_batches(session, ProductOffer, offers)
-    await _recompute(session, org_id, set(products.values()) | old_products, now)
+    await _recompute(session, org_id, set(products.values()) | old_products, now, outbox)
     return len(offers)
 
 
@@ -286,6 +287,7 @@ async def _restock(
     org_id: UUID,
     record: PriceList,
     rows: Sequence[ParsedRow],
+    outbox: EventOutbox | None,
 ) -> int:
     """Update the quantities of the vendor's existing offers; never create a price."""
     offers = list(
@@ -317,19 +319,27 @@ async def _restock(
         affected.add(offer.product_id)
         changed += 1
     if affected:
-        await _recompute(session, org_id, affected, datetime.now(UTC))
+        await _recompute(session, org_id, affected, datetime.now(UTC), outbox)
     return changed
 
 
 async def recompute_listings(
-    session: AsyncSession, org_id: UUID, product_ids: set[UUID], now: datetime | None = None
+    session: AsyncSession,
+    org_id: UUID,
+    product_ids: set[UUID],
+    now: datetime | None = None,
+    outbox: EventOutbox | None = None,
 ) -> None:
     """Rebuild the listings of these products in the caller's transaction."""
-    await _recompute(session, org_id, product_ids, now or datetime.now(UTC))
+    await _recompute(session, org_id, product_ids, now or datetime.now(UTC), outbox)
 
 
 async def _recompute(
-    session: AsyncSession, org_id: UUID, product_ids: set[UUID], now: datetime
+    session: AsyncSession,
+    org_id: UUID,
+    product_ids: set[UUID],
+    now: datetime,
+    outbox: EventOutbox | None,
 ) -> None:
     """Rebuild the market listing of every affected product."""
     if not product_ids:
@@ -352,11 +362,40 @@ async def _recompute(
     grouped: dict[UUID, list[ProductOffer]] = {}
     for offer in offers:
         grouped.setdefault(offer.product_id, []).append(offer)
+    existing = {
+        row.product_id: row
+        for row in await session.scalars(
+            select(MarketListing).where(
+                MarketListing.org_id == org_id, MarketListing.product_id.in_(product_ids)
+            )
+        )
+    }
     rules, overrides = await _markup(session, org_id)
     listings, without = _listing_rows(
         ListingInput(org_id, product_ids, grouped, products, rules, overrides, now)
     )
     await _write_listings(session, org_id, listings, without)
+    if outbox is not None:
+        for values in listings:
+            old = existing.get(values["product_id"])
+            if old is None:
+                continue
+            if (
+                old.purchase_price == values["purchase_price"]
+                and old.sale_price == values["sale_price"]
+            ):
+                continue
+            await outbox.add(
+                session,
+                PriceChanged(
+                    org_id=org_id,
+                    product_id=values["product_id"],
+                    old_purchase=old.purchase_price,
+                    old_sale=old.sale_price,
+                    new_purchase=values["purchase_price"],
+                    new_sale=values["sale_price"],
+                ),
+            )
 
 
 @dataclass(frozen=True, slots=True)

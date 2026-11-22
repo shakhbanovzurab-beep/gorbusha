@@ -11,7 +11,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import PriceListImporter
-from gorbusha.features.catalog.contracts.events import PriceListUpdated
+from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.infrastructure.records import (
     CatalogProduct,
@@ -21,6 +21,7 @@ from gorbusha.features.catalog.infrastructure.records import (
     ProductOffer,
     Vendor,
 )
+from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -79,7 +80,7 @@ async def seed_list(
 
 
 def importer(homes: DatabaseAccess) -> PriceListImporter:
-    outbox = EventOutbox(EventTypes([PriceListUpdated]))
+    outbox = EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
     return PriceListImporter(homes.transactions, {}, outbox)
 
 
@@ -188,3 +189,20 @@ async def test_a_stock_list_updates_the_existing_offer(
     assert offer.stock == 9
     assert listing is not None
     assert (listing.stock, listing.sale_price) == (9, Decimal("1000"))
+
+
+async def test_a_changed_price_writes_an_event(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+    org = uuid.uuid4()
+    _, _, price_id = await seed_list(homes, org)
+    service = importer(homes)
+    await service._write(Home.RU, org, price_id, ParseResult((row("iPhone 15", "1000"),), ()))
+    await service._write(Home.RU, org, price_id, ParseResult((row("iPhone 15", "1200"),), ()))
+
+    rows = await fetch_rows(
+        run_slot.claimed.connections[Home.RU],
+        "SELECT payload FROM outbox_messages WHERE event_type = 'catalog.price.changed'",
+    )
+
+    assert len(rows) == 1
+    assert Decimal(str(rows[0]["payload"]["new_sale"])) == Decimal("1200")
+    assert Decimal(str(rows[0]["payload"]["old_sale"])) == Decimal("1000")

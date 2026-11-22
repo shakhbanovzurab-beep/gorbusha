@@ -44,7 +44,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     yield FeatureParts(
         http_routers=(
             build_markup_router(
-                Markup(services.transactions, services.tasks),
+                Markup(services.transactions, services.tasks, services.outbox),
                 reads,
                 services.transactions,
                 services.ports,
@@ -68,7 +68,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 services.ports,
             ),
         ),
-        task_handlers=task_handlers(importer, RecomputeListings(services.transactions), exports),
+        task_handlers=task_handlers(
+            importer, RecomputeListings(services.transactions, services.outbox), exports
+        ),
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions, services.objects)),
         ),

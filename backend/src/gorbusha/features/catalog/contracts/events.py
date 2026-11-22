@@ -1,5 +1,6 @@
 """The catalogue events (G1.2): a price list and the market it changes."""
 
+from decimal import Decimal
 from typing import ClassVar
 from uuid import UUID
 
@@ -17,4 +18,17 @@ class PriceListUpdated(DomainEvent):
     items_count: int
 
 
-CATALOG_EVENTS: tuple[type[DomainEvent], ...] = (PriceListUpdated,)
+class PriceChanged(DomainEvent):
+    """A product's purchase or sale price changed during a rebuild."""
+
+    event_type: ClassVar[str] = "catalog.price.changed"
+    version: ClassVar[int] = 1
+    org_id: UUID
+    product_id: UUID
+    old_purchase: Decimal | None
+    old_sale: Decimal | None
+    new_purchase: Decimal
+    new_sale: Decimal
+
+
+CATALOG_EVENTS: tuple[type[DomainEvent], ...] = (PriceListUpdated, PriceChanged)

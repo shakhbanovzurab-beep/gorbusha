@@ -93,6 +93,6 @@ async def test_erasing_a_person_removes_their_views(
     user, org, _ = await seed(homes)
     await SavedViews(homes.transactions).create(Home.RU, org, user, SavedViewDraft("Mine", {}, {}))
 
-    await CatalogAccountData(homes.transactions).erase(AccountRef(user, Home.RU))
+    await CatalogAccountData(homes.transactions, {}).erase(AccountRef(user, Home.RU))
 
     assert await SavedViews(homes.transactions).list(Home.RU, org, user) == ()

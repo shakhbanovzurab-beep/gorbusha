@@ -15,7 +15,7 @@ from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import ObjectInfo, ObjectStorage, ObjectStream
 from gorbusha.features.catalog.application.importer import PriceListImporter
-from gorbusha.features.catalog.contracts.events import PriceListUpdated
+from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.infrastructure.records import (
     MarketListing,
     PriceList,
@@ -84,7 +84,7 @@ def importer(homes: DatabaseAccess, data: bytes) -> PriceListImporter:
     return PriceListImporter(
         homes.transactions,
         cast("dict[Home, ObjectStorage]", {Home.RU: Storage(data)}),
-        EventOutbox(EventTypes([PriceListUpdated])),
+        EventOutbox(EventTypes([PriceListUpdated, PriceChanged])),
     )
 
 

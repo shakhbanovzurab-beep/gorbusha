@@ -24,7 +24,6 @@ Tests: `backend/tests/features/catalog/test_domain.py` and `test_tables.py`.
 ## Next
 
 - G1.6c follow-up — PDF export with a bundled Unicode font;
-- G1.7b — per-product price-change events;
 - G1.8 — the price-list and catalogue screens on the API.
 
 G1.1–G1.5 and G1.6a–c are in place, plus G1.7a: tables, import, supplier catalogue reads, markup with
