@@ -1,5 +1,16 @@
 {
   "nav": {
+    "products": "Produk",
+    "stores": "Toko",
+    "mainGroup": "Menu utama",
+    "communicationsGroup": "Komunikasi dan perencanaan",
+    "toolsGroup": "Alat kerja",
+    "dashboard": "Dasbor",
+    "analytics": "Analitik",
+    "orders": "Penjualan",
+    "messages": "Pesan",
+    "prices": "Harga saya",
+    "pricing": "Penetapan harga",
     "productivity": "Produktivitas",
     "hub": "Hub",
     "email": "Email",

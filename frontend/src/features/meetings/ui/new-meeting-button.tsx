@@ -24,7 +24,13 @@ import { NewBroadcastDialog } from "./broadcast/new-broadcast-dialog";
  * «Начать сейчас» открывает комнату Shosai и входит в неё; встречу на потом планирует «Календарь». Загрузка записи
  * живёт в «Заметках» (meetings A9).
  */
-export function NewMeetingButton() {
+export function NewMeetingButton({
+  calendarHref = "/app/calendar",
+  meetBase = "/app/meet",
+}: {
+  calendarHref?: string;
+  meetBase?: string;
+}) {
   const t = useTranslations("meetings");
   const tb = useTranslations("meetingBroadcast");
   const router = useRouter();
@@ -37,7 +43,7 @@ export function NewMeetingButton() {
     setStarting(true);
     const idempotencyKey = key.current ?? crypto.randomUUID();
     key.current = idempotencyKey;
-    const path = await startMeeting(idempotencyKey).catch(() => null);
+    const path = await startMeeting(idempotencyKey, meetBase).catch(() => null);
     setStarting(false);
     if (path === null) {
       toast.error(t("startFailed"));
@@ -63,7 +69,7 @@ export function NewMeetingButton() {
             {t("actions.startNow")}
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href="/app/calendar">
+            <Link href={calendarHref}>
               <CalendarPlus />
               {t("actions.schedule")}
             </Link>

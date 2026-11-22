@@ -5,6 +5,7 @@ import { adminLoginPathOf } from "@/features/admin-sign-in/domain/login-path";
 import { adminPanelRoutes } from "./admin-panel";
 import { adminSignInGuard, signedInGuard } from "./guards";
 import { page, pageWithData } from "./lazy-page";
+import { redirectRoute } from "./redirects";
 
 // Экраны админки (`/admin/<экран>`): адрес входа не может занять ни один из них.
 const ADMIN_SCREENS = adminPanelRoutes.flatMap((route) => route.children ?? []).flatMap((child) => child.path ?? []);
@@ -23,17 +24,24 @@ export const standaloneRoutes: RouteObject[] = [
           () => import("../pages/standalone/login"),
         ),
       },
-      { path: "/app/reset", ...page(() => import("../pages/standalone/reset")) },
+      { path: "/app/login/forgot", ...page(() => import("../pages/standalone/forgot")) },
+      { path: "/app/login/reset", ...page(() => import("../pages/standalone/reset")) },
       {
         path: "/app/connect",
         loader: signedInGuard,
         ...page(() => import("../pages/standalone/connect")),
+      },
+      {
+        path: "/app/invitations/:token",
+        loader: signedInGuard,
+        ...page(() => import("../pages/standalone/invitation")),
       },
     ],
   },
   { path: "/oauth/callback", ...page(() => import("../pages/standalone/oauth-callback")) },
   // Комната встречи: войти может и гость по ссылке, поэтому вне охраны панели (meetings A9).
   { path: "/app/meet/:token", ...page(() => import("../pages/standalone/meet")) },
+  { path: "/store/meet/:token", ...page(() => import("../pages/standalone/meet")) },
   // Трансляция: зритель входит по ссылке и гостем (meetings A12a).
   { path: "/app/live/:token", ...page(() => import("../pages/standalone/live")) },
   { path: "/unauthorized", ...page(() => import("../pages/standalone/unauthorized")) },
@@ -47,4 +55,8 @@ export const standaloneRoutes: RouteObject[] = [
         },
       ]
     : []),
+  // Прежние адреса сброса и регистрации ведут на общую страницу; регистрация закрыта и остаётся только вход.
+  redirectRoute("/app/reset", "/app/login/reset"),
+  redirectRoute("/app/register", "/app/login"),
+  redirectRoute("/app/forgot", "/app/login/forgot"),
 ];

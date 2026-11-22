@@ -9,7 +9,19 @@
     "emailPlaceholder": "Masukkan email Anda",
     "continueWithEmail": "Lanjutkan dengan email",
     "orEmail": "atau gunakan email Anda",
-    "terms": "Dengan melanjutkan, Anda menyetujui <terms>Ketentuan</terms> dan <privacy>Kebijakan Privasi</privacy> kami."
+    "terms": "Dengan melanjutkan, Anda menyetujui <terms>Ketentuan</terms> dan <privacy>Kebijakan Privasi</privacy> kami.",
+    "title": "Masuk",
+    "description": "Satu pintu masuk untuk ruang kerja, toko, dan panel admin.",
+    "password": "Kata sandi",
+    "passwordPlaceholder": "Masukkan kata sandi",
+    "submit": "Masuk",
+    "forgot": "Lupa kata sandi?",
+    "showPassword": "Tampilkan kata sandi",
+    "hidePassword": "Sembunyikan kata sandi",
+    "registrationClosed": "Pendaftaran ditutup. Akses diberikan oleh administrator.",
+    "demoTitle": "Akses demo",
+    "demoFill": "Gunakan",
+    "passwordRequired": "Masukkan kata sandi."
   },
   "code": {
     "title": "Periksa email Anda",
@@ -76,5 +88,11 @@
   "session": {
     "languageNotSaved": "Bahasa berubah di perangkat ini, tetapi tidak tersimpan di akun Anda.",
     "signOutUnconfirmed": "Anda sudah keluar di perangkat ini, tetapi server belum mengonfirmasinya. Saat kembali online, masuk lalu keluar lagi."
+  },
+  "invitation": {
+    "title": "Undangan tim",
+    "accepting": "Menerima undangan Anda…",
+    "failed": "Undangan tidak dapat diterima.",
+    "retry": "Coba lagi"
   }
 }

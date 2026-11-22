@@ -6,7 +6,10 @@ import { addHours, differenceInCalendarDays, startOfDay } from "date-fns";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { usePathname } from "@/lib/navigation";
+
 import { demoEvents } from "../data/demo-events";
+import { storeDemoEvents } from "../data/store-events";
 import { type CalendarEvent, type EventSlot, shiftEvent } from "../domain/calendar-event";
 import { useEventWhen } from "./use-event-when";
 
@@ -23,9 +26,11 @@ export function useCalendarEvents() {
   const t = useTranslations("calendar");
   const common = useTranslations("common");
   const when = useEventWhen();
-  const [events, setEvents] = useState<CalendarEvent[]>(() =>
-    demoEvents.map((event, index) => ({ ...event, id: `demo-${index}` })),
-  );
+  const pathname = usePathname();
+  const [events, setEvents] = useState<CalendarEvent[]>(() => {
+    const source = pathname.startsWith("/store") ? storeDemoEvents : demoEvents;
+    return source.map((event, index) => ({ ...event, id: `demo-${index}` }));
+  });
   const [nameRequest, setNameRequest] = useState<EventNameRequest | null>(null);
 
   const find = (id: string) => events.find((event) => event.id === id);

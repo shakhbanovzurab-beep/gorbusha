@@ -1,5 +1,16 @@
 {
   "nav": {
+    "products": "Produits",
+    "stores": "Boutiques",
+    "mainGroup": "Menu principal",
+    "communicationsGroup": "Communication et planification",
+    "toolsGroup": "Outils de travail",
+    "dashboard": "Tableau de bord",
+    "analytics": "Analyses",
+    "orders": "Ventes",
+    "messages": "Messages",
+    "prices": "Mes tarifs",
+    "pricing": "Tarification",
     "productivity": "Productivité",
     "hub": "Hub",
     "email": "E-mail",

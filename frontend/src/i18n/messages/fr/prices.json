@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "Mes tarifs",
+    "description": "Importez les tarifs de vos fournisseurs et comparez les prix d’achat"
+  },
+  "title": "Mes tarifs",
+  "description": "Importez les tarifs de vos fournisseurs et comparez les prix d’achat",
+  "upload": "Importer un tarif",
+  "stats": {
+    "suppliers": "Fournisseurs",
+    "files": "Tarifs",
+    "items": "Produits"
+  },
+  "search": "Rechercher par fichier ou fournisseur",
+  "filter": {
+    "supplier": "Fournisseur",
+    "all": "Tous les fournisseurs"
+  },
+  "sort": {
+    "label": "Trier",
+    "newest": "Plus récents",
+    "oldest": "Plus anciens"
+  },
+  "table": {
+    "file": "Fichier",
+    "supplier": "Fournisseur",
+    "items": "Produits",
+    "uploaded": "Importé",
+    "status": "Statut",
+    "actions": "Actions",
+    "open": "Ouvrir",
+    "replace": "Remplacer",
+    "delete": "Supprimer",
+    "itemsShort": "unités"
+  },
+  "status": {
+    "processing": "Traitement",
+    "ready": "Prêt",
+    "failed": "Échec"
+  },
+  "empty": {
+    "title": "Aucun tarif pour l’instant",
+    "description": "Importez le premier tarif d’un fournisseur pour comparer les prix d’achat.",
+    "action": "Importer un tarif"
+  },
+  "noResults": {
+    "title": "Aucun résultat",
+    "description": "Modifiez la recherche ou le filtre de fournisseur.",
+    "reset": "Réinitialiser les filtres"
+  },
+  "uploadDialog": {
+    "title": "Importer des tarifs",
+    "description": "Fichiers Excel ou CSV. Indiquez le fournisseur de chaque fichier.",
+    "drop": "Déposez les fichiers ici",
+    "or": "ou choisissez-les sur votre ordinateur",
+    "formats": "XLSX, XLS ou CSV",
+    "choose": "Choisir des fichiers",
+    "supplier": "Fournisseur",
+    "supplierPlaceholder": "Choisissez un fournisseur",
+    "newSupplier": "Nouveau fournisseur",
+    "supplierName": "Nom du fournisseur",
+    "supplierNamePlaceholder": "Par exemple, Aqua Trade SARL",
+    "addSupplier": "Ajouter",
+    "comment": "Commentaire",
+    "commentPlaceholder": "Facultatif",
+    "remove": "Retirer le fichier",
+    "missingSupplier": "Indiquez un fournisseur pour chaque fichier",
+    "invalidType": "Seuls les fichiers XLSX, XLS et CSV sont acceptés",
+    "confirm": "Importer ({count, number})",
+    "imported": "Les tarifs sont en cours de traitement"
+  },
+  "details": {
+    "title": "Tarif",
+    "file": "Fichier",
+    "size": "Taille",
+    "supplier": "Fournisseur",
+    "comment": "Commentaire",
+    "noComment": "Sans commentaire",
+    "uploaded": "Importé",
+    "items": "Produits",
+    "status": "Statut",
+    "parsing": "Les produits et les prix apparaîtront une fois l’analyse du fichier connectée."
+  },
+  "deleteDialog": {
+    "title": "Supprimer ce tarif",
+    "description": "Le fichier {name} et ses produits seront supprimés.",
+    "confirm": "Supprimer",
+    "deleted": "Tarif supprimé"
+  },
+  "replace": {
+    "toast": "Fichier remplacé",
+    "processing": "Fichier envoyé pour traitement"
+  },
+  "products": {
+    "title": "Produits",
+    "offers": "Propositions",
+    "places": "Pays",
+    "minPrice": "Prix min.",
+    "best": "Meilleur prix",
+    "search": "Rechercher par produit ou référence",
+    "filter": "Pays",
+    "allPlaces": "Tous les pays",
+    "sort": "Trier",
+    "sortName": "Par nom",
+    "sortPriceAsc": "Moins chers d’abord",
+    "sortPriceDesc": "Plus chers d’abord",
+    "empty": "Aucun produit dans ce tarif pour l’instant",
+    "emptyHint": "Les produits apparaîtront une fois le fichier analysé.",
+    "processing": "Le fichier est en cours d’analyse",
+    "processingHint": "Les produits apparaîtront à la fin de l’analyse.",
+    "failed": "Impossible d’analyser le fichier",
+    "failedHint": "Importez à nouveau le fichier ou contactez le fournisseur.",
+    "notFound": "Tarif introuvable",
+    "back": "Retour aux tarifs",
+    "noResults": "Aucun résultat",
+    "stock": "{count, number} unités"
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "description": "Vue d’ensemble des produits, lots et prix",
+    "products": "Produits",
+    "batches": "Lots",
+    "units": "Unités avec quantité",
+    "value": "Valeur des lots (prix × qté)",
+    "unitsHint": "Quantité totale de tous les lots",
+    "pricesRange": "Prix de {min} à {max}",
+    "byCategory": "Par catégorie",
+    "byBrand": "Par marque",
+    "byCountry": "Par pays des lots",
+    "inStock": "En stock",
+    "stock": "Stock",
+    "preorder": "Précommande",
+    "priceListKind": "Tarif",
+    "europe": "Europe",
+    "empty": "Aucune donnée",
+    "categories": {
+      "phones": "Téléphones",
+      "laptops": "Ordinateurs portables",
+      "wearables": "Montres et bracelets",
+      "tablets": "Tablettes",
+      "glasses": "Lunettes",
+      "audio": "Audio",
+      "desktops": "Ordinateurs de bureau",
+      "accessories": "Accessoires",
+      "vr": "Casques VR",
+      "smartHome": "Maison connectée"
+    }
+  }
+}

@@ -6,7 +6,7 @@ import { ShosaiMark } from "@/components/shosai-mark";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { useSession } from "@/features/identity/model/session-store";
-import { Link } from "@/lib/navigation";
+import { Link, usePathname } from "@/lib/navigation";
 
 import { type CallEnd, type JoinProblem, retryable } from "../../domain/join";
 
@@ -33,6 +33,7 @@ type RoomStateProps = {
 export function RoomState({ icon: Icon, title, description, action }: RoomStateProps) {
   const t = useTranslations("meetingRoom");
   const signedIn = useSession().status === "signed-in";
+  const meetingsHref = usePathname().startsWith("/store") ? "/store/meetings" : "/app/meetings";
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="flex items-center px-4 py-3 sm:px-6">
@@ -53,7 +54,7 @@ export function RoomState({ icon: Icon, title, description, action }: RoomStateP
             {action ? <Button onClick={action.run}>{action.label}</Button> : null}
             {signedIn ? (
               <Button asChild variant="outline">
-                <Link href="/app/meetings">{t("states.toMeetings")}</Link>
+                <Link href={meetingsHref}>{t("states.toMeetings")}</Link>
               </Button>
             ) : null}
           </EmptyContent>

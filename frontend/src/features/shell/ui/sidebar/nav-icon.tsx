@@ -5,7 +5,7 @@ export function NavIcon({ icon: Icon, title }: { icon?: LucideIcon; title: strin
   if (Icon) {
     return (
       <Icon
-        className="text-sidebar-foreground/60 transition-colors group-hover/menu-button:text-sidebar-foreground group-data-[active=true]/menu-button:text-sidebar-foreground"
+        className="text-sidebar-foreground transition-colors group-hover/menu-button:text-sidebar-foreground group-data-[active=true]/menu-button:text-sidebar-foreground"
         aria-hidden="true"
       />
     );

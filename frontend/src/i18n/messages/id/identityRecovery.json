@@ -11,5 +11,15 @@
     "done": "Masuk dengan kata sandi baru Anda.",
     "signIn": "Masuk",
     "missingToken": "Tautan ini tidak lengkap. Buka lagi dari email atau masuk dengan kode."
+  },
+  "forgot": {
+    "metaTitle": "Pemulihan kata sandi",
+    "title": "Pulihkan kata sandi",
+    "description": "Kami akan mengirim tautan reset jika ada akun dengan alamat ini.",
+    "email": "Email",
+    "submit": "Kirim tautan",
+    "sent": "Jika ada akun dengan alamat ini, email sudah dikirim.",
+    "back": "Kembali ke masuk",
+    "demoLink": "Buka tautan reset demo"
   }
 }

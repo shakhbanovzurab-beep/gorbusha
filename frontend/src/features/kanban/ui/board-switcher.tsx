@@ -19,9 +19,9 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu-items";
 import { DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu-sub";
-import { Link } from "@/lib/navigation";
+import { Link, usePathname } from "@/lib/navigation";
 
-import { BOARD_ICONS, boardHref } from "../domain/board";
+import { BOARD_ICONS, boardHref, kanbanHome } from "../domain/board";
 import type { BoardSummary } from "../domain/boards-contract";
 import { chooseIncomingBoard, updateBoard } from "../model/board-actions";
 import { BoardGlyph } from "./board-icon";
@@ -32,9 +32,10 @@ export type BoardMenuIntent = "new" | "jira" | "rename" | "delete";
 function BoardItems({ boards, current }: { boards: BoardSummary[]; current: BoardSummary }) {
   const t = useTranslations("kanban");
   const format = useFormatter();
+  const base = kanbanHome(usePathname());
   return boards.map((board) => (
     <DropdownMenuItem key={board.id} asChild>
-      <Link href={boardHref(board.id)} aria-current={board.id === current.id ? "page" : undefined}>
+      <Link href={boardHref(board.id, base)} aria-current={board.id === current.id ? "page" : undefined}>
         <BoardGlyph board={board} />
         <span dir="auto" className="min-w-0 flex-1 truncate">
           {board.name}

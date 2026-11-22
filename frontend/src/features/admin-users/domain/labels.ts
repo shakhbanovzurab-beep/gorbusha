@@ -12,6 +12,13 @@ export const STATE_LABEL: Record<AccountState, string> = {
   deleted: "Удалён",
 };
 
+export const ACCOUNT_STATUS_LABEL: Record<string, string> = {
+  pending: "Ожидает одобрения",
+  active: "Активен",
+  paused: "Приостановлен",
+  frozen: "Заблокирован",
+};
+
 const HOME_LABEL: Record<string, string> = { ru: "Россия", eu: "ЕС" };
 export const homeLabel = (home: string) => HOME_LABEL[home] ?? home.toUpperCase();
 

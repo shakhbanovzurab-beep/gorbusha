@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "내 가격표",
+    "description": "공급업체 가격표를 업로드하고 매입 가격을 비교해요"
+  },
+  "title": "내 가격표",
+  "description": "공급업체 가격표를 업로드하고 매입 가격을 비교해요",
+  "upload": "가격표 업로드",
+  "stats": {
+    "suppliers": "공급업체",
+    "files": "가격표",
+    "items": "상품"
+  },
+  "search": "파일 또는 공급업체 검색",
+  "filter": {
+    "supplier": "공급업체",
+    "all": "모든 공급업체"
+  },
+  "sort": {
+    "label": "정렬",
+    "newest": "최신순",
+    "oldest": "오래된순"
+  },
+  "table": {
+    "file": "파일",
+    "supplier": "공급업체",
+    "items": "상품",
+    "uploaded": "업로드",
+    "status": "상태",
+    "actions": "작업",
+    "open": "열기",
+    "replace": "교체",
+    "delete": "삭제",
+    "itemsShort": "개"
+  },
+  "status": {
+    "processing": "처리 중",
+    "ready": "준비됨",
+    "failed": "오류"
+  },
+  "empty": {
+    "title": "아직 가격표가 없어요",
+    "description": "매입 가격을 비교하려면 첫 공급업체 가격표를 업로드해요.",
+    "action": "가격표 업로드"
+  },
+  "noResults": {
+    "title": "결과가 없어요",
+    "description": "검색어나 공급업체 필터를 바꿔 보세요.",
+    "reset": "필터 초기화"
+  },
+  "uploadDialog": {
+    "title": "가격표 업로드",
+    "description": "Excel 또는 CSV 파일이에요. 파일마다 공급업체를 지정해요.",
+    "drop": "파일을 여기에 끌어다 놓기",
+    "or": "또는 컴퓨터에서 선택",
+    "formats": "XLSX, XLS, CSV",
+    "choose": "파일 선택",
+    "supplier": "공급업체",
+    "supplierPlaceholder": "공급업체 선택",
+    "newSupplier": "새 공급업체",
+    "supplierName": "공급업체 이름",
+    "supplierNamePlaceholder": "예: 아쿠아 트레이드",
+    "addSupplier": "추가",
+    "comment": "메모",
+    "commentPlaceholder": "선택 사항",
+    "remove": "파일 빼기",
+    "missingSupplier": "파일마다 공급업체를 지정해 주세요",
+    "invalidType": "XLSX, XLS, CSV 파일만 지원해요",
+    "confirm": "가져오기 ({count, number})",
+    "imported": "가격표를 처리하고 있어요"
+  },
+  "details": {
+    "title": "가격표",
+    "file": "파일",
+    "size": "크기",
+    "supplier": "공급업체",
+    "comment": "메모",
+    "noComment": "메모 없음",
+    "uploaded": "업로드",
+    "items": "상품",
+    "status": "상태",
+    "parsing": "파일 분석을 연결하면 상품과 가격이 표시돼요."
+  },
+  "deleteDialog": {
+    "title": "가격표 삭제",
+    "description": "‘{name}’ 파일과 상품이 삭제돼요.",
+    "confirm": "삭제",
+    "deleted": "가격표를 삭제했어요"
+  },
+  "replace": {
+    "toast": "파일을 교체했어요",
+    "processing": "파일을 처리하도록 보냈어요"
+  },
+  "products": {
+    "title": "상품",
+    "offers": "제안",
+    "places": "국가",
+    "minPrice": "최저가",
+    "best": "최적가",
+    "search": "상품 또는 품번 검색",
+    "filter": "국가",
+    "allPlaces": "모든 국가",
+    "sort": "정렬",
+    "sortName": "이름순",
+    "sortPriceAsc": "낮은 가격순",
+    "sortPriceDesc": "높은 가격순",
+    "empty": "이 가격표에는 아직 상품이 없어요",
+    "emptyHint": "파일 분석이 끝나면 상품이 표시돼요.",
+    "processing": "파일을 분석하고 있어요",
+    "processingHint": "분석이 끝나면 상품이 표시돼요.",
+    "failed": "파일을 분석할 수 없어요",
+    "failedHint": "파일을 다시 업로드하거나 공급업체에 문의하세요.",
+    "notFound": "가격표를 찾을 수 없어요",
+    "back": "가격표로 돌아가기",
+    "noResults": "결과가 없어요",
+    "stock": "{count, number}개"
+  },
+  "dashboard": {
+    "title": "대시보드",
+    "description": "상품, 배치, 가격 요약",
+    "products": "상품",
+    "batches": "배치",
+    "units": "수량 포함 단위",
+    "value": "배치 가치 (가격 × 수량)",
+    "unitsHint": "모든 배치의 총 수량",
+    "pricesRange": "가격: {min} – {max}",
+    "byCategory": "카테고리별",
+    "byBrand": "브랜드별",
+    "byCountry": "배치 국가별",
+    "inStock": "재고 있음",
+    "stock": "재고",
+    "preorder": "예약 주문",
+    "priceListKind": "가격표",
+    "europe": "유럽",
+    "empty": "아직 데이터가 없어요",
+    "categories": {
+      "phones": "스마트폰",
+      "laptops": "노트북",
+      "wearables": "시계와 밴드",
+      "tablets": "태블릿",
+      "glasses": "안경",
+      "audio": "오디오",
+      "desktops": "데스크톱",
+      "accessories": "액세서리",
+      "vr": "VR 헤드셋",
+      "smartHome": "스마트 홈"
+    }
+  }
+}

@@ -5,6 +5,7 @@
     "autosave": "Perubahan disimpan secara otomatis."
   },
   "sections": {
+    "api": "API",
     "account": "Akun",
     "privacy": "Privasi",
     "billing": "Tagihan",
@@ -13,7 +14,8 @@
     "mcp": "MCP",
     "memory": "Memori",
     "connectors": "Konektor",
-    "hotkeys": "Pintasan keyboard"
+    "hotkeys": "Pintasan keyboard",
+    "team": "Tim"
   },
   "loadFailed": "Tidak dapat memuat bagian ini",
   "manage": "Kelola",

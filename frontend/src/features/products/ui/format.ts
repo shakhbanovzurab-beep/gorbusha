@@ -1,0 +1,58 @@
+import type { CatalogOffer } from "@/features/prices/domain/catalog";
+import type { ProductCategory } from "@/features/prices/domain/categories";
+import type { MarkupKind, MarkupScope } from "@/features/prices/domain/markup";
+import { countryFlag } from "@/features/prices/domain/places";
+
+const MONEY = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
+const INTEGER = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
+const SHORT_DATE = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" });
+
+export const money = (value: number) => MONEY.format(value);
+
+export const integer = (value: number) => INTEGER.format(value);
+
+export const shortDate = (iso: string) => SHORT_DATE.format(new Date(iso));
+
+export const CATEGORY_LABELS: Record<ProductCategory, string> = {
+  phones: "Смартфоны",
+  laptops: "Ноутбуки",
+  wearables: "Часы и браслеты",
+  tablets: "Планшеты",
+  glasses: "Очки",
+  audio: "Аудио",
+  desktops: "Десктопы",
+  accessories: "Аксессуары",
+  vr: "VR-гарнитуры",
+  smartHome: "Умный дом",
+};
+
+export const SORT_LABELS = {
+  name: "По названию",
+  "price-asc": "Сначала дешёвые",
+  "price-desc": "Сначала дорогие",
+  "margin-desc": "По марже",
+  "offers-desc": "Больше предложений",
+  "updated-desc": "Сначала обновлённые",
+} as const;
+
+export const SCOPE_LABELS: Record<MarkupScope, string> = {
+  all: "Все товары",
+  category: "Категория",
+  supplier: "Поставщик",
+  product: "Товар",
+};
+
+export const placeLabel = (offer: CatalogOffer) => {
+  if (offer.country) return `${countryFlag(offer.country)} ${offer.country}`;
+  return offer.categoryEmoji ?? "—";
+};
+
+export const markupLabel = (kind: MarkupKind, value: number) => {
+  const sign = value > 0 ? "+" : "";
+  return kind === "percent" ? `${sign}${value}%` : `${sign}${integer(value)} ₽`;
+};
+
+export const stockLabel = (stock: number | null) => {
+  if (stock === null) return "—";
+  return stock > 0 ? `${integer(stock)} шт` : "нет";
+};

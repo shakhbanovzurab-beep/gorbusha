@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import type { AccountAction, AdminUserCard } from "../domain/contract";
 import { AccountActionDialog } from "./account-action-dialog";
 
-/** Что нельзя сделать с аккаунтом и почему: блокируется только активный, разблокируется только заблокированный. */
-const UNAVAILABLE: Partial<Record<AdminUserCard["user"]["state"], string>> = {
+/** What the person's own state stops, before the account status is considered. */
+const PERSON_UNAVAILABLE: Partial<Record<AdminUserCard["user"]["state"], string>> = {
   banned: "Аккаунт закрыт навсегда до отказа от бана; разблокировать его нельзя.",
   deletion_scheduled: "Человек попросил удалить аккаунт: пока идёт окно удаления, блокировать нечего.",
   deleting: "Аккаунт удаляется.",
@@ -18,20 +18,28 @@ const UNAVAILABLE: Partial<Record<AdminUserCard["user"]["state"], string>> = {
   deleted: "Аккаунт удалён.",
 };
 
+const ACCOUNT_UNAVAILABLE: Partial<Record<NonNullable<AdminUserCard["user"]["account_status"]>, string>> = {
+  pending: "Аккаунт ещё не одобрен оператором.",
+  paused: "Аккаунт приостановлен; блокировка доступна после возобновления.",
+};
+
 export function AccountActions({ card }: { card: AdminUserCard }) {
   const [opening, setOpening] = useState<AccountAction | null>(null);
-  const { state } = card.user;
-  const reason = UNAVAILABLE[state];
+  const { state, account_status: status, company_id: accountId } = card.user;
+  const reason =
+    accountId === undefined
+      ? "У человека нет аккаунта: блокировать нечего."
+      : (PERSON_UNAVAILABLE[state] ?? (status ? ACCOUNT_UNAVAILABLE[status] : undefined));
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {state === "active" ? (
+      {status === "active" && reason === undefined ? (
         <Button variant="outline" size="sm" onClick={() => setOpening("block")}>
           <LockKeyhole aria-hidden="true" />
           Заблокировать
         </Button>
       ) : null}
-      {state === "frozen" ? (
+      {status === "frozen" && reason === undefined ? (
         <Button variant="outline" size="sm" onClick={() => setOpening("unblock")}>
           <LockKeyholeOpen aria-hidden="true" />
           Разблокировать

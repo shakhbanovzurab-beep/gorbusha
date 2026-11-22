@@ -29,14 +29,6 @@ const ADMIN_BY_PREFIX: readonly { prefix: string; suggestions: string[] }[] = [
     ],
   },
   {
-    prefix: "/admin/plans",
-    suggestions: [
-      "Сколько подписчиков на каждом тарифе?",
-      "Какие промокоды скоро истекут?",
-      "Какие промокоды исчерпаны?",
-    ],
-  },
-  {
     prefix: "/admin/ai-models",
     suggestions: [
       "На какие модели уходит больше всего денег?",

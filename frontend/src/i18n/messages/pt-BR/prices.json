@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "Minhas listas de preços",
+    "description": "Faça upload das listas dos fornecedores e compare os preços de compra"
+  },
+  "title": "Minhas listas de preços",
+  "description": "Faça upload das listas dos fornecedores e compare os preços de compra",
+  "upload": "Fazer upload de lista",
+  "stats": {
+    "suppliers": "Fornecedores",
+    "files": "Listas",
+    "items": "Produtos"
+  },
+  "search": "Buscar por arquivo ou fornecedor",
+  "filter": {
+    "supplier": "Fornecedor",
+    "all": "Todos os fornecedores"
+  },
+  "sort": {
+    "label": "Ordenar",
+    "newest": "Mais recentes",
+    "oldest": "Mais antigas"
+  },
+  "table": {
+    "file": "Arquivo",
+    "supplier": "Fornecedor",
+    "items": "Produtos",
+    "uploaded": "Enviada",
+    "status": "Status",
+    "actions": "Ações",
+    "open": "Abrir",
+    "replace": "Substituir",
+    "delete": "Excluir",
+    "itemsShort": "itens"
+  },
+  "status": {
+    "processing": "Em processamento",
+    "ready": "Pronta",
+    "failed": "Erro"
+  },
+  "empty": {
+    "title": "Nenhuma lista ainda",
+    "description": "Faça upload da primeira lista de um fornecedor para comparar os preços de compra.",
+    "action": "Fazer upload de lista"
+  },
+  "noResults": {
+    "title": "Nada encontrado",
+    "description": "Mude a busca ou o filtro de fornecedor.",
+    "reset": "Limpar filtros"
+  },
+  "uploadDialog": {
+    "title": "Fazer upload de listas",
+    "description": "Arquivos do Excel ou CSV. Informe o fornecedor de cada arquivo.",
+    "drop": "Arraste os arquivos para cá",
+    "or": "ou escolha no seu computador",
+    "formats": "XLSX, XLS ou CSV",
+    "choose": "Escolher arquivos",
+    "supplier": "Fornecedor",
+    "supplierPlaceholder": "Escolha um fornecedor",
+    "newSupplier": "Novo fornecedor",
+    "supplierName": "Nome do fornecedor",
+    "supplierNamePlaceholder": "Por exemplo, Aqua Trade Ltda.",
+    "addSupplier": "Adicionar",
+    "comment": "Comentário",
+    "commentPlaceholder": "Opcional",
+    "remove": "Remover arquivo",
+    "missingSupplier": "Informe um fornecedor para cada arquivo",
+    "invalidType": "Apenas arquivos XLSX, XLS e CSV são aceitos",
+    "confirm": "Importar ({count, number})",
+    "imported": "As listas estão sendo processadas"
+  },
+  "details": {
+    "title": "Lista de preços",
+    "file": "Arquivo",
+    "size": "Tamanho",
+    "supplier": "Fornecedor",
+    "comment": "Comentário",
+    "noComment": "Sem comentário",
+    "uploaded": "Enviada",
+    "items": "Produtos",
+    "status": "Status",
+    "parsing": "Produtos e preços aparecerão quando conectarmos a análise de arquivos."
+  },
+  "deleteDialog": {
+    "title": "Excluir a lista",
+    "description": "O arquivo “{name}” e seus produtos serão excluídos.",
+    "confirm": "Excluir",
+    "deleted": "Lista excluída"
+  },
+  "replace": {
+    "toast": "Arquivo substituído",
+    "processing": "Arquivo enviado para processamento"
+  },
+  "products": {
+    "title": "Produtos",
+    "offers": "Ofertas",
+    "places": "Países",
+    "minPrice": "Preço mínimo",
+    "best": "Melhor preço",
+    "search": "Buscar por produto ou código",
+    "filter": "País",
+    "allPlaces": "Todos os países",
+    "sort": "Ordenar",
+    "sortName": "Por nome",
+    "sortPriceAsc": "Mais baratos primeiro",
+    "sortPriceDesc": "Mais caros primeiro",
+    "empty": "Ainda não há produtos nesta lista",
+    "emptyHint": "Os produtos aparecerão quando o arquivo for analisado.",
+    "processing": "O arquivo está sendo processado",
+    "processingHint": "Os produtos aparecerão quando a análise terminar.",
+    "failed": "Não foi possível analisar o arquivo",
+    "failedHint": "Faça upload do arquivo novamente ou fale com o fornecedor.",
+    "notFound": "Lista não encontrada",
+    "back": "Voltar para as listas",
+    "noResults": "Nada encontrado",
+    "stock": "{count, number} un."
+  },
+  "dashboard": {
+    "title": "Painel",
+    "description": "Visão geral de produtos, lotes e preços",
+    "products": "Produtos",
+    "batches": "Lotes",
+    "units": "Unidades com quantidade",
+    "value": "Valor dos lotes (preço × qtd.)",
+    "unitsHint": "Quantidade total de todos os lotes",
+    "pricesRange": "Preços: {min} – {max}",
+    "byCategory": "Por categoria",
+    "byBrand": "Por marca",
+    "byCountry": "Por país dos lotes",
+    "inStock": "Em estoque",
+    "stock": "Estoque",
+    "preorder": "Pré-venda",
+    "priceListKind": "Lista de preços",
+    "europe": "Europa",
+    "empty": "Ainda sem dados",
+    "categories": {
+      "phones": "Smartphones",
+      "laptops": "Notebooks",
+      "wearables": "Relógios e pulseiras",
+      "tablets": "Tablets",
+      "glasses": "Óculos",
+      "audio": "Áudio",
+      "desktops": "Desktops",
+      "accessories": "Acessórios",
+      "vr": "Óculos VR",
+      "smartHome": "Casa inteligente"
+    }
+  }
+}

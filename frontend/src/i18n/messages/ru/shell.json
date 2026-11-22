@@ -1,5 +1,16 @@
 {
   "nav": {
+    "products": "Товары",
+    "stores": "Магазины",
+    "mainGroup": "Основное меню",
+    "communicationsGroup": "Коммуникации и планирование",
+    "toolsGroup": "Рабочие инструменты",
+    "dashboard": "Дашборд",
+    "analytics": "Аналитика",
+    "orders": "Продажи",
+    "messages": "Сообщения",
+    "prices": "Мои прайсы",
+    "pricing": "Ценообразование",
     "productivity": "Продуктивность",
     "hub": "Хаб",
     "email": "Почта",

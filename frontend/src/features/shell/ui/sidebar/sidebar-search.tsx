@@ -19,10 +19,11 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar-menu";
 import { askLeo } from "@/features/leo/model/leo-questions";
 import { useRouter } from "@/lib/navigation";
+import type { Panel } from "@/lib/panel";
 
-import type { Panel } from "../../domain/panel";
 import { adminSidebarItems } from "../admin-navigation";
-import { downloadAppItem, type NavGroup, type NavMainItem, type ShellT, userPanelItems } from "../navigation";
+import { type NavGroup, type NavMainItem, type ShellT, userPanelItems } from "../navigation";
+import { storePanelItems } from "../store-navigation";
 import { AskLeoItem } from "./ask-leo-item";
 
 type SearchItem = {
@@ -72,10 +73,8 @@ function getSearchItems(groups: NavGroup[], defaultGroup: string): SearchItem[] 
 function panelSearchItems(panel: Panel, t: ShellT): SearchItem[] {
   const pages = t("search.pagesGroup");
   if (panel === "admin") return getSearchItems(adminSidebarItems, pages);
-  return getSearchItems(
-    [...userPanelItems(t), { id: 99, label: t("nav.appGroup"), items: [downloadAppItem(t)] }],
-    pages,
-  );
+  if (panel === "store") return getSearchItems(storePanelItems, pages);
+  return getSearchItems(userPanelItems(t), pages);
 }
 
 function groupBy(items: SearchItem[]) {
@@ -169,7 +168,7 @@ export function SidebarSearch({ panel, extraGroups = [] }: { panel: Panel; extra
             onClick={() => handleOpenChange(true)}
             className="text-muted-foreground"
           >
-            <Search />
+            <Search className="text-sidebar-foreground" />
             <span className="flex-1">{t("search.placeholder")}</span>
             <Kbd className="group-data-[collapsible=icon]:hidden">⌘K</Kbd>
           </SidebarMenuButton>

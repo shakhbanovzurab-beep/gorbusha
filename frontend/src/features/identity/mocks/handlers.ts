@@ -26,6 +26,7 @@ import {
   messengerLinksRoute,
   telegramLinkRoute,
 } from "./messenger-links";
+import { accessRoleRoute, demoResetRoute, forgotRoute } from "./portal-routes";
 import { adminSessionRoute, loginRoute, logoutRoute, meRoute, refreshRoute } from "./session-route";
 
 export const handlers: MockRoute[] = [
@@ -35,7 +36,10 @@ export const handlers: MockRoute[] = [
   mockRoute("/v1/auth/email/start", emailStartRoute, ["POST"]),
   mockRoute("/v1/auth/email/verify", emailVerifyRoute, ["POST"]),
   mockRoute("/v1/auth/email/resend", emailResendRoute, ["POST"]),
+  mockRoute("/v1/auth/password/forgot", forgotRoute, ["POST"]),
   mockRoute("/v1/auth/password/reset", resetRoute, ["POST"]),
+  mockRoute("/v1/access/role", accessRoleRoute, ["GET"]),
+  mockRoute("/v1/access/demo-reset", demoResetRoute, ["GET"]),
   mockRoute("/v1/auth/social/providers", socialProvidersRoute, ["GET"]),
   mockRoute("/v1/auth/social/complete", socialSessionRoute, ["POST"]),
   mockRoute("/v1/auth/social/register", socialSessionRoute, ["POST"]),

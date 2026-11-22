@@ -23,18 +23,22 @@ function LoadingState() {
   );
 }
 
-/** Loads the platform configuration, then hands the draft to the editor. */
-export function PlatformPromptsScreen() {
+/** Loads the platform configuration, then hands the draft to the editor. `embedded` lets it live inside AI-модели. */
+export function PlatformPromptsScreen({ embedded = false }: { embedded?: boolean }) {
   const state = usePollingResource(platformPromptsResource);
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl tracking-tight">Промты платформы</h1>
-        <p className="text-muted-foreground text-sm">
-          Глобальные настройки Leo для всех пользователей. Применяются раньше личного контекста из Studio.
-        </p>
-      </div>
+      {embedded ? (
+        <h2 className="sr-only">Промты и настройки Leo</h2>
+      ) : (
+        <div className="flex flex-col gap-1">
+          <h1 className="text-3xl tracking-tight">Промты платформы</h1>
+          <p className="text-muted-foreground text-sm">
+            Глобальные настройки Leo для всех пользователей. Применяются раньше личного контекста из Studio.
+          </p>
+        </div>
+      )}
       {state.status === "loading" ? <LoadingState /> : null}
       {state.status === "error" ? (
         <LoadError

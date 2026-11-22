@@ -1,0 +1,145 @@
+export type StoreOrderStatus = "draft" | "sent" | "confirmed" | "shipped" | "delivered" | "cancelled";
+export type StorePaymentStatus = "paid" | "pending";
+export type StoreDeliveryKind = "pickup" | "courier" | "transport";
+
+export interface StoreOrderItem {
+  id: string;
+  /** The catalogue key, so the same product added twice merges into one line. */
+  productKey?: string;
+  name: string;
+  sku: string | null;
+  quantity: number;
+  price: number;
+  /** Each line knows its supplier: one draft may collect goods from several suppliers. */
+  supplierId?: string;
+  supplierName?: string;
+}
+
+/** A purchase order the shop places with one supplier. */
+export interface StoreOrder {
+  id: string;
+  number: string;
+  supplierId: string;
+  supplierName: string;
+  createdAt: number;
+  expectedAt: number | null;
+  status: StoreOrderStatus;
+  payment: StorePaymentStatus;
+  delivery: StoreDeliveryKind;
+  items: StoreOrderItem[];
+  comment?: string;
+}
+
+export const STORE_ORDER_STATUSES: { key: StoreOrderStatus; label: string }[] = [
+  { key: "draft", label: "Черновик" },
+  { key: "sent", label: "Отправлен" },
+  { key: "confirmed", label: "Подтверждён" },
+  { key: "shipped", label: "В пути" },
+  { key: "delivered", label: "Получен" },
+  { key: "cancelled", label: "Отменён" },
+];
+
+export const STORE_ORDER_STATUS_LABELS: Record<StoreOrderStatus, string> = {
+  draft: "Черновик",
+  sent: "Отправлен поставщику",
+  confirmed: "Подтверждён",
+  shipped: "В пути",
+  delivered: "Получен",
+  cancelled: "Отменён",
+};
+
+export const STORE_ORDER_STATUS_STYLE: Record<StoreOrderStatus, string> = {
+  draft: "border-border bg-muted/50 text-muted-foreground",
+  sent: "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-400",
+  confirmed: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-400",
+  shipped: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-400",
+  delivered:
+    "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400",
+  cancelled: "border-border bg-muted/50 text-muted-foreground",
+};
+
+export const STORE_ORDER_NEXT: Record<StoreOrderStatus, StoreOrderStatus | null> = {
+  draft: "sent",
+  sent: null,
+  confirmed: null,
+  shipped: "delivered",
+  delivered: null,
+  cancelled: null,
+};
+
+export const STORE_ORDER_NEXT_LABEL: Record<StoreOrderStatus, string> = {
+  draft: "Отправить поставщику",
+  sent: "Ждём подтверждения",
+  confirmed: "Готовится к отгрузке",
+  shipped: "Получить заказ",
+  delivered: "Заказ получен",
+  cancelled: "Заказ отменён",
+};
+
+export const STORE_ORDER_TIMELINE: StoreOrderStatus[] = ["draft", "sent", "confirmed", "shipped", "delivered"];
+
+export const STORE_ORDER_FILTERS = [
+  { key: "all", label: "Все" },
+  { key: "draft", label: "Черновики" },
+  { key: "active", label: "В работе" },
+  { key: "shipped", label: "В пути" },
+  { key: "done", label: "Завершены" },
+] as const;
+
+export type StoreOrderFilter = (typeof STORE_ORDER_FILTERS)[number]["key"];
+
+export const storeOrderTotal = (order: StoreOrder) =>
+  order.items.reduce((sum, item) => sum + item.quantity * item.price, 0);
+
+export const storeOrderUnits = (order: StoreOrder) => order.items.reduce((sum, item) => sum + item.quantity, 0);
+
+/** Older demo lines have no supplier of their own: they belong to the order's supplier. */
+export const itemSupplierId = (order: StoreOrder, item: StoreOrderItem) => item.supplierId ?? order.supplierId;
+export const itemSupplierName = (order: StoreOrder, item: StoreOrderItem) => item.supplierName ?? order.supplierName;
+
+const suppliersWord = (count: number) => {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  if (last === 1 && lastTwo !== 11) return "поставщик";
+  if (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)) return "поставщика";
+  return "поставщиков";
+};
+
+/** The suppliers in the order, in the order they first appear among the lines. */
+export function storeOrderSupplierNames(order: StoreOrder) {
+  return [...new Set(order.items.map((item) => itemSupplierName(order, item)).filter(Boolean))];
+}
+
+/** "ТехноЛайн" for a single-supplier order, "3 поставщика" for a draft collected across the market. */
+export function storeOrderSupplierLabel(order: StoreOrder) {
+  const names = storeOrderSupplierNames(order);
+  if (names.length === 0) return order.supplierName;
+  if (names.length === 1) return names[0] ?? order.supplierName;
+  return `${names.length} ${suppliersWord(names.length)}`;
+}
+
+export const isMixedOrder = (order: StoreOrder) => storeOrderSupplierNames(order).length > 1;
+
+export const matchesStoreOrderFilter = (order: StoreOrder, filter: StoreOrderFilter) => {
+  if (filter === "all") return true;
+  if (filter === "draft") return order.status === "draft";
+  if (filter === "active") return order.status === "sent" || order.status === "confirmed";
+  if (filter === "shipped") return order.status === "shipped";
+  return order.status === "delivered" || order.status === "cancelled";
+};
+
+export const matchesStoreOrderQuery = (order: StoreOrder, query: string) => {
+  const term = query.trim().toLocaleLowerCase();
+  if (!term) return true;
+  return [order.number, order.supplierName, ...order.items.map((item) => `${item.name} ${item.sku ?? ""}`)]
+    .join(" ")
+    .toLocaleLowerCase()
+    .includes(term);
+};
+
+export const storeOrderStats = (orders: StoreOrder[]) => ({
+  draft: orders.filter((order) => order.status === "draft").length,
+  active: orders.filter((order) => order.status === "sent" || order.status === "confirmed").length,
+  shipped: orders.filter((order) => order.status === "shipped").length,
+  done: orders.filter((order) => order.status === "delivered" || order.status === "cancelled").length,
+});

@@ -198,7 +198,7 @@ export interface paths {
         };
         /**
          * Read Me
-         * @description The profile, the consents and a 15-minute link to the avatar.
+         * @description The profile, the consents, the accounts and a 15-minute link to the avatar.
          */
         get: operations["read_me_v1_me_get"];
         put?: never;
@@ -697,7 +697,7 @@ export interface paths {
         };
         /**
          * Search Users
-         * @description By exact email, or by a part of the full or display name in both homes.
+         * @description By exact email, by a part of the name, or the whole directory when neither is given.
          */
         get: operations["search_users_v1_admin_users_get"];
         put?: never;
@@ -822,6 +822,214 @@ export interface paths {
          * @description Cancel before the directory switch; 409 `transfer_not_cancellable` after it.
          */
         post: operations["cancel_transfer_v1_admin_transfers__transfer_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/access/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Access Role
+         * @description The roles of the person's active accounts; 403 when there is none.
+         */
+        get: operations["access_role_v1_access_role_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Account
+         * @description The account the current panel works in.
+         */
+        get: operations["current_account_v1_account_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Account Team
+         * @description The active members of the current account and the position matrix.
+         */
+        get: operations["account_team_v1_account_team_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/team/{membership_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Member
+         * @description The head removes a member; the owner and themselves stay.
+         */
+        delete: operations["remove_member_v1_account_team__membership_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Job Title
+         * @description The head gives a member a new job title.
+         */
+        patch: operations["change_job_title_v1_account_team__membership_id__patch"];
+        trace?: never;
+    };
+    "/v1/account/ownership/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transfer Ownership
+         * @description The owner hands the account to an active member.
+         */
+        post: operations["transfer_ownership_v1_account_ownership_transfer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/team/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pending Invitations
+         * @description The pending invitations of the current account.
+         */
+        get: operations["pending_invitations_v1_account_team_invitations_get"];
+        put?: never;
+        /**
+         * Invite
+         * @description Invite an address with a job title; the link is sent by e-mail.
+         */
+        post: operations["invite_v1_account_team_invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/team/invitations/{invitation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Invitation
+         * @description Withdraw a pending invitation; its link stops working.
+         */
+        delete: operations["revoke_invitation_v1_account_team_invitations__invitation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/invitations/{token}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Invitation
+         * @description Accept the invitation addressed to the signed-in person.
+         */
+        post: operations["accept_invitation_v1_account_invitations__token__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/{account_id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Block Account
+         * @description Freeze the account's marketplace access; its members lose the portal for it.
+         */
+        post: operations["block_account_v1_admin_accounts__account_id__block_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/{account_id}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unblock Account
+         * @description Return a frozen account; a repeat or an unknown account is answered as usual.
+         */
+        post: operations["unblock_account_v1_admin_accounts__account_id__unblock_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2881,7 +3089,7 @@ export interface paths {
         };
         /**
          * Drive Picker
-         * @description Google's Picker for choosing the Drive files Shosai may read.
+         * @description Google's Picker for choosing the Drive files Gorbusha may read.
          */
         get: operations["drive_picker_v1_connectors_google_drive_picker_get"];
         put?: never;
@@ -4596,6 +4804,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptedInvitationView */
+        AcceptedInvitationView: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Job Title */
+            job_title: string;
+        };
+        /**
+         * AccountActionReason
+         * @description Why the operator acts, as a code the audit log keeps.
+         */
+        AccountActionReason: {
+            /** Reason Code */
+            reason_code: string;
+        };
         /**
          * AccountCreatedResponse
          * @description The account the confirmed registration created, signed in as at sign-in.
@@ -4624,6 +4855,38 @@ export interface components {
          * @enum {string}
          */
         AccountState: "active" | "frozen" | "banned" | "deletion_scheduled" | "deleting" | "transferring" | "deleted";
+        /** AccountView */
+        AccountView: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Name */
+            name: string;
+            /** Legal Name */
+            legal_name: string;
+            /** City */
+            city: string;
+            /** Address */
+            address: string;
+            /** Contact Name */
+            contact_name: string;
+            /** Phone */
+            phone: string;
+            /** Email */
+            email: string;
+            /** Since */
+            since: string | null;
+            /** Plan Id */
+            plan_id: string | null;
+            supplier: components["schemas"]["SupplierView"] | null;
+            store: components["schemas"]["StoreView"] | null;
+        };
         /**
          * ActionItemOut
          * @description An action item of Leo's write-up.
@@ -5096,6 +5359,18 @@ export interface components {
             created_at: string;
             /** Last Login At */
             last_login_at: string | null;
+            /** Account Kind */
+            account_kind?: string | null;
+            /** Account Status */
+            account_status?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Company Id */
+            company_id?: string | null;
+            /** City */
+            city?: string | null;
+            /** Account Detail */
+            account_detail?: string | null;
         };
         /**
          * AdminUserCard
@@ -6411,7 +6686,7 @@ export interface components {
         };
         /**
          * ExportJob
-         * @description An archive of everything Shosai keeps about the person, and where it is.
+         * @description An archive of everything Gorbusha keeps about the person, and where it is.
          */
         ExportJob: {
             /**
@@ -6990,6 +7265,39 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** InvitationDraft */
+        InvitationDraft: {
+            /** Email */
+            email: string;
+            job_title: components["schemas"]["JobTitle"];
+        };
+        /** InvitationList */
+        InvitationList: {
+            /** Items */
+            items: components["schemas"]["InvitationView"][];
+        };
+        /** InvitationView */
+        InvitationView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Job Title */
+            job_title: string;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
         /**
          * JiraAvailableOut
          * @description The Jira boards the person's connection sees; none without a connection.
@@ -7078,6 +7386,16 @@ export interface components {
          * @enum {string}
          */
         JobStage: "uploading" | "transcribing" | "enhancing" | "ready" | "failed";
+        /**
+         * JobTitle
+         * @description The job a person does in an account; it also sets what they may do.
+         * @enum {string}
+         */
+        JobTitle: "head" | "buyer" | "analyst" | "assistant";
+        /** JobTitlePatch */
+        JobTitlePatch: {
+            job_title: components["schemas"]["JobTitle"];
+        };
         /**
          * JoinBody
          * @description A guest's name; a signed-in person joins under their profile's name.
@@ -7731,6 +8049,32 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Accounts
+             * @description The accounts this person belongs to; empty for a person without one.
+             */
+            accounts?: components["schemas"]["MeAccount"][];
+        };
+        /**
+         * MeAccount
+         * @description One account the person may enter, with their job title there.
+         */
+        MeAccount: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Name */
+            name: string;
+            /** Job Title */
+            job_title: string;
+            /** Is Owner */
+            is_owner: boolean;
         };
         /**
          * MePatch
@@ -8062,7 +8406,7 @@ export interface components {
         };
         /**
          * MeetingSource
-         * @description How the meeting came to Shosai.
+         * @description How the meeting came to Gorbusha.
          * @enum {string}
          */
         MeetingSource: "live" | "import";
@@ -8086,6 +8430,29 @@ export interface components {
              * Format: date-time
              */
             resets_at: string;
+        };
+        /** MemberView */
+        MemberView: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string | null;
+            /** Job Title */
+            job_title: string;
+            /** Is Owner */
+            is_owner: boolean;
+            /** Is You */
+            is_you: boolean;
         };
         /**
          * MemoryChangeOut
@@ -8508,6 +8875,14 @@ export interface components {
             boards: components["schemas"]["StickerBoardOut"][];
             usage: components["schemas"]["StickerUsageOut"];
         };
+        /** OwnershipTransfer */
+        OwnershipTransfer: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+        };
         /** Page[AdminPlatformVersionSummary] */
         Page_AdminPlatformVersionSummary_: {
             /** Items */
@@ -8875,6 +9250,25 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * PortalAccessView
+         * @description The role the cabinet opens and the home of the first one.
+         */
+        PortalAccessView: {
+            /** Role */
+            role: string;
+            /** Roles */
+            roles: string[];
+            /** Home */
+            home: string;
+        };
+        /** PositionView */
+        PositionView: {
+            /** Job Title */
+            job_title: string;
+            /** Permissions */
+            permissions: string[];
         };
         /**
          * PreviewOut
@@ -10464,6 +10858,11 @@ export interface components {
             /** Leo Removal At */
             leo_removal_at: string | null;
         };
+        /** StoreView */
+        StoreView: {
+            /** Profile */
+            profile: string;
+        };
         /**
          * StudioActiveChoice
          * @description The prompt a role plays by from now on; null is the built-in prompt.
@@ -10721,6 +11120,23 @@ export interface components {
             done?: boolean | null;
             /** Position */
             position?: number | null;
+        };
+        /** SupplierView */
+        SupplierView: {
+            /** Specialization */
+            specialization: string;
+            /** Description */
+            description: string;
+            /** Rating */
+            rating: number;
+            /** Delivery Days */
+            delivery_days: number;
+            /** Min Order */
+            min_order: number;
+            /** Tags */
+            tags: string[];
+            /** Directory Status */
+            directory_status: string;
         };
         /**
          * SurfaceIn
@@ -11045,6 +11461,14 @@ export interface components {
         TasksDeleteBody: {
             /** Task Ids */
             task_ids: string[];
+        };
+        /** TeamView */
+        TeamView: {
+            account: components["schemas"]["AccountView"];
+            /** Items */
+            items: components["schemas"]["MemberView"][];
+            /** Positions */
+            positions: components["schemas"]["PositionView"][];
         };
         /**
          * TemplateIcon
@@ -11684,7 +12108,7 @@ export interface components {
          * PlansView
          * @description Every plan of the catalogue.
          */
-        shosai__features__billing__channels__http__admin_plans__PlansView: {
+        gorbusha__features__billing__channels__http__admin_plans__PlansView: {
             /** Plans */
             plans: components["schemas"]["PlanView"][];
         };
@@ -11692,7 +12116,7 @@ export interface components {
          * PlansView
          * @description The plans, the person's own and effective plan, and the month's minutes.
          */
-        shosai__features__billing__channels__http__plans__PlansView: {
+        gorbusha__features__billing__channels__http__plans__PlansView: {
             /** Plans */
             plans: components["schemas"]["PlanCard"][];
             /** Current Plan Id */
@@ -13243,6 +13667,406 @@ export interface operations {
             };
         };
     };
+    access_role_v1_access_role_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAccessView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    current_account_v1_account_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    account_team_v1_account_team_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_member_v1_account_team__membership_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_job_title_v1_account_team__membership_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobTitlePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    transfer_ownership_v1_account_ownership_transfer_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnershipTransfer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pending_invitations_v1_account_team_invitations_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    invite_v1_account_team_invitations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_invitation_v1_account_team_invitations__invitation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept_invitation_v1_account_invitations__token__accept_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedInvitationView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    block_account_v1_admin_accounts__account_id__block_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: {
+                shosai_admin?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountActionReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unblock_account_v1_admin_accounts__account_id__unblock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: {
+                shosai_admin?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountActionReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_plans_v1_admin_plans_get: {
         parameters: {
             query?: never;
@@ -13260,7 +14084,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["shosai__features__billing__channels__http__admin_plans__PlansView"];
+                    "application/json": components["schemas"]["gorbusha__features__billing__channels__http__admin_plans__PlansView"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
@@ -13530,7 +14354,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["shosai__features__billing__channels__http__plans__PlansView"];
+                    "application/json": components["schemas"]["gorbusha__features__billing__channels__http__plans__PlansView"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

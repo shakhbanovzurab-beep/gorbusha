@@ -1,0 +1,40 @@
+import type { RouteObject } from "react-router";
+
+import { page } from "./lazy-page";
+import { redirectRoute } from "./redirects";
+
+/** Панель магазина /store/*: независимая навигация и общая рамка панели. */
+export const storePanelRoutes: RouteObject[] = [
+  {
+    path: "/store/inbox",
+    ...page(() => import("../layouts/inbox")),
+    children: [{ index: true, ...page(() => import("../pages/store/inbox")) }],
+  },
+  {
+    path: "/store",
+    ...page(() => import("../layouts/store-panel")),
+    children: [
+      redirectRoute("", "/store/dashboard"),
+      { path: "dashboard", ...page(() => import("../pages/store/dashboard")) },
+      { path: "suppliers", ...page(() => import("../pages/store/suppliers")) },
+      { path: "products", ...page(() => import("../pages/store/products")) },
+      { path: "orders", ...page(() => import("../pages/store/orders")) },
+      { path: "sales", ...page(() => import("../pages/store/sales")) },
+      { path: "messages", ...page(() => import("../pages/store/messages")) },
+      { path: "upgrade", ...page(() => import("../pages/store/upgrade")) },
+      { path: "support", ...page(() => import("../pages/store/support")) },
+      { path: "mail", ...page(() => import("../pages/store/mail")) },
+      { path: "meetings", ...page(() => import("../pages/store/meetings")) },
+      { path: "calendar", ...page(() => import("../pages/store/calendar")) },
+      { path: "kanban", ...page(() => import("../pages/store/kanban")) },
+      {
+        path: "file-manager",
+        ...page(() => import("../layouts/store-file-manager")),
+        children: [
+          { index: true, ...page(() => import("../pages/store/file-manager")) },
+          { path: "folders/:folderId", ...page(() => import("../pages/store/folder")) },
+        ],
+      },
+    ],
+  },
+];

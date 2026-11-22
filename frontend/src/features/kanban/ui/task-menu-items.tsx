@@ -15,7 +15,6 @@ import {
 import { useTranslations } from "use-intl";
 
 import type { MenuKit } from "@/components/menu-kit";
-import { useRouter } from "@/lib/navigation";
 
 import { PRIORITIES, type Priority } from "../domain/tasks-contract";
 import { useCard, useColumn, useColumnOrder } from "../model/board-hooks";
@@ -35,7 +34,6 @@ export function TaskMenuItems({ kit: K, taskId, columnId }: { kit: MenuKit; task
   const editable = useEditable();
   const managedByJira = useManagedByJira();
   const { cards: actions } = useBoardCommands();
-  const router = useRouter();
   const t = useTranslations("kanban");
   const tc = useTranslations("common");
   if (!task) return null;
@@ -48,12 +46,6 @@ export function TaskMenuItems({ kit: K, taskId, columnId }: { kit: MenuKit; task
           <K.Item onSelect={() => window.open(task.jira?.url, "_blank", "noopener,noreferrer")}>
             <ExternalLink className="rtl:-scale-x-100" />
             {t("taskMenu.openInJira", { key: task.jira.key })}
-          </K.Item>
-        ) : null}
-        {task.space ? (
-          <K.Item onSelect={() => router.push(`/app/w/${encodeURIComponent(task.space?.workspace_slug ?? "")}/tasks`)}>
-            <ExternalLink className="rtl:-scale-x-100" />
-            {t("taskMenu.openInWorkspace", { workspace: task.space.workspace_name })}
           </K.Item>
         ) : null}
         <K.Item disabled={!editable} onSelect={() => actions.renameCard(taskId)}>

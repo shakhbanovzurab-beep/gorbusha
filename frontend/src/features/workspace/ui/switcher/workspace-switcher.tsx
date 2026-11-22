@@ -98,7 +98,7 @@ export function WorkspaceSwitcher({ slug, brand }: { slug: string | null; brand:
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" sideOffset={6} className="w-(--radix-dropdown-menu-trigger-width) min-w-64">
         <DropdownMenuGroup>
-          <ScopeOption href="/app/productivity" active={slug === null}>
+          <ScopeOption href="/app/mail" active={slug === null}>
             <span className="grid size-7 shrink-0 place-items-center rounded-md border">
               <PersonalTile className="size-4!" />
             </span>

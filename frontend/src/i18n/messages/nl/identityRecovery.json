@@ -11,5 +11,15 @@
     "done": "Log in met je nieuwe wachtwoord.",
     "signIn": "Inloggen",
     "missingToken": "Deze link is onvolledig. Open hem opnieuw vanuit de e-mail of log in met een code."
+  },
+  "forgot": {
+    "metaTitle": "Wachtwoord herstellen",
+    "title": "Herstel je wachtwoord",
+    "description": "We sturen een herstellink als er een account met dit adres bestaat.",
+    "email": "E-mailadres",
+    "submit": "Link sturen",
+    "sent": "Als er een account met dit adres bestaat, is de e-mail verzonden.",
+    "back": "Terug naar inloggen",
+    "demoLink": "Demo-link openen"
   }
 }

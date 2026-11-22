@@ -11,5 +11,15 @@
     "done": "Inicia sesión con tu contraseña nueva.",
     "signIn": "Iniciar sesión",
     "missingToken": "Este enlace está incompleto. Ábrelo de nuevo desde el correo o inicia sesión con un código."
+  },
+  "forgot": {
+    "metaTitle": "Recuperación de contraseña",
+    "title": "Recupera tu contraseña",
+    "description": "Enviaremos un enlace de restablecimiento si existe una cuenta con esta dirección.",
+    "email": "Correo",
+    "submit": "Enviar el enlace",
+    "sent": "Si existe una cuenta con esta dirección, el correo ya se ha enviado.",
+    "back": "Volver al inicio de sesión",
+    "demoLink": "Abrir el enlace de demostración"
   }
 }

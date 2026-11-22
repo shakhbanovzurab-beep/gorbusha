@@ -1,0 +1,81 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import {
+  type CatalogFilters,
+  type CatalogRow,
+  type CatalogSort,
+  EMPTY_FILTERS,
+  filterRows,
+  sortRows,
+} from "@/features/prices/domain/catalog-view";
+
+import { useViewsStore } from "../model/views-store";
+
+const PAGE_SIZE = 100;
+
+/**
+ * Filters, sorting, saved views and the growing page of rows the catalogue shows. The caller remounts the
+ * catalogue when the person jumps to a price list, so the initial filter is the focused price list.
+ */
+export function useCatalogFilters(rows: CatalogRow[], focusListId: string | null) {
+  const views = useViewsStore((state) => state.views);
+  const addView = useViewsStore((state) => state.addView);
+  const removeView = useViewsStore((state) => state.removeView);
+  const [filters, setFilters] = useState<CatalogFilters>(() =>
+    focusListId ? { ...EMPTY_FILTERS, priceListId: focusListId } : EMPTY_FILTERS,
+  );
+  const [sort, setSort] = useState<CatalogSort>("name");
+  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  const filtered = useMemo(() => sortRows(filterRows(rows, filters), sort), [rows, filters, sort]);
+  const visible = filtered.slice(0, visibleCount);
+
+  const changeFilters = (next: CatalogFilters) => {
+    setFilters(next);
+    setActiveViewId(null);
+    setVisibleCount(PAGE_SIZE);
+  };
+  const changeSort = (next: CatalogSort) => {
+    setSort(next);
+    setActiveViewId(null);
+    setVisibleCount(PAGE_SIZE);
+  };
+  const resetFilters = () => {
+    setFilters(EMPTY_FILTERS);
+    setActiveViewId(null);
+    setVisibleCount(PAGE_SIZE);
+  };
+  const applyView = (id: string) => {
+    const view = views.find((item) => item.id === id);
+    if (!view) return;
+    setFilters(structuredClone(view.filters));
+    setSort(view.sort);
+    setActiveViewId(id);
+    setVisibleCount(PAGE_SIZE);
+  };
+  const saveView = (name: string) => addView(name, filters, sort);
+  const deleteView = (id: string) => {
+    removeView(id);
+    if (activeViewId === id) setActiveViewId(null);
+  };
+
+  return {
+    filters,
+    sort,
+    views,
+    activeViewId,
+    filtered,
+    visible,
+    changeFilters,
+    changeSort,
+    resetFilters,
+    applyView,
+    saveView,
+    deleteView,
+    showMore: () => setVisibleCount((count) => count + PAGE_SIZE),
+    hasMore: filtered.length > visibleCount,
+  };
+}

@@ -5,6 +5,7 @@
     "autosave": "Les modifications sont enregistrées automatiquement."
   },
   "sections": {
+    "api": "API",
     "account": "Compte",
     "privacy": "Confidentialité",
     "billing": "Facturation",
@@ -13,7 +14,8 @@
     "mcp": "MCP",
     "memory": "Mémoire",
     "connectors": "Connecteurs",
-    "hotkeys": "Raccourcis clavier"
+    "hotkeys": "Raccourcis clavier",
+    "team": "Équipe"
   },
   "loadFailed": "Impossible de charger cette section",
   "manage": "Gérer",

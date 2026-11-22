@@ -1,5 +1,16 @@
 {
   "nav": {
+    "products": "商品",
+    "stores": "商店",
+    "mainGroup": "主選單",
+    "communicationsGroup": "通訊與規劃",
+    "toolsGroup": "工作工具",
+    "dashboard": "儀表板",
+    "analytics": "分析",
+    "orders": "銷售",
+    "messages": "訊息",
+    "prices": "我的價目",
+    "pricing": "定價",
     "productivity": "生產力",
     "hub": "中樞",
     "email": "郵件",

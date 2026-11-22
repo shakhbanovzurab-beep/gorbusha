@@ -18,6 +18,7 @@ export const LOCALIZED_SOURCES = [
   "src/features/chats/",
   "src/features/settings/",
   "src/features/studio/",
+  "src/features/prices/",
   "src/features/productivity/",
   "src/features/notes/",
   "src/features/meetings/",
@@ -52,7 +53,6 @@ export const LOCALIZED_SOURCES = [
   "src/components/meta-item.tsx",
   "src/components/emoji/",
   "src/app/pages/user/",
-  "src/app/pages/workspace/",
   "src/app/pages/standalone/",
   "src/app/errors/",
   "src/app/root/",
@@ -61,11 +61,12 @@ export const LOCALIZED_SOURCES = [
 ];
 
 /**
- * Inside the localized source, files written for the admin panel only. It is Russian by design and never
- * translated, so its text stays in code (see docs/i18n.md).
+ * Inside the localized source, files written for the Russian-only panels (admin and shop). They are Russian
+ * by design and never translated, so their text stays in code (see docs/i18n.md).
  */
 export const ADMIN_ONLY_SOURCES = [
   "src/features/shell/ui/admin-navigation.ts",
+  "src/features/shell/ui/store-navigation.ts",
   "src/features/leo/domain/admin-suggestions.ts",
   "src/features/leo/domain/chart-values.ts",
   "src/features/leo/domain/report-titles.ts",

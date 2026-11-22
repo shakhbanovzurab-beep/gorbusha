@@ -1,21 +1,24 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { actOnUser, readUser, searchUsers } from "../api/users-api";
-import type { AccountAction, AdminUser } from "../domain/contract";
+import { actOnAccount, listUsers, readUser, searchUsers } from "../api/users-api";
+import type { AccountAction, AdminUser, AdminUserCard } from "../domain/contract";
 import type { UserSearch } from "../domain/search";
 
 const USERS_KEY = ["admin", "users"] as const;
 const cardKey = (id: string) => ["admin", "user", id] as const;
 
-/** Найденные аккаунты, постранично; без запроса ничего не ищется — сервер не отдаёт список всех. */
-export function useUserSearch(search: UserSearch | null) {
+/**
+ * The account directory or a server search. With no query the whole list is shown, so the panel can account for
+ * suppliers and shops; a valid email or name narrows it, and an unfinished query waits for another character.
+ */
+export function useUserSearch(search: UserSearch | null, directory: boolean) {
   const query = useInfiniteQuery({
-    queryKey: [...USERS_KEY, search],
-    queryFn: ({ pageParam }) => searchUsers(search as UserSearch, pageParam),
+    queryKey: [...USERS_KEY, search, directory],
+    queryFn: ({ pageParam }) => (search ? searchUsers(search, pageParam) : listUsers(pageParam)),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor,
-    enabled: search !== null,
+    enabled: search !== null || directory,
   });
   const users: AdminUser[] = query.data?.pages.flatMap((page) => page.items) ?? [];
   return { ...query, users };
@@ -27,18 +30,22 @@ export function useUserCard(id: string) {
 }
 
 const DONE: Record<AccountAction, { title: string; description: string }> = {
-  block: { title: "Аккаунт заблокирован", description: "Все сессии завершены, вход закрыт до разблокировки." },
-  unblock: { title: "Аккаунт разблокирован", description: "Человек снова может войти; прежние сессии не вернутся." },
+  block: { title: "Аккаунт заблокирован", description: "Портал и команда этого аккаунта закрыты; другое аккаунт человека не затронуто." },
+  unblock: { title: "Аккаунт разблокирован", description: "Человек снова может работать в этом аккаунте." },
 };
 
-/** Блокировка и разблокировка: карточка заменяется ответом сервера, поиск перечитывается. */
+/** Account block and unblock: the card and the directory are re-read after the action. */
 export function useAccountAction(id: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ action, reasonCode }: { action: AccountAction; reasonCode: string }) =>
-      actOnUser(id, action, reasonCode),
-    onSuccess: (card, { action }) => {
-      client.setQueryData(cardKey(id), card);
+    mutationFn: async ({ action, reasonCode }: { action: AccountAction; reasonCode: string }) => {
+      const card = client.getQueryData<AdminUserCard>(cardKey(id));
+      const accountId = card?.user.company_id;
+      if (!accountId) throw new Error("account_missing");
+      await actOnAccount(accountId, action, reasonCode);
+    },
+    onSuccess: (_, { action }) => {
+      void client.invalidateQueries({ queryKey: cardKey(id) });
       void client.invalidateQueries({ queryKey: USERS_KEY });
       toast.success(DONE[action].title, { description: DONE[action].description });
     },

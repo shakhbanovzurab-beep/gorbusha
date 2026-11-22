@@ -22,11 +22,12 @@ type SidebarBrandProps = {
 };
 
 /**
- * Название Shosai в строке логотипа — начертанием знака, как на странице входа. Заглавные 14 px при логотипе 24 px:
- * ближайшая к пропорции входа (20 px при 32 px) чётная высота — с ней буквы в строке 32 px встают на целые пиксели.
+ * Название продукта в строке логотипа панели — начертанием знака, как на странице входа. Заглавные 14 px при
+ * логотипе 24 px: ближайшая к пропорции входа (20 px при 32 px) чётная высота — с ней буквы в строке 32 px встают
+ * на целые пиксели.
  */
 export function SidebarBrandName() {
-  return <ShosaiName capHeight={14} />;
+  return <ShosaiName capHeight={14} name="Gorbusha" />;
 }
 
 /**
@@ -45,7 +46,7 @@ export function SidebarBrand({ homeUrl, switcher, mark }: SidebarBrandProps) {
             tooltip={t("sidebar.open")}
             aria-label={t("sidebar.open")}
             onClick={toggleSidebar}
-            className="group/brand"
+            className="group/brand justify-center group-data-[collapsible=icon]:p-0!"
           >
             <span className="flex group-hover/brand:hidden group-focus-visible/brand:hidden">
               {mark ?? <ShosaiMark className="size-6!" />}
@@ -73,7 +74,7 @@ export function SidebarBrand({ homeUrl, switcher, mark }: SidebarBrandProps) {
         )}
         <SidebarToggleButton
           direction="close"
-          className="shrink-0 text-sidebar-foreground/70 hover:text-sidebar-foreground"
+          className="shrink-0 text-sidebar-foreground hover:text-sidebar-foreground"
         />
       </SidebarMenuItem>
     </SidebarMenu>

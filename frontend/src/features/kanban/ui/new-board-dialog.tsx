@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
-import { useRouter } from "@/lib/navigation";
+import { usePathname, useRouter } from "@/lib/navigation";
 
 import {
   BOARD_ICONS,
@@ -28,6 +28,7 @@ import {
   type BoardIcon,
   type BoardTemplate,
   boardHref,
+  kanbanHome,
 } from "../domain/board";
 import { createBoard } from "../model/board-actions";
 import { BOARD_ICON_GLYPHS, BOARD_ICON_NAMES } from "./board-icons";
@@ -59,6 +60,7 @@ function NewBoardForm({ onDone }: { onDone: () => void }) {
   const ta = useTranslations("kanbanApi");
   const tc = useTranslations("common");
   const router = useRouter();
+  const base = kanbanHome(usePathname());
   const [icon, setIcon] = useState<BoardIcon>("briefcase");
   const [template, setTemplate] = useState<BoardTemplate>("simple");
   const [, submit, pending] = useActionState(async (_: null, form: FormData) => {
@@ -66,7 +68,7 @@ function NewBoardForm({ onDone }: { onDone: () => void }) {
     const board = await createBoard({ name, icon, template }, { t, ta });
     if (board) {
       onDone();
-      router.push(boardHref(board.id));
+      router.push(boardHref(board.id, base));
     }
     return null;
   }, null);

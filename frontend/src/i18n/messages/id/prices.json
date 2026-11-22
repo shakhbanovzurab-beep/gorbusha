@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "Daftar harga saya",
+    "description": "Unggah daftar harga pemasok dan bandingkan harga beli"
+  },
+  "title": "Daftar harga saya",
+  "description": "Unggah daftar harga pemasok dan bandingkan harga beli",
+  "upload": "Unggah daftar harga",
+  "stats": {
+    "suppliers": "Pemasok",
+    "files": "Daftar harga",
+    "items": "Produk"
+  },
+  "search": "Cari file atau pemasok",
+  "filter": {
+    "supplier": "Pemasok",
+    "all": "Semua pemasok"
+  },
+  "sort": {
+    "label": "Urutkan",
+    "newest": "Terbaru dulu",
+    "oldest": "Terlama dulu"
+  },
+  "table": {
+    "file": "File",
+    "supplier": "Pemasok",
+    "items": "Produk",
+    "uploaded": "Diunggah",
+    "status": "Status",
+    "actions": "Tindakan",
+    "open": "Buka",
+    "replace": "Ganti",
+    "delete": "Hapus",
+    "itemsShort": "produk"
+  },
+  "status": {
+    "processing": "Diproses",
+    "ready": "Siap",
+    "failed": "Tidak dapat diproses"
+  },
+  "empty": {
+    "title": "Belum ada daftar harga",
+    "description": "Unggah daftar harga pemasok pertama untuk membandingkan harga beli.",
+    "action": "Unggah daftar harga"
+  },
+  "noResults": {
+    "title": "Tidak ada hasil",
+    "description": "Ubah pencarian atau filter pemasok.",
+    "reset": "Atur ulang filter"
+  },
+  "uploadDialog": {
+    "title": "Unggah daftar harga",
+    "description": "File Excel atau CSV. Tentukan pemasok untuk setiap file.",
+    "drop": "Lepaskan file di sini",
+    "or": "atau pilih dari komputer",
+    "formats": "XLSX, XLS, atau CSV",
+    "choose": "Pilih file",
+    "supplier": "Pemasok",
+    "supplierPlaceholder": "Pilih pemasok",
+    "newSupplier": "Pemasok baru",
+    "supplierName": "Nama pemasok",
+    "supplierNamePlaceholder": "Misalnya, Aqua Trade",
+    "addSupplier": "Tambah",
+    "comment": "Komentar",
+    "commentPlaceholder": "Opsional",
+    "remove": "Hapus file",
+    "missingSupplier": "Tentukan pemasok untuk setiap file",
+    "invalidType": "Hanya file XLSX, XLS, dan CSV yang didukung",
+    "confirm": "Impor ({count, number})",
+    "imported": "Daftar harga sedang diproses"
+  },
+  "details": {
+    "title": "Daftar harga",
+    "file": "File",
+    "size": "Ukuran",
+    "supplier": "Pemasok",
+    "comment": "Komentar",
+    "noComment": "Tanpa komentar",
+    "uploaded": "Diunggah",
+    "items": "Produk",
+    "status": "Status",
+    "parsing": "Produk dan harga akan muncul setelah analisis file terhubung."
+  },
+  "deleteDialog": {
+    "title": "Hapus daftar harga",
+    "description": "File “{name}” dan produknya akan dihapus.",
+    "confirm": "Hapus",
+    "deleted": "Daftar harga dihapus"
+  },
+  "replace": {
+    "toast": "File diganti",
+    "processing": "File dikirim untuk diproses"
+  },
+  "products": {
+    "title": "Produk",
+    "offers": "Penawaran",
+    "places": "Negara",
+    "minPrice": "Harga terendah",
+    "best": "Harga terbaik",
+    "search": "Cari produk atau kode barang",
+    "filter": "Negara",
+    "allPlaces": "Semua negara",
+    "sort": "Urutkan",
+    "sortName": "Menurut nama",
+    "sortPriceAsc": "Termurah dulu",
+    "sortPriceDesc": "Termahal dulu",
+    "empty": "Belum ada produk di daftar harga ini",
+    "emptyHint": "Produk akan muncul setelah file dianalisis.",
+    "processing": "File sedang diproses",
+    "processingHint": "Produk akan muncul setelah analisis selesai.",
+    "failed": "File tidak dapat dianalisis",
+    "failedHint": "Unggah ulang file atau hubungi pemasok.",
+    "notFound": "Daftar harga tidak ditemukan",
+    "back": "Kembali ke daftar harga",
+    "noResults": "Tidak ada hasil",
+    "stock": "{count, number} buah"
+  },
+  "dashboard": {
+    "title": "Dasbor",
+    "description": "Ringkasan produk, batch, dan harga",
+    "products": "Produk",
+    "batches": "Batch",
+    "units": "Unit dengan jumlah",
+    "value": "Nilai batch (harga × jumlah)",
+    "unitsHint": "Total jumlah di semua batch",
+    "pricesRange": "Harga: {min} – {max}",
+    "byCategory": "Menurut kategori",
+    "byBrand": "Menurut merek",
+    "byCountry": "Menurut negara batch",
+    "inStock": "Tersedia",
+    "stock": "Stok",
+    "preorder": "Pra-pesan",
+    "priceListKind": "Daftar harga",
+    "europe": "Eropa",
+    "empty": "Belum ada data",
+    "categories": {
+      "phones": "Ponsel",
+      "laptops": "Laptop",
+      "wearables": "Jam dan gelang",
+      "tablets": "Tablet",
+      "glasses": "Kacamata",
+      "audio": "Audio",
+      "desktops": "Desktop",
+      "accessories": "Aksesori",
+      "vr": "Headset VR",
+      "smartHome": "Rumah pintar"
+    }
+  }
+}

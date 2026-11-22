@@ -13,9 +13,18 @@ const STATES = {
   past: { icon: History, action: { href: "/app/notes", labelKey: "upload", icon: Upload } },
 } as const;
 
-export function MeetingsEmpty({ kind }: { kind: keyof typeof STATES }) {
+export function MeetingsEmpty({
+  kind,
+  calendarHref = "/app/calendar",
+  notesHref = "/app/notes",
+}: {
+  kind: keyof typeof STATES;
+  calendarHref?: string;
+  notesHref?: string;
+}) {
   const t = useTranslations("meetings");
-  const { icon: Icon, action } = STATES[kind];
+  const { icon: Icon, action: baseAction } = STATES[kind];
+  const action = baseAction ? { ...baseAction, href: kind === "past" ? notesHref : calendarHref } : null;
   return (
     <Empty className="rounded-xl border border-dashed">
       <EmptyHeader>

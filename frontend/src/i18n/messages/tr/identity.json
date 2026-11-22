@@ -9,7 +9,19 @@
     "emailPlaceholder": "E-posta adresinizi girin",
     "continueWithEmail": "E-postayla devam et",
     "orEmail": "veya e-postanızı kullanın",
-    "terms": "Devam ederek <terms>Koşullarımızı</terms> ve <privacy>Gizlilik Politikamızı</privacy> kabul etmiş olursunuz."
+    "terms": "Devam ederek <terms>Koşullarımızı</terms> ve <privacy>Gizlilik Politikamızı</privacy> kabul etmiş olursunuz.",
+    "title": "Giriş yap",
+    "description": "Çalışma alanı, mağaza ve yönetim için tek giriş noktası.",
+    "password": "Şifre",
+    "passwordPlaceholder": "Şifrenizi girin",
+    "submit": "Giriş yap",
+    "forgot": "Şifrenizi mi unuttunuz?",
+    "showPassword": "Şifreyi göster",
+    "hidePassword": "Şifreyi gizle",
+    "registrationClosed": "Kayıt kapalı. Erişimi yönetici verir.",
+    "demoTitle": "Demo erişimi",
+    "demoFill": "Kullan",
+    "passwordRequired": "Şifrenizi girin."
   },
   "code": {
     "title": "E-postanızı kontrol edin",
@@ -76,5 +88,11 @@
   "session": {
     "languageNotSaved": "Dil bu cihazda değişti ama hesabınıza kaydedilmedi.",
     "signOutUnconfirmed": "Bu cihazda çıkış yaptınız ama sunucu bunu onaylamadı. Bağlantı geldiğinde tekrar giriş yapıp çıkış yapın."
+  },
+  "invitation": {
+    "title": "Ekip daveti",
+    "accepting": "Davetiniz kabul ediliyor…",
+    "failed": "Davet kabul edilemedi.",
+    "retry": "Tekrar dene"
   }
 }

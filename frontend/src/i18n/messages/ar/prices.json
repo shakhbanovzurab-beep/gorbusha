@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "قوائم أسعاري",
+    "description": "ارفع قوائم أسعار الموردين وقارن أسعار الشراء"
+  },
+  "title": "قوائم أسعاري",
+  "description": "ارفع قوائم أسعار الموردين وقارن أسعار الشراء",
+  "upload": "رفع قائمة أسعار",
+  "stats": {
+    "suppliers": "الموردون",
+    "files": "القوائم",
+    "items": "المنتجات"
+  },
+  "search": "البحث حسب الملف أو المورد",
+  "filter": {
+    "supplier": "المورد",
+    "all": "كل الموردين"
+  },
+  "sort": {
+    "label": "الترتيب",
+    "newest": "الأحدث أولًا",
+    "oldest": "الأقدم أولًا"
+  },
+  "table": {
+    "file": "الملف",
+    "supplier": "المورد",
+    "items": "المنتجات",
+    "uploaded": "تاريخ الرفع",
+    "status": "الحالة",
+    "actions": "الإجراءات",
+    "open": "فتح",
+    "replace": "استبدال",
+    "delete": "حذف",
+    "itemsShort": "منتج"
+  },
+  "status": {
+    "processing": "قيد المعالجة",
+    "ready": "جاهز",
+    "failed": "خطأ"
+  },
+  "empty": {
+    "title": "لا توجد قوائم بعد",
+    "description": "ارفع أول قائمة أسعار لمورد لمقارنة أسعار الشراء.",
+    "action": "رفع قائمة أسعار"
+  },
+  "noResults": {
+    "title": "لا توجد نتائج",
+    "description": "غيّر نص البحث أو مرشح المورد.",
+    "reset": "إعادة ضبط المرشحات"
+  },
+  "uploadDialog": {
+    "title": "رفع قوائم الأسعار",
+    "description": "ملفات Excel أو CSV. حدّد المورد لكل ملف.",
+    "drop": "أفلت الملفات هنا",
+    "or": "أو اخترها من جهازك",
+    "formats": "XLSX أو XLS أو CSV",
+    "choose": "اختيار الملفات",
+    "supplier": "المورد",
+    "supplierPlaceholder": "اختر موردًا",
+    "newSupplier": "مورد جديد",
+    "supplierName": "اسم المورد",
+    "supplierNamePlaceholder": "مثلًا، شركة أكوا للتجارة",
+    "addSupplier": "إضافة",
+    "comment": "تعليق",
+    "commentPlaceholder": "اختياري",
+    "remove": "إزالة الملف",
+    "missingSupplier": "حدّد موردًا لكل ملف",
+    "invalidType": "الملفات المدعومة هي XLSX وXLS وCSV فقط",
+    "confirm": "استيراد ({count, number})",
+    "imported": "تمت إضافة القوائم إلى المعالجة"
+  },
+  "details": {
+    "title": "قائمة الأسعار",
+    "file": "الملف",
+    "size": "الحجم",
+    "supplier": "المورد",
+    "comment": "تعليق",
+    "noComment": "بدون تعليق",
+    "uploaded": "تاريخ الرفع",
+    "items": "المنتجات",
+    "status": "الحالة",
+    "parsing": "ستظهر المنتجات والأسعار بعد ربط تحليل الملفات."
+  },
+  "deleteDialog": {
+    "title": "حذف قائمة الأسعار",
+    "description": "سيُحذف الملف «{name}» ومنتجاته.",
+    "confirm": "حذف",
+    "deleted": "تم حذف القائمة"
+  },
+  "replace": {
+    "toast": "تم استبدال الملف",
+    "processing": "تم إرسال الملف للمعالجة"
+  },
+  "products": {
+    "title": "المنتجات",
+    "offers": "العروض",
+    "places": "الدول",
+    "minPrice": "أقل سعر",
+    "best": "أفضل سعر",
+    "search": "البحث حسب المنتج أو رمز الصنف",
+    "filter": "الدولة",
+    "allPlaces": "كل الدول",
+    "sort": "الترتيب",
+    "sortName": "حسب الاسم",
+    "sortPriceAsc": "الأرخص أولًا",
+    "sortPriceDesc": "الأغلى أولًا",
+    "empty": "لا توجد منتجات في هذه القائمة بعد",
+    "emptyHint": "ستظهر المنتجات بعد تحليل الملف.",
+    "processing": "يجري تحليل الملف",
+    "processingHint": "ستظهر المنتجات عند انتهاء التحليل.",
+    "failed": "تعذّر تحليل الملف",
+    "failedHint": "ارفع الملف مرة أخرى أو تواصل مع المورد.",
+    "notFound": "القائمة غير موجودة",
+    "back": "العودة إلى القوائم",
+    "noResults": "لا توجد نتائج",
+    "stock": "{count, number} قطعة"
+  },
+  "dashboard": {
+    "title": "لوحة التحكم",
+    "description": "نظرة عامة على المنتجات والدفعات والأسعار",
+    "products": "المنتجات",
+    "batches": "الدفعات",
+    "units": "الوحدات مع الكمية",
+    "value": "قيمة الدفعات (السعر × الكمية)",
+    "unitsHint": "إجمالي الكمية في كل الدفعات",
+    "pricesRange": "الأسعار: {min} – {max}",
+    "byCategory": "حسب الفئة",
+    "byBrand": "حسب العلامة",
+    "byCountry": "حسب بلد الدفعات",
+    "inStock": "متوفر",
+    "stock": "المخزون",
+    "preorder": "طلب مسبق",
+    "priceListKind": "قائمة الأسعار",
+    "europe": "أوروبا",
+    "empty": "لا توجد بيانات بعد",
+    "categories": {
+      "phones": "هواتف ذكية",
+      "laptops": "حواسيب محمولة",
+      "wearables": "ساعات وأساور",
+      "tablets": "أجهزة لوحية",
+      "glasses": "نظارات",
+      "audio": "صوتيات",
+      "desktops": "حواسيب مكتبية",
+      "accessories": "مرفقات",
+      "vr": "نظارات واقع افتراضي",
+      "smartHome": "منزل ذكي"
+    }
+  }
+}

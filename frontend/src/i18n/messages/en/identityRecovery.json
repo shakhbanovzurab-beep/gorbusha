@@ -11,5 +11,15 @@
     "done": "Sign in with your new password.",
     "signIn": "Sign in",
     "missingToken": "This link is incomplete. Open it again from the email, or sign in with a code."
+  },
+  "forgot": {
+    "metaTitle": "Password recovery",
+    "title": "Recover your password",
+    "description": "We will email a reset link if an account with this address exists.",
+    "email": "Email",
+    "submit": "Send the link",
+    "sent": "If an account with this address exists, the email has been sent.",
+    "back": "Back to sign in",
+    "demoLink": "Open the demo reset link"
   }
 }

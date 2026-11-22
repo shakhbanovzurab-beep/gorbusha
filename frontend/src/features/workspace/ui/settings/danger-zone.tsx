@@ -57,7 +57,7 @@ export function DangerZone() {
         onConfirm={async () => {
           setConfirming(false);
           const done = deleting ? await deleteWorkspace(ws, name, shared) : await leaveWorkspace(ws, name, shared);
-          if (done) router.push("/app/productivity");
+          if (done) router.push("/app/mail");
         }}
         onCancel={() => setConfirming(false)}
       />

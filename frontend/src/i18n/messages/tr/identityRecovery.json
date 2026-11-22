@@ -11,5 +11,15 @@
     "done": "Yeni şifrenizle giriş yapın.",
     "signIn": "Giriş yap",
     "missingToken": "Bu bağlantı eksik. E-postadan yeniden açın veya kodla giriş yapın."
+  },
+  "forgot": {
+    "metaTitle": "Şifre kurtarma",
+    "title": "Şifrenizi kurtarın",
+    "description": "Bu adrese ait bir hesap varsa sıfırlama bağlantısı göndereceğiz.",
+    "email": "E-posta",
+    "submit": "Bağlantıyı gönder",
+    "sent": "Bu adrese ait bir hesap varsa e-posta gönderildi.",
+    "back": "Girişe dön",
+    "demoLink": "Demo bağlantısını aç"
   }
 }

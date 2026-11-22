@@ -9,7 +9,19 @@
     "emailPlaceholder": "Enter your email",
     "continueWithEmail": "Continue with email",
     "orEmail": "or use your email",
-    "terms": "By continuing, you agree to our <terms>Terms</terms> and <privacy>Privacy Policy</privacy>."
+    "terms": "By continuing, you agree to our <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
+    "title": "Sign in",
+    "description": "One entry point for the workspace, the shop and the admin panel.",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "submit": "Sign in",
+    "forgot": "Forgot password?",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "registrationClosed": "Sign-up is closed. An administrator grants access.",
+    "demoTitle": "Demo access",
+    "demoFill": "Use",
+    "passwordRequired": "Enter your password."
   },
   "code": {
     "title": "Check your email",
@@ -76,5 +88,11 @@
   "session": {
     "languageNotSaved": "The language changed on this device but wasn’t saved to your account.",
     "signOutUnconfirmed": "You’re signed out on this device, but the server didn’t confirm it. Sign in and out again when you’re back online."
+  },
+  "invitation": {
+    "title": "Team invitation",
+    "accepting": "Accepting your invitation…",
+    "failed": "The invitation could not be accepted.",
+    "retry": "Try again"
   }
 }

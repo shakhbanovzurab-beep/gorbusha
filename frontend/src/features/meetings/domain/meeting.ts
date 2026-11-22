@@ -59,7 +59,8 @@ export type MeetingsView = (typeof MEETINGS_VIEWS)[number];
 export const parseMeetingsView = (value: unknown): MeetingsView =>
   MEETINGS_VIEWS.find((view) => view === value) ?? "all";
 
-export const viewHref = (view: MeetingsView) => (view === "all" ? "/app/meetings" : `/app/meetings?view=${view}`);
+export const viewHref = (view: MeetingsView, base = "/app/meetings") =>
+  view === "all" ? base : `${base}?view=${view}`;
 
 export type MeetingBuckets = Record<MeetingStatus, Meeting[]>;
 

@@ -9,7 +9,19 @@
     "emailPlaceholder": "Saisissez votre e-mail",
     "continueWithEmail": "Continuer par e-mail",
     "orEmail": "ou utilisez votre e-mail",
-    "terms": "En continuant, vous acceptez nos <terms>Conditions d’utilisation</terms> et notre <privacy>Politique de confidentialité</privacy>."
+    "terms": "En continuant, vous acceptez nos <terms>Conditions d’utilisation</terms> et notre <privacy>Politique de confidentialité</privacy>.",
+    "title": "Connexion",
+    "description": "Un seul point d’entrée pour l’espace de travail, la boutique et l’administration.",
+    "password": "Mot de passe",
+    "passwordPlaceholder": "Saisissez votre mot de passe",
+    "submit": "Se connecter",
+    "forgot": "Mot de passe oublié ?",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "registrationClosed": "L’inscription est fermée. L’accès est accordé par un administrateur.",
+    "demoTitle": "Accès de démonstration",
+    "demoFill": "Utiliser",
+    "passwordRequired": "Saisissez votre mot de passe."
   },
   "code": {
     "title": "Consultez vos e-mails",
@@ -76,5 +88,11 @@
   "session": {
     "languageNotSaved": "La langue a changé sur cet appareil, mais n’a pas été enregistrée dans votre compte.",
     "signOutUnconfirmed": "Vous êtes déconnecté sur cet appareil, mais le serveur ne l’a pas confirmé. Reconnectez-vous puis déconnectez-vous une fois en ligne."
+  },
+  "invitation": {
+    "title": "Invitation à l’équipe",
+    "accepting": "Acceptation de votre invitation…",
+    "failed": "L’invitation n’a pas pu être acceptée.",
+    "retry": "Réessayer"
   }
 }

@@ -5,30 +5,21 @@ import { useTranslations } from "use-intl";
 import { useShallow } from "zustand/react/shallow";
 
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { THEME_PRESET_OPTIONS, type ThemePreset } from "@/lib/preferences/theme";
 
-import { type FontKey, fontOptions } from "../domain/fonts";
 import { usePreferencesStore } from "../model/preferences-provider";
 import { PreferenceToggle } from "./preference-toggle";
 
 /** The header's layout settings, in the interface language (Russian in the admin panel). */
 export function LayoutControls() {
   const t = useTranslations("layoutControls");
-  const { values, resolvedThemeMode, setPreference, resetPreferences } = usePreferencesStore(
+  const { values, setPreference, resetPreferences } = usePreferencesStore(
     useShallow((state) => ({
       values: state.values,
-      resolvedThemeMode: state.resolvedThemeMode,
       setPreference: state.setPreference,
       resetPreferences: state.resetPreferences,
     })),
   );
-
-  // Typed handlers: the Select reports its value as the option's string key.
-  const onPresetChange = (preset: ThemePreset) => setPreference("theme_preset", preset);
-  const onFontChange = (font: FontKey) => setPreference("font", font);
 
   return (
     <Popover>
@@ -44,48 +35,6 @@ export function LayoutControls() {
             <p className="text-muted-foreground text-xs">{t("preferencesHint")}</p>
           </div>
           <div className="space-y-3 **:data-[slot=toggle-group]:w-full **:data-[slot=toggle-group-item]:flex-1 **:data-[slot=toggle-group-item]:text-xs">
-            <div className="space-y-1">
-              <Label className="font-medium text-xs">{t("themePreset")}</Label>
-              <Select value={values.theme_preset} onValueChange={onPresetChange}>
-                <SelectTrigger size="sm" className="w-full text-xs">
-                  <SelectValue placeholder={t("presetPlaceholder")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {THEME_PRESET_OPTIONS.map((preset) => (
-                      <SelectItem key={preset.value} className="text-xs" value={preset.value}>
-                        <span
-                          className="size-2.5 rounded-full"
-                          style={{
-                            backgroundColor: resolvedThemeMode === "dark" ? preset.primary.dark : preset.primary.light,
-                          }}
-                        />
-                        {preset.value === "default" ? t("defaultPreset") : preset.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1">
-              <Label className="font-medium text-xs">{t("fonts")}</Label>
-              <Select value={values.font} onValueChange={onFontChange}>
-                <SelectTrigger size="sm" className="w-full text-xs">
-                  <SelectValue placeholder={t("fontPlaceholder")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {fontOptions.map((option) => (
-                      <SelectItem key={option.key} className="text-xs" value={option.key}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-
             <PreferenceToggle
               label={t("themeMode")}
               value={values.theme_mode}

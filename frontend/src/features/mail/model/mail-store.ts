@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { create } from "zustand";
 
-import { mails as initialMails } from "../data/mails";
+import { initialMails } from "../data/initial-mails";
 import type { Mail, MailFolder } from "../domain/mail";
 import type { MailWords } from "./words";
 

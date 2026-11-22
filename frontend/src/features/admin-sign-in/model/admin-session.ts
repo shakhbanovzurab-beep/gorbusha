@@ -16,8 +16,8 @@ export async function signIn(username: string, password: string): Promise<string
   }
 }
 
-// Адрес входа из сборки; после выхода вкладка уходит туда (сам адрес проверяют маршруты).
-const LOGIN_PATH = import.meta.env.VITE_ADMIN_LOGIN_PATH?.trim() || "/";
+// Прежний адрес входа из сборки, если он задан; иначе общая страница входа экосистемы.
+const LOGIN_PATH = import.meta.env.VITE_ADMIN_LOGIN_PATH?.trim() || "/app/login";
 
 /**
  * Выход из меню админки: сервер закрывает сессию, вкладка забывает загруженные данные админки и уходит на

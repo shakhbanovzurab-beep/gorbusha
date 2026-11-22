@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "Bảng giá của tôi",
+    "description": "Tải lên bảng giá của nhà cung cấp và so sánh giá mua"
+  },
+  "title": "Bảng giá của tôi",
+  "description": "Tải lên bảng giá của nhà cung cấp và so sánh giá mua",
+  "upload": "Tải bảng giá lên",
+  "stats": {
+    "suppliers": "Nhà cung cấp",
+    "files": "Bảng giá",
+    "items": "Sản phẩm"
+  },
+  "search": "Tìm theo tệp hoặc nhà cung cấp",
+  "filter": {
+    "supplier": "Nhà cung cấp",
+    "all": "Tất cả nhà cung cấp"
+  },
+  "sort": {
+    "label": "Sắp xếp",
+    "newest": "Mới nhất trước",
+    "oldest": "Cũ nhất trước"
+  },
+  "table": {
+    "file": "Tệp",
+    "supplier": "Nhà cung cấp",
+    "items": "Sản phẩm",
+    "uploaded": "Đã tải lên",
+    "status": "Trạng thái",
+    "actions": "Thao tác",
+    "open": "Mở",
+    "replace": "Thay thế",
+    "delete": "Xóa",
+    "itemsShort": "SP"
+  },
+  "status": {
+    "processing": "Đang xử lý",
+    "ready": "Sẵn sàng",
+    "failed": "Lỗi"
+  },
+  "empty": {
+    "title": "Chưa có bảng giá",
+    "description": "Tải lên bảng giá đầu tiên của nhà cung cấp để so sánh giá mua.",
+    "action": "Tải bảng giá lên"
+  },
+  "noResults": {
+    "title": "Không tìm thấy",
+    "description": "Đổi từ khóa hoặc bộ lọc nhà cung cấp.",
+    "reset": "Xóa bộ lọc"
+  },
+  "uploadDialog": {
+    "title": "Tải bảng giá lên",
+    "description": "Tệp Excel hoặc CSV. Chọn nhà cung cấp cho từng tệp.",
+    "drop": "Kéo tệp vào đây",
+    "or": "hoặc chọn trên máy tính",
+    "formats": "XLSX, XLS hoặc CSV",
+    "choose": "Chọn tệp",
+    "supplier": "Nhà cung cấp",
+    "supplierPlaceholder": "Chọn nhà cung cấp",
+    "newSupplier": "Nhà cung cấp mới",
+    "supplierName": "Tên nhà cung cấp",
+    "supplierNamePlaceholder": "Ví dụ, Aqua Trade",
+    "addSupplier": "Thêm",
+    "comment": "Ghi chú",
+    "commentPlaceholder": "Không bắt buộc",
+    "remove": "Bỏ tệp",
+    "missingSupplier": "Chọn nhà cung cấp cho từng tệp",
+    "invalidType": "Chỉ hỗ trợ tệp XLSX, XLS và CSV",
+    "confirm": "Nhập ({count, number})",
+    "imported": "Bảng giá đang được xử lý"
+  },
+  "details": {
+    "title": "Bảng giá",
+    "file": "Tệp",
+    "size": "Kích thước",
+    "supplier": "Nhà cung cấp",
+    "comment": "Ghi chú",
+    "noComment": "Không có ghi chú",
+    "uploaded": "Đã tải lên",
+    "items": "Sản phẩm",
+    "status": "Trạng thái",
+    "parsing": "Sản phẩm và giá sẽ hiện khi kết nối phân tích tệp."
+  },
+  "deleteDialog": {
+    "title": "Xóa bảng giá",
+    "description": "Tệp “{name}” và các sản phẩm sẽ bị xóa.",
+    "confirm": "Xóa",
+    "deleted": "Đã xóa bảng giá"
+  },
+  "replace": {
+    "toast": "Đã thay tệp",
+    "processing": "Đã gửi tệp để xử lý"
+  },
+  "products": {
+    "title": "Sản phẩm",
+    "offers": "Giá chào",
+    "places": "Quốc gia",
+    "minPrice": "Giá thấp nhất",
+    "best": "Giá tốt nhất",
+    "search": "Tìm theo sản phẩm hoặc mã hàng",
+    "filter": "Quốc gia",
+    "allPlaces": "Tất cả quốc gia",
+    "sort": "Sắp xếp",
+    "sortName": "Theo tên",
+    "sortPriceAsc": "Rẻ nhất trước",
+    "sortPriceDesc": "Đắt nhất trước",
+    "empty": "Chưa có sản phẩm trong bảng giá này",
+    "emptyHint": "Sản phẩm sẽ hiện khi tệp được phân tích.",
+    "processing": "Tệp đang được xử lý",
+    "processingHint": "Sản phẩm sẽ hiện khi phân tích xong.",
+    "failed": "Không phân tích được tệp",
+    "failedHint": "Tải tệp lên lại hoặc liên hệ nhà cung cấp.",
+    "notFound": "Không tìm thấy bảng giá",
+    "back": "Quay lại bảng giá",
+    "noResults": "Không tìm thấy",
+    "stock": "{count, number} cái"
+  },
+  "dashboard": {
+    "title": "Bảng điều khiển",
+    "description": "Tổng quan sản phẩm, lô hàng và giá",
+    "products": "Sản phẩm",
+    "batches": "Lô hàng",
+    "units": "Đơn vị có số lượng",
+    "value": "Giá trị lô hàng (giá × số lượng)",
+    "unitsHint": "Tổng số lượng của tất cả lô hàng",
+    "pricesRange": "Giá: {min} – {max}",
+    "byCategory": "Theo danh mục",
+    "byBrand": "Theo thương hiệu",
+    "byCountry": "Theo quốc gia của lô hàng",
+    "inStock": "Còn hàng",
+    "stock": "Tồn kho",
+    "preorder": "Đặt trước",
+    "priceListKind": "Bảng giá",
+    "europe": "Châu Âu",
+    "empty": "Chưa có dữ liệu",
+    "categories": {
+      "phones": "Điện thoại",
+      "laptops": "Máy tính xách tay",
+      "wearables": "Đồng hồ và vòng đeo",
+      "tablets": "Máy tính bảng",
+      "glasses": "Kính",
+      "audio": "Âm thanh",
+      "desktops": "Máy tính để bàn",
+      "accessories": "Phụ kiện",
+      "vr": "Kính VR",
+      "smartHome": "Nhà thông minh"
+    }
+  }
+}

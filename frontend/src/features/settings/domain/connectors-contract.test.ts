@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
  * категорию. Список кодов кабинета сверяется с перечислениями домена бэкенда, иначе новый код покажется без слов.
  */
 
-const DOMAIN = "../../../../../backend/src/shosai/features/connectors/domain/";
+const DOMAIN = "../../../../../backend/src/gorbusha/features/connectors/domain/";
 const source = (file: string) => readFileSync(fileURLToPath(new URL(DOMAIN + file, import.meta.url)), "utf8");
 
 // Значения StrEnum класса: строки вида `    NAME = "value"` до следующего класса.

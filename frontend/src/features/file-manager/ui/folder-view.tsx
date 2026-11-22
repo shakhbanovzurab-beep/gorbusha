@@ -20,6 +20,7 @@ import { LeoFileIcon } from "./leo-file-icon";
 /** "My files", which takes you back and also accepts a dropped file to move it out of the folder. */
 function MyFilesCrumb({ view }: { view: FileManagerView }) {
   const t = useTranslations("fileManager");
+  const { base } = useFileManager();
   const { ref, isDropTarget } = useDroppable({
     id: "folder:root",
     type: "folder",
@@ -30,7 +31,7 @@ function MyFilesCrumb({ view }: { view: FileManagerView }) {
   return (
     <Link
       ref={ref}
-      href={rootHref(view)}
+      href={rootHref(view, base)}
       className={cn(
         "-mx-1.5 shrink-0 rounded-md px-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
         isDropTarget && "bg-primary/10 text-foreground ring-2 ring-primary",
@@ -44,7 +45,7 @@ function MyFilesCrumb({ view }: { view: FileManagerView }) {
 /** A folder's own page: back to all files, the folder's actions, and only its files. */
 export function FolderView({ folderId, view }: { folderId: string; view: FileManagerView }) {
   const t = useTranslations("fileManager");
-  const { folders, files } = useFileManager();
+  const { folders, files, base } = useFileManager();
   const folder = folders.find((f) => f.id === folderId);
 
   if (!folder) {
@@ -59,7 +60,7 @@ export function FolderView({ folderId, view }: { folderId: string; view: FileMan
         </EmptyHeader>
         <EmptyContent>
           <Button variant="outline" size="sm" asChild>
-            <Link href={rootHref(view)}>
+            <Link href={rootHref(view, base)}>
               <ArrowLeft data-icon="inline-start" className="rtl:-scale-x-100" />
               {t("folder.backToMyFiles")}
             </Link>
@@ -75,7 +76,7 @@ export function FolderView({ folderId, view }: { folderId: string; view: FileMan
       view={view}
       leading={
         <Button variant="ghost" size="sm" className="-ms-2 shrink-0" asChild>
-          <Link href={rootHref(view)}>
+          <Link href={rootHref(view, base)}>
             <ArrowLeft data-icon="inline-start" className="rtl:-scale-x-100" />
             {t("folder.back")}
           </Link>

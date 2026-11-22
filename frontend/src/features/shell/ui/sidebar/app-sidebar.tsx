@@ -9,18 +9,15 @@ import { Sidebar } from "@/components/ui/sidebar-panel";
 import { SidebarContent, SidebarFooter, SidebarHeader } from "@/components/ui/sidebar-sections";
 import { AdminMenu } from "@/features/admin-sign-in/ui/admin-menu";
 import { useSidebarPreferences } from "@/features/preferences/model/preferences-provider";
-import { workspacePath, workspaceSlugFromPath } from "@/features/workspace/domain/paths";
-import { useWorkspaces } from "@/features/workspace/model/resources";
-import { ScopeMark } from "@/features/workspace/ui/switcher/scope-mark";
-import { WorkspaceSwitcher } from "@/features/workspace/ui/switcher/workspace-switcher";
-import { usePathname } from "@/lib/navigation";
+import type { Panel } from "@/lib/panel";
 
-import { type Panel, panelHomeUrls } from "../../domain/panel";
+import { panelHomeUrls } from "../../domain/panel";
 import { adminSidebarItems } from "../admin-navigation";
-import { type NavGroup, userPanelItems, workspaceSidebarItems } from "../navigation";
+import { type NavGroup, userPanelItems } from "../navigation";
+import { storePanelItems } from "../store-navigation";
 import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
-import { SidebarBrand, SidebarBrandName } from "./sidebar-brand";
+import { SidebarBrand } from "./sidebar-brand";
 import { SidebarSearch } from "./sidebar-search";
 
 type SidebarPartsProps = {
@@ -49,38 +46,22 @@ function SidebarParts({ panel, homeUrl, items, searchGroups, switcher, mark, foo
   );
 }
 
-/**
- * The user panel shows Personal or one workspace, told apart by the address (`/app/w/{slug}/…`). The
- * sidebar follows: personal tools, or the workspace's shared work. Search reaches the other side too.
- */
+/** The user panel's sidebar: the personal tools, with no workspace switch on top. */
 function UserPanelParts() {
   const t = useTranslations("shell");
-  const pathname = usePathname();
-  const workspaces = useWorkspaces();
-  const list = workspaces.status === "ready" ? workspaces.data.workspaces : [];
-  const slug = workspaceSlugFromPath(pathname);
-  const current = slug ? list.find((w) => w.slug === slug) : undefined;
-  const workspaceList: NavGroup = {
-    id: 97,
-    label: t("nav.workspacesGroup"),
-    items: list.map((w) => ({ id: `ws-${w.id}`, title: w.name, url: workspacePath(w.slug) })),
-  };
+  return (
+    <SidebarParts panel="dashboard" homeUrl={panelHomeUrls.dashboard} items={userPanelItems(t)} footer={<NavUser />} />
+  );
+}
+
+/** The shop platform's sidebar: suppliers and the market instead of shops and the supplier's own products. */
+function StorePanelParts() {
   return (
     <SidebarParts
-      panel="dashboard"
-      homeUrl={slug ? workspacePath(slug) : panelHomeUrls.dashboard}
-      items={slug ? workspaceSidebarItems(slug, t) : userPanelItems(t)}
-      searchGroups={
-        current
-          ? [
-              { id: 96, label: current.name, items: workspaceSidebarItems(current.slug, t).flatMap((g) => g.items) },
-              workspaceList,
-            ]
-          : [workspaceList]
-      }
-      switcher={<WorkspaceSwitcher slug={slug} brand={<SidebarBrandName />} />}
-      mark={<ScopeMark slug={slug} />}
-      footer={<NavUser />}
+      panel="store"
+      homeUrl={panelHomeUrls.store}
+      items={storePanelItems}
+      footer={<NavUser panel="store" />}
     />
   );
 }
@@ -92,13 +73,15 @@ export function AppSidebar({ panel, ...props }: React.ComponentProps<typeof Side
   // The sidebar sits where reading starts: on the right in a right-to-left language.
   const side = useDirection() === "rtl" ? "right" : "left";
 
+  let content = (
+    <SidebarParts panel={panel} homeUrl={panelHomeUrls[panel]} items={adminSidebarItems} footer={<AdminMenu />} />
+  );
+  if (panel === "dashboard") content = <UserPanelParts />;
+  else if (panel === "store") content = <StorePanelParts />;
+
   return (
     <Sidebar {...props} side={side} variant={variant} collapsible={collapsible}>
-      {panel === "dashboard" ? (
-        <UserPanelParts />
-      ) : (
-        <SidebarParts panel={panel} homeUrl={panelHomeUrls[panel]} items={adminSidebarItems} footer={<AdminMenu />} />
-      )}
+      {content}
     </Sidebar>
   );
 }

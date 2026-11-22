@@ -2,8 +2,7 @@
 
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import { CURRENCIES, PERIODS, TRANSACTION_STATUSES, type TransactionsQuery } from "../domain/contract";
-import { CURRENCY_NAMES } from "../domain/format";
+import { PERIODS, TRANSACTION_STATUSES, type TransactionsQuery } from "../domain/contract";
 import { PERIOD_LABELS, STATUS_LABELS } from "../domain/labels";
 import { DEFAULT_PERIOD } from "../domain/query";
 
@@ -45,7 +44,7 @@ function FilterSelect<T extends string>({
   );
 }
 
-/** Status, period and currency filters; any change goes back to the first page. */
+/** Status and period filters; any change goes back to the first page. */
 export function TransactionsFilters({
   query,
   onChange,
@@ -69,14 +68,6 @@ export function TransactionsFilters({
         options={PERIODS}
         labels={PERIOD_LABELS}
         onChange={(period) => onChange({ ...query, period: period ?? DEFAULT_PERIOD, page: 1 })}
-      />
-      <FilterSelect
-        label="Валюта"
-        value={query.currency}
-        options={CURRENCIES}
-        labels={CURRENCY_NAMES}
-        allLabel="Все"
-        onChange={(currency) => onChange({ ...query, currency, page: 1 })}
       />
     </>
   );

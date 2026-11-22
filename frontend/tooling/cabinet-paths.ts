@@ -4,7 +4,7 @@ import type { Connect, Plugin } from "vite";
  * Пути кабинета вне `base` (/app/): граница отдаёт на них index.html кабинета (ADR 0021 §3, F2-D5).
  * Тот же список нужен F4 для правил NGINX.
  */
-export const CABINET_TOP_LEVEL_PATHS = ["/app", "/admin", "/oauth/callback", "/unauthorized"] as const;
+export const CABINET_TOP_LEVEL_PATHS = ["/app", "/store", "/admin", "/oauth/callback", "/unauthorized"] as const;
 
 /** Страницы, которые есть только с моками в `npm run dev` (src/mocks). */
 const DEV_ONLY_PATHS = ["/oauth/demo-authorize"] as const;

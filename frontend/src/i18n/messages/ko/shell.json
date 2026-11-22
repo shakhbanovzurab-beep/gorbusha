@@ -1,5 +1,16 @@
 {
   "nav": {
+    "products": "상품",
+    "stores": "스토어",
+    "mainGroup": "주 메뉴",
+    "communicationsGroup": "커뮤니케이션 및 일정",
+    "toolsGroup": "업무 도구",
+    "dashboard": "대시보드",
+    "analytics": "분석",
+    "orders": "매출",
+    "messages": "메시지",
+    "prices": "내 가격",
+    "pricing": "가격 책정",
     "productivity": "생산성",
     "hub": "허브",
     "email": "메일",

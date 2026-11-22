@@ -7,7 +7,7 @@ import { Kpi, RelativeTrend, Strong, Trend } from "./kpi-card";
 
 const REFUND_WORDS = ["возврат", "возврата", "возвратов"] as const;
 
-/** Money KPIs for the selected currency; churn is platform-wide because it doesn't depend on currency. */
+/** Money KPIs in rubles; churn is platform-wide. */
 export function KpiCards({
   currency,
   kpis,
@@ -61,13 +61,13 @@ export function KpiCards({
         }
         footnote={
           <>
-            Во всех валютах <Strong>{formatInteger(totals.active_subscriptions)}</Strong>, ещё{" "}
+            Всего <Strong>{formatInteger(totals.active_subscriptions)}</Strong>, ещё{" "}
             {formatInteger(totals.free_accounts)} на бесплатном тарифе
           </>
         }
       />
       <Kpi
-        title="Отток за 30 дней, все валюты"
+        title="Отток за 30 дней"
         value={formatPercent(totals.churn_rate)}
         trend={<Trend delta={churnDelta} label={formatPointsChange(churnDelta)} polarity="up-bad" />}
         footnote={

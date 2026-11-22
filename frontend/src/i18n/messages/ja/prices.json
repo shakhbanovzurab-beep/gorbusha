@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "マイ価格表",
+    "description": "仕入先の価格表をアップロードして仕入価格を比較します"
+  },
+  "title": "マイ価格表",
+  "description": "仕入先の価格表をアップロードして仕入価格を比較します",
+  "upload": "価格表をアップロード",
+  "stats": {
+    "suppliers": "仕入先",
+    "files": "価格表",
+    "items": "商品"
+  },
+  "search": "ファイルまたは仕入先で検索",
+  "filter": {
+    "supplier": "仕入先",
+    "all": "すべての仕入先"
+  },
+  "sort": {
+    "label": "並び順",
+    "newest": "新しい順",
+    "oldest": "古い順"
+  },
+  "table": {
+    "file": "ファイル",
+    "supplier": "仕入先",
+    "items": "商品",
+    "uploaded": "アップロード日",
+    "status": "ステータス",
+    "actions": "操作",
+    "open": "開く",
+    "replace": "差し替え",
+    "delete": "削除",
+    "itemsShort": "点"
+  },
+  "status": {
+    "processing": "処理中",
+    "ready": "完了",
+    "failed": "エラー"
+  },
+  "empty": {
+    "title": "価格表はまだありません",
+    "description": "最初の仕入先の価格表をアップロードすると、仕入価格を比較できます。",
+    "action": "価格表をアップロード"
+  },
+  "noResults": {
+    "title": "見つかりません",
+    "description": "検索語や仕入先の絞り込みを変更してください。",
+    "reset": "絞り込みを解除"
+  },
+  "uploadDialog": {
+    "title": "価格表をアップロード",
+    "description": "Excel または CSV ファイルです。ファイルごとに仕入先を指定してください。",
+    "drop": "ファイルをここにドロップ",
+    "or": "またはパソコンから選択",
+    "formats": "XLSX、XLS、CSV",
+    "choose": "ファイルを選択",
+    "supplier": "仕入先",
+    "supplierPlaceholder": "仕入先を選択",
+    "newSupplier": "新しい仕入先",
+    "supplierName": "仕入先の名前",
+    "supplierNamePlaceholder": "例：Aqua Trade",
+    "addSupplier": "追加",
+    "comment": "コメント",
+    "commentPlaceholder": "任意",
+    "remove": "ファイルを外す",
+    "missingSupplier": "ファイルごとに仕入先を指定してください",
+    "invalidType": "対応しているのは XLSX、XLS、CSV ファイルだけです",
+    "confirm": "取り込む ({count, number})",
+    "imported": "価格表を処理しています"
+  },
+  "details": {
+    "title": "価格表",
+    "file": "ファイル",
+    "size": "サイズ",
+    "supplier": "仕入先",
+    "comment": "コメント",
+    "noComment": "コメントなし",
+    "uploaded": "アップロード日",
+    "items": "商品",
+    "status": "ステータス",
+    "parsing": "ファイル解析を接続すると、商品と価格が表示されます。"
+  },
+  "deleteDialog": {
+    "title": "価格表を削除",
+    "description": "「{name}」とその商品が削除されます。",
+    "confirm": "削除",
+    "deleted": "価格表を削除しました"
+  },
+  "replace": {
+    "toast": "ファイルを差し替えました",
+    "processing": "ファイルを処理に送りました"
+  },
+  "products": {
+    "title": "商品",
+    "offers": "提示価格",
+    "places": "国",
+    "minPrice": "最低価格",
+    "best": "最安値",
+    "search": "商品または型番で検索",
+    "filter": "国",
+    "allPlaces": "すべての国",
+    "sort": "並び順",
+    "sortName": "名前順",
+    "sortPriceAsc": "安い順",
+    "sortPriceDesc": "高い順",
+    "empty": "この価格表にはまだ商品がありません",
+    "emptyHint": "ファイルの解析が終わると商品が表示されます。",
+    "processing": "ファイルを解析しています",
+    "processingHint": "解析が終わると商品が表示されます。",
+    "failed": "ファイルを解析できませんでした",
+    "failedHint": "ファイルを再度アップロードするか、仕入先に問い合わせてください。",
+    "notFound": "価格表が見つかりません",
+    "back": "価格表に戻る",
+    "noResults": "見つかりません",
+    "stock": "{count, number} 点"
+  },
+  "dashboard": {
+    "title": "ダッシュボード",
+    "description": "商品、ロット、価格の概要",
+    "products": "商品",
+    "batches": "ロット",
+    "units": "数量ありの単位",
+    "value": "ロット価値（価格 × 数量）",
+    "unitsHint": "すべてのロットの合計数量",
+    "pricesRange": "価格：{min} – {max}",
+    "byCategory": "カテゴリ別",
+    "byBrand": "ブランド別",
+    "byCountry": "ロットの国別",
+    "inStock": "在庫あり",
+    "stock": "在庫",
+    "preorder": "予約注文",
+    "priceListKind": "価格表",
+    "europe": "ヨーロッパ",
+    "empty": "データはまだありません",
+    "categories": {
+      "phones": "スマートフォン",
+      "laptops": "ノートパソコン",
+      "wearables": "時計とバンド",
+      "tablets": "タブレット",
+      "glasses": "メガネ",
+      "audio": "オーディオ",
+      "desktops": "デスクトップ",
+      "accessories": "アクセサリー",
+      "vr": "VRヘッドセット",
+      "smartHome": "スマートホーム"
+    }
+  }
+}

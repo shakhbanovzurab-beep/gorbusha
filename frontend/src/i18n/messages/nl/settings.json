@@ -5,6 +5,7 @@
     "autosave": "Wijzigingen worden automatisch opgeslagen."
   },
   "sections": {
+    "api": "API",
     "account": "Account",
     "privacy": "Privacy",
     "billing": "Facturering",
@@ -13,7 +14,8 @@
     "mcp": "MCP",
     "memory": "Geheugen",
     "connectors": "Koppelingen",
-    "hotkeys": "Sneltoetsen"
+    "hotkeys": "Sneltoetsen",
+    "team": "Team"
   },
   "loadFailed": "Kan dit onderdeel niet laden",
   "manage": "Beheren",

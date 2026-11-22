@@ -1,5 +1,16 @@
 {
   "nav": {
+    "products": "उत्पाद",
+    "stores": "स्टोर",
+    "mainGroup": "मुख्य मेन्यू",
+    "communicationsGroup": "संचार और प्लान",
+    "toolsGroup": "कार्य टूल",
+    "dashboard": "डैशबोर्ड",
+    "analytics": "विश्लेषण",
+    "orders": "बिक्री",
+    "messages": "मैसेज",
+    "prices": "मेरी कीमतें",
+    "pricing": "मूल्य निर्धारण",
     "productivity": "उत्पादकता",
     "hub": "हब",
     "email": "ईमेल",

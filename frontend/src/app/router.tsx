@@ -7,9 +7,10 @@ import { SignedInLayout } from "./layouts/signed-in";
 import { RootLayout } from "./root/root-layout";
 import { revalidateRoot, rootLoader } from "./root/root-loader";
 import { adminPanelRoutes } from "./routes/admin-panel";
-import { adminGuard, signedInGuard } from "./routes/guards";
+import { adminGuard, storeGuard, supplierGuard } from "./routes/guards";
 import { legacyRedirects } from "./routes/redirects";
 import { standaloneRoutes } from "./routes/standalone";
+import { storePanelRoutes } from "./routes/store-panel";
 import { userPanelRoutes } from "./routes/user-panel";
 
 /**
@@ -31,7 +32,8 @@ export function createRouter(extraRoutes: RouteObject[] = []) {
         {
           ErrorBoundary: RouteError,
           children: [
-            { loader: signedInGuard, Component: SignedInLayout, children: userPanelRoutes },
+            { loader: supplierGuard, Component: SignedInLayout, children: userPanelRoutes },
+            { loader: storeGuard, Component: SignedInLayout, children: storePanelRoutes },
             { loader: adminGuard, children: adminPanelRoutes },
             ...standaloneRoutes,
             ...legacyRedirects,

@@ -23,7 +23,6 @@ export function PrivacySection({ me }: { me: Me }) {
         ) : null}
         <ConsentSwitch me={me} kind="improve_models" title={t("improveModels")} description={t("improveModelsHint")} />
         <ConsentSwitch me={me} kind="share_location" title={t("shareLocation")} description={t("shareLocationHint")} />
-        <ConsentSwitch me={me} kind="marketing" title={t("marketing")} description={t("marketingHint")} />
       </SettingsGroup>
       <KeepMeetingsSetting />
       <ConsentSetting />

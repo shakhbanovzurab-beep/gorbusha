@@ -1,27 +1,34 @@
 import { type LoaderFunctionArgs, redirect } from "react-router";
 
-import { LOGIN_PATH, safeNext } from "@/features/identity/domain/next-path";
+import { safeNext } from "@/features/identity/domain/next-path";
+import { portalHomeOf } from "@/features/identity/domain/portal-role";
 import { type SocialReturn, socialRefusalPath, socialReturnOf } from "@/features/identity/domain/social-return";
+import { loadPortalAccess } from "@/features/identity/model/portal-session";
 import { startSession } from "@/features/identity/model/session";
 import { finishSocialSignIn } from "@/features/identity/model/social-sign-in";
 
-export type LoginEntry = Exclude<SocialReturn, { kind: "session" }>;
+export type LoginEntry = Exclude<SocialReturn, { kind: "session" }> & { next?: string };
 
 /**
- * Вход: билет сессии от сервиса обменивается здесь же, ровно один раз, и адрес сразу меняется — повторная
- * загрузка страницы со старым билетом дала бы отказ на пустом месте. Уже вошедший человек возвращается туда,
- * куда шёл; экран согласий первого входа показывается и ему — это заводится новый аккаунт.
+ * Единая страница входа. Вошедшего человека сразу ведёт в интерфейс его роли; `next` учитывается, только если
+ * роль его открывает. Билет сервиса обменивается здесь же, один раз, как раньше.
  */
 export async function loader({ request }: LoaderFunctionArgs): Promise<LoginEntry> {
   const params = new URL(request.url).searchParams;
-  const next = safeNext(params.get("next"));
+  const next = params.get("next") || null;
   const entry = socialReturnOf(params);
   if (entry.kind === "session") {
     const outcome = await finishSocialSignIn(entry.ticket);
-    throw redirect(outcome.kind === "done" ? outcome.value : socialRefusalPath(LOGIN_PATH, outcome.problem, next));
+    if (outcome.kind === "refused")
+      throw redirect(socialRefusalPath("/app/login", outcome.problem, safeNext(next)));
+    const access = await loadPortalAccess(true);
+    throw redirect(portalHomeOf(access?.roles ?? ["supplier"], next));
   }
   if (entry.kind === "consent") return entry;
   const me = await startSession();
-  if (me !== null) throw redirect(next);
-  return entry;
+  if (me !== null) {
+    const access = await loadPortalAccess(true);
+    throw redirect(portalHomeOf(access?.roles ?? ["supplier"], next));
+  }
+  return { ...entry, next: next ?? undefined };
 }

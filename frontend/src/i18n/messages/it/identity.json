@@ -9,7 +9,19 @@
     "emailPlaceholder": "Inserisci la tua email",
     "continueWithEmail": "Continua con l’email",
     "orEmail": "oppure usa la tua email",
-    "terms": "Continuando, accetti i nostri <terms>Termini di utilizzo</terms> e l’<privacy>Informativa sulla privacy</privacy>."
+    "terms": "Continuando, accetti i nostri <terms>Termini di utilizzo</terms> e l’<privacy>Informativa sulla privacy</privacy>.",
+    "title": "Accedi",
+    "description": "Un unico punto di accesso per lo spazio di lavoro, il negozio e l’amministrazione.",
+    "password": "Password",
+    "passwordPlaceholder": "Inserisci la password",
+    "submit": "Accedi",
+    "forgot": "Password dimenticata?",
+    "showPassword": "Mostra password",
+    "hidePassword": "Nascondi password",
+    "registrationClosed": "La registrazione è chiusa. L’accesso viene concesso da un amministratore.",
+    "demoTitle": "Accessi demo",
+    "demoFill": "Usa",
+    "passwordRequired": "Inserisci la password."
   },
   "code": {
     "title": "Controlla la tua email",
@@ -76,5 +88,11 @@
   "session": {
     "languageNotSaved": "La lingua è cambiata su questo dispositivo, ma non è stata salvata nel tuo account.",
     "signOutUnconfirmed": "Sei uscito su questo dispositivo, ma il server non l’ha confermato. Quando sei di nuovo online, accedi ed esci di nuovo."
+  },
+  "invitation": {
+    "title": "Invito al team",
+    "accepting": "Accettazione dell’invito…",
+    "failed": "Impossibile accettare l’invito.",
+    "retry": "Riprova"
   }
 }

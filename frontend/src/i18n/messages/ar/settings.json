@@ -5,6 +5,7 @@
     "autosave": "تُحفظ التغييرات تلقائيًا."
   },
   "sections": {
+    "api": "API",
     "account": "الحساب",
     "privacy": "الخصوصية",
     "billing": "الفوترة",
@@ -13,7 +14,8 @@
     "mcp": "MCP",
     "memory": "الذاكرة",
     "connectors": "الموصلات",
-    "hotkeys": "الاختصارات"
+    "hotkeys": "الاختصارات",
+    "team": "الفريق"
   },
   "loadFailed": "تعذر تحميل هذا القسم",
   "manage": "إدارة",

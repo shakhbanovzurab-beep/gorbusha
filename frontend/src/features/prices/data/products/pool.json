@@ -1,0 +1,175 @@
+[
+  {
+    "id": "p1",
+    "name": "iPhone 15 128Gb Black",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p1o1", "price": 52160, "place": { "kind": "country", "code": "IN" }, "stock": 90, "sku": "MTP03 HN/A" }
+    ]
+  },
+  {
+    "id": "p2",
+    "name": "iPhone 15 128Gb Blue",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p2o1", "price": 52160, "place": { "kind": "country", "code": "IN" }, "stock": 100, "sku": "MTP43 HN/A" }
+    ]
+  },
+  {
+    "id": "p3",
+    "name": "iPhone 15 256Gb Black",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p3o1", "price": 62770, "place": { "kind": "country", "code": "IN" }, "stock": 50, "sku": "MTP63 HN/A" }
+    ]
+  },
+  {
+    "id": "p4",
+    "name": "iPhone 15 256Gb Blue",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p4o1", "price": 62770, "place": { "kind": "country", "code": "IN" }, "stock": 50, "sku": "MTP93 HN/A" }
+    ]
+  },
+  {
+    "id": "p5",
+    "name": "iPhone 15 Pro 512Gb Natural",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p5o1", "price": 95340, "place": { "kind": "country", "code": "AE" }, "stock": 13, "sku": "MTV93 AA/A" }
+    ]
+  },
+  {
+    "id": "p6",
+    "name": "iPhone 15 Pro 1Tb Natural",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p6o1", "price": 100590, "place": { "kind": "country", "code": "AE" }, "stock": 9, "sku": "MTVF3 AA/A" }
+    ]
+  },
+  {
+    "id": "p7",
+    "name": "MacBook Neo 13 A18 Pro 6/5 Core 8+ 512Gb Indigo",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p7o1", "price": 70800, "place": { "kind": "country", "code": "IN" }, "stock": 13, "sku": "MHFG4 HN/A" }
+    ]
+  },
+  {
+    "id": "p8",
+    "name": "MacBook Neo 13 A18 Pro 6/5 Core 8+ 512Gb Silver",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p8o1", "price": 69940, "place": { "kind": "country", "code": "IN" }, "stock": 4, "sku": "MHFC4 HN/A" },
+      { "id": "p8o2", "price": 71760, "place": { "kind": "country", "code": "AU" }, "stock": 50, "sku": "MHFC4 X/A" }
+    ]
+  },
+  {
+    "id": "p9",
+    "name": "MacBook Neo 13 A18 Pro 6/5 Core 8+ 512Gb Citrus",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p9o1", "price": 70440, "place": { "kind": "country", "code": "IN" }, "stock": 7, "sku": "MHFE4 HN/A" }
+    ]
+  },
+  {
+    "id": "p10",
+    "name": "iPad mini 8.3 7th Gen. 128Gb Purple Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p10o1", "price": 50440, "place": { "kind": "country", "code": "CA" }, "stock": 1, "sku": "MXN93 CL/A" }
+    ]
+  },
+  {
+    "id": "p11",
+    "name": "iPad mini 8.3 7th Gen. 128Gb Sp. Gray Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p11o1", "price": 50440, "place": { "kind": "country", "code": "CA" }, "stock": 1, "sku": "MXN63 CL/A" }
+    ]
+  },
+  {
+    "id": "p12",
+    "name": "iPad mini 8.3 7th Gen. 256Gb Blue Wi-Fi",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p12o1", "price": 57460, "place": { "kind": "country", "code": "US" }, "stock": 2, "sku": "MXNC3 LL/A" }
+    ]
+  },
+  {
+    "id": "p13",
+    "name": "A65 F/DS 4+ 64Gb Black",
+    "brand": "Samsung",
+    "storage": "64GB",
+    "offers": [
+      { "id": "p13o1", "price": 9900, "place": { "kind": "country", "code": "ZA" }, "stock": null, "sku": null }
+    ]
+  },
+  {
+    "id": "p14",
+    "name": "A65 F/DS 4+ 64Gb Gold",
+    "brand": "Samsung",
+    "storage": "64GB",
+    "offers": [
+      { "id": "p14o1", "price": 9900, "place": { "kind": "country", "code": "ZA" }, "stock": null, "sku": null }
+    ]
+  },
+  {
+    "id": "p15",
+    "name": "A65 F/DS 4+ 64Gb Light Blue",
+    "brand": "Samsung",
+    "storage": "64GB",
+    "offers": [
+      { "id": "p15o1", "price": 9900, "place": { "kind": "country", "code": "ZA" }, "stock": null, "sku": null }
+    ]
+  },
+  {
+    "id": "p16",
+    "name": "A075 F/DS 4+ 64Gb Black",
+    "brand": "Samsung",
+    "storage": "64GB",
+    "offers": [
+      { "id": "p16o1", "price": 10950, "place": { "kind": "country", "code": "AE" }, "stock": null, "sku": null }
+    ]
+  },
+  {
+    "id": "p17",
+    "name": "Apple Watch SE 3 40 Midnight 2025 S/M MEH94",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [{ "id": "p17o1", "price": 18500, "place": null, "stock": null, "sku": null }]
+  },
+  {
+    "id": "p18",
+    "name": "Apple Watch SE 3 44 Starlight 2025 M/L MEHJ4",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [{ "id": "p18o1", "price": 22600, "place": null, "stock": null, "sku": null }]
+  },
+  {
+    "id": "p19",
+    "name": "AirPods 4",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [{ "id": "p19o1", "price": 8300, "place": null, "stock": null, "sku": null }]
+  },
+  {
+    "id": "p20",
+    "name": "AirPods 4 ANC",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [{ "id": "p20o1", "price": 9600, "place": null, "stock": null, "sku": null }]
+  }
+]

@@ -91,7 +91,7 @@ export function WorkspaceGate({ slug, children }: { slug: string; children: Reac
           action={
             <>
               <Button asChild variant="outline">
-                <Link href="/app/productivity">{t("gate.backToPersonal")}</Link>
+                <Link href="/app/mail">{t("gate.backToPersonal")}</Link>
               </Button>
               <Button asChild variant="ghost">
                 <Link href={NEW_WORKSPACE_PATH}>{t("createWorkspace")}</Link>
@@ -110,7 +110,7 @@ export function WorkspaceGate({ slug, children }: { slug: string; children: Reac
           text={t(summary.role === "owner" ? "gate.suspendedOwnerHint" : "gate.suspendedHint")}
           action={
             <Button asChild variant="outline">
-              <Link href="/app/productivity">{t("gate.backToPersonal")}</Link>
+              <Link href="/app/mail">{t("gate.backToPersonal")}</Link>
             </Button>
           }
         />

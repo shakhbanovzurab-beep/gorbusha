@@ -14,6 +14,7 @@ import type { FileFolder } from "../domain/contract";
 import type { FileManagerView } from "../domain/files";
 import { folderHref } from "../domain/paths";
 import { ItemActionsButton, ItemContextMenu } from "./file-actions";
+import { useFileManager } from "./file-manager-store";
 import { LeoFileIcon } from "./leo-file-icon";
 import { useAgo } from "./use-ago";
 
@@ -28,6 +29,7 @@ export function FolderCard({ folder, stats, view }: FolderCardProps) {
   const t = useTranslations("fileManager");
   const locale = useLocale();
   const ago = useAgo();
+  const { base } = useFileManager();
   const { ref, isDropTarget } = useDroppable({
     id: `folder:${folder.id}`,
     type: "folder",
@@ -62,7 +64,7 @@ export function FolderCard({ folder, stats, view }: FolderCardProps) {
               <CardTitle className="truncate leading-none">
                 {/* Stretched over the card, so a click anywhere opens the folder. */}
                 <Link
-                  href={folderHref(folder.id, view)}
+                  href={folderHref(folder.id, view, base)}
                   data-open-folder
                   dir="auto"
                   className="outline-none after:absolute after:inset-0 after:content-['']"

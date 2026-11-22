@@ -59,5 +59,8 @@ export const BOARD_TEMPLATE_IDS = Object.keys(BOARD_TEMPLATES) as BoardTemplate[
 
 export const BOARD_NAME_MAX = 60;
 
+/** The Kanban page of the panel the person is in: the supplier cabinet or the shop platform. */
+export const kanbanHome = (pathname: string) => (pathname.startsWith("/store") ? "/store/kanban" : "/app/kanban");
+
 /** The Kanban page showing a board. */
-export const boardHref = (id: string) => `/app/kanban?board=${encodeURIComponent(id)}`;
+export const boardHref = (id: string, base = "/app/kanban") => `${base}?board=${encodeURIComponent(id)}`;

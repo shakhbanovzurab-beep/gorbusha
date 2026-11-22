@@ -1,0 +1,102 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import { PackageSearch } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+
+import { DEMO_ORDERS } from "../data/demo-orders";
+import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from "../domain/orders";
+import { matchesOrderFilter, matchesOrderQuery, type OrderFilter } from "../model/order-filters";
+import { OrderSheet } from "./order-sheet";
+import { OrdersStats } from "./orders-stats";
+import { OrdersTable } from "./orders-table";
+import { OrdersToolbar } from "./orders-toolbar";
+
+/** Orders from shops: a live queue with stages, filters and a detail panel. */
+export function OrdersScreen() {
+  const [orders, setOrders] = useState<Order[]>(DEMO_ORDERS);
+  const [filter, setFilter] = useState<OrderFilter>("all");
+  const [query, setQuery] = useState("");
+  const [store, setStore] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const visible = useMemo(
+    () =>
+      orders
+        .filter(
+          (order) =>
+            matchesOrderFilter(order, filter) &&
+            matchesOrderQuery(order, query) &&
+            (!store || order.storeName === store),
+        )
+        .sort((left, right) => right.createdAt - left.createdAt),
+    [orders, filter, query, store],
+  );
+  const stores = useMemo(
+    () => [...new Set(orders.map((order) => order.storeName))].sort((left, right) => left.localeCompare(right, "ru")),
+    [orders],
+  );
+  const selected = orders.find((order) => order.id === selectedId) ?? null;
+
+  const reset = () => {
+    setFilter("all");
+    setQuery("");
+    setStore(null);
+  };
+
+  const updateStatus = (id: string, status: OrderStatus) => {
+    const order = orders.find((item) => item.id === id);
+    setOrders((current) =>
+      current.map((item) =>
+        item.id === id ? { ...item, status, payment: status === "delivered" ? "paid" : item.payment } : item,
+      ),
+    );
+    toast.success(`Заказ ${order?.number ?? ""} — ${ORDER_STATUS_LABELS[status].toLowerCase()}`);
+  };
+
+  return (
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
+      <h1 className="sr-only">Продажи</h1>
+
+      <OrdersStats orders={orders} />
+
+      <div className="flex flex-col gap-3">
+        <OrdersToolbar
+          orders={orders}
+          filter={filter}
+          onFilterChange={setFilter}
+          query={query}
+          onQueryChange={setQuery}
+          store={store}
+          onStoreChange={setStore}
+          stores={stores}
+          found={visible.length}
+        />
+
+        {visible.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
+            <PackageSearch className="size-8 text-muted-foreground" aria-hidden="true" />
+            <div>
+              <p className="font-medium">Продажи не найдены</p>
+              <p className="text-muted-foreground text-sm">Измените запрос или сбросьте фильтры.</p>
+            </div>
+            <Button type="button" variant="outline" onClick={reset}>
+              Сбросить фильтры
+            </Button>
+          </div>
+        ) : (
+          <OrdersTable orders={visible} onOpen={(order) => setSelectedId(order.id)} />
+        )}
+      </div>
+
+      <OrderSheet
+        order={selected}
+        onOpenChange={(open) => (open ? undefined : setSelectedId(null))}
+        onStatusChange={updateStatus}
+      />
+    </div>
+  );
+}

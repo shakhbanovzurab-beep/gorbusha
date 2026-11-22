@@ -11,5 +11,15 @@
     "done": "Connectez-vous avec votre nouveau mot de passe.",
     "signIn": "Se connecter",
     "missingToken": "Ce lien est incomplet. Rouvrez-le depuis l’e-mail ou connectez-vous avec un code."
+  },
+  "forgot": {
+    "metaTitle": "Récupération du mot de passe",
+    "title": "Récupérer votre mot de passe",
+    "description": "Nous enverrons un lien de réinitialisation si un compte existe avec cette adresse.",
+    "email": "E-mail",
+    "submit": "Envoyer le lien",
+    "sent": "Si un compte existe avec cette adresse, l’e-mail a été envoyé.",
+    "back": "Revenir à la connexion",
+    "demoLink": "Ouvrir le lien de démonstration"
   }
 }

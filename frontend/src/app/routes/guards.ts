@@ -1,16 +1,12 @@
-import { data, type LoaderFunctionArgs, redirect } from "react-router";
+import { type LoaderFunctionArgs, redirect } from "react-router";
 
 import { ADMIN_HOME } from "@/features/admin-sign-in/domain/login-path";
 import { adminSignedIn } from "@/features/admin-sign-in/model/admin-guard";
 import { loginPathFor } from "@/features/identity/domain/next-path";
+import { ROLE_HOME, type PortalRole } from "@/features/identity/domain/portal-role";
 import type { Me } from "@/features/identity/domain/session";
+import { loadPortalAccess } from "@/features/identity/model/portal-session";
 import { startSession } from "@/features/identity/model/session";
-import { readClientCookie, setClientCookie } from "@/lib/cookie.client";
-import { isLanguageCode, LANGUAGE_COOKIE } from "@/lib/language";
-
-const YEAR_DAYS = 365;
-// Язык аккаунта перенимается один раз за загрузку вкладки: дальше его ведёт выбор в меню.
-let languageAdopted = false;
 
 function pageOf(request: Request): string {
   const url = new URL(request.url);
@@ -24,28 +20,44 @@ async function signedInPerson(request: Request): Promise<Me> {
 }
 
 /**
- * Панель /app: только для вошедшего; сессия запущена ещё в main.tsx, так что loader ждёт уже идущее
- * обновление, параллельно с каталогом языка и кодом страницы. На новом устройстве язык берётся из аккаунта.
+ * Охрана интерфейса: человек вошёл и его роль открывает именно этот интерфейс. Роль другой стороны уводит
+ * в её собственный кабинет, а не показывает чужой экран или «не найдено».
  */
+function guardedBy(role: PortalRole) {
+  return async ({ request }: LoaderFunctionArgs): Promise<null> => {
+    await signedInPerson(request);
+    const access = await loadPortalAccess();
+    if (access === null) throw redirect("/unauthorized");
+    if (!access.roles.includes(role)) throw redirect(ROLE_HOME[access.roles[0] ?? "supplier"]);
+    return null;
+  };
+}
+
+/** Панель /app: только поставщик (или человек с этой ролью среди нескольких). */
+export const supplierGuard = guardedBy("supplier");
+
+/** Панель /store: только магазин. */
+export const storeGuard = guardedBy("store");
+
+/** Общая проверка входа для страниц, которым роль не важна (подключение приложения). */
 export async function signedInGuard({ request }: LoaderFunctionArgs): Promise<null> {
-  const me = await signedInPerson(request);
-  if (!languageAdopted) {
-    languageAdopted = true;
-    if (isLanguageCode(me.language) && readClientCookie(LANGUAGE_COOKIE) !== me.language) {
-      setClientCookie(LANGUAGE_COOKIE, me.language, YEAR_DAYS);
-      throw redirect(pageOf(request));
-    }
-  }
+  await signedInPerson(request);
   return null;
 }
 
 /**
- * Админ-панель /admin: только для вошедшего администратора (ADR 0049). Остальным — «не найдено», а не переход
- * на вход: адрес страницы входа отдельный и нигде не показан.
+ * Админ-панель /admin: роль администратора в единой сессии, а до её появления — прежняя отдельная сессия
+ * администратора (ADR 0049). Чужой роли — её собственный интерфейс, гостю — страница входа.
  */
-export async function adminGuard(): Promise<null> {
-  if (!(await adminSignedIn())) throw data(null, { status: 404 });
-  return null;
+export async function adminGuard({ request }: LoaderFunctionArgs): Promise<null> {
+  const me = await startSession();
+  if (me !== null) {
+    const access = await loadPortalAccess();
+    if (access?.roles.includes("admin")) return null;
+    if (access !== null) throw redirect(ROLE_HOME[access.roles[0] ?? "supplier"]);
+  }
+  if (await adminSignedIn()) return null;
+  throw redirect(loginPathFor(pageOf(request)));
 }
 
 /** Страница входа в админку: вошедшего администратора сразу ведёт в админку. */

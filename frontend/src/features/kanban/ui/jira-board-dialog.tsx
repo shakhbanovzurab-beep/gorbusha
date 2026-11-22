@@ -20,9 +20,9 @@ import {
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { useOpenSettings } from "@/features/settings/model/dialog-store";
-import { Link, useRouter } from "@/lib/navigation";
+import { Link, usePathname, useRouter } from "@/lib/navigation";
 
-import { boardHref } from "../domain/board";
+import { boardHref, kanbanHome } from "../domain/board";
 import type { JiraBoard } from "../domain/boards-contract";
 import { connectJiraBoard } from "../model/board-actions";
 import { useJiraBoards } from "../model/boards-resource";
@@ -55,6 +55,7 @@ function JiraPicker({ onDone }: { onDone: () => void }) {
   const ta = useTranslations("kanbanApi");
   const tc = useTranslations("common");
   const router = useRouter();
+  const base = kanbanHome(usePathname());
   const openSettings = useOpenSettings();
   const state = useJiraBoards();
   const [selected, setSelected] = useState<JiraBoard | null>(null);
@@ -91,7 +92,7 @@ function JiraPicker({ onDone }: { onDone: () => void }) {
       const created = await connectJiraBoard({ site: board.site, board_id: board.board_id }, { t, ta });
       if (!created) return;
       onDone();
-      router.push(boardHref(created.id));
+      router.push(boardHref(created.id, base));
     });
 
   return (
@@ -109,7 +110,7 @@ function JiraPicker({ onDone }: { onDone: () => void }) {
             <li key={`${board.site}/${board.board_id}`}>
               {board.synced_board_id ? (
                 <Link
-                  href={boardHref(board.synced_board_id)}
+                  href={boardHref(board.synced_board_id, base)}
                   onClick={onDone}
                   className="flex items-center justify-between gap-3 rounded-lg border bg-muted/40 p-3 text-sm"
                 >

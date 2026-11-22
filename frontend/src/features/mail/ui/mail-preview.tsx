@@ -4,8 +4,11 @@ import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/lib/navigation";
 
-/** The user panel's mail page: the standalone inbox embedded in an iframe, with a link to open it full screen. */
-export function MailPreview() {
+/**
+ * The panel's mail page: the standalone inbox embedded in an iframe, with a link to open it full screen.
+ * `inboxHref` keeps the mailbox inside the panel that shows the preview.
+ */
+export function MailPreview({ inboxHref = "/app/inbox" }: { inboxHref?: string }) {
   const t = useTranslations("mail");
 
   return (
@@ -17,7 +20,7 @@ export function MailPreview() {
         </div>
         <Button asChild variant="ghost" size="icon-sm">
           <Link
-            href="/app/inbox"
+            href={inboxHref}
             prefetch={false}
             target="_blank"
             rel="noreferrer"
@@ -31,7 +34,7 @@ export function MailPreview() {
       {/* First-party, same-origin preview of this app: a sandbox would cut it off from its own cookies,
           storage, and server requests without guarding against anything. */}
       {/* react-doctor-disable-next-line react-doctor/iframe-missing-sandbox */}
-      <iframe src="/app/inbox" title={t("preview.title")} className="min-h-0 flex-1 rounded-lg border bg-background" />
+      <iframe src={inboxHref} title={t("preview.title")} className="min-h-0 flex-1 rounded-lg border bg-background" />
     </div>
   );
 }

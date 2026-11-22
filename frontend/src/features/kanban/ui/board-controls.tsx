@@ -6,8 +6,9 @@ import { useTranslations } from "use-intl";
 
 import { ConfirmDestructive } from "@/components/feedback";
 import { NameDialog } from "@/components/name-dialog";
-import { useRouter } from "@/lib/navigation";
+import { usePathname, useRouter } from "@/lib/navigation";
 
+import { kanbanHome } from "../domain/board";
 import type { BoardSummary } from "../domain/boards-contract";
 import { deleteBoard, updateBoard } from "../model/board-actions";
 import { type BoardMenuIntent, BoardSwitcher } from "./board-switcher";
@@ -17,6 +18,7 @@ import { NewBoardDialog } from "./new-board-dialog";
 /** The board switcher and the dialogs it opens: new board, Jira board, rename and delete. */
 export function BoardControls({ boards, current }: { boards: BoardSummary[]; current: BoardSummary }) {
   const router = useRouter();
+  const home = kanbanHome(usePathname());
   const t = useTranslations("kanbanBoards");
   const ta = useTranslations("kanbanApi");
   const tc = useTranslations("common");
@@ -53,7 +55,7 @@ export function BoardControls({ boards, current }: { boards: BoardSummary[]; cur
         onCancel={close}
         onConfirm={() => {
           close();
-          void deleteBoard(current, { t, ta }).then((deleted) => (deleted ? router.push("/app/kanban") : undefined));
+          void deleteBoard(current, { t, ta }).then((deleted) => (deleted ? router.push(home) : undefined));
         }}
       />
     </>

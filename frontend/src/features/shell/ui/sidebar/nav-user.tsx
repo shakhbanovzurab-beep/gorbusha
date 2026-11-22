@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleArrowUp, Download, EllipsisVertical, Languages, LifeBuoy, LogOut, Settings } from "lucide-react";
+import { CircleArrowUp, EllipsisVertical, LifeBuoy, LogOut, Settings } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -10,27 +10,17 @@ import {
   DropdownMenuGroup,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu-items";
-import { DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu-sub";
+import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu-items";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar-menu";
 import { useMe } from "@/features/identity/model/session-store";
-import { useAccountLanguage } from "@/features/identity/model/use-account-language";
 import { useSignOut } from "@/features/identity/model/use-sign-out";
 import { useOpenSettings } from "@/features/settings/model/dialog-store";
-import { LANGUAGES } from "@/lib/language";
 import { Link } from "@/lib/navigation";
+import type { Panel } from "@/lib/panel";
 import { getInitials } from "@/lib/utils";
 
-import { downloadAppItem } from "../navigation";
-
 /** Человек в низу панели /app: настройки, язык, тариф, поддержка и выход. */
-export function NavUser() {
+export function NavUser({ panel = "dashboard" }: { panel?: Panel }) {
   const t = useTranslations("shell");
   const signOut = useSignOut();
   // The signed-in person; the panel's guard has loaded them before the shell renders.
@@ -78,7 +68,7 @@ export function NavUser() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <UserPanelItems />
+            <UserPanelItems panel={panel} />
             <DropdownMenuItem onSelect={signOut}>
               <LogOut className="rtl:-scale-x-100" />
               {t("userMenu.logOut")}
@@ -90,11 +80,36 @@ export function NavUser() {
   );
 }
 
-/** Account items of the user panel. */
-function UserPanelItems() {
+/** Account items of the user panel; the shop panel keeps only what belongs to the shop's own account. */
+function UserPanelItems({ panel }: { panel: Panel }) {
   const t = useTranslations("shell");
   const openSettings = useOpenSettings();
-  const { language, switchLanguage } = useAccountLanguage();
+
+  if (panel === "store") {
+    return (
+      <>
+        <DropdownMenuGroup>
+          <DropdownMenuItem onSelect={() => openSettings()}>
+            <Settings />
+            {t("userMenu.settings")}
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/store/upgrade">
+              <CircleArrowUp />
+              {t("userMenu.upgrade")}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/store/support">
+              <LifeBuoy />
+              {t("userMenu.support")}
+            </Link>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+      </>
+    );
+  }
 
   return (
     <>
@@ -103,24 +118,6 @@ function UserPanelItems() {
           <Settings />
           {t("userMenu.settings")}
         </DropdownMenuItem>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <Languages />
-            {t("userMenu.language")}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="max-h-80 w-52 overflow-y-auto">
-            <DropdownMenuRadioGroup value={language} onValueChange={switchLanguage}>
-              {LANGUAGES.map((option) => (
-                <DropdownMenuRadioItem key={option.code} value={option.code}>
-                  {/* Tagged with its own language so screen readers and fonts treat the name correctly. */}
-                  <span lang={option.code} dir="auto">
-                    {option.label}
-                  </span>
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
         <DropdownMenuItem asChild>
           <Link href="/app/upgrade">
             <CircleArrowUp />
@@ -134,12 +131,6 @@ function UserPanelItems() {
           <Link href="/app/support">
             <LifeBuoy />
             {t("userMenu.support")}
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href={downloadAppItem(t).url}>
-            <Download />
-            {t("nav.downloadApp")}
           </Link>
         </DropdownMenuItem>
       </DropdownMenuGroup>

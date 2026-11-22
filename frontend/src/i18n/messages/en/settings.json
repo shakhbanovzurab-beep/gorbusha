@@ -5,6 +5,7 @@
     "autosave": "Changes save automatically."
   },
   "sections": {
+    "api": "API",
     "account": "Account",
     "privacy": "Privacy",
     "billing": "Billing",
@@ -13,7 +14,8 @@
     "mcp": "MCP",
     "memory": "Memory",
     "connectors": "Connectors",
-    "hotkeys": "Hotkeys"
+    "hotkeys": "Hotkeys",
+    "team": "Team"
   },
   "loadFailed": "Couldn’t load this section",
   "manage": "Manage",

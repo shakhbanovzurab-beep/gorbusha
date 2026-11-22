@@ -1,80 +1,87 @@
-// Сессия разработки (`npm run dev` без бэкенда): демо-человек вошёл сразу, вход принимает любой пароль, кроме
-// «wrong», выход закрывает сессию до следующего входа — и после перезагрузки вкладки, как настоящая refresh-cookie.
-// В production-сборку моки не попадают.
+// Сессия разработки (`npm run dev` без бэкенда): вход по почте и паролю из DEMO_LOGINS, refresh переживает
+// перезагрузку через localStorage, выход закрывает сессию. В production-сборку моки не попадают.
+
+import {
+  accountOf,
+  currentAccount,
+  normalizeEmail,
+  passwordMatches,
+  rolesOf,
+  setCurrentAccount,
+} from "./demo-accounts";
 import { applyPatch, demoMe } from "./demo-person";
 
 const DEMO_TOKEN = "demo-access-token";
-const REJECTED_PASSWORD = "wrong";
-// Выход помнится в sessionStorage вкладки: обработчики MSW живут в странице и начинались бы заново с каждой загрузкой.
-const SIGNED_OUT_KEY = "shosai-mock-signed-out";
-
-function isSignedIn(): boolean {
-  return sessionStorage.getItem(SIGNED_OUT_KEY) === null;
-}
-
-function setSignedIn(value: boolean): void {
-  if (value) sessionStorage.removeItem(SIGNED_OUT_KEY);
-  else sessionStorage.setItem(SIGNED_OUT_KEY, "1");
-}
-
 const unauthorized = (code: string) => Response.json({ error: { code }, detail: code }, { status: 401 });
+
 /** Токены демо-сессии; вход любым способом открывает её. */
 export function demoSession() {
-  setSignedIn(true);
+  if (currentAccount() === null) setCurrentAccount("supplier@shosai.tech");
   return { access_token: DEMO_TOKEN, expires_in: 1800, token_type: "bearer", csrf_token: "mock-csrf" };
 }
 
 const session = () => Response.json(demoSession());
 
+const meOf = () => {
+  const account = currentAccount();
+  const me = demoMe();
+  return account ? { ...me, email: account.email, full_name: account.name } : me;
+};
+
 export const loginRoute = {
   async POST(request: Request) {
-    const body = (await request.json()) as { password?: string };
-    if (body.password === REJECTED_PASSWORD) return unauthorized("invalid_credentials");
-    setSignedIn(true);
+    const body = (await request.json()) as { email?: string; password?: string };
+    const email = normalizeEmail(String(body.email ?? ""));
+    const matches = await passwordMatches(email, String(body.password ?? ""));
+    if (!matches || accountOf(email) === null) return unauthorized("invalid_credentials");
+    setCurrentAccount(email);
     return session();
   },
 };
 
 export const refreshRoute = {
   POST() {
-    return isSignedIn() ? session() : unauthorized("refresh_missing");
+    return currentAccount() === null ? unauthorized("refresh_missing") : session();
   },
 };
 
 export const logoutRoute = {
   POST() {
-    setSignedIn(false);
+    setCurrentAccount(null);
     return Response.json({ status: "ok" });
   },
 };
 
 export const meRoute = {
   GET(request: Request) {
-    return request.headers.get("authorization") === `Bearer ${DEMO_TOKEN}`
-      ? Response.json(demoMe())
-      : unauthorized("token_invalid");
+    if (request.headers.get("authorization") !== `Bearer ${DEMO_TOKEN}`) return unauthorized("token_invalid");
+    return Response.json(meOf());
   },
   async PATCH(request: Request) {
-    return Response.json(applyPatch((await request.json()) as Parameters<typeof applyPatch>[0]));
+    const changed = applyPatch((await request.json()) as Parameters<typeof applyPatch>[0]);
+    const account = currentAccount();
+    return Response.json(account ? { ...changed, email: account.email, full_name: account.name } : changed);
   },
 };
 
-// Админка в `npm run dev`: администратор вошёл, пока не вышел (ADR 0049); любой логин и пароль подходят.
-let adminSignedIn = true;
-const noContent = () => new Response(null, { status: 204 });
+const adminRoles = () => rolesOf(currentAccount()).includes("admin");
 
 export const adminSessionRoute = {
   GET() {
-    return adminSignedIn
+    return adminRoles()
       ? Response.json({ business_time_zone: "Europe/Moscow" })
       : Response.json({ error: { code: "admin_sign_in_required", request_id: "mock-request" } }, { status: 401 });
   },
-  POST() {
-    adminSignedIn = true;
-    return noContent();
+  async POST(request: Request) {
+    const body = (await request.json()) as { username?: string; password?: string };
+    const email = normalizeEmail(String(body.username ?? ""));
+    if (!(await passwordMatches(email, String(body.password ?? ""))) || !rolesOf(accountOf(email)).includes("admin"))
+      return unauthorized("invalid_credentials");
+    setCurrentAccount(email);
+    return new Response(null, { status: 204 });
   },
   DELETE() {
-    adminSignedIn = false;
-    return noContent();
+    setCurrentAccount(null);
+    return new Response(null, { status: 204 });
   },
 };

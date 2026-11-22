@@ -1,5 +1,16 @@
 {
   "nav": {
+    "products": "商品",
+    "stores": "ストア",
+    "mainGroup": "メインメニュー",
+    "communicationsGroup": "コミュニケーションと計画",
+    "toolsGroup": "仕事のツール",
+    "dashboard": "ダッシュボード",
+    "analytics": "分析",
+    "orders": "売上",
+    "messages": "メッセージ",
+    "prices": "マイ価格",
+    "pricing": "価格設定",
     "productivity": "生産性",
     "hub": "ハブ",
     "email": "メール",

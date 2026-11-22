@@ -6,23 +6,38 @@ import type { UserSearch } from "../domain/search";
 
 const PAGE_SIZE = 25;
 
-/** Поиск по точной почте (один дом из каталога) или по части имени в обоих домах, новые аккаунты первыми. */
-export function searchUsers(search: UserSearch, cursor: string | null): Promise<UsersPage> {
-  return dataOf(apiClient.GET("/v1/admin/users", { params: { query: { ...search, cursor, limit: PAGE_SIZE } } }));
+/** Search by exact email or a part of the name/company; the demo backend returns the whole directory without a query. */
+export async function searchUsers(search: UserSearch, cursor: string | null): Promise<UsersPage> {
+  const page = await dataOf(
+    apiClient.GET("/v1/admin/users", { params: { query: { ...search, cursor, limit: PAGE_SIZE } } }),
+  );
+  return page as UsersPage;
 }
 
-/** Карточка: профиль, состояние, сессии, входы и расходы на ИИ. */
-export function readUser(id: string): Promise<AdminUserCard> {
-  return dataOf(apiClient.GET("/v1/admin/users/{user_id}", { params: { path: { user_id: id } } }));
+/** The directory of accounts, newest first; the kind filter stays in the admin panel. */
+export async function listUsers(cursor: string | null): Promise<UsersPage> {
+  const page = await dataOf(apiClient.GET("/v1/admin/users", { params: { query: { cursor, limit: PAGE_SIZE } } }));
+  return page as UsersPage;
 }
 
-/** Заблокировать или разблокировать; ответ — карточка после действия, в журнале аудита — одна запись. */
-export function actOnUser(id: string, action: AccountAction, reasonCode: string): Promise<AdminUserCard> {
-  const params = { path: { user_id: id } };
+/** The card: profile, state, sessions, sign-ins and AI spend. */
+export async function readUser(id: string): Promise<AdminUserCard> {
+  const card = await dataOf(apiClient.GET("/v1/admin/users/{user_id}", { params: { path: { user_id: id } } }));
+  return card as AdminUserCard;
+}
+
+/** Block or unblock the person's account; the answer is 204 and one audit record. */
+export async function actOnAccount(
+  accountId: string,
+  action: AccountAction,
+  reasonCode: string,
+): Promise<void> {
+  const params = { path: { account_id: accountId } };
   const body = { reason_code: reasonCode };
-  return dataOf(
+  await dataOf(
     action === "block"
-      ? apiClient.POST("/v1/admin/users/{user_id}/block", { params, body })
-      : apiClient.POST("/v1/admin/users/{user_id}/unblock", { params, body }),
+      ? apiClient.POST("/v1/admin/accounts/{account_id}/block", { params, body })
+      : apiClient.POST("/v1/admin/accounts/{account_id}/unblock", { params, body }),
   );
 }
+

@@ -1,5 +1,16 @@
 {
   "nav": {
+    "products": "Producten",
+    "stores": "Winkels",
+    "mainGroup": "Hoofdmenu",
+    "communicationsGroup": "Communicatie en planning",
+    "toolsGroup": "Werktools",
+    "dashboard": "Dashboard",
+    "analytics": "Analyse",
+    "orders": "Verkopen",
+    "messages": "Berichten",
+    "prices": "Mijn prijzen",
+    "pricing": "Prijsstelling",
     "productivity": "Productiviteit",
     "hub": "Hub",
     "email": "E-mail",

@@ -14,6 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar-panel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { STORE_MAILBOX } from "../data/scope";
 import { briefInbox, type InboxView } from "../domain/leo-triage";
 import type { Mail } from "../domain/mail";
 import { insightsResource, useLeoInbox } from "../model/leo-insights";
@@ -34,7 +35,7 @@ export function InboxPane({ mails, onSelectMail }: InboxPaneProps) {
   const common = useTranslations("common");
   const format = useFormatter();
   const [{ selected }] = useMail();
-  const [inboxView, setInboxView] = React.useState<InboxView>("focus");
+  const [inboxView, setInboxView] = React.useState<InboxView>(STORE_MAILBOX ? "all" : "focus");
   const { state, views } = useLeoInbox();
   const inbox = mails.filter((mail) => mail.folder === "inbox");
   const pinnedMails = inbox.filter((mail) => mail.isPinned);

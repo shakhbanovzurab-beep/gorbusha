@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { mails } from "../data/mails";
+import { initialMails } from "../data/initial-mails";
 import type { Mail } from "../domain/mail";
 
 type Config = {
@@ -14,7 +14,7 @@ type MailStore = {
 
 const useMailStore = create<MailStore>((set) => ({
   mail: {
-    selected: mails[0].id,
+    selected: initialMails[0]?.id ?? null,
   },
   setMail: (mail) => set({ mail }),
 }));

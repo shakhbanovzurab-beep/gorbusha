@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "My price lists",
+    "description": "Upload supplier price lists and compare purchase prices"
+  },
+  "title": "My price lists",
+  "description": "Upload supplier price lists and compare purchase prices",
+  "upload": "Upload a price list",
+  "stats": {
+    "suppliers": "Suppliers",
+    "files": "Price lists",
+    "items": "Products"
+  },
+  "search": "Search by file or supplier",
+  "filter": {
+    "supplier": "Supplier",
+    "all": "All suppliers"
+  },
+  "sort": {
+    "label": "Sort",
+    "newest": "Newest first",
+    "oldest": "Oldest first"
+  },
+  "table": {
+    "file": "File",
+    "supplier": "Supplier",
+    "items": "Products",
+    "uploaded": "Uploaded",
+    "status": "Status",
+    "actions": "Actions",
+    "open": "Open",
+    "replace": "Replace",
+    "delete": "Delete",
+    "itemsShort": "items"
+  },
+  "status": {
+    "processing": "Processing",
+    "ready": "Ready",
+    "failed": "Failed"
+  },
+  "empty": {
+    "title": "No price lists yet",
+    "description": "Upload your first supplier price list to compare purchase prices.",
+    "action": "Upload a price list"
+  },
+  "noResults": {
+    "title": "Nothing found",
+    "description": "Change the search or the supplier filter.",
+    "reset": "Reset filters"
+  },
+  "uploadDialog": {
+    "title": "Upload price lists",
+    "description": "Excel or CSV files. Name the supplier for each file.",
+    "drop": "Drop files here",
+    "or": "or choose them on your computer",
+    "formats": "XLSX, XLS or CSV",
+    "choose": "Choose files",
+    "supplier": "Supplier",
+    "supplierPlaceholder": "Choose a supplier",
+    "newSupplier": "New supplier",
+    "supplierName": "Supplier name",
+    "supplierNamePlaceholder": "For example, Aqua Trade Ltd",
+    "addSupplier": "Add",
+    "comment": "Comment",
+    "commentPlaceholder": "Optional",
+    "remove": "Remove file",
+    "missingSupplier": "Name a supplier for every file",
+    "invalidType": "Only XLSX, XLS and CSV files are supported",
+    "confirm": "Import ({count, number})",
+    "imported": "Price lists are being processed"
+  },
+  "details": {
+    "title": "Price list",
+    "file": "File",
+    "size": "Size",
+    "supplier": "Supplier",
+    "comment": "Comment",
+    "noComment": "No comment",
+    "uploaded": "Uploaded",
+    "items": "Products",
+    "status": "Status",
+    "parsing": "Products and prices will appear once file parsing is connected."
+  },
+  "deleteDialog": {
+    "title": "Delete this price list?",
+    "description": "The file “{name}” and its products will be deleted.",
+    "confirm": "Delete",
+    "deleted": "Price list deleted"
+  },
+  "replace": {
+    "toast": "File replaced",
+    "processing": "File sent for processing"
+  },
+  "products": {
+    "title": "Products",
+    "offers": "Offers",
+    "places": "Countries",
+    "minPrice": "Min price",
+    "best": "Best price",
+    "search": "Search by product or SKU",
+    "filter": "Country",
+    "allPlaces": "All countries",
+    "sort": "Sort",
+    "sortName": "By name",
+    "sortPriceAsc": "Cheapest first",
+    "sortPriceDesc": "Most expensive first",
+    "empty": "No products in this price list yet",
+    "emptyHint": "Products will appear once the file is parsed.",
+    "processing": "The file is being processed",
+    "processingHint": "Products will appear when parsing finishes.",
+    "failed": "Could not parse the file",
+    "failedHint": "Upload the file again or ask the supplier.",
+    "notFound": "Price list not found",
+    "back": "Back to price lists",
+    "noResults": "Nothing found",
+    "stock": "{count, number} pcs"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Overview of products, batches and prices",
+    "products": "Products",
+    "batches": "Batches",
+    "units": "Units with quantity",
+    "value": "Batch value (price × qty)",
+    "unitsHint": "Total quantity across all batches",
+    "pricesRange": "Prices: {min} – {max}",
+    "byCategory": "By category",
+    "byBrand": "By brand",
+    "byCountry": "By batch country",
+    "inStock": "In stock",
+    "stock": "Stock",
+    "preorder": "Pre-order",
+    "priceListKind": "Price list",
+    "europe": "Europe",
+    "empty": "No data yet",
+    "categories": {
+      "phones": "Phones",
+      "laptops": "Laptops",
+      "wearables": "Watches and bands",
+      "tablets": "Tablets",
+      "glasses": "Glasses",
+      "audio": "Audio",
+      "desktops": "Desktops",
+      "accessories": "Accessories",
+      "vr": "VR headsets",
+      "smartHome": "Smart home"
+    }
+  }
+}

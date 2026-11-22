@@ -1,5 +1,16 @@
 {
   "nav": {
+    "products": "Ürünler",
+    "stores": "Mağazalar",
+    "mainGroup": "Ana menü",
+    "communicationsGroup": "İletişim ve planlama",
+    "toolsGroup": "Çalışma araçları",
+    "dashboard": "Panel",
+    "analytics": "Analiz",
+    "orders": "Satışlar",
+    "messages": "Mesajlar",
+    "prices": "Fiyatlarım",
+    "pricing": "Fiyatlandırma",
     "productivity": "Verimlilik",
     "hub": "Merkezler",
     "email": "E-posta",

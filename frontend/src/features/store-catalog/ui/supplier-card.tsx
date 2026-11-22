@@ -1,0 +1,104 @@
+import { Boxes, ChevronRight, Clock, MapPin, Star } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { CATEGORY_LABELS } from "@/features/products/ui/format";
+import { compactMoney, initials, integer } from "@/features/store-portal/domain/format";
+import { Link } from "@/lib/navigation";
+
+import { SUPPLIER_STATUS_LABELS, SUPPLIER_STATUS_STYLE, type SupplierProfile } from "../domain/supplier";
+import type { SupplierStats } from "../model/supplier-stats";
+
+/** One partner in the directory: who they are, what they stock and how fast they deliver. */
+export function SupplierCard({
+  supplier,
+  stats,
+  onOpen,
+}: {
+  supplier: SupplierProfile;
+  stats: SupplierStats | undefined;
+  onOpen: (supplier: SupplierProfile) => void;
+}) {
+  return (
+    <Card className="group flex flex-col gap-4 p-5 shadow-xs transition-colors hover:border-foreground/20">
+      <div className="flex items-start gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted font-semibold text-muted-foreground text-sm">
+          {initials(supplier.name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="truncate font-semibold">{supplier.name}</h2>
+            <span
+              className={`inline-flex shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] ${SUPPLIER_STATUS_STYLE[supplier.status]}`}
+            >
+              {SUPPLIER_STATUS_LABELS[supplier.status]}
+            </span>
+          </div>
+          <p className="truncate text-muted-foreground text-xs">{supplier.legalName}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
+            <span className="inline-flex items-center gap-1">
+              <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
+              {supplier.rating.toFixed(1)}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="size-3" aria-hidden="true" />
+              {supplier.city}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Clock className="size-3" aria-hidden="true" />
+              {supplier.deliveryDays} дн.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <p className="line-clamp-2 text-muted-foreground text-sm">{supplier.description}</p>
+
+      <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border bg-border">
+        <div className="flex flex-col gap-0.5 bg-card px-3 py-2">
+          <dt className="text-[11px] text-muted-foreground">Товаров</dt>
+          <dd className="font-medium text-sm tabular-nums">{integer(stats?.products ?? 0)}</dd>
+        </div>
+        <div className="flex flex-col gap-0.5 bg-card px-3 py-2">
+          <dt className="text-[11px] text-muted-foreground">От</dt>
+          <dd className="font-medium text-sm tabular-nums">{stats?.minPrice ? compactMoney(stats.minPrice) : "—"}</dd>
+        </div>
+        <div className="flex flex-col gap-0.5 bg-card px-3 py-2">
+          <dt className="text-[11px] text-muted-foreground">Мин. заказ</dt>
+          <dd className="font-medium text-sm tabular-nums">
+            {supplier.minOrder > 0 ? compactMoney(supplier.minOrder) : "нет"}
+          </dd>
+        </div>
+      </dl>
+
+      {stats && stats.categories.length > 0 ? (
+        <div className="flex flex-wrap gap-1">
+          {stats.categories.slice(0, 3).map((item) => (
+            <Badge key={item.category} variant="secondary" className="font-normal">
+              {CATEGORY_LABELS[item.category]}
+            </Badge>
+          ))}
+          {stats.categories.length > 3 ? (
+            <Badge variant="outline" className="font-normal">
+              +{stats.categories.length - 3}
+            </Badge>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="mt-auto flex items-center gap-2">
+        <Button asChild size="sm" className="flex-1">
+          <Link href={`/store/products?supplier=${supplier.id}`}>
+            <Boxes />
+            Смотреть товары
+          </Link>
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => onOpen(supplier)}>
+          Подробнее
+          <ChevronRight className="rtl:-scale-x-100" />
+        </Button>
+      </div>
+    </Card>
+  );
+}

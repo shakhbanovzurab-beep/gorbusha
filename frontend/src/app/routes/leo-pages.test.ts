@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
  */
 
 const PAGES_FILE = fileURLToPath(
-  new URL("../../../../backend/src/shosai/features/agent/domain/cabinet_pages.py", import.meta.url),
+  new URL("../../../../backend/src/gorbusha/features/agent/domain/cabinet_pages.py", import.meta.url),
 );
 
 const leoPages = () => [...readFileSync(PAGES_FILE, "utf8").matchAll(/^ {4}"(\/app[^"]*)":/gm)].map((m) => m[1]);

@@ -5,6 +5,7 @@
     "autosave": "變更會自動儲存。"
   },
   "sections": {
+    "api": "API",
     "account": "帳號",
     "privacy": "隱私權",
     "billing": "帳單",
@@ -13,7 +14,8 @@
     "mcp": "MCP",
     "memory": "記憶",
     "connectors": "連接器",
-    "hotkeys": "快速鍵"
+    "hotkeys": "快速鍵",
+    "team": "團隊"
   },
   "loadFailed": "無法載入這個區段",
   "manage": "管理",

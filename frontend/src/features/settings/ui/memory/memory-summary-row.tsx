@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { Link } from "@/lib/navigation";
+import { Link, usePathname } from "@/lib/navigation";
 
 import { useSettingsDialog } from "../../model/dialog-store";
 import { SettingsRow } from "../settings-row";
@@ -19,17 +19,21 @@ export function MemorySummaryRow() {
   const words = useTranslations("settings");
   const [open, setOpen] = useState(false);
   const closeSettings = useSettingsDialog((s) => s.close);
+  const storePanel = usePathname().startsWith("/store");
 
   return (
     <>
       <SettingsRow
         title={t("summary.title")}
         description={t.rich("summary.description", {
-          link: (chunks) => (
-            <Link href="/app/studio" onClick={closeSettings} className={linkClass}>
-              {chunks}
-            </Link>
-          ),
+          link: (chunks) =>
+            storePanel ? (
+              <span>{chunks}</span>
+            ) : (
+              <Link href="/app/studio" onClick={closeSettings} className={linkClass}>
+                {chunks}
+              </Link>
+            ),
         })}
       >
         <Button variant="outline" className="rounded-full" onClick={() => setOpen(true)}>

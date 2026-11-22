@@ -5,6 +5,7 @@
     "autosave": "बदलाव अपने-आप सेव हो जाते हैं।"
   },
   "sections": {
+    "api": "API",
     "account": "खाता",
     "privacy": "निजता",
     "billing": "बिलिंग",
@@ -13,7 +14,8 @@
     "mcp": "MCP",
     "memory": "मेमोरी",
     "connectors": "कनेक्टर",
-    "hotkeys": "शॉर्टकट"
+    "hotkeys": "शॉर्टकट",
+    "team": "टीम"
   },
   "loadFailed": "यह सेक्शन लोड नहीं किया जा सका।",
   "manage": "मैनेज करें",

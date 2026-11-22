@@ -9,7 +9,7 @@ import { Link } from "@/lib/navigation";
 
 import { GoBackButton } from "./go-back-button";
 
-const HOME = "/app/productivity";
+const HOME = "/app/dashboard";
 
 // Section names come from the shell's navigation catalog, so they read as they do in the sidebar.
 const SHORTCUTS = [

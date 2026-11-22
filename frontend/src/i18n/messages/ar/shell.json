@@ -1,5 +1,16 @@
 {
   "nav": {
+    "products": "المنتجات",
+    "stores": "المتاجر",
+    "mainGroup": "القائمة الرئيسية",
+    "communicationsGroup": "التواصل والتخطيط",
+    "toolsGroup": "أدوات العمل",
+    "dashboard": "لوحة التحكم",
+    "analytics": "التحليلات",
+    "orders": "المبيعات",
+    "messages": "الرسائل",
+    "prices": "أسعاري",
+    "pricing": "التسعير",
     "productivity": "الإنتاجية",
     "hub": "المراكز",
     "email": "البريد الإلكتروني",

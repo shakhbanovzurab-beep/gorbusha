@@ -1,0 +1,4081 @@
+[
+  {
+    "id": "p1",
+    "name": "iPhone 15 128Gb Black",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p1o1", "price": 52160, "place": { "kind": "country", "code": "IN" }, "stock": 90, "sku": "MTP03 HN/A" }
+    ]
+  },
+  {
+    "id": "p2",
+    "name": "iPhone 15 128Gb Blue",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p2o1", "price": 52160, "place": { "kind": "country", "code": "IN" }, "stock": 100, "sku": "MTP43 HN/A" }
+    ]
+  },
+  {
+    "id": "p3",
+    "name": "iPhone 15 256Gb Black",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p3o1", "price": 62770, "place": { "kind": "country", "code": "IN" }, "stock": 50, "sku": "MTP63 HN/A" }
+    ]
+  },
+  {
+    "id": "p4",
+    "name": "iPhone 15 256Gb Blue",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p4o1", "price": 62770, "place": { "kind": "country", "code": "IN" }, "stock": 50, "sku": "MTP93 HN/A" }
+    ]
+  },
+  {
+    "id": "p5",
+    "name": "iPhone 15 Pro 512Gb Natural",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p5o1", "price": 95340, "place": { "kind": "country", "code": "AE" }, "stock": 13, "sku": "MTV93 AA/A" }
+    ]
+  },
+  {
+    "id": "p6",
+    "name": "iPhone 15 Pro 1Tb Natural",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p6o1", "price": 100590, "place": { "kind": "country", "code": "AE" }, "stock": 9, "sku": "MTVF3 AA/A" }
+    ]
+  },
+  {
+    "id": "p7",
+    "name": "iPhone 15 Pro Max 256Gb Natural",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p7o1", "price": 95090, "place": { "kind": "country", "code": "JP" }, "stock": 98, "sku": "MU6R3 J/A" }
+    ]
+  },
+  {
+    "id": "p8",
+    "name": "iPhone 16 128Gb Black",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p8o1", "price": 58930, "place": { "kind": "country", "code": "IN" }, "stock": 8, "sku": "MYE73 HN/A" },
+      { "id": "p8o2", "price": 60140, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MYDQ3 J/A" }
+    ]
+  },
+  {
+    "id": "p9",
+    "name": "iPhone 16 128Gb Pink",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p9o1", "price": 60490, "place": { "kind": "country", "code": "IN" }, "stock": 30, "sku": "MYEA3 HN/A" }
+    ]
+  },
+  {
+    "id": "p10",
+    "name": "iPhone 16 128Gb Teal",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p10o1", "price": 58780, "place": { "kind": "country", "code": "IN" }, "stock": 6, "sku": "MYED3 HN/A" },
+      { "id": "p10o2", "price": 63630, "place": { "kind": "country", "code": "JP" }, "stock": 4, "sku": "MYDV3 J/A" }
+    ]
+  },
+  {
+    "id": "p11",
+    "name": "iPhone 16 128Gb Ultramarine",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p11o1", "price": 59530, "place": { "kind": "country", "code": "IN" }, "stock": 1, "sku": "MYEC3 HN/A" }
+    ]
+  },
+  {
+    "id": "p12",
+    "name": "iPhone 16 128Gb White",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p12o1", "price": 59130, "place": { "kind": "country", "code": "IN" }, "stock": 6, "sku": "MYE93 HN/A" },
+      { "id": "p12o2", "price": 63630, "place": { "kind": "country", "code": "JP" }, "stock": 21, "sku": "MYDR3 J/A" }
+    ]
+  },
+  {
+    "id": "p13",
+    "name": "iPhone 16e 128Gb Black",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p13o1", "price": 42920, "place": { "kind": "country", "code": "US" }, "stock": 77, "sku": "MD0T4 LL/A" }
+    ]
+  },
+  {
+    "id": "p14",
+    "name": "iPhone 16e 256Gb Black",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p14o1", "price": 50390, "place": { "kind": "country", "code": "CN" }, "stock": 16, "sku": "MD2D4 CH/A" },
+      { "id": "p14o2", "price": 55650, "place": { "kind": "country", "code": "HK" }, "stock": 2, "sku": "MD1T4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p15",
+    "name": "iPhone 16e 256Gb White",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p15o1", "price": 48630, "place": { "kind": "country", "code": "CN" }, "stock": 10, "sku": "MD2E4 CH/A" },
+      { "id": "p15o2", "price": 55650, "place": { "kind": "country", "code": "HK" }, "stock": 2, "sku": "MD1W4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p16",
+    "name": "iPhone 16 Plus 128Gb Black",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p16o1", "price": 66860, "place": { "kind": "country", "code": "IN" }, "stock": 26, "sku": "MXVU3 HN/A" }
+    ]
+  },
+  {
+    "id": "p17",
+    "name": "iPhone 16 Plus 128Gb Pink",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p17o1", "price": 67720, "place": { "kind": "country", "code": "IN" }, "stock": 20, "sku": "MXVW3 HN/A" }
+    ]
+  },
+  {
+    "id": "p18",
+    "name": "iPhone 16 Plus 128Gb Ultramarine",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p18o1", "price": 66860, "place": { "kind": "country", "code": "IN" }, "stock": 28, "sku": "MXVX3 HN/A" }
+    ]
+  },
+  {
+    "id": "p19",
+    "name": "iPhone 16 Plus 128Gb White",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p19o1", "price": 66860, "place": { "kind": "country", "code": "IN" }, "stock": 28, "sku": "MXVV3 HN/A" }
+    ]
+  },
+  {
+    "id": "p20",
+    "name": "iPhone 16 Plus 256Gb Black",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p20o1", "price": 72560, "place": { "kind": "country", "code": "IN" }, "stock": 47, "sku": "MXWN3 HN/A" }
+    ]
+  },
+  {
+    "id": "p21",
+    "name": "iPhone 16 Plus 256Gb Teal",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p21o1", "price": 75640, "place": { "kind": "country", "code": "IN" }, "stock": 3, "sku": "MXY53 HN/A" }
+    ]
+  },
+  {
+    "id": "p22",
+    "name": "iPhone 16 Plus 256Gb White",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p22o1", "price": 78720, "place": { "kind": "country", "code": "IN" }, "stock": 5, "sku": "MXWV3 HN/A" }
+    ]
+  },
+  {
+    "id": "p23",
+    "name": "iPhone 16 Plus 512Gb Ultramarine",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p23o1", "price": 85340, "place": { "kind": "country", "code": "DE" }, "stock": 17, "sku": "MY2D3 ZD/A" }
+    ]
+  },
+  {
+    "id": "p24",
+    "name": "iPhone 16 Plus 512Gb White",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p24o1", "price": 85340, "place": { "kind": "country", "code": "DE" }, "stock": 22, "sku": "MY1X3 ZD/A" }
+    ]
+  },
+  {
+    "id": "p25",
+    "name": "iPhone 16 Pro 128Gb Desert",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p25o1", "price": 90540, "place": { "kind": "country", "code": "CN" }, "stock": 5, "sku": "MYLQ3 CH/A" }
+    ]
+  },
+  {
+    "id": "p26",
+    "name": "iPhone 16 Pro 128Gb Natural",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p26o1", "price": 90540, "place": { "kind": "country", "code": "CN" }, "stock": 2, "sku": "MYLR3 CH/A" }
+    ]
+  },
+  {
+    "id": "p27",
+    "name": "iPhone 16 Pro Max 256Gb Black",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p27o1", "price": 111350, "place": { "kind": "country", "code": "HK" }, "stock": 15, "sku": "MYTM3 ZA/A" }
+    ]
+  },
+  {
+    "id": "p28",
+    "name": "iPhone 16 Pro Max 256Gb Desert",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p28o1", "price": 94230, "place": { "kind": "country", "code": "SA" }, "stock": 1, "sku": "MYWJ3 AH/A" }
+    ]
+  },
+  {
+    "id": "p29",
+    "name": "iPhone 16 Pro Max 512Gb Desert",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p29o1",
+        "price": 109630,
+        "place": { "kind": "country", "code": "ID" },
+        "stock": 45,
+        "sku": "MYX23 PAA/SAA"
+      },
+      { "id": "p29o2", "price": 120130, "place": { "kind": "country", "code": "HK" }, "stock": 1, "sku": "MYTW3 ZA/A" }
+    ]
+  },
+  {
+    "id": "p30",
+    "name": "iPhone Air 256Gb Space Black",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p30o1", "price": 74530, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MG274 J/A" }
+    ]
+  },
+  {
+    "id": "p31",
+    "name": "iPhone Air 256Gb Sky Blue",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p31o1", "price": 72260, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MG2A4 J/A" },
+      { "id": "p31o2", "price": 73220, "place": { "kind": "country", "code": "AE" }, "stock": 70, "sku": "MG1D4 AH/A" },
+      { "id": "p31o3", "price": 75850, "place": { "kind": "country", "code": "DE" }, "stock": 28, "sku": "MG2P4 ZD/A" }
+    ]
+  },
+  {
+    "id": "p32",
+    "name": "iPhone Air 256Gb Cloud White",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p32o1", "price": 74530, "place": { "kind": "country", "code": "JP" }, "stock": 1, "sku": "MG284 J/A" }
+    ]
+  },
+  {
+    "id": "p33",
+    "name": "iPhone Air 256Gb Light Gold",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p33o1", "price": 73120, "place": { "kind": "country", "code": "JP" }, "stock": 1, "sku": "MG294 J/A" },
+      { "id": "p33o2", "price": 73220, "place": { "kind": "country", "code": "AE" }, "stock": 25, "sku": "MG1A4 AH/A" },
+      { "id": "p33o3", "price": 73670, "place": { "kind": "country", "code": "HK" }, "stock": 5, "sku": "MG2N4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p34",
+    "name": "iPhone Air 512Gb Sky Blue",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p34o1", "price": 76700, "place": { "kind": "country", "code": "AE" }, "stock": 7, "sku": "MG1J4 AH/A" },
+      {
+        "id": "p34o2",
+        "price": 76700,
+        "place": { "kind": "country", "code": "UA" },
+        "stock": 7,
+        "sku": "MG2V4 HXA/AFA"
+      },
+      { "id": "p34o3", "price": 77610, "place": { "kind": "country", "code": "JP" }, "stock": 10, "sku": "MG2F4 J/A" },
+      { "id": "p34o4", "price": 83620, "place": { "kind": "country", "code": "DE" }, "stock": 50, "sku": "MG2V4 ZD/A" }
+    ]
+  },
+  {
+    "id": "p35",
+    "name": "iPhone Air 512Gb Light Gold",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p35o1", "price": 77260, "place": { "kind": "country", "code": "JP" }, "stock": 30, "sku": "MG2E4 J/A" }
+    ]
+  },
+  {
+    "id": "p36",
+    "name": "iPhone Air 1Tb Space Black",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p36o1", "price": 87310, "place": { "kind": "country", "code": "AE" }, "stock": 8, "sku": "MG1L4 AH/A" },
+      { "id": "p36o2", "price": 87310, "place": { "kind": "country", "code": "BR" }, "stock": 6, "sku": "MG2W4 BE/A" },
+      { "id": "p36o3", "price": 87310, "place": { "kind": "country", "code": "JP" }, "stock": 3, "sku": "MG2G4 J/A" }
+    ]
+  },
+  {
+    "id": "p37",
+    "name": "iPhone Air 1Tb Sky Blue",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p37o1", "price": 82710, "place": { "kind": "country", "code": "JP" }, "stock": 7, "sku": "MG2K4 J/A" },
+      { "id": "p37o2", "price": 90790, "place": { "kind": "country", "code": "DE" }, "stock": 13, "sku": "MG304 ZD/A" }
+    ]
+  },
+  {
+    "id": "p38",
+    "name": "iPhone Air 1Tb Light Gold",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p38o1", "price": 83420, "place": { "kind": "country", "code": "AE" }, "stock": 10, "sku": "MG1P4 AH/A" },
+      { "id": "p38o2", "price": 83420, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MG2J4 J/A" },
+      { "id": "p38o3", "price": 83420, "place": { "kind": "country", "code": "BR" }, "stock": 10, "sku": "MG2Y4 BE/A" },
+      { "id": "p38o4", "price": 83520, "place": { "kind": "country", "code": "GB" }, "stock": 1, "sku": "15685034912" }
+    ]
+  },
+  {
+    "id": "p39",
+    "name": "iPhone 17 256Gb Black",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p39o1", "price": 72920, "place": { "kind": "country", "code": "IN" }, "stock": 30, "sku": "MG6J4 HN/A" },
+      { "id": "p39o2", "price": 74580, "place": { "kind": "country", "code": "JP" }, "stock": 30, "sku": "MG674 J/A" }
+    ]
+  },
+  {
+    "id": "p40",
+    "name": "iPhone 17 256Gb Lavender",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p40o1", "price": 73980, "place": { "kind": "country", "code": "IN" }, "stock": 20, "sku": "MG6M4 HN/A" },
+      { "id": "p40o2", "price": 74330, "place": { "kind": "country", "code": "JP" }, "stock": 10, "sku": "MG6A4 J/A" },
+      { "id": "p40o3", "price": 74790, "place": { "kind": "country", "code": "CN" }, "stock": 24, "sku": "MG704 CH/A" }
+    ]
+  },
+  {
+    "id": "p41",
+    "name": "iPhone 17 256Gb Sage",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p41o1", "price": 72870, "place": { "kind": "country", "code": "IN" }, "stock": 32, "sku": "MG6N4 HN/A" },
+      { "id": "p41o2", "price": 74080, "place": { "kind": "country", "code": "JP" }, "stock": 20, "sku": "MG6C4 J/A" },
+      { "id": "p41o3", "price": 74180, "place": { "kind": "country", "code": "HK" }, "stock": 50, "sku": "MG6N4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p42",
+    "name": "iPhone 17 256Gb White",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p42o1", "price": 73120, "place": { "kind": "country", "code": "IN" }, "stock": 20, "sku": "MG6K4 HN/A" },
+      { "id": "p42o2", "price": 73980, "place": { "kind": "country", "code": "JP" }, "stock": 10, "sku": "MG684 J/A" }
+    ]
+  },
+  {
+    "id": "p43",
+    "name": "iPhone 17 256Gb Mist Blue",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p43o1", "price": 73220, "place": { "kind": "country", "code": "IN" }, "stock": 40, "sku": "MG6L4 HN/A" },
+      { "id": "p43o2", "price": 74580, "place": { "kind": "country", "code": "JP" }, "stock": 10, "sku": "MG694 J/A" }
+    ]
+  },
+  {
+    "id": "p44",
+    "name": "iPhone 17 512Gb Black",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p44o1", "price": 83770, "place": { "kind": "country", "code": "JP" }, "stock": 1, "sku": "MG6D4 J/A" }
+    ]
+  },
+  {
+    "id": "p45",
+    "name": "iPhone 17 512Gb Lavender",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p45o1", "price": 93980, "place": { "kind": "country", "code": "JP" }, "stock": 1, "sku": "MG6G4 J/A" }
+    ]
+  },
+  {
+    "id": "p46",
+    "name": "iPhone 17 512Gb Sage",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p46o1", "price": 92610, "place": { "kind": "country", "code": "JP" }, "stock": 4, "sku": "MG6H4 J/A" }
+    ]
+  },
+  {
+    "id": "p47",
+    "name": "iPhone 17 512Gb White",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p47o1", "price": 83770, "place": { "kind": "country", "code": "JP" }, "stock": 3, "sku": "MG6E4 J/A" }
+    ]
+  },
+  {
+    "id": "p48",
+    "name": "iPhone 17 512Gb Mist Blue",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p48o1", "price": 86960, "place": { "kind": "country", "code": "JP" }, "stock": 1, "sku": "MG6F4 J/A" },
+      { "id": "p48o2", "price": 88670, "place": { "kind": "country", "code": "IN" }, "stock": 17, "sku": "MG6T4 HN/A" }
+    ]
+  },
+  {
+    "id": "p49",
+    "name": "iPhone 17e 256Gb Black",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p49o1", "price": 60140, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MHRN4 J/A" }
+    ]
+  },
+  {
+    "id": "p50",
+    "name": "iPhone 17e 256Gb White",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p50o1", "price": 60290, "place": { "kind": "country", "code": "IN" }, "stock": 2, "sku": "MHRW4 HN/A" },
+      { "id": "p50o2", "price": 60390, "place": { "kind": "country", "code": "IN" }, "stock": 2, "sku": "MHRW4 HN/A" },
+      { "id": "p50o3", "price": 60490, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MHRP4 J/A" }
+    ]
+  },
+  {
+    "id": "p51",
+    "name": "iPhone 17e 256Gb Soft Pink",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p51o1", "price": 59790, "place": { "kind": "country", "code": "IN" }, "stock": 4, "sku": "MHRX4 HN/A" },
+      { "id": "p51o2", "price": 59890, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MHRX4 X/A" },
+      { "id": "p51o3", "price": 60490, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MHRQ4 J/A" },
+      { "id": "p51o4", "price": 60540, "place": { "kind": "country", "code": "KR" }, "stock": 6, "sku": "MHRX4 KH/A" }
+    ]
+  },
+  {
+    "id": "p52",
+    "name": "iPhone 17e 512Gb Black",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p52o1", "price": 75900, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MHRY4 X/A" },
+      { "id": "p52o2", "price": 79840, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MHRR4 J/A" }
+    ]
+  },
+  {
+    "id": "p53",
+    "name": "iPhone 17e 512Gb White",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p53o1", "price": 79840, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MHRT4 J/A" }
+    ]
+  },
+  {
+    "id": "p54",
+    "name": "iPhone 17e 512Gb Soft Pink",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p54o1", "price": 79840, "place": { "kind": "country", "code": "JP" }, "stock": 2, "sku": "MHRU4 J/A" }
+    ]
+  },
+  {
+    "id": "p55",
+    "name": "iPhone 17 Pro 256Gb Orange",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p55o1", "price": 91850, "place": { "kind": "country", "code": "AE" }, "stock": 14, "sku": "MG864 AH/A" },
+      { "id": "p55o2", "price": 91850, "place": { "kind": "country", "code": "JP" }, "stock": 20, "sku": "MG864 J/A" },
+      {
+        "id": "p55o3",
+        "price": 94530,
+        "place": { "kind": "country", "code": "GB" },
+        "stock": 158,
+        "sku": "MG8H4 QN/A"
+      },
+      {
+        "id": "p55o4",
+        "price": 95840,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 100,
+        "sku": "MG8H4 ZA/A"
+      },
+      { "id": "p55o5", "price": 96250, "place": { "kind": "country", "code": "BR" }, "stock": 24, "sku": "MG8H4 BE/A" }
+    ]
+  },
+  {
+    "id": "p56",
+    "name": "iPhone 17 Pro 256Gb Silver",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p56o1",
+        "price": 104230,
+        "place": { "kind": "country", "code": "GB" },
+        "stock": 150,
+        "sku": "MG8G4 QN/A"
+      }
+    ]
+  },
+  {
+    "id": "p57",
+    "name": "iPhone 17 Pro 512Gb Blue",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p57o1", "price": 111250, "place": { "kind": "country", "code": "JP" }, "stock": 1, "sku": "MG8C4 J/A" },
+      {
+        "id": "p57o2",
+        "price": 111250,
+        "place": { "kind": "country", "code": "AE" },
+        "stock": 50,
+        "sku": "MG8C4 AH/A"
+      },
+      {
+        "id": "p57o3",
+        "price": 120940,
+        "place": { "kind": "country", "code": "UA" },
+        "stock": 1,
+        "sku": "MG8N4 HXA/AFA"
+      },
+      { "id": "p57o4", "price": 121800, "place": { "kind": "country", "code": "KR" }, "stock": 20, "sku": "MG8N4 KH/A" }
+    ]
+  },
+  {
+    "id": "p58",
+    "name": "iPhone 17 Pro 512Gb Orange",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p58o1", "price": 110090, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MG8A4 J/A" },
+      {
+        "id": "p58o2",
+        "price": 112810,
+        "place": { "kind": "country", "code": "UA" },
+        "stock": 24,
+        "sku": "MG8M4 HXA/AFA"
+      },
+      {
+        "id": "p58o3",
+        "price": 115290,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 35,
+        "sku": "MG8M4 ZA/A"
+      },
+      { "id": "p58o4", "price": 115290, "place": { "kind": "country", "code": "FR" }, "stock": 73, "sku": "MG8M4 F/A" },
+      { "id": "p58o5", "price": 115590, "place": { "kind": "country", "code": "GB" }, "stock": 45, "sku": "MG8M4 QN/A" }
+    ]
+  },
+  {
+    "id": "p59",
+    "name": "iPhone 17 Pro 512Gb Silver",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p59o1", "price": 109930, "place": { "kind": "country", "code": "JP" }, "stock": 3, "sku": "MG894 J/A" },
+      {
+        "id": "p59o2",
+        "price": 110340,
+        "place": { "kind": "country", "code": "AE" },
+        "stock": 19,
+        "sku": "MG894 AH/A"
+      },
+      {
+        "id": "p59o3",
+        "price": 123320,
+        "place": { "kind": "country", "code": "UA" },
+        "stock": 10,
+        "sku": "MG8K4 HXA/AFA"
+      }
+    ]
+  },
+  {
+    "id": "p60",
+    "name": "iPhone 17 Pro 1Tb Blue",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p60o1", "price": 125030, "place": { "kind": "country", "code": "JP" }, "stock": 3, "sku": "MG8F4 J/A" }
+    ]
+  },
+  {
+    "id": "p61",
+    "name": "iPhone 17 Pro 1Tb Orange",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p61o1", "price": 123320, "place": { "kind": "country", "code": "JP" }, "stock": 20, "sku": "MG8E4 J/A" },
+      { "id": "p61o2", "price": 131450, "place": { "kind": "country", "code": "FR" }, "stock": 43, "sku": "MG8Q4 F/A" },
+      { "id": "p61o3", "price": 132360, "place": { "kind": "country", "code": "GB" }, "stock": 27, "sku": "MG8Q4 QN/A" }
+    ]
+  },
+  {
+    "id": "p62",
+    "name": "iPhone 17 Pro Max 256Gb Blue",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p62o1",
+        "price": 96850,
+        "place": { "kind": "country", "code": "AE" },
+        "stock": 100,
+        "sku": "MFYA4 AH/A"
+      },
+      { "id": "p62o2", "price": 99480, "place": { "kind": "country", "code": "JP" }, "stock": 60, "sku": "MFYA4 J/A" },
+      {
+        "id": "p62o3",
+        "price": 103220,
+        "place": { "kind": "country", "code": "UA" },
+        "stock": 34,
+        "sku": "MFYP4 HXA/AFA"
+      },
+      {
+        "id": "p62o4",
+        "price": 105240,
+        "place": { "kind": "country", "code": "SG" },
+        "stock": 20,
+        "sku": "MFYP4 ZP/A"
+      },
+      { "id": "p62o5", "price": 105240, "place": { "kind": "country", "code": "KR" }, "stock": 5, "sku": "MFYP4 KH/A" },
+      {
+        "id": "p62o6",
+        "price": 105590,
+        "place": { "kind": "country", "code": "GB" },
+        "stock": 166,
+        "sku": "MFYP4 QN/A"
+      }
+    ]
+  },
+  {
+    "id": "p63",
+    "name": "iPhone 17 Pro Max 256Gb Orange",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p63o1",
+        "price": 95240,
+        "place": { "kind": "country", "code": "AE" },
+        "stock": 100,
+        "sku": "MFY94 AH/A"
+      },
+      {
+        "id": "p63o2",
+        "price": 100690,
+        "place": { "kind": "country", "code": "UA" },
+        "stock": 37,
+        "sku": "MFYN4 HXA/AFA"
+      },
+      {
+        "id": "p63o3",
+        "price": 103820,
+        "place": { "kind": "country", "code": "GB" },
+        "stock": 135,
+        "sku": "MFYN4 QN/A"
+      },
+      { "id": "p63o4", "price": 103920, "place": { "kind": "country", "code": "KR" }, "stock": 9, "sku": "MFYN4 KH/A" }
+    ]
+  },
+  {
+    "id": "p64",
+    "name": "iPhone 17 Pro Max 256Gb Silver",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p64o1",
+        "price": 101700,
+        "place": { "kind": "country", "code": "AE" },
+        "stock": 100,
+        "sku": "MFY84 AH/A"
+      },
+      {
+        "id": "p64o2",
+        "price": 111550,
+        "place": { "kind": "country", "code": "IN" },
+        "stock": 150,
+        "sku": "MFYM4 HN/A"
+      },
+      {
+        "id": "p64o3",
+        "price": 111650,
+        "place": { "kind": "country", "code": "IN" },
+        "stock": 97,
+        "sku": "MFYM4 HN/A"
+      },
+      { "id": "p64o4", "price": 111700, "place": { "kind": "country", "code": "AU" }, "stock": 38, "sku": "MFYM4 X/A" },
+      {
+        "id": "p64o5",
+        "price": 115290,
+        "place": { "kind": "country", "code": "GB" },
+        "stock": 100,
+        "sku": "MFYM4 QN/A"
+      }
+    ]
+  },
+  {
+    "id": "p65",
+    "name": "iPhone 17 Pro Max 512Gb Blue",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p65o1", "price": 120130, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MFYE4 J/A" }
+    ]
+  },
+  {
+    "id": "p66",
+    "name": "iPhone 17 Pro Max 512Gb Orange",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p66o1", "price": 110140, "place": { "kind": "country", "code": "AE" }, "stock": 8, "sku": "MFYD4 AH/A" },
+      {
+        "id": "p66o2",
+        "price": 122460,
+        "place": { "kind": "country", "code": "UA" },
+        "stock": 46,
+        "sku": "MFYT4 HXA/AFA"
+      },
+      {
+        "id": "p66o3",
+        "price": 123620,
+        "place": { "kind": "country", "code": "KR" },
+        "stock": 10,
+        "sku": "MFYT4 KH/A"
+      },
+      {
+        "id": "p66o4",
+        "price": 123720,
+        "place": { "kind": "country", "code": "GB" },
+        "stock": 20,
+        "sku": "MFYT4 QN/A"
+      },
+      { "id": "p66o5", "price": 124120, "place": { "kind": "country", "code": "FR" }, "stock": 60, "sku": "MFYT4 F/A" }
+    ]
+  },
+  {
+    "id": "p67",
+    "name": "iPhone 17 Pro Max 512Gb Silver",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p67o1", "price": 119280, "place": { "kind": "country", "code": "JP" }, "stock": 2, "sku": "MFYC4 J/A" },
+      { "id": "p67o2", "price": 119280, "place": { "kind": "country", "code": "AE" }, "stock": 27, "sku": "MFYC4 AH/A" }
+    ]
+  },
+  {
+    "id": "p68",
+    "name": "iPhone 17 Pro Max 1Tb Blue",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p68o1", "price": 130890, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MFYH4 J/A" },
+      {
+        "id": "p68o2",
+        "price": 157250,
+        "place": { "kind": "country", "code": "UA" },
+        "stock": 20,
+        "sku": "MFYX4 HXA/AFA"
+      }
+    ]
+  },
+  {
+    "id": "p69",
+    "name": "iPhone 17 Pro Max 1Tb Orange",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p69o1",
+        "price": 135540,
+        "place": { "kind": "country", "code": "AE" },
+        "stock": 25,
+        "sku": "MFYG4 AH/A"
+      },
+      { "id": "p69o2", "price": 154880, "place": { "kind": "country", "code": "GB" }, "stock": 1, "sku": "MFYW4 QN/A" },
+      {
+        "id": "p69o3",
+        "price": 154880,
+        "place": { "kind": "country", "code": "UA" },
+        "stock": 50,
+        "sku": "MFYW4 HXA/AFA"
+      }
+    ]
+  },
+  {
+    "id": "p70",
+    "name": "iPhone 17 Pro Max 1Tb Silver",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p70o1", "price": 135440, "place": { "kind": "country", "code": "JP" }, "stock": 60, "sku": "MFYF4 J/A" },
+      { "id": "p70o2", "price": 135440, "place": { "kind": "country", "code": "AE" }, "stock": 11, "sku": "MFYF4 AH/A" }
+    ]
+  },
+  {
+    "id": "p71",
+    "name": "iPhone 17 Pro Max 2Tb Blue",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p71o1", "price": 144730, "place": { "kind": "country", "code": "JP" }, "stock": 10, "sku": "MFYL4 J/A" },
+      { "id": "p71o2", "price": 168460, "place": { "kind": "country", "code": "GB" }, "stock": 12, "sku": "MG014 QN/A" }
+    ]
+  },
+  {
+    "id": "p72",
+    "name": "iPhone 17 Pro Max 2Tb Orange",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p72o1", "price": 142000, "place": { "kind": "country", "code": "JP" }, "stock": 10, "sku": "MFYK4 J/A" },
+      {
+        "id": "p72o2",
+        "price": 150080,
+        "place": { "kind": "country", "code": "UA" },
+        "stock": 5,
+        "sku": "MG004 HXA/AFA"
+      },
+      { "id": "p72o3", "price": 162400, "place": { "kind": "country", "code": "AU" }, "stock": 8, "sku": "MG004 X/A" },
+      { "id": "p72o4", "price": 167550, "place": { "kind": "country", "code": "GB" }, "stock": 10, "sku": "MG004 QN/A" }
+    ]
+  },
+  {
+    "id": "p73",
+    "name": "iPhone 17 Pro Max 2Tb Silver",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p73o1", "price": 164170, "place": { "kind": "country", "code": "JP" }, "stock": 7, "sku": "MFYJ4 J/A" }
+    ]
+  },
+  {
+    "id": "p74",
+    "name": "iPhone 18 Pro 256Gb Black",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p74o1",
+        "price": 106800,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 10,
+        "sku": "MJQ34 LL/A"
+      },
+      { "id": "p74o2", "price": 106850, "place": { "kind": "country", "code": "JP" }, "stock": 9, "sku": "MJR54 J/A" },
+      { "id": "p74o3", "price": 119230, "place": { "kind": "country", "code": "HK" }, "stock": 50, "sku": "MJRP4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p75",
+    "name": "iPhone 18 Pro 256Gb Burgundy",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p75o1",
+        "price": 106450,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 33,
+        "sku": "MJQ54 LL/A"
+      },
+      { "id": "p75o2", "price": 107410, "place": { "kind": "country", "code": "JP" }, "stock": 40, "sku": "MJR74 J/A" },
+      {
+        "id": "p75o3",
+        "price": 117760,
+        "place": { "kind": "country", "code": "DE" },
+        "stock": 19,
+        "sku": "MJRR4 ZD/A"
+      },
+      {
+        "id": "p75o4",
+        "price": 117760,
+        "place": { "kind": "country", "code": "SG" },
+        "stock": 145,
+        "sku": "MJRR4 ZP/A"
+      },
+      { "id": "p75o5", "price": 118470, "place": { "kind": "country", "code": "HK" }, "stock": 20, "sku": "MJRR4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p76",
+    "name": "iPhone 18 Pro 256Gb Silver",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p76o1",
+        "price": 104480,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 186,
+        "sku": "MJQ44 LL/A"
+      },
+      { "id": "p76o2", "price": 105140, "place": { "kind": "country", "code": "JP" }, "stock": 1, "sku": "MJR64 J/A" },
+      {
+        "id": "p76o3",
+        "price": 116850,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 60,
+        "sku": "MJRQ4 ZA/A"
+      },
+      { "id": "p76o4", "price": 116850, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MJRQ4 X/A" }
+    ]
+  },
+  {
+    "id": "p77",
+    "name": "iPhone 18 Pro 256Gb Glacier",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p77o1",
+        "price": 107560,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 10,
+        "sku": "MJQ64 LL/A"
+      },
+      { "id": "p77o2", "price": 116700, "place": { "kind": "country", "code": "HK" }, "stock": 5, "sku": "MJRT4 ZA/A" },
+      { "id": "p77o3", "price": 116800, "place": { "kind": "country", "code": "AU" }, "stock": 13, "sku": "MJRT4 X/A" }
+    ]
+  },
+  {
+    "id": "p78",
+    "name": "iPhone 18 Pro 512Gb Black",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p78o1", "price": 124380, "place": { "kind": "country", "code": "JP" }, "stock": 15, "sku": "MJR94 J/A" },
+      { "id": "p78o2", "price": 124380, "place": { "kind": "country", "code": "US" }, "stock": 3, "sku": "MJQ74 LL/A" },
+      {
+        "id": "p78o3",
+        "price": 136750,
+        "place": { "kind": "country", "code": "DE" },
+        "stock": 20,
+        "sku": "MJRU4 ZD/A"
+      },
+      { "id": "p78o4", "price": 136750, "place": { "kind": "country", "code": "AU" }, "stock": 2, "sku": "MJRU4 X/A" },
+      { "id": "p78o5", "price": 136850, "place": { "kind": "country", "code": "HK" }, "stock": 2, "sku": "MJRU4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p79",
+    "name": "iPhone 18 Pro 512Gb Burgundy",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p79o1",
+        "price": 124480,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 25,
+        "sku": "MJQ94 LL/A"
+      },
+      { "id": "p79o2", "price": 124630, "place": { "kind": "country", "code": "JP" }, "stock": 39, "sku": "MJRD4 J/A" },
+      { "id": "p79o3", "price": 139630, "place": { "kind": "country", "code": "AU" }, "stock": 10, "sku": "MJRW4 X/A" },
+      {
+        "id": "p79o4",
+        "price": 139630,
+        "place": { "kind": "country", "code": "DE" },
+        "stock": 15,
+        "sku": "MJRW4 ZD/A"
+      },
+      {
+        "id": "p79o5",
+        "price": 139630,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 70,
+        "sku": "MJRW4 ZA/A"
+      },
+      { "id": "p79o6", "price": 139630, "place": { "kind": "country", "code": "KR" }, "stock": 20, "sku": "MJRW4 KH/A" }
+    ]
+  },
+  {
+    "id": "p80",
+    "name": "iPhone 18 Pro 512Gb Silver",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p80o1", "price": 142050, "place": { "kind": "country", "code": "AU" }, "stock": 8, "sku": "MJRV4 X/A" }
+    ]
+  },
+  {
+    "id": "p81",
+    "name": "iPhone 18 Pro 512Gb Glacier",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p81o1",
+        "price": 125440,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 10,
+        "sku": "MJQA4 LL/A"
+      },
+      { "id": "p81o2", "price": 125440, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MJRE4 J/A" },
+      { "id": "p81o3", "price": 139830, "place": { "kind": "country", "code": "DE" }, "stock": 5, "sku": "MJRX4 ZD/A" },
+      { "id": "p81o4", "price": 139930, "place": { "kind": "country", "code": "AU" }, "stock": 5, "sku": "MJRX4 X/A" },
+      { "id": "p81o5", "price": 139980, "place": { "kind": "country", "code": "HK" }, "stock": 57, "sku": "MJRX4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p82",
+    "name": "iPhone 18 Pro 1Tb Black",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p82o1", "price": 153010, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MJRF4 J/A" },
+      { "id": "p82o2", "price": 176750, "place": { "kind": "country", "code": "KR" }, "stock": 26, "sku": "MJRY4 KH/A" }
+    ]
+  },
+  {
+    "id": "p83",
+    "name": "iPhone 18 Pro 1Tb Burgundy",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p83o1", "price": 160840, "place": { "kind": "country", "code": "JP" }, "stock": 28, "sku": "MJRH4 J/A" },
+      { "id": "p83o2", "price": 175890, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MJT14 X/A" },
+      {
+        "id": "p83o3",
+        "price": 176590,
+        "place": { "kind": "country", "code": "KR" },
+        "stock": 30,
+        "sku": "MJT14 KH/A"
+      },
+      { "id": "p83o4", "price": 177200, "place": { "kind": "country", "code": "HK" }, "stock": 10, "sku": "MJT14 ZA/A" }
+    ]
+  },
+  {
+    "id": "p84",
+    "name": "iPhone 18 Pro 1Tb Glacier",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p84o1", "price": 158670, "place": { "kind": "country", "code": "JP" }, "stock": 2, "sku": "MJRJ4 J/A" },
+      { "id": "p84o2", "price": 178970, "place": { "kind": "country", "code": "HK" }, "stock": 2, "sku": "MJT24 ZA/A" }
+    ]
+  },
+  {
+    "id": "p85",
+    "name": "iPhone 18 Pro 2Tb Black",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p85o1", "price": 208710, "place": { "kind": "country", "code": "JP" }, "stock": 6, "sku": "MJRK4 J/A" },
+      { "id": "p85o2", "price": 225630, "place": { "kind": "country", "code": "HK" }, "stock": 5, "sku": "MJT34 ZA/A" }
+    ]
+  },
+  {
+    "id": "p86",
+    "name": "iPhone 18 Pro 2Tb Burgundy",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p86o1", "price": 229970, "place": { "kind": "country", "code": "HK" }, "stock": 28, "sku": "MJT54 ZA/A" }
+    ]
+  },
+  {
+    "id": "p87",
+    "name": "iPhone 18 Pro 2Tb Silver",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p87o1", "price": 208260, "place": { "kind": "country", "code": "JP" }, "stock": 6, "sku": "MJRL4 J/A" }
+    ]
+  },
+  {
+    "id": "p88",
+    "name": "iPhone 18 Pro 2Tb Glacier",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p88o1", "price": 206790, "place": { "kind": "country", "code": "JP" }, "stock": 3, "sku": "MJRN4 J/A" },
+      {
+        "id": "p88o2",
+        "price": 206790,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 1,
+        "sku": "59441366594"
+      },
+      { "id": "p88o3", "price": 220280, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MJT64 X/A" },
+      { "id": "p88o4", "price": 220730, "place": { "kind": "country", "code": "HK" }, "stock": 2, "sku": "MJT64 ZA/A" },
+      { "id": "p88o5", "price": 220730, "place": { "kind": "country", "code": "IT" }, "stock": 4, "sku": "MJT64 QL/A" }
+    ]
+  },
+  {
+    "id": "p89",
+    "name": "iPhone 18 Pro Max 256Gb Black",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p89o1",
+        "price": 117260,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 60,
+        "sku": "MJW44 LL/A"
+      },
+      { "id": "p89o2", "price": 120390, "place": { "kind": "country", "code": "JP" }, "stock": 30, "sku": "MJX54 J/A" },
+      {
+        "id": "p89o3",
+        "price": 125180,
+        "place": { "kind": "country", "code": "UA" },
+        "stock": 109,
+        "sku": "MJXN4 AF/A"
+      },
+      { "id": "p89o4", "price": 125290, "place": { "kind": "country", "code": "HK" }, "stock": 81, "sku": "MJXN4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p90",
+    "name": "iPhone 18 Pro Max 256Gb Burgundy",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p90o1",
+        "price": 117610,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 89,
+        "sku": "MJW64 LL/A"
+      },
+      { "id": "p90o2", "price": 119780, "place": { "kind": "country", "code": "JP" }, "stock": 90, "sku": "MJX74 J/A" },
+      {
+        "id": "p90o3",
+        "price": 131040,
+        "place": { "kind": "country", "code": "SG" },
+        "stock": 53,
+        "sku": "MJXQ4 ZP/A"
+      },
+      {
+        "id": "p90o4",
+        "price": 131400,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 50,
+        "sku": "MJXQ4 ZA/A"
+      },
+      { "id": "p90o5", "price": 131600, "place": { "kind": "country", "code": "AU" }, "stock": 50, "sku": "MJXQ4 X/A" }
+    ]
+  },
+  {
+    "id": "p91",
+    "name": "iPhone 18 Pro Max 256Gb Silver",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p91o1",
+        "price": 116600,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 100,
+        "sku": "MJW54 LL/A"
+      },
+      { "id": "p91o2", "price": 116700, "place": { "kind": "country", "code": "JP" }, "stock": 21, "sku": "MJX64 J/A" },
+      { "id": "p91o3", "price": 124980, "place": { "kind": "country", "code": "HK" }, "stock": 75, "sku": "MJXP4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p92",
+    "name": "iPhone 18 Pro Max 256Gb Glacier",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p92o1",
+        "price": 118970,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 150,
+        "sku": "MJW74 LL/A"
+      },
+      { "id": "p92o2", "price": 121600, "place": { "kind": "country", "code": "JP" }, "stock": 30, "sku": "MJX84 J/A" },
+      { "id": "p92o3", "price": 129020, "place": { "kind": "country", "code": "HK" }, "stock": 34, "sku": "MJXR4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p93",
+    "name": "iPhone 18 Pro Max 512Gb Black",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p93o1",
+        "price": 137660,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 29,
+        "sku": "MJW84 LL/A"
+      },
+      { "id": "p93o2", "price": 142150, "place": { "kind": "country", "code": "JP" }, "stock": 10, "sku": "MJX94 J/A" },
+      { "id": "p93o3", "price": 142410, "place": { "kind": "country", "code": "HK" }, "stock": 2, "sku": "MJXT4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p94",
+    "name": "iPhone 18 Pro Max 512Gb Burgundy",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p94o1",
+        "price": 137360,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 60,
+        "sku": "MJWA4 LL/A"
+      },
+      { "id": "p94o2", "price": 139020, "place": { "kind": "country", "code": "JP" }, "stock": 30, "sku": "MJXC4 J/A" },
+      { "id": "p94o3", "price": 150940, "place": { "kind": "country", "code": "HK" }, "stock": 1, "sku": "MJXV4 ZA/A" },
+      {
+        "id": "p94o4",
+        "price": 151040,
+        "place": { "kind": "country", "code": "KR" },
+        "stock": 35,
+        "sku": "MJXV4 KH/A"
+      },
+      { "id": "p94o5", "price": 151190, "place": { "kind": "country", "code": "SG" }, "stock": 50, "sku": "MJXV4 ZP/A" }
+    ]
+  },
+  {
+    "id": "p95",
+    "name": "iPhone 18 Pro Max 512Gb Silver",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p95o1", "price": 140440, "place": { "kind": "country", "code": "JP" }, "stock": 20, "sku": "MJXA4 J/A" },
+      { "id": "p95o2", "price": 140440, "place": { "kind": "country", "code": "US" }, "stock": 8, "sku": "MJW94 LL/A" },
+      {
+        "id": "p95o3",
+        "price": 148670,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 100,
+        "sku": "MJXU4 ZA/A"
+      },
+      { "id": "p95o4", "price": 148670, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MJXU4 X/A" }
+    ]
+  },
+  {
+    "id": "p96",
+    "name": "iPhone 18 Pro Max 512Gb Glacier",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p96o1",
+        "price": 137710,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 100,
+        "sku": "MJWC4 LL/A"
+      },
+      { "id": "p96o2", "price": 139020, "place": { "kind": "country", "code": "JP" }, "stock": 10, "sku": "MJXD4 J/A" },
+      { "id": "p96o3", "price": 149780, "place": { "kind": "country", "code": "HK" }, "stock": 7, "sku": "MJXW4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p97",
+    "name": "iPhone 18 Pro Max 1Tb Black",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p97o1", "price": 177500, "place": { "kind": "country", "code": "JP" }, "stock": 10, "sku": "MJXE4 J/A" },
+      { "id": "p97o2", "price": 189270, "place": { "kind": "country", "code": "HK" }, "stock": 20, "sku": "MJXX4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p98",
+    "name": "iPhone 18 Pro Max 1Tb Burgundy",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p98o1",
+        "price": 172150,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 49,
+        "sku": "MJWF4 LL/A"
+      },
+      { "id": "p98o2", "price": 176490, "place": { "kind": "country", "code": "JP" }, "stock": 30, "sku": "MJXG4 J/A" },
+      { "id": "p98o3", "price": 189720, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MJY04 X/A" },
+      {
+        "id": "p98o4",
+        "price": 189820,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 100,
+        "sku": "MJY04 ZA/A"
+      }
+    ]
+  },
+  {
+    "id": "p99",
+    "name": "iPhone 18 Pro Max 1Tb Silver",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p99o1", "price": 194980, "place": { "kind": "country", "code": "IT" }, "stock": 2, "sku": "MJXY4 QL/A" }
+    ]
+  },
+  {
+    "id": "p100",
+    "name": "iPhone 18 Pro Max 1Tb Glacier",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p100o1", "price": 177400, "place": { "kind": "country", "code": "JP" }, "stock": 5, "sku": "MJXH4 J/A" },
+      { "id": "p100o2", "price": 192350, "place": { "kind": "country", "code": "HK" }, "stock": 5, "sku": "MJY14 ZA/A" }
+    ]
+  },
+  {
+    "id": "p101",
+    "name": "iPhone 18 Pro Max 2Tb Black",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p101o1", "price": 217250, "place": { "kind": "country", "code": "JP" }, "stock": 2, "sku": "MJXJ4 J/A" },
+      { "id": "p101o2", "price": 241590, "place": { "kind": "country", "code": "HK" }, "stock": 2, "sku": "MJY24 ZA/A" }
+    ]
+  },
+  {
+    "id": "p102",
+    "name": "iPhone 18 Pro Max 2Tb Burgundy",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p102o1", "price": 256540, "place": { "kind": "country", "code": "HK" }, "stock": 2, "sku": "MJY44 ZA/A" }
+    ]
+  },
+  {
+    "id": "p103",
+    "name": "iPhone 18 Pro Max 2Tb Silver",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p103o1", "price": 221340, "place": { "kind": "country", "code": "JP" }, "stock": 3, "sku": "MJXK4 J/A" }
+    ]
+  },
+  {
+    "id": "p104",
+    "name": "iPhone 18 Pro Max 2Tb Glacier",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      {
+        "id": "p104o1",
+        "price": 226840,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 10,
+        "sku": "MJWL4 LL/A"
+      },
+      { "id": "p104o2", "price": 241590, "place": { "kind": "country", "code": "HK" }, "stock": 1, "sku": "MJY54 ZA/A" }
+    ]
+  },
+  {
+    "id": "p105",
+    "name": "iPhone Duo 256Gb Night Sky",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p105o1",
+        "price": 193610,
+        "place": { "kind": "country", "code": "JP" },
+        "stock": 10,
+        "sku": "MK254 J/A"
+      },
+      {
+        "id": "p105o2",
+        "price": 194570,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 5,
+        "sku": "MK2E4 ZA/A"
+      },
+      {
+        "id": "p105o3",
+        "price": 199070,
+        "place": { "kind": "country", "code": "CN" },
+        "stock": 23,
+        "sku": "72185169521"
+      }
+    ]
+  },
+  {
+    "id": "p106",
+    "name": "iPhone Duo 256Gb Star White",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p106o1",
+        "price": 191490,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 14,
+        "sku": "MK2D4 ZA/A"
+      },
+      { "id": "p106o2", "price": 191590, "place": { "kind": "country", "code": "JP" }, "stock": 8, "sku": "MK244 J/A" }
+    ]
+  },
+  {
+    "id": "p107",
+    "name": "iPhone Duo 512Gb Night Sky",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p107o1",
+        "price": 220730,
+        "place": { "kind": "country", "code": "KR" },
+        "stock": 9,
+        "sku": "MK2G4 KH/A"
+      },
+      {
+        "id": "p107o2",
+        "price": 220730,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 5,
+        "sku": "MK1H4 LL/A"
+      },
+      {
+        "id": "p107o3",
+        "price": 222900,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 20,
+        "sku": "MK2G4 ZA/A"
+      },
+      { "id": "p107o4", "price": 222900, "place": { "kind": "country", "code": "JP" }, "stock": 2, "sku": "MK274 J/A" }
+    ]
+  },
+  {
+    "id": "p108",
+    "name": "iPhone Duo 512Gb Star White",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p108o1",
+        "price": 216690,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 10,
+        "sku": "MK2F4 ZA/A"
+      },
+      { "id": "p108o2", "price": 216840, "place": { "kind": "country", "code": "KR" }, "stock": 9, "sku": "MK2F4 KH/A" }
+    ]
+  },
+  {
+    "id": "p109",
+    "name": "iPhone Duo 1Tb Night Sky",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p109o1", "price": 301880, "place": { "kind": "country", "code": "HK" }, "stock": 3, "sku": "MK2J4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p110",
+    "name": "iPhone Duo 1Tb Star White",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p110o1", "price": 279970, "place": { "kind": "country", "code": "JP" }, "stock": 3, "sku": "MK284 J/A" },
+      {
+        "id": "p110o2",
+        "price": 279970,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 4,
+        "sku": "MK1J4 LL/A"
+      },
+      {
+        "id": "p110o3",
+        "price": 280420,
+        "place": { "kind": "country", "code": "KR" },
+        "stock": 27,
+        "sku": "72312360870"
+      },
+      {
+        "id": "p110o4",
+        "price": 281280,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 10,
+        "sku": "MK2H4 ZA/A"
+      }
+    ]
+  },
+  {
+    "id": "p111",
+    "name": "iPhone Duo 2Tb Night Sky",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      {
+        "id": "p111o1",
+        "price": 318500,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 8,
+        "sku": "MK1R4 LL/A"
+      },
+      { "id": "p111o2", "price": 318600, "place": { "kind": "country", "code": "JP" }, "stock": 1, "sku": "MK2C4 J/A" },
+      {
+        "id": "p111o3",
+        "price": 337790,
+        "place": { "kind": "country", "code": "KR" },
+        "stock": 1,
+        "sku": "54708694604"
+      },
+      {
+        "id": "p111o4",
+        "price": 346730,
+        "place": { "kind": "country", "code": "AU" },
+        "stock": 1,
+        "sku": "01451857622"
+      }
+    ]
+  },
+  {
+    "id": "p112",
+    "name": "iPhone Duo 2Tb Star White",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      {
+        "id": "p112o1",
+        "price": 302290,
+        "place": { "kind": "country", "code": "GB" },
+        "stock": 6,
+        "sku": "MK2K4 QN/A"
+      },
+      { "id": "p112o2", "price": 302390, "place": { "kind": "country", "code": "JP" }, "stock": 1, "sku": "MK2A4 J/A" },
+      { "id": "p112o3", "price": 302490, "place": { "kind": "country", "code": "US" }, "stock": 7, "sku": "MK1Q4 LL/A" }
+    ]
+  },
+  {
+    "id": "p10",
+    "name": "iPad mini 8.3 7th Gen. 128Gb Purple Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p10o1", "price": 50440, "place": { "kind": "country", "code": "CA" }, "stock": 1, "sku": "MXN93 CL/A" }
+    ]
+  },
+  {
+    "id": "p11",
+    "name": "iPad mini 8.3 7th Gen. 128Gb Sp. Gray Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p11o1", "price": 50440, "place": { "kind": "country", "code": "CA" }, "stock": 1, "sku": "MXN63 CL/A" }
+    ]
+  },
+  {
+    "id": "p12",
+    "name": "iPad mini 8.3 7th Gen. 256Gb Blue Wi-Fi",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p12o1", "price": 57460, "place": { "kind": "country", "code": "US" }, "stock": 2, "sku": "MXNC3 LL/A" }
+    ]
+  },
+  {
+    "id": "p116",
+    "name": "iPad mini 8.3 8th Gen. 128Gb Midnight Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p116o1", "price": 64990, "place": { "kind": "country", "code": "US" }, "stock": 30, "sku": "MJ6F4 LL/A" }
+    ]
+  },
+  {
+    "id": "p117",
+    "name": "iPad mini 8.3 8th Gen. 128Gb Starlight Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      {
+        "id": "p117o1",
+        "price": 62260,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 23,
+        "sku": "MJ6J4 LL/A"
+      },
+      { "id": "p117o2", "price": 64990, "place": { "kind": "country", "code": "US" }, "stock": 10, "sku": "MJ6J4 LL/A" }
+    ]
+  },
+  {
+    "id": "p118",
+    "name": "iPad mini 8.3 8th Gen. 256Gb Midnight Wi-Fi",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p118o1", "price": 73780, "place": { "kind": "country", "code": "US" }, "stock": 3, "sku": "MJ6Q4 LL/A" }
+    ]
+  },
+  {
+    "id": "p119",
+    "name": "iPad mini 8.3 8th Gen. 256Gb Midnight Wi-Fi Nano-t",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p119o1", "price": 79280, "place": { "kind": "country", "code": "US" }, "stock": 2, "sku": "ML2Q4 LL/A" }
+    ]
+  },
+  {
+    "id": "p120",
+    "name": "iPad mini 8.3 8th Gen. 512Gb Midnight Wi-Fi",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p120o1", "price": 87870, "place": { "kind": "country", "code": "US" }, "stock": 4, "sku": "MJ6V4 LL/A" }
+    ]
+  },
+  {
+    "id": "p121",
+    "name": "iPad 11 A16 128Gb Blue Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      {
+        "id": "p121o1",
+        "price": 38930,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MD4A4 LL/A"
+      },
+      { "id": "p121o2", "price": 38930, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MD4A4 X/A" },
+      { "id": "p121o3", "price": 39080, "place": { "kind": "country", "code": "IN" }, "stock": 2, "sku": "MD4A4 HN/A" }
+    ]
+  },
+  {
+    "id": "p122",
+    "name": "iPad 11 A16 128Gb Pink Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      {
+        "id": "p122o1",
+        "price": 38980,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 20,
+        "sku": "MD4E4 LL/A"
+      },
+      { "id": "p122o2", "price": 39080, "place": { "kind": "country", "code": "HK" }, "stock": 73, "sku": "MD4E4 ZA/A" }
+    ]
+  },
+  {
+    "id": "p123",
+    "name": "iPad 11 A16 128Gb Silver Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      {
+        "id": "p123o1",
+        "price": 38630,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 37,
+        "sku": "MD3Y4 LL/A"
+      },
+      { "id": "p123o2", "price": 39280, "place": { "kind": "country", "code": "IN" }, "stock": 2, "sku": "MD3Y4 HN/A" }
+    ]
+  },
+  {
+    "id": "p124",
+    "name": "iPad 11 A16 256Gb Blue Wi-Fi",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p124o1", "price": 47570, "place": { "kind": "country", "code": "JP" }, "stock": 14, "sku": "MD4H4 J/A" },
+      {
+        "id": "p124o2",
+        "price": 47670,
+        "place": { "kind": "country", "code": "HK" },
+        "stock": 30,
+        "sku": "MD4H4 ZA/A"
+      },
+      { "id": "p124o3", "price": 47720, "place": { "kind": "country", "code": "SG" }, "stock": 3, "sku": "MD4H4 ZP/A" }
+    ]
+  },
+  {
+    "id": "p125",
+    "name": "iPad 11 A16 256Gb Pink Wi-Fi",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p125o1", "price": 49030, "place": { "kind": "country", "code": "US" }, "stock": 8, "sku": "MD4P4 LL/A" }
+    ]
+  },
+  {
+    "id": "p126",
+    "name": "iPad 11 A16 256Gb Silver Wi-Fi",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p126o1", "price": 48880, "place": { "kind": "country", "code": "JP" }, "stock": 1, "sku": "MD4G4 J/A" }
+    ]
+  },
+  {
+    "id": "p127",
+    "name": "iPad Air 11 M4 128Gb Blue Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p127o1", "price": 60040, "place": { "kind": "country", "code": "US" }, "stock": 30, "sku": "MH314 LL/A" }
+    ]
+  },
+  {
+    "id": "p128",
+    "name": "iPad Air 11 M4 128Gb Purple Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p128o1", "price": 60040, "place": { "kind": "country", "code": "US" }, "stock": 20, "sku": "MH344 LL/A" }
+    ]
+  },
+  {
+    "id": "p129",
+    "name": "iPad Air 11 M4 128Gb Starlight Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p129o1", "price": 60240, "place": { "kind": "country", "code": "US" }, "stock": 20, "sku": "MH334 LL/A" }
+    ]
+  },
+  {
+    "id": "p130",
+    "name": "iPad Air 11 M4 128Gb Space Gray Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p130o1", "price": 58830, "place": { "kind": "country", "code": "JP" }, "stock": 1, "sku": "MH304 J/A" },
+      { "id": "p130o2", "price": 60240, "place": { "kind": "country", "code": "US" }, "stock": 30, "sku": "MH304 LL/A" }
+    ]
+  },
+  {
+    "id": "p131",
+    "name": "iPad Air 11 M4 256Gb Purple Wi-Fi",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p131o1", "price": 73370, "place": { "kind": "country", "code": "US" }, "stock": 7, "sku": "MH394 LL/A" }
+    ]
+  },
+  {
+    "id": "p132",
+    "name": "iPad Air 11 M4 256Gb Space Gray Wi-Fi",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p132o1", "price": 73370, "place": { "kind": "country", "code": "US" }, "stock": 9, "sku": "MH354 LL/A" }
+    ]
+  },
+  {
+    "id": "p133",
+    "name": "iPad Air 13 M4 128Gb Blue Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p133o1", "price": 76860, "place": { "kind": "country", "code": "US" }, "stock": 3, "sku": "MH5P4 LL/A" }
+    ]
+  },
+  {
+    "id": "p134",
+    "name": "iPad Air 13 M4 128Gb Purple Wi-Fi",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p134o1", "price": 76860, "place": { "kind": "country", "code": "US" }, "stock": 2, "sku": "MH5T4 LL/A" }
+    ]
+  },
+  {
+    "id": "p135",
+    "name": "iPad Air 13 M4 256Gb Space Gray Wi-Fi",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p135o1", "price": 89630, "place": { "kind": "country", "code": "US" }, "stock": 2, "sku": "MH5U4 LL/A" }
+    ]
+  },
+  {
+    "id": "p136",
+    "name": "iPad Pro 11 5th Gen. M4 2Tb Space Black Wi-Fi Nano-t",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p136o1", "price": 121900, "place": { "kind": "country", "code": "SG" }, "stock": 4, "sku": "MWR83 ZP/A" }
+    ]
+  },
+  {
+    "id": "p137",
+    "name": "iPad Pro 11 5th Gen. M4 2Tb Space Black Wi-Fi",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p137o1", "price": 121700, "place": { "kind": "country", "code": "US" }, "stock": 3, "sku": "MVVG3 LL/A" }
+    ]
+  },
+  {
+    "id": "p138",
+    "name": "iPad Pro 11 5th Gen. M4 2Tb Silver Wi-Fi Nano-t",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      {
+        "id": "p138o1",
+        "price": 117410,
+        "place": { "kind": "country", "code": "SG" },
+        "stock": 13,
+        "sku": "MWR93 ZP/A"
+      },
+      { "id": "p138o2", "price": 119380, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "MWR93 LL/A" }
+    ]
+  },
+  {
+    "id": "p139",
+    "name": "iPad Pro 11 M5 256Gb Space Black Wi-Fi",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p139o1", "price": 97010, "place": { "kind": "country", "code": "US" }, "stock": 5, "sku": "MDWK4 LL/A" }
+    ]
+  },
+  {
+    "id": "p140",
+    "name": "iPad Pro 11 M5 1Tb Space Black Wi-Fi",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p140o1",
+        "price": 157760,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 23,
+        "sku": "MDWP4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p141",
+    "name": "iPad Pro 13 7th Gen. M4 1Tb Space Black Wi-Fi Nano-t",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p141o1", "price": 125180, "place": { "kind": "country", "code": "US" }, "stock": 3, "sku": "MWRF3 LL/A" }
+    ]
+  },
+  {
+    "id": "p142",
+    "name": "iPad Pro 13 7th Gen. M4 2Tb Space Black Wi-Fi Nano-t",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p142o1", "price": 124330, "place": { "kind": "country", "code": "US" }, "stock": 2, "sku": "MWRH3 LL/A" }
+    ]
+  },
+  {
+    "id": "p143",
+    "name": "iPad Pro 13 M5 256Gb Space Black Wi-Fi",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p143o1",
+        "price": 127360,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MDYJ4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p144",
+    "name": "iPad Pro 13 M5 256Gb Silver Wi-Fi",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p144o1",
+        "price": 133110,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MDYK4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p145",
+    "name": "iPad Pro 13 M5 512Gb Space Black Wi-Fi",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p145o1", "price": 136450, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "MDYL4 LL/A" }
+    ]
+  },
+  {
+    "id": "p146",
+    "name": "iPad Pro 13 M5 512Gb Silver Wi-Fi",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p146o1",
+        "price": 150330,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MDYM4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p147",
+    "name": "iPad Pro 13 M5 1Tb Space Black Wi-Fi",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p147o1", "price": 184470, "place": { "kind": "country", "code": "US" }, "stock": 3, "sku": "MDYN4 LL/A" }
+    ]
+  },
+  {
+    "id": "p148",
+    "name": "iPad Pro 13 M5 2Tb Silver Wi-Fi",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      {
+        "id": "p148o1",
+        "price": 227250,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MDYU4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p149",
+    "name": "iPad mini 8.3 7th Gen. 128Gb Blue LTE",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p149o1", "price": 55140, "place": { "kind": "country", "code": "US" }, "stock": 8, "sku": "MXPP3 LL/A" }
+    ]
+  },
+  {
+    "id": "p150",
+    "name": "iPad Air 11 M3 128Gb Grey Wi-Fi + Cellular",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p150o1", "price": 72870, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MCFV4 X/A" }
+    ]
+  },
+  {
+    "id": "p151",
+    "name": "iPad Air 13 M4 128Gb Blue LTE",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p151o1", "price": 89180, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MH9E4 X/A" }
+    ]
+  },
+  {
+    "id": "p152",
+    "name": "iPad Air 13 M4 128Gb Space Gray LTE",
+    "brand": "Apple",
+    "storage": "128GB",
+    "offers": [
+      { "id": "p152o1", "price": 89180, "place": { "kind": "country", "code": "AU" }, "stock": 2, "sku": "MH9D4 X/A" }
+    ]
+  },
+  {
+    "id": "p153",
+    "name": "iPad Pro 11 M5 256Gb Silver LTE",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p153o1", "price": 113920, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "ME2P4 LL/A" }
+    ]
+  },
+  {
+    "id": "p7",
+    "name": "MacBook Neo 13 A18 Pro 6/5 Core 8+ 512Gb Indigo",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p7o1", "price": 70800, "place": { "kind": "country", "code": "IN" }, "stock": 13, "sku": "MHFG4 HN/A" }
+    ]
+  },
+  {
+    "id": "p8",
+    "name": "MacBook Neo 13 A18 Pro 6/5 Core 8+ 512Gb Silver",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p8o1", "price": 69940, "place": { "kind": "country", "code": "IN" }, "stock": 4, "sku": "MHFC4 HN/A" },
+      { "id": "p8o2", "price": 71760, "place": { "kind": "country", "code": "AU" }, "stock": 50, "sku": "MHFC4 X/A" }
+    ]
+  },
+  {
+    "id": "p9",
+    "name": "MacBook Neo 13 A18 Pro 6/5 Core 8+ 512Gb Citrus",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p9o1", "price": 70440, "place": { "kind": "country", "code": "IN" }, "stock": 7, "sku": "MHFE4 HN/A" }
+    ]
+  },
+  {
+    "id": "p157",
+    "name": "MacBook Neo 13 A18 Pro 6/5 Core 8+ 256Gb Indigo",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p157o1",
+        "price": 62110,
+        "place": { "kind": "country", "code": "IN" },
+        "stock": 50,
+        "sku": "MHFF4 HN/A"
+      },
+      { "id": "p157o2", "price": 62560, "place": { "kind": "country", "code": "ID" }, "stock": 10, "sku": "MHFF4 PA/A" }
+    ]
+  },
+  {
+    "id": "p158",
+    "name": "MacBook Neo 13 A18 Pro 6/5 Core 8+ 256Gb Silver",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p158o1", "price": 62560, "place": { "kind": "country", "code": "IN" }, "stock": 5, "sku": "MHFA4 HN/A" },
+      { "id": "p158o2", "price": 62670, "place": { "kind": "country", "code": "AU" }, "stock": 20, "sku": "MHFA4 X/A" }
+    ]
+  },
+  {
+    "id": "p159",
+    "name": "MacBook Neo 13 A18 Pro 6/5 Core 8+ 256Gb Citrus",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p159o1", "price": 61610, "place": { "kind": "country", "code": "ID" }, "stock": 9, "sku": "MHFD4 PA/A" },
+      { "id": "p159o2", "price": 62110, "place": { "kind": "country", "code": "IN" }, "stock": 20, "sku": "MHFD4 HN/A" }
+    ]
+  },
+  {
+    "id": "p160",
+    "name": "MacBook Neo 13 A18 Pro 6/5 Core 8+ 256Gb Blush",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p160o1", "price": 62310, "place": { "kind": "country", "code": "ID" }, "stock": 7, "sku": "MHFH4 PA/A" }
+    ]
+  },
+  {
+    "id": "p161",
+    "name": "MacBook Air 13 M5 10/8 Core 16+ 512Gb Midnight",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p161o1",
+        "price": 105140,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 10,
+        "sku": "MDHE4 LL/A"
+      },
+      { "id": "p161o2", "price": 108220, "place": { "kind": "country", "code": "IN" }, "stock": 5, "sku": "MDHE4 HN/A" }
+    ]
+  },
+  {
+    "id": "p162",
+    "name": "MacBook Air 13 M5 10/8 Core 16+ 512Gb Silver",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p162o1",
+        "price": 105540,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 6,
+        "sku": "MDH74 LL/A"
+      },
+      { "id": "p162o2", "price": 110290, "place": { "kind": "country", "code": "IN" }, "stock": 5, "sku": "MDH74 HN/A" }
+    ]
+  },
+  {
+    "id": "p163",
+    "name": "MacBook Air 13 M5 10/8 Core 16+ 512Gb Starlight",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p163o1",
+        "price": 105140,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 10,
+        "sku": "MDHA4 LL/A"
+      },
+      {
+        "id": "p163o2",
+        "price": 108220,
+        "place": { "kind": "country", "code": "IN" },
+        "stock": 10,
+        "sku": "MDHA4 HN/A"
+      }
+    ]
+  },
+  {
+    "id": "p164",
+    "name": "MacBook Air 13 M5 10/8 Core 16+ 512Gb Sky Blue",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p164o1",
+        "price": 105140,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 10,
+        "sku": "MDHH4 LL/A"
+      },
+      { "id": "p164o2", "price": 106450, "place": { "kind": "country", "code": "IN" }, "stock": 5, "sku": "MDHH4 HN/A" }
+    ]
+  },
+  {
+    "id": "p165",
+    "name": "MacBook Air 13 M5 10/10 Core 16+ 1Tb Midnight",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p165o1", "price": 133670, "place": { "kind": "country", "code": "US" }, "stock": 2, "sku": "MDHF4 LL/A" }
+    ]
+  },
+  {
+    "id": "p166",
+    "name": "MacBook Air 13 M5 10/10 Core 24+ 1Tb Midnight",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p166o1",
+        "price": 147960,
+        "place": { "kind": "country", "code": "IN" },
+        "stock": 6,
+        "sku": "MDHG4 HN/A"
+      },
+      { "id": "p166o2", "price": 148060, "place": { "kind": "country", "code": "US" }, "stock": 9, "sku": "MDHG4 LL/A" }
+    ]
+  },
+  {
+    "id": "p167",
+    "name": "MacBook Air 13 M5 10/10 Core 16+ 1Tb Silver",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p167o1", "price": 134580, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "MDH84 LL/A" }
+    ]
+  },
+  {
+    "id": "p168",
+    "name": "MacBook Air 13 M5 10/10 Core 16+ 1Tb Starlight",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p168o1", "price": 137910, "place": { "kind": "country", "code": "US" }, "stock": 3, "sku": "MDHC4 LL/A" }
+    ]
+  },
+  {
+    "id": "p169",
+    "name": "MacBook Air 13 M5 10/10 Core 24+ 1Tb Starlight",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p169o1",
+        "price": 149070,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 5,
+        "sku": "MDHD4 LL/A"
+      },
+      { "id": "p169o2", "price": 149070, "place": { "kind": "country", "code": "IN" }, "stock": 8, "sku": "MDHD4 HN/A" }
+    ]
+  },
+  {
+    "id": "p170",
+    "name": "MacBook Air 13 M5 10/10 Core 16+ 1Tb Sky Blue",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p170o1",
+        "price": 129830,
+        "place": { "kind": "country", "code": "SG" },
+        "stock": 12,
+        "sku": "MDHJ4 ZP/A"
+      }
+    ]
+  },
+  {
+    "id": "p171",
+    "name": "MacBook Air 13 M5 10/10 Core 24+ 1Tb Sky Blue",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p171o1", "price": 148060, "place": { "kind": "country", "code": "US" }, "stock": 6, "sku": "MDHK4 LL/A" }
+    ]
+  },
+  {
+    "id": "p172",
+    "name": "MacBook Air 15 M5 10/10 Core 16+ 512Gb Midnight",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p172o1", "price": 124830, "place": { "kind": "country", "code": "US" }, "stock": 7, "sku": "MDVH4 LL/A" }
+    ]
+  },
+  {
+    "id": "p173",
+    "name": "MacBook Air 15 M5 10/10 Core 16+ 512Gb Silver",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p173o1",
+        "price": 139320,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MDV94 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p174",
+    "name": "MacBook Air 15 M5 10/10 Core 16+ 512Gb Starlight",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p174o1",
+        "price": 125840,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 15,
+        "sku": "MDVD4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p175",
+    "name": "MacBook Air 15 M5 10/10 Core 16+ 512Gb Sky Blue",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p175o1", "price": 125180, "place": { "kind": "country", "code": "US" }, "stock": 2, "sku": "MDVQ4 LL/A" }
+    ]
+  },
+  {
+    "id": "p176",
+    "name": "MacBook Air 15 M5 10/10 Core 16+ 1Tb Midnight",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p176o1", "price": 153870, "place": { "kind": "country", "code": "US" }, "stock": 6, "sku": "MDVK4 LL/A" }
+    ]
+  },
+  {
+    "id": "p177",
+    "name": "MacBook Air 15 M5 10/10 Core 16+ 1Tb Silver",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p177o1",
+        "price": 164830,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MDVA4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p178",
+    "name": "MacBook Air 15 M5 10/10 Core 24+ 1Tb Silver",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p178o1", "price": 179170, "place": { "kind": "country", "code": "US" }, "stock": 9, "sku": "MDVC4 LL/A" }
+    ]
+  },
+  {
+    "id": "p179",
+    "name": "MacBook Air 15 M5 10/10 Core 24+ 1Tb Starlight",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p179o1", "price": 181340, "place": { "kind": "country", "code": "US" }, "stock": 5, "sku": "MDVF4 LL/A" }
+    ]
+  },
+  {
+    "id": "p180",
+    "name": "MacBook Air 15 M5 10/10 Core 16+ 1Tb Starlight",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p180o1", "price": 153260, "place": { "kind": "country", "code": "US" }, "stock": 4, "sku": "MDVE4 LL/A" }
+    ]
+  },
+  {
+    "id": "p181",
+    "name": "MacBook Air 15 M5 10/10 Core 24+ 1Tb Sky Blue",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p181o1", "price": 180330, "place": { "kind": "country", "code": "US" }, "stock": 5, "sku": "MDVU4 LL/A" }
+    ]
+  },
+  {
+    "id": "p182",
+    "name": "MacBook Air 15 M5 10/10 Core 16+ 1Tb Sky Blue",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p182o1", "price": 151500, "place": { "kind": "country", "code": "US" }, "stock": 9, "sku": "MDVT4 LL/A" }
+    ]
+  },
+  {
+    "id": "p183",
+    "name": "MacBook Pro 14 M5 10/10 Core 16+ 1Tb Black",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p183o1",
+        "price": 166090,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 3,
+        "sku": "MDE14 LL/A"
+      },
+      { "id": "p183o2", "price": 166290, "place": { "kind": "country", "code": "GB" }, "stock": 3, "sku": "MDE14 B/A" }
+    ]
+  },
+  {
+    "id": "p184",
+    "name": "MacBook Pro 14 M5 10/10 Core 16+ 1Tb Silver",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p184o1",
+        "price": 166190,
+        "place": { "kind": "country", "code": "GB" },
+        "stock": 14,
+        "sku": "MDE54 B/A"
+      },
+      { "id": "p184o2", "price": 167910, "place": { "kind": "country", "code": "US" }, "stock": 6, "sku": "MDE54 LL/A" }
+    ]
+  },
+  {
+    "id": "p185",
+    "name": "MacBook Pro 14 M5 10/10 Core 24+ 1Tb Silver",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p185o1", "price": 191690, "place": { "kind": "country", "code": "GB" }, "stock": 5, "sku": "MDE64 B/A" }
+    ]
+  },
+  {
+    "id": "p186",
+    "name": "MacBook Pro 14 M5 Pro 15/16 Core 24+ 1Tb Space Black",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p186o1",
+        "price": 208660,
+        "place": { "kind": "country", "code": "GB" },
+        "stock": 16,
+        "sku": "MGDR4 B/A"
+      },
+      { "id": "p186o2", "price": 216190, "place": { "kind": "country", "code": "US" }, "stock": 5, "sku": "MGDR4 LL/A" }
+    ]
+  },
+  {
+    "id": "p187",
+    "name": "MacBook Pro 14 M5 Pro 15/16 Core 24+ 1Tb Silver",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p187o1", "price": 207750, "place": { "kind": "country", "code": "GB" }, "stock": 4, "sku": "MGDN4 B/A" },
+      {
+        "id": "p187o2",
+        "price": 216080,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MGDN4 LL/A"
+      },
+      { "id": "p187o3", "price": 216190, "place": { "kind": "country", "code": "US" }, "stock": 4, "sku": "MGDN4 LL/A" }
+    ]
+  },
+  {
+    "id": "p188",
+    "name": "MacBook Pro 14 M5 Pro 15/16 Core 24+ 2Tb Space Black",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      {
+        "id": "p188o1",
+        "price": 222140,
+        "place": { "kind": "country", "code": "AU" },
+        "stock": 20,
+        "sku": "MJLW4 X/A"
+      },
+      { "id": "p188o2", "price": 222200, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "MJLW4 LL/A" }
+    ]
+  },
+  {
+    "id": "p189",
+    "name": "MacBook Pro 14 M5 Pro 18/20 Core 24+ 2Tb Space Black",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p189o1", "price": 255730, "place": { "kind": "country", "code": "AU" }, "stock": 3, "sku": "MGDT4 X/A" }
+    ]
+  },
+  {
+    "id": "p190",
+    "name": "MacBook Pro 14 M6 12/12 Core 24+ 1Tb Space Black",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p190o1",
+        "price": 190730,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 28,
+        "sku": "MHWU4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p191",
+    "name": "MacBook Pro 14 M6 12/12 Core 16+ 1Tb Space Black",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p191o1",
+        "price": 174470,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 29,
+        "sku": "MHWT4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p192",
+    "name": "MacBook Pro 14 M6 12/12 Core 16+ 1Tb Silver",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p192o1",
+        "price": 174470,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 29,
+        "sku": "MHWW4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p193",
+    "name": "MacBook Pro 16 M4 Max 14/32 Core 36+ 1Tb Black",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p193o1", "price": 275520, "place": { "kind": "country", "code": "US" }, "stock": 5, "sku": "MX303 LL/A" }
+    ]
+  },
+  {
+    "id": "p194",
+    "name": "MacBook Pro 16 M5 Pro 18/20 Core 24+ 1Tb Space Black",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p194o1", "price": 243300, "place": { "kind": "country", "code": "GB" }, "stock": 4, "sku": "MGEA4 B/A" },
+      {
+        "id": "p194o2",
+        "price": 256990,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MGEA4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p195",
+    "name": "MacBook Pro 16 M5 Pro 18/20 Core 48+ 1Tb Silver",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p195o1", "price": 300520, "place": { "kind": "country", "code": "US" }, "stock": 4, "sku": "MGE64 LL/A" }
+    ]
+  },
+  {
+    "id": "p196",
+    "name": "MacBook Pro 16 PROLED M5 Pro 18/20 Core 24+ 1Tb Space Black",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p196o1",
+        "price": 302140,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 29,
+        "sku": "MJ304 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p197",
+    "name": "MacBook Pro 16 PROLED M5 Pro 18/20 Core 48+ 1Tb Space Black",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p197o1",
+        "price": 353190,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MMFA4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p198",
+    "name": "MacBook Pro 16 PROLED M5 Pro 18/20 Core 24+ 1Tb Silver",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p198o1",
+        "price": 302140,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MJ2W4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p199",
+    "name": "MacBook Pro 16 PROLED M5 Pro 18/20 Core 48+ 1Tb Silver",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      {
+        "id": "p199o1",
+        "price": 353190,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MMF94 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p200",
+    "name": "MacBook Pro 16 M5 Max 18/32 Core 36+ 2Tb Space Black",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      {
+        "id": "p200o1",
+        "price": 373140,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MGED4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p201",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 48+ 2Tb Silver",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p201o1", "price": 374910, "place": { "kind": "country", "code": "GB" }, "stock": 4, "sku": "MGE94 B/A" }
+    ]
+  },
+  {
+    "id": "p202",
+    "name": "MacBook Pro 16 PROLED M5 Max 18/32 Core 36+ 2Tb Space Black",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      {
+        "id": "p202o1",
+        "price": 421110,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 12,
+        "sku": "MJ314 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p203",
+    "name": "MacBook Pro 16 PROLED M5 Max 18/32 Core 36+ 2Tb Silver",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      {
+        "id": "p203o1",
+        "price": 421110,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MJ2X4 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p204",
+    "name": "MacBook Pro 16 PROLED M5 Max 18/40 Core 48+ 2Tb Silver",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p204o1", "price": 472120, "place": { "kind": "country", "code": "US" }, "stock": 5, "sku": "MJ2Y4 LL/A" }
+    ]
+  },
+  {
+    "id": "p205",
+    "name": "MacBook Air 13 M5 10/10 Core 24+ 2Tb Midnight",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p205o1", "price": 199320, "place": { "kind": "country", "code": "HK" }, "stock": 1, "sku": "Z1L8000YF" }
+    ]
+  },
+  {
+    "id": "p206",
+    "name": "MacBook Air 13 M5 10/10 Core 24+ 2Tb Sky Blue",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p206o1", "price": 199320, "place": { "kind": "country", "code": "HK" }, "stock": 3, "sku": "Z1LB000VJ" }
+    ]
+  },
+  {
+    "id": "p207",
+    "name": "MacBook Air 15 M5 10/10 Core 24+ 512Gb Midnight",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p207o1", "price": 149630, "place": { "kind": "country", "code": "US" }, "stock": 30, "sku": "Z1LW000W0" }
+    ]
+  },
+  {
+    "id": "p208",
+    "name": "MacBook Pro 14 M5 Pro 15/16 Core 24+ 1Tb Space Black Nano-t",
+    "brand": "Apple",
+    "storage": "1TB",
+    "offers": [
+      { "id": "p208o1", "price": 227300, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "Z1ML0001R" }
+    ]
+  },
+  {
+    "id": "p209",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 128+ 2Tb Black",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p209o1", "price": 608120, "place": { "kind": "country", "code": "SG" }, "stock": 3, "sku": "Z1MN000V3" }
+    ]
+  },
+  {
+    "id": "p210",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 64+ 2Tb Space Black",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p210o1", "price": 452880, "place": { "kind": "country", "code": "SG" }, "stock": 2, "sku": "Z1MN000V2" }
+    ]
+  },
+  {
+    "id": "p211",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 64+ 2Tb Space Black Nano-t",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      {
+        "id": "p211o1",
+        "price": 453590,
+        "place": { "kind": "country", "code": "SG" },
+        "stock": 10,
+        "sku": "Z1MN001AA"
+      },
+      { "id": "p211o2", "price": 456260, "place": { "kind": "country", "code": "US" }, "stock": 6, "sku": "Z1ML002XT" }
+    ]
+  },
+  {
+    "id": "p212",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 128+ 2Tb Space Black Nano-t",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p212o1", "price": 612960, "place": { "kind": "country", "code": "SG" }, "stock": 4, "sku": "Z1MN001A4" }
+    ]
+  },
+  {
+    "id": "p213",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 128+ 2Tb Silver Nano-t",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p213o1", "price": 612060, "place": { "kind": "country", "code": "SG" }, "stock": 4, "sku": "Z1MK001A2" }
+    ]
+  },
+  {
+    "id": "p214",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 48+ 2Tb Silver",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p214o1", "price": 422930, "place": { "kind": "country", "code": "SG" }, "stock": 1, "sku": "Z1MK001GM" }
+    ]
+  },
+  {
+    "id": "p215",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 64+ 2Tb Silver",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p215o1", "price": 436620, "place": { "kind": "country", "code": "US" }, "stock": 2, "sku": "Z1MH0004K" },
+      { "id": "p215o2", "price": 444950, "place": { "kind": "country", "code": "SG" }, "stock": 11, "sku": "Z1MK000VL" }
+    ]
+  },
+  {
+    "id": "p216",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 64+ 2Tb Silver Nano-t",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p216o1", "price": 449290, "place": { "kind": "country", "code": "SG" }, "stock": 10, "sku": "Z1MK00176" }
+    ]
+  },
+  {
+    "id": "p217",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 128+ 4Tb Black Nano-t",
+    "brand": "Apple",
+    "storage": "4TB",
+    "offers": [
+      { "id": "p217o1", "price": 704370, "place": { "kind": "country", "code": "SG" }, "stock": 1, "sku": "Z1MN001AR" }
+    ]
+  },
+  {
+    "id": "p218",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 128+ 4Tb Silver Nano-t",
+    "brand": "Apple",
+    "storage": "4TB",
+    "offers": [
+      { "id": "p218o1", "price": 704370, "place": { "kind": "country", "code": "SG" }, "stock": 1, "sku": "Z1MK00196" }
+    ]
+  },
+  {
+    "id": "p219",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 128+ 8Tb Black",
+    "brand": "Apple",
+    "storage": "8TB",
+    "offers": [
+      { "id": "p219o1", "price": 871520, "place": { "kind": "country", "code": "SG" }, "stock": 2, "sku": "Z1MN000VA" }
+    ]
+  },
+  {
+    "id": "p220",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 128+ 8Tb Silver Nano-t",
+    "brand": "Apple",
+    "storage": "8TB",
+    "offers": [
+      { "id": "p220o1", "price": 836330, "place": { "kind": "country", "code": "SG" }, "stock": 1, "sku": "Z1MK001AD" }
+    ]
+  },
+  {
+    "id": "p221",
+    "name": "MacBook Pro 14 M5 Max 18/40 Core 128+ 8Tb Silver",
+    "brand": "Apple",
+    "storage": "8TB",
+    "offers": [
+      { "id": "p221o1", "price": 871520, "place": { "kind": "country", "code": "SG" }, "stock": 1, "sku": "Z1MK000VU" }
+    ]
+  },
+  {
+    "id": "p222",
+    "name": "MacBook Pro 16 M5 Pro 18/20 Core 48+ 2Tb Space Black",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p222o1", "price": 362380, "place": { "kind": "country", "code": "US" }, "stock": 11, "sku": "Z1MZ0002G" }
+    ]
+  },
+  {
+    "id": "p223",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 64+ 2Tb Space Black Nano-t",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      {
+        "id": "p223o1",
+        "price": 467120,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 15,
+        "sku": "Z1MZ001AM"
+      },
+      { "id": "p223o2", "price": 490100, "place": { "kind": "country", "code": "SG" }, "stock": 2, "sku": "Z1N2000YR" }
+    ]
+  },
+  {
+    "id": "p224",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 128+ 2Tb Space Black",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p224o1", "price": 599940, "place": { "kind": "country", "code": "US" }, "stock": 30, "sku": "Z1MZ0002A" }
+    ]
+  },
+  {
+    "id": "p225",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 64+ 2Tb Space Black",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p225o1", "price": 488530, "place": { "kind": "country", "code": "HK" }, "stock": 2, "sku": "Z1N2000U6" }
+    ]
+  },
+  {
+    "id": "p226",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 128+ 2Tb Space Black Nano-t",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p226o1", "price": 658060, "place": { "kind": "country", "code": "SG" }, "stock": 2, "sku": "Z1M2000WJ" }
+    ]
+  },
+  {
+    "id": "p227",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 64+ 2Tb Silver",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      {
+        "id": "p227o1",
+        "price": 463890,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 14,
+        "sku": "Z1MV0002M"
+      },
+      { "id": "p227o2", "price": 488530, "place": { "kind": "country", "code": "HK" }, "stock": 2, "sku": "Z1MY000R8" }
+    ]
+  },
+  {
+    "id": "p228",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 128+ 2Tb Silver Nano-t",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p228o1", "price": 658060, "place": { "kind": "country", "code": "SG" }, "stock": 1, "sku": "Z1MY000VS" }
+    ]
+  },
+  {
+    "id": "p229",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 64+ 2Tb Silver Nano-t",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p229o1", "price": 490100, "place": { "kind": "country", "code": "SG" }, "stock": 5, "sku": "Z1MY000TL" }
+    ]
+  },
+  {
+    "id": "p230",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 128+ 2Tb Silver",
+    "brand": "Apple",
+    "storage": "2TB",
+    "offers": [
+      { "id": "p230o1", "price": 629280, "place": { "kind": "country", "code": "HK" }, "stock": 1, "sku": "Z1MY000QG" }
+    ]
+  },
+  {
+    "id": "p231",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 128+ 4Tb Space Black",
+    "brand": "Apple",
+    "storage": "4TB",
+    "offers": [
+      { "id": "p231o1", "price": 706440, "place": { "kind": "country", "code": "SG" }, "stock": 2, "sku": "Z1N20002D" }
+    ]
+  },
+  {
+    "id": "p232",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 128+ 4Tb Silver",
+    "brand": "Apple",
+    "storage": "4TB",
+    "offers": [
+      { "id": "p232o1", "price": 717200, "place": { "kind": "country", "code": "HK" }, "stock": 1, "sku": "Z1MY000WS" }
+    ]
+  },
+  {
+    "id": "p233",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 128+ 8Tb Black",
+    "brand": "Apple",
+    "storage": "8TB",
+    "offers": [
+      { "id": "p233o1", "price": 869150, "place": { "kind": "country", "code": "SG" }, "stock": 2, "sku": "Z1N20002F" }
+    ]
+  },
+  {
+    "id": "p234",
+    "name": "MacBook Pro 16 M5 Max 18/40 Core 128+ 8Tb Silver",
+    "brand": "Apple",
+    "storage": "8TB",
+    "offers": [
+      { "id": "p234o1", "price": 873590, "place": { "kind": "country", "code": "SG" }, "stock": 2, "sku": "Z1MY0002F" }
+    ]
+  },
+  {
+    "id": "p235",
+    "name": "Series SE 3 40mm S/M Mid Midnight",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p235o1",
+        "price": 18480,
+        "place": { "kind": "country", "code": "IN" },
+        "stock": 189,
+        "sku": "MEH94 HN/A"
+      },
+      { "id": "p235o2", "price": 19790, "place": { "kind": "country", "code": "US" }, "stock": 10, "sku": "MEH94 LW/A" }
+    ]
+  },
+  {
+    "id": "p236",
+    "name": "Series SE 3 40mm S/M Mid Midnight CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p236o1", "price": 25550, "place": { "kind": "country", "code": "AU" }, "stock": 2, "sku": "MEP94 X/A" }
+    ]
+  },
+  {
+    "id": "p237",
+    "name": "Series SE 3 40mm S/M Star Starlight",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p237o1",
+        "price": 20040,
+        "place": { "kind": "country", "code": "IN" },
+        "stock": 117,
+        "sku": "MEH34 HN/A"
+      }
+    ]
+  },
+  {
+    "id": "p238",
+    "name": "Series SE 3 40mm M/L Star Starlight",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p238o1",
+        "price": 20700,
+        "place": { "kind": "country", "code": "IN" },
+        "stock": 100,
+        "sku": "MEH54 HN/A"
+      }
+    ]
+  },
+  {
+    "id": "p239",
+    "name": "Series SE 3 44mm M/L Mid Midnight",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p239o1", "price": 21150, "place": { "kind": "country", "code": "IN" }, "stock": 47, "sku": "MEHQ4 HN/A" }
+    ]
+  },
+  {
+    "id": "p240",
+    "name": "Series SE 3 40mm S/M Navy Blue Midnight",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p240o1",
+        "price": 19240,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 10,
+        "sku": "MJKY4 AMA / LWA"
+      },
+      { "id": "p240o2", "price": 19240, "place": { "kind": "country", "code": "SG" }, "stock": 31, "sku": "MJKY4 ZP/A" }
+    ]
+  },
+  {
+    "id": "p241",
+    "name": "Series SE 3 40mm S/M Navy Blue Midnight CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p241o1",
+        "price": 21560,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 4,
+        "sku": "MJLG4 AMA / LWA"
+      }
+    ]
+  },
+  {
+    "id": "p242",
+    "name": "Series SE 3 40mm S/M Sand Starlight CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p242o1",
+        "price": 21760,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 4,
+        "sku": "MJLC4 AMA / LWA"
+      }
+    ]
+  },
+  {
+    "id": "p243",
+    "name": "Series SE 3 40mm M/L Navy Blue Midnight",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p243o1", "price": 19440, "place": { "kind": "country", "code": "SG" }, "stock": 36, "sku": "MJL14 ZP/A" }
+    ]
+  },
+  {
+    "id": "p244",
+    "name": "Series SE 3 44mm M/L Navy Blue Midnight",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p244o1", "price": 22110, "place": { "kind": "country", "code": "SG" }, "stock": 95, "sku": "MJL94 ZP/A" }
+    ]
+  },
+  {
+    "id": "p245",
+    "name": "Series SE 3 44mm M/L Sand Starlight",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p245o1",
+        "price": 22970,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 40,
+        "sku": "MJL54 AMA / LWA"
+      }
+    ]
+  },
+  {
+    "id": "p246",
+    "name": "Series 10 46mm S/M Slate Slate Mil Lp",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p246o1", "price": 61610, "place": { "kind": "country", "code": "QA" }, "stock": 1, "sku": "MC7R4 QA/A" }
+    ]
+  },
+  {
+    "id": "p247",
+    "name": "Series 10 46mm M/L Slate Slate Mil Lp",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p247o1", "price": 41410, "place": { "kind": "country", "code": "US" }, "stock": 10, "sku": "MWYW3 LW/A" }
+    ]
+  },
+  {
+    "id": "p248",
+    "name": "Series 11 42mm M/L Jet Black Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p248o1", "price": 28220, "place": { "kind": "country", "code": "IN" }, "stock": 73, "sku": "MEQU4 HN/A" }
+    ]
+  },
+  {
+    "id": "p249",
+    "name": "Series 11 46mm M/L Space Gray Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p249o1", "price": 30900, "place": { "kind": "country", "code": "IN" }, "stock": 19, "sku": "MEV44 HN/A" }
+    ]
+  },
+  {
+    "id": "p250",
+    "name": "Series 11 46mm M/L Space Gray Black CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p250o1", "price": 34440, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MFCA4 X/A" }
+    ]
+  },
+  {
+    "id": "p251",
+    "name": "Series 11 46mm M/L Slate Slate Mil Lp CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p251o1", "price": 54640, "place": { "kind": "country", "code": "US" }, "stock": 17, "sku": "MFD44 LW/A" }
+    ]
+  },
+  {
+    "id": "p252",
+    "name": "Series 12 42mm Dark Bronze Bronze Mil Lp",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p252o1", "price": 43680, "place": { "kind": "country", "code": "US" }, "stock": 9, "sku": "MKDC4 LS/A" }
+    ]
+  },
+  {
+    "id": "p253",
+    "name": "Series 12 46mm S/M Dark Bronze Bronze Mil Lp GPS",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p253o1", "price": 43930, "place": { "kind": "country", "code": "AU" }, "stock": 20, "sku": "MKD74 X/A" }
+    ]
+  },
+  {
+    "id": "p254",
+    "name": "Series 12 46mm S/M Dark Bronze Bronze Mil Lp CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p254o1", "price": 51910, "place": { "kind": "country", "code": "AU" }, "stock": 14, "sku": "MKDF4 X/A" }
+    ]
+  },
+  {
+    "id": "p255",
+    "name": "Series 12 46mm M/L Dark Bronze Bronze Mil Lp GPS",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p255o1", "price": 43930, "place": { "kind": "country", "code": "AU" }, "stock": 50, "sku": "MKD84 X/A" }
+    ]
+  },
+  {
+    "id": "p256",
+    "name": "Series 12 46mm M/L Dark Bronze Bronze Mil Lp CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p256o1", "price": 51910, "place": { "kind": "country", "code": "AU" }, "stock": 12, "sku": "MKDG4 X/A" }
+    ]
+  },
+  {
+    "id": "p257",
+    "name": "Series 12 46mm M/L Dark Bronze Bronze Mil Lp",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p257o1", "price": 44990, "place": { "kind": "country", "code": "US" }, "stock": 17, "sku": "MKD84 LS/A" }
+    ]
+  },
+  {
+    "id": "p258",
+    "name": "Series 12 42mm S/M Black Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p258o1", "price": 33780, "place": { "kind": "country", "code": "AU" }, "stock": 5, "sku": "MJEA4 X/A" },
+      { "id": "p258o2", "price": 36610, "place": { "kind": "country", "code": "US" }, "stock": 26, "sku": "MJEA4 LS/A" }
+    ]
+  },
+  {
+    "id": "p259",
+    "name": "Series 12 42mm S/M Light Gold Sand",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p259o1", "price": 35240, "place": { "kind": "country", "code": "AU" }, "stock": 14, "sku": "MJED4 X/A" },
+      { "id": "p259o2", "price": 35950, "place": { "kind": "country", "code": "US" }, "stock": 30, "sku": "MJED4 LS/A" }
+    ]
+  },
+  {
+    "id": "p260",
+    "name": "Series 12 42mm S/M Light Gold Sand CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p260o1", "price": 36150, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MJG24 X/A" }
+    ]
+  },
+  {
+    "id": "p261",
+    "name": "Series 12 42mm S/M Dark Bronze Olive",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p261o1",
+        "price": 33220,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 27,
+        "sku": "MJEF4 LS/A"
+      },
+      { "id": "p261o2", "price": 33220, "place": { "kind": "country", "code": "AU" }, "stock": 14, "sku": "MJEF4 X/A" }
+    ]
+  },
+  {
+    "id": "p262",
+    "name": "Series 12 42mm M/L Black Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p262o1", "price": 33330, "place": { "kind": "country", "code": "AU" }, "stock": 18, "sku": "MJEC4 X/A" },
+      { "id": "p262o2", "price": 36610, "place": { "kind": "country", "code": "US" }, "stock": 19, "sku": "MJEC4 LS/A" }
+    ]
+  },
+  {
+    "id": "p263",
+    "name": "Series 12 42mm M/L Dark Bronze Olive",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p263o1", "price": 33170, "place": { "kind": "country", "code": "AU" }, "stock": 12, "sku": "MJEG4 X/A" },
+      { "id": "p263o2", "price": 36610, "place": { "kind": "country", "code": "US" }, "stock": 13, "sku": "MJEG4 LS/A" }
+    ]
+  },
+  {
+    "id": "p264",
+    "name": "Series 12 46mm M/L Black Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p264o1", "price": 38780, "place": { "kind": "country", "code": "AU" }, "stock": 97, "sku": "MJEL4 X/A" },
+      { "id": "p264o2", "price": 40290, "place": { "kind": "country", "code": "US" }, "stock": 30, "sku": "MJEL4 LS/A" }
+    ]
+  },
+  {
+    "id": "p265",
+    "name": "Series 12 46mm M/L Black Black CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p265o1", "price": 40600, "place": { "kind": "country", "code": "AU" }, "stock": 2, "sku": "MJG94 X/A" }
+    ]
+  },
+  {
+    "id": "p266",
+    "name": "Series 12 46mm M/L Space Gray Navy Blue",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p266o1", "price": 41100, "place": { "kind": "country", "code": "US" }, "stock": 30, "sku": "MJEJ4 LS/A" }
+    ]
+  },
+  {
+    "id": "p267",
+    "name": "Series 12 46mm M/L Dark Bronze Olive",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p267o1", "price": 40140, "place": { "kind": "country", "code": "AU" }, "stock": 18, "sku": "MJEU4 X/A" },
+      { "id": "p267o2", "price": 41100, "place": { "kind": "country", "code": "US" }, "stock": 7, "sku": "MJEU4 LS/A" }
+    ]
+  },
+  {
+    "id": "p268",
+    "name": "Series Ultra 2 49mm Black Black Ocean 2024 B LTE",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p268o1",
+        "price": 64480,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 9,
+        "sku": "MYTC3 LW/A 1"
+      }
+    ]
+  },
+  {
+    "id": "p269",
+    "name": "Series Ultra 2 49mm S Black TML Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p269o1", "price": 53470, "place": { "kind": "country", "code": "SG" }, "stock": 11, "sku": "MX4W3 ZP/A" }
+    ]
+  },
+  {
+    "id": "p270",
+    "name": "Series Ultra 3 49mm S/M Black Black TL GPS + Cellular",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p270o1", "price": 54230, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MF1D4 X/A" },
+      { "id": "p270o2", "price": 55550, "place": { "kind": "country", "code": "AE" }, "stock": 3, "sku": "MF1D4 AF/A" }
+    ]
+  },
+  {
+    "id": "p271",
+    "name": "Series Ultra 3 49mm S Black Black TML GPS + Cellular",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p271o1", "price": 66250, "place": { "kind": "country", "code": "AE" }, "stock": 1, "sku": "MF1N4 AF/A" }
+    ]
+  },
+  {
+    "id": "p272",
+    "name": "Series Ultra 3 49mm M Black Black TML GPS + Cellular",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p272o1", "price": 60700, "place": { "kind": "country", "code": "AE" }, "stock": 30, "sku": "MF1Q4 AF/A" }
+    ]
+  },
+  {
+    "id": "p273",
+    "name": "Series Ultra 3 49mm L Black Black TML GPS + Cellular",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p273o1", "price": 68980, "place": { "kind": "country", "code": "SG" }, "stock": 19, "sku": "MF1T4 ZP/A" }
+    ]
+  },
+  {
+    "id": "p274",
+    "name": "Series Ultra 4 49mm S Black Burgundy Alpine CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p274o1", "price": 71000, "place": { "kind": "country", "code": "AU" }, "stock": 8, "sku": "MJC04 X/A" }
+    ]
+  },
+  {
+    "id": "p275",
+    "name": "Series Ultra 4 49mm M Natural Desert Alpine CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p275o1", "price": 69130, "place": { "kind": "country", "code": "AU" }, "stock": 5, "sku": "MJAF4 X/A" }
+    ]
+  },
+  {
+    "id": "p276",
+    "name": "Series Ultra 4 49mm Black Black Ocean CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p276o1", "price": 66150, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "MJAY4 LS/A" },
+      { "id": "p276o2", "price": 66200, "place": { "kind": "country", "code": "AU" }, "stock": 17, "sku": "MJAY4 X/A" }
+    ]
+  },
+  {
+    "id": "p277",
+    "name": "Series Ultra 4 49mm Natural Grey Ocean CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p277o1", "price": 67460, "place": { "kind": "country", "code": "AU" }, "stock": 3, "sku": "MJAD4 X/A" }
+    ]
+  },
+  {
+    "id": "p278",
+    "name": "Series Ultra 4 49mm S/M Black Burgundy Trail CEL",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p278o1", "price": 67010, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MJC34 X/A" }
+    ]
+  },
+  {
+    "id": "p279",
+    "name": "Mac 24 8/8-Core M4 16+ 256Gb Silver",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p279o1",
+        "price": 161190,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 14,
+        "sku": "MWUC3 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p280",
+    "name": "Mac 24 10/10-Core M4 16+ 512Gb Pink",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p280o1", "price": 188970, "place": { "kind": "country", "code": "US" }, "stock": 8, "sku": "MWV53 LL/A" }
+    ]
+  },
+  {
+    "id": "p281",
+    "name": "Mac 24 10/10-Core M4 16+ 512Gb Silver",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p281o1",
+        "price": 192250,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MWUV3 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p282",
+    "name": "Mac 24 10/10-Core M6 16+ 256Gb Blue",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p282o1", "price": 160790, "place": { "kind": "country", "code": "GB" }, "stock": 5, "sku": "MH094 B/A" },
+      {
+        "id": "p282o2",
+        "price": 163460,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MH094 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p283",
+    "name": "Mac 24 10/10-Core M6 16+ 256Gb Green",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      {
+        "id": "p283o1",
+        "price": 163360,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 1,
+        "sku": "MH084 LL/A"
+      },
+      { "id": "p283o2", "price": 163460, "place": { "kind": "country", "code": "GB" }, "stock": 3, "sku": "MH084 B/A" }
+    ]
+  },
+  {
+    "id": "p284",
+    "name": "Mac 24 10/10-Core M6 16+ 256Gb Silver",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p284o1", "price": 160990, "place": { "kind": "country", "code": "GB" }, "stock": 5, "sku": "MH064 B/A" },
+      {
+        "id": "p284o2",
+        "price": 163620,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MH064 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p285",
+    "name": "Mac 24 12/12-Core M6 16+ 256Gb Blue",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p285o1", "price": 180130, "place": { "kind": "country", "code": "US" }, "stock": 5, "sku": "MH1H4 LL/A" }
+    ]
+  },
+  {
+    "id": "p286",
+    "name": "Mac 24 12/12-Core M6 16+ 256Gb Silver",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p286o1", "price": 179570, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "MH114 LL/A" }
+    ]
+  },
+  {
+    "id": "p287",
+    "name": "Mac 24 12/12-Core M6 16+ 512Gb Blue",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p287o1", "price": 197750, "place": { "kind": "country", "code": "GB" }, "stock": 3, "sku": "MH1J4 B/A" },
+      { "id": "p287o2", "price": 199470, "place": { "kind": "country", "code": "US" }, "stock": 4, "sku": "MH1J4 LL/A" }
+    ]
+  },
+  {
+    "id": "p288",
+    "name": "Mac 24 12/12-Core M6 24+ 512Gb Blue",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p288o1", "price": 216890, "place": { "kind": "country", "code": "US" }, "stock": 7, "sku": "MH1N4 LL/A" }
+    ]
+  },
+  {
+    "id": "p289",
+    "name": "Mac 24 12/12-Core M6 16+ 512Gb Green",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p289o1", "price": 197750, "place": { "kind": "country", "code": "GB" }, "stock": 1, "sku": "MH1F4 B/A" }
+    ]
+  },
+  {
+    "id": "p290",
+    "name": "Mac 24 12/12-Core M6 24+ 512Gb Pink",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p290o1", "price": 220330, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "MH1R4 LL/A" }
+    ]
+  },
+  {
+    "id": "p291",
+    "name": "Mac 24 12/12-Core M6 16+ 512Gb Silver",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p291o1", "price": 197750, "place": { "kind": "country", "code": "GB" }, "stock": 5, "sku": "MH154 B/A" },
+      {
+        "id": "p291o2",
+        "price": 199470,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 30,
+        "sku": "MH154 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p292",
+    "name": "Mac 24 12/12-Core M6 24+ 512Gb Silver",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      {
+        "id": "p292o1",
+        "price": 219170,
+        "place": { "kind": "country", "code": "US" },
+        "stock": 25,
+        "sku": "MH164 LL/A"
+      }
+    ]
+  },
+  {
+    "id": "p293",
+    "name": "Mac Mini M4 10/10 Core 16+ 256Gb",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p293o1", "price": 70290, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "MU9D3 LL/A" }
+    ]
+  },
+  {
+    "id": "p294",
+    "name": "Mac Mini M4 10/10 Core 16+ 512Gb",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p294o1", "price": 79480, "place": { "kind": "country", "code": "IN" }, "stock": 17, "sku": "MU9E3 HN/A" }
+    ]
+  },
+  {
+    "id": "p295",
+    "name": "Mac Mini M4 Pro 12/16 Core 24+ 512Gb",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p295o1", "price": 141040, "place": { "kind": "country", "code": "AU" }, "stock": 1, "sku": "MCX44 X/A" }
+    ]
+  },
+  {
+    "id": "p296",
+    "name": "Mac Mini M5 Pro 15/16 Core 24+ 512Gb",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p296o1", "price": 147150, "place": { "kind": "country", "code": "US" }, "stock": 3, "sku": "MHQN4 LL/A" }
+    ]
+  },
+  {
+    "id": "p297",
+    "name": "Mac Mini M6 12/12 Core 16+ 256Gb",
+    "brand": "Apple",
+    "storage": "256GB",
+    "offers": [
+      { "id": "p297o1", "price": 74580, "place": { "kind": "country", "code": "US" }, "stock": 6, "sku": "MHQK4 LL/A" },
+      { "id": "p297o2", "price": 74580, "place": { "kind": "country", "code": "IN" }, "stock": 70, "sku": "MHQK4 HN/A" }
+    ]
+  },
+  {
+    "id": "p298",
+    "name": "Mac Mini M6 12/12 Core 16+ 512Gb",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p298o1", "price": 93020, "place": { "kind": "country", "code": "US" }, "stock": 2, "sku": "MHQL4 LL/A" }
+    ]
+  },
+  {
+    "id": "p299",
+    "name": "Mac Studio M5 Max 18/32 Core 36+ 512Gb",
+    "brand": "Apple",
+    "storage": "512GB",
+    "offers": [
+      { "id": "p299o1", "price": 234720, "place": { "kind": "country", "code": "US" }, "stock": 4, "sku": "MHL64 LL/A" }
+    ]
+  },
+  {
+    "id": "p300",
+    "name": "AirPods 4",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p300o1",
+        "price": 8480,
+        "place": { "kind": "category", "category": "audio", "emoji": "🎧" },
+        "stock": 120,
+        "sku": "MXP63"
+      }
+    ]
+  },
+  {
+    "id": "p301",
+    "name": "AirPods 4 with Active Noise Cancellation",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p301o1",
+        "price": 9890,
+        "place": { "kind": "category", "category": "audio", "emoji": "🎧" },
+        "stock": 90,
+        "sku": "MXP93"
+      }
+    ]
+  },
+  {
+    "id": "p302",
+    "name": "AirPods 5",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p302o1",
+        "price": 10300,
+        "place": { "kind": "category", "category": "audio", "emoji": "🎧" },
+        "stock": 500,
+        "sku": "MKFW4"
+      }
+    ]
+  },
+  {
+    "id": "p303",
+    "name": "AirPods 5 (Wireless case)",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p303o1",
+        "price": 12770,
+        "place": { "kind": "category", "category": "audio", "emoji": "🎧" },
+        "stock": 348,
+        "sku": "MKFT4"
+      }
+    ]
+  },
+  {
+    "id": "p304",
+    "name": "AirPods Pro 3",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p304o1",
+        "price": 17320,
+        "place": { "kind": "category", "category": "audio", "emoji": "🎧" },
+        "stock": 229,
+        "sku": "MFHP4"
+      }
+    ]
+  },
+  {
+    "id": "p305",
+    "name": "AirPods Max USB-C Midnight",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p305o1",
+        "price": 35800,
+        "place": { "kind": "category", "category": "audio", "emoji": "🎧" },
+        "stock": 9,
+        "sku": "MWW43"
+      }
+    ]
+  },
+  {
+    "id": "p306",
+    "name": "AirPods Max USB-C Starlight",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p306o1",
+        "price": 38270,
+        "place": { "kind": "category", "category": "audio", "emoji": "🎧" },
+        "stock": 2,
+        "sku": "MWW53"
+      }
+    ]
+  },
+  {
+    "id": "p307",
+    "name": "AirPods Max 2 Blue",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p307o1",
+        "price": 44840,
+        "place": { "kind": "category", "category": "audio", "emoji": "🎧" },
+        "stock": 5,
+        "sku": "MHWM4"
+      }
+    ]
+  },
+  {
+    "id": "p308",
+    "name": "AirPods Max 2 Midnight",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p308o1",
+        "price": 44840,
+        "place": { "kind": "category", "category": "audio", "emoji": "🎧" },
+        "stock": 22,
+        "sku": "MHWK4"
+      }
+    ]
+  },
+  {
+    "id": "p309",
+    "name": "AirPods Max 2 Orange",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p309o1",
+        "price": 40900,
+        "place": { "kind": "category", "category": "audio", "emoji": "🎧" },
+        "stock": 2,
+        "sku": "MHWN4"
+      }
+    ]
+  },
+  {
+    "id": "p310",
+    "name": "AirPods Max 2 Purple",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p310o1",
+        "price": 40290,
+        "place": { "kind": "category", "category": "audio", "emoji": "🎧" },
+        "stock": 3,
+        "sku": "MHWP4"
+      }
+    ]
+  },
+  {
+    "id": "p311",
+    "name": "AirPods Max 2 Starlight",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p311o1",
+        "price": 42570,
+        "place": { "kind": "category", "category": "audio", "emoji": "🎧" },
+        "stock": 15,
+        "sku": "MHWL4"
+      }
+    ]
+  },
+  {
+    "id": "p312",
+    "name": "Pencil (USB-C)",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p312o1",
+        "price": 6460,
+        "place": { "kind": "category", "category": "pen", "emoji": "🖊" },
+        "stock": 152,
+        "sku": "MUWA3"
+      }
+    ]
+  },
+  {
+    "id": "p313",
+    "name": "Pencil Pro",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p313o1",
+        "price": 9340,
+        "place": { "kind": "category", "category": "pen", "emoji": "🖊" },
+        "stock": 40,
+        "sku": "MX2D3"
+      }
+    ]
+  },
+  {
+    "id": "p314",
+    "name": "Pencil (2nd Gen)",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p314o1",
+        "price": 11260,
+        "place": { "kind": "category", "category": "pen", "emoji": "🖊" },
+        "stock": 2,
+        "sku": "MU8F2 / MXN43"
+      }
+    ]
+  },
+  {
+    "id": "p315",
+    "name": "Magic Trackpad Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p315o1",
+        "price": 11000,
+        "place": { "kind": "category", "category": "mouse", "emoji": "🖱" },
+        "stock": 20,
+        "sku": "MK2A3 MXKA3"
+      }
+    ]
+  },
+  {
+    "id": "p316",
+    "name": "Magic Trackpad White",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p316o1",
+        "price": 10750,
+        "place": { "kind": "category", "category": "mouse", "emoji": "🖱" },
+        "stock": 58,
+        "sku": "MK293 MXK93"
+      }
+    ]
+  },
+  {
+    "id": "p317",
+    "name": "Magic Mouse Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p317o1",
+        "price": 7970,
+        "place": { "kind": "category", "category": "mouse", "emoji": "🖱" },
+        "stock": 15,
+        "sku": "MXK63"
+      }
+    ]
+  },
+  {
+    "id": "p318",
+    "name": "Magic Mouse White",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p318o1",
+        "price": 7010,
+        "place": { "kind": "category", "category": "mouse", "emoji": "🖱" },
+        "stock": 18,
+        "sku": "MXK53"
+      }
+    ]
+  },
+  {
+    "id": "p319",
+    "name": "Magic Keyboard White",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p319o1", "price": 14590, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "MXCL3 LL/A" }
+    ]
+  },
+  {
+    "id": "p320",
+    "name": "Magic Keyboard Touch ID and Numeric Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p320o1", "price": 15350, "place": { "kind": "country", "code": "AE" }, "stock": 4, "sku": "MMMR3 AB/A" }
+    ]
+  },
+  {
+    "id": "p321",
+    "name": "Magic Keyboard Touch ID and Numeric White",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p321o1",
+        "price": 13630,
+        "place": { "kind": "country", "code": "AE" },
+        "stock": 18,
+        "sku": "MK2C3 AB/A"
+      },
+      { "id": "p321o2", "price": 17670, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "MXK73 LL/A" }
+    ]
+  },
+  {
+    "id": "p322",
+    "name": "Magic Keyboard with Numeric White",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p322o1", "price": 16660, "place": { "kind": "country", "code": "US" }, "stock": 1, "sku": "MXCJ3 LL/A" }
+    ]
+  },
+  {
+    "id": "p323",
+    "name": "Magic Keyboard 12.9 White",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p323o1", "price": 25800, "place": { "kind": "country", "code": "AE" }, "stock": 3, "sku": "MJQL3 AB/A" }
+    ]
+  },
+  {
+    "id": "p324",
+    "name": "iPad Smart Keyboard Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p324o1", "price": 13930, "place": { "kind": "country", "code": "AE" }, "stock": 15, "sku": "MX3L2 AB/A" }
+    ]
+  },
+  {
+    "id": "p325",
+    "name": "iPad Air 11 Magic Keyboard Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p325o1", "price": 27320, "place": { "kind": "country", "code": "US" }, "stock": 30, "sku": "MGYX4 LL/A" }
+    ]
+  },
+  {
+    "id": "p326",
+    "name": "iPad Air 11 Magic Keyboard White",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p326o1", "price": 26260, "place": { "kind": "country", "code": "US" }, "stock": 29, "sku": "MDFV4 LL/A" }
+    ]
+  },
+  {
+    "id": "p327",
+    "name": "iPad Pro 11 Magic Keyboard Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p327o1",
+        "price": 26810,
+        "place": { "kind": "country", "code": "IN" },
+        "stock": 39,
+        "sku": "MWR23 HN/A"
+      },
+      { "id": "p327o2", "price": 26860, "place": { "kind": "country", "code": "HK" }, "stock": 34, "sku": "MWR23 ZA/A" }
+    ]
+  },
+  {
+    "id": "p328",
+    "name": "iPad Smart Keyboard Folio Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      {
+        "id": "p328o1",
+        "price": 13380,
+        "place": { "kind": "country", "code": "AE" },
+        "stock": 23,
+        "sku": "MXNL2/MXNK2 AB/A"
+      }
+    ]
+  },
+  {
+    "id": "p329",
+    "name": "iPad Pro 13 Magic Keyboard Black",
+    "brand": "Apple",
+    "storage": null,
+    "offers": [
+      { "id": "p329o1", "price": 34390, "place": { "kind": "country", "code": "US" }, "stock": 5, "sku": "MWR53 LL/A" }
+    ]
+  }
+]

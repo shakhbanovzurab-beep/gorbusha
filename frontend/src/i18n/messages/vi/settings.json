@@ -5,6 +5,7 @@
     "autosave": "Thay đổi được lưu tự động."
   },
   "sections": {
+    "api": "API",
     "account": "Tài khoản",
     "privacy": "Quyền riêng tư",
     "billing": "Thanh toán",
@@ -13,7 +14,8 @@
     "mcp": "MCP",
     "memory": "Bộ nhớ",
     "connectors": "Trình kết nối",
-    "hotkeys": "Phím tắt"
+    "hotkeys": "Phím tắt",
+    "team": "Nhóm"
   },
   "loadFailed": "Không thể tải mục này",
   "manage": "Quản lý",

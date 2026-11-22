@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "Mijn prijslijsten",
+    "description": "Upload prijslijsten van leveranciers en vergelijk inkoopprijzen"
+  },
+  "title": "Mijn prijslijsten",
+  "description": "Upload prijslijsten van leveranciers en vergelijk inkoopprijzen",
+  "upload": "Prijslijst uploaden",
+  "stats": {
+    "suppliers": "Leveranciers",
+    "files": "Prijslijsten",
+    "items": "Producten"
+  },
+  "search": "Zoeken op bestand of leverancier",
+  "filter": {
+    "supplier": "Leverancier",
+    "all": "Alle leveranciers"
+  },
+  "sort": {
+    "label": "Sorteren",
+    "newest": "Nieuwste eerst",
+    "oldest": "Oudste eerst"
+  },
+  "table": {
+    "file": "Bestand",
+    "supplier": "Leverancier",
+    "items": "Producten",
+    "uploaded": "Geüpload",
+    "status": "Status",
+    "actions": "Acties",
+    "open": "Openen",
+    "replace": "Vervangen",
+    "delete": "Verwijderen",
+    "itemsShort": "st."
+  },
+  "status": {
+    "processing": "Wordt verwerkt",
+    "ready": "Klaar",
+    "failed": "Mislukt"
+  },
+  "empty": {
+    "title": "Nog geen prijslijsten",
+    "description": "Upload de eerste prijslijst van een leverancier om inkoopprijzen te vergelijken.",
+    "action": "Prijslijst uploaden"
+  },
+  "noResults": {
+    "title": "Niets gevonden",
+    "description": "Pas de zoekopdracht of het leveranciersfilter aan.",
+    "reset": "Filters wissen"
+  },
+  "uploadDialog": {
+    "title": "Prijslijsten uploaden",
+    "description": "Excel- of CSV-bestanden. Geef bij elk bestand de leverancier op.",
+    "drop": "Sleep bestanden hierheen",
+    "or": "of kies ze op je computer",
+    "formats": "XLSX, XLS of CSV",
+    "choose": "Bestanden kiezen",
+    "supplier": "Leverancier",
+    "supplierPlaceholder": "Kies een leverancier",
+    "newSupplier": "Nieuwe leverancier",
+    "supplierName": "Naam van de leverancier",
+    "supplierNamePlaceholder": "Bijvoorbeeld Aqua Trade B.V.",
+    "addSupplier": "Toevoegen",
+    "comment": "Opmerking",
+    "commentPlaceholder": "Optioneel",
+    "remove": "Bestand verwijderen",
+    "missingSupplier": "Geef bij elk bestand een leverancier op",
+    "invalidType": "Alleen XLSX-, XLS- en CSV-bestanden worden ondersteund",
+    "confirm": "Importeren ({count, number})",
+    "imported": "Prijslijsten worden verwerkt"
+  },
+  "details": {
+    "title": "Prijslijst",
+    "file": "Bestand",
+    "size": "Grootte",
+    "supplier": "Leverancier",
+    "comment": "Opmerking",
+    "noComment": "Geen opmerking",
+    "uploaded": "Geüpload",
+    "items": "Producten",
+    "status": "Status",
+    "parsing": "Producten en prijzen verschijnen zodra het inlezen van bestanden is aangesloten."
+  },
+  "deleteDialog": {
+    "title": "Prijslijst verwijderen",
+    "description": "Het bestand ‘{name}’ en de producten worden verwijderd.",
+    "confirm": "Verwijderen",
+    "deleted": "Prijslijst verwijderd"
+  },
+  "replace": {
+    "toast": "Bestand vervangen",
+    "processing": "Bestand naar verwerking gestuurd"
+  },
+  "products": {
+    "title": "Producten",
+    "offers": "Aanbiedingen",
+    "places": "Landen",
+    "minPrice": "Minimale prijs",
+    "best": "Beste prijs",
+    "search": "Zoeken op product of artikelnummer",
+    "filter": "Land",
+    "allPlaces": "Alle landen",
+    "sort": "Sorteren",
+    "sortName": "Op naam",
+    "sortPriceAsc": "Goedkoopste eerst",
+    "sortPriceDesc": "Duurste eerst",
+    "empty": "Nog geen producten in deze prijslijst",
+    "emptyHint": "Producten verschijnen zodra het bestand is ingelezen.",
+    "processing": "Het bestand wordt verwerkt",
+    "processingHint": "Producten verschijnen als het inlezen klaar is.",
+    "failed": "Het bestand kon niet worden ingelezen",
+    "failedHint": "Upload het bestand opnieuw of neem contact op met de leverancier.",
+    "notFound": "Prijslijst niet gevonden",
+    "back": "Terug naar prijslijsten",
+    "noResults": "Niets gevonden",
+    "stock": "{count, number} st."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Overzicht van producten, partijen en prijzen",
+    "products": "Producten",
+    "batches": "Partijen",
+    "units": "Eenheden met aantal",
+    "value": "Waarde van partijen (prijs × aantal)",
+    "unitsHint": "Totaal aantal over alle partijen",
+    "pricesRange": "Prijzen: {min} – {max}",
+    "byCategory": "Per categorie",
+    "byBrand": "Per merk",
+    "byCountry": "Per land van partijen",
+    "inStock": "Op voorraad",
+    "stock": "Voorraad",
+    "preorder": "Vooruitbestelling",
+    "priceListKind": "Prijslijst",
+    "europe": "Europa",
+    "empty": "Nog geen gegevens",
+    "categories": {
+      "phones": "Smartphones",
+      "laptops": "Laptops",
+      "wearables": "Horloges en bandjes",
+      "tablets": "Tablets",
+      "glasses": "Brillen",
+      "audio": "Audio",
+      "desktops": "Desktops",
+      "accessories": "Accessoires",
+      "vr": "VR-headsets",
+      "smartHome": "Smart home"
+    }
+  }
+}

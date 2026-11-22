@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "I miei listini",
+    "description": "Carica i listini dei fornitori e confronta i prezzi di acquisto"
+  },
+  "title": "I miei listini",
+  "description": "Carica i listini dei fornitori e confronta i prezzi di acquisto",
+  "upload": "Carica listino",
+  "stats": {
+    "suppliers": "Fornitori",
+    "files": "Listini",
+    "items": "Prodotti"
+  },
+  "search": "Cerca per file o fornitore",
+  "filter": {
+    "supplier": "Fornitore",
+    "all": "Tutti i fornitori"
+  },
+  "sort": {
+    "label": "Ordina",
+    "newest": "Più recenti",
+    "oldest": "Più vecchi"
+  },
+  "table": {
+    "file": "File",
+    "supplier": "Fornitore",
+    "items": "Prodotti",
+    "uploaded": "Caricato",
+    "status": "Stato",
+    "actions": "Azioni",
+    "open": "Apri",
+    "replace": "Sostituisci",
+    "delete": "Elimina",
+    "itemsShort": "pz."
+  },
+  "status": {
+    "processing": "In elaborazione",
+    "ready": "Pronto",
+    "failed": "Errore"
+  },
+  "empty": {
+    "title": "Nessun listino",
+    "description": "Carica il primo listino di un fornitore per confrontare i prezzi di acquisto.",
+    "action": "Carica listino"
+  },
+  "noResults": {
+    "title": "Nessun risultato",
+    "description": "Modifica la ricerca o il filtro del fornitore.",
+    "reset": "Azzera i filtri"
+  },
+  "uploadDialog": {
+    "title": "Carica listini",
+    "description": "File Excel o CSV. Indica il fornitore per ogni file.",
+    "drop": "Trascina i file qui",
+    "or": "oppure scegli dal computer",
+    "formats": "XLSX, XLS o CSV",
+    "choose": "Scegli i file",
+    "supplier": "Fornitore",
+    "supplierPlaceholder": "Scegli un fornitore",
+    "newSupplier": "Nuovo fornitore",
+    "supplierName": "Nome del fornitore",
+    "supplierNamePlaceholder": "Ad esempio Aqua Trade S.r.l.",
+    "addSupplier": "Aggiungi",
+    "comment": "Commento",
+    "commentPlaceholder": "Facoltativo",
+    "remove": "Rimuovi file",
+    "missingSupplier": "Indica un fornitore per ogni file",
+    "invalidType": "Sono supportati solo file XLSX, XLS e CSV",
+    "confirm": "Importa ({count, number})",
+    "imported": "I listini sono in elaborazione"
+  },
+  "details": {
+    "title": "Listino",
+    "file": "File",
+    "size": "Dimensione",
+    "supplier": "Fornitore",
+    "comment": "Commento",
+    "noComment": "Nessun commento",
+    "uploaded": "Caricato",
+    "items": "Prodotti",
+    "status": "Stato",
+    "parsing": "Prodotti e prezzi appariranno quando collegheremo l’analisi dei file."
+  },
+  "deleteDialog": {
+    "title": "Elimina il listino",
+    "description": "Il file «{name}» e i suoi prodotti saranno eliminati.",
+    "confirm": "Elimina",
+    "deleted": "Listino eliminato"
+  },
+  "replace": {
+    "toast": "File sostituito",
+    "processing": "File inviato per l’elaborazione"
+  },
+  "products": {
+    "title": "Prodotti",
+    "offers": "Offerte",
+    "places": "Paesi",
+    "minPrice": "Prezzo minimo",
+    "best": "Miglior prezzo",
+    "search": "Cerca per prodotto o codice",
+    "filter": "Paese",
+    "allPlaces": "Tutti i paesi",
+    "sort": "Ordina",
+    "sortName": "Per nome",
+    "sortPriceAsc": "Meno cari prima",
+    "sortPriceDesc": "Più cari prima",
+    "empty": "Nessun prodotto in questo listino",
+    "emptyHint": "I prodotti appariranno quando il file sarà analizzato.",
+    "processing": "Il file è in elaborazione",
+    "processingHint": "I prodotti appariranno al termine dell’analisi.",
+    "failed": "Impossibile analizzare il file",
+    "failedHint": "Carica di nuovo il file o contatta il fornitore.",
+    "notFound": "Listino non trovato",
+    "back": "Torna ai listini",
+    "noResults": "Nessun risultato",
+    "stock": "{count, number} pz"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Panoramica di prodotti, lotti e prezzi",
+    "products": "Prodotti",
+    "batches": "Lotti",
+    "units": "Unità con quantità",
+    "value": "Valore dei lotti (prezzo × quantità)",
+    "unitsHint": "Quantità totale di tutti i lotti",
+    "pricesRange": "Prezzi: {min} – {max}",
+    "byCategory": "Per categoria",
+    "byBrand": "Per marca",
+    "byCountry": "Per paese dei lotti",
+    "inStock": "Disponibile",
+    "stock": "Magazzino",
+    "preorder": "Preordine",
+    "priceListKind": "Listino",
+    "europe": "Europa",
+    "empty": "Nessun dato",
+    "categories": {
+      "phones": "Smartphone",
+      "laptops": "Notebook",
+      "wearables": "Orologi e cinturini",
+      "tablets": "Tablet",
+      "glasses": "Occhiali",
+      "audio": "Audio",
+      "desktops": "Desktop",
+      "accessories": "Accessori",
+      "vr": "Visori VR",
+      "smartHome": "Casa intelligente"
+    }
+  }
+}

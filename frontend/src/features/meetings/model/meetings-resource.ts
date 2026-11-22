@@ -90,4 +90,16 @@ export const meetingsResource = inDomain(
   ),
 );
 
-export const useMeetings = () => usePollingResource(meetingsResource);
+/** The shop's meetings: the same screen with the shop's own sample calls and no notes recordings. */
+const storeMeetingsResource = inDomain(
+  "meetings",
+  createPollingResource(
+    async () => (await import("../data/store-meetings")).demoStoreMeetings(),
+    () => false,
+  ),
+);
+
+export const meetingsResourceFor = (scope: "app" | "store") =>
+  scope === "store" ? storeMeetingsResource : meetingsResource;
+
+export const useMeetings = (scope: "app" | "store" = "app") => usePollingResource(meetingsResourceFor(scope));

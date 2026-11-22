@@ -21,7 +21,6 @@ import {
 import { hasFooterFacts } from "./card/footer-facts";
 import { JiraKey } from "./jira-key";
 import { openTask } from "./panel/task-address";
-import { WorkspaceTaskLink } from "./workspace-task-link";
 
 /** Какие системные поля показаны на этой доске. */
 function visibilityOf(stickers: BoardSticker[]): Record<SystemStickerId, boolean> {
@@ -59,7 +58,6 @@ function CardBody({
         {actions}
       </CardHeader>
       {card.jira ? <JiraKey issue={card.jira} /> : null}
-      {card.space ? <WorkspaceTaskLink space={card.space} /> : null}
       {/* Исполнитель — в конце нижней строки, а если внизу больше ничего нет, то в конце строки чипов. */}
       <CardChips card={card} stickers={stickers} visible={visible} trailing={hasFooterFacts(card) ? null : assignee} />
       <CardFooter card={card} trailing={hasFooterFacts(card) ? assignee : null} />

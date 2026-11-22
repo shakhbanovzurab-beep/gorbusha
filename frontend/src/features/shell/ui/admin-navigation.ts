@@ -1,17 +1,4 @@
-import {
-  Bug,
-  Building2,
-  Cpu,
-  LayoutDashboard,
-  LifeBuoy,
-  MonitorDown,
-  ScrollText,
-  TicketPercent,
-  UserRound,
-  Users,
-  Video,
-  Wallet,
-} from "lucide-react";
+import { Cpu, LayoutDashboard, LifeBuoy, Users, Video, Wallet } from "lucide-react";
 
 import type { NavGroup } from "./navigation";
 
@@ -24,40 +11,24 @@ export const adminSidebarItems: NavGroup[] = [
   {
     id: 2,
     label: "Пользователи и доступ",
-    items: [
-      { id: "users", title: "Пользователи", url: "/admin/users", icon: Users },
-      { id: "workspaces", title: "Пространства", url: "/admin/workspaces", icon: Building2 },
-    ],
+    items: [{ id: "users", title: "Пользователи", url: "/admin/users", icon: Users }],
   },
   {
     id: 3,
     label: "Монетизация",
-    items: [
-      { id: "plans", title: "Тарифы и промокоды", url: "/admin/plans", icon: TicketPercent },
-      { id: "billing", title: "Финансы и биллинг", url: "/admin/billing", icon: Wallet },
-    ],
+    items: [{ id: "billing", title: "Финансы и биллинг", url: "/admin/billing", icon: Wallet }],
   },
   {
     id: 4,
     label: "Платформа",
     items: [
       { id: "ai-models", title: "AI-модели", url: "/admin/ai-models", icon: Cpu },
-      { id: "platform-prompts", title: "Промты платформы", url: "/admin/platform-prompts", icon: ScrollText },
       { id: "livekit", title: "LiveKit", url: "/admin/livekit", icon: Video },
-      { id: "apps", title: "Приложения", url: "/admin/apps", icon: MonitorDown },
     ],
   },
   {
     id: 5,
     label: "Сопровождение",
-    items: [
-      { id: "errors", title: "Ошибки", url: "/admin/errors", icon: Bug },
-      { id: "support", title: "Поддержка", url: "/admin/support", icon: LifeBuoy },
-    ],
-  },
-  {
-    id: 6,
-    label: "Аккаунт",
-    items: [{ id: "profile", title: "Профиль", url: "/admin/profile", icon: UserRound }],
+    items: [{ id: "support", title: "Поддержка", url: "/admin/support", icon: LifeBuoy }],
   },
 ];

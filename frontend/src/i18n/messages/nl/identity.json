@@ -9,7 +9,19 @@
     "emailPlaceholder": "Vul je e-mailadres in",
     "continueWithEmail": "Doorgaan met e-mail",
     "orEmail": "of gebruik je e-mailadres",
-    "terms": "Door verder te gaan, ga je akkoord met onze <terms>Gebruiksvoorwaarden</terms> en ons <privacy>Privacybeleid</privacy>."
+    "terms": "Door verder te gaan, ga je akkoord met onze <terms>Gebruiksvoorwaarden</terms> en ons <privacy>Privacybeleid</privacy>.",
+    "title": "Inloggen",
+    "description": "Eén ingang voor de werkruimte, de winkel en het beheer.",
+    "password": "Wachtwoord",
+    "passwordPlaceholder": "Voer je wachtwoord in",
+    "submit": "Inloggen",
+    "forgot": "Wachtwoord vergeten?",
+    "showPassword": "Wachtwoord tonen",
+    "hidePassword": "Wachtwoord verbergen",
+    "registrationClosed": "Registratie is gesloten. Toegang wordt verleend door een beheerder.",
+    "demoTitle": "Demo-toegang",
+    "demoFill": "Invullen",
+    "passwordRequired": "Voer je wachtwoord in."
   },
   "code": {
     "title": "Check je e-mail",
@@ -76,5 +88,11 @@
   "session": {
     "languageNotSaved": "De taal is op dit apparaat gewijzigd, maar niet in je account opgeslagen.",
     "signOutUnconfirmed": "Je bent op dit apparaat uitgelogd, maar de server heeft het niet bevestigd. Log opnieuw in en weer uit zodra je online bent."
+  },
+  "invitation": {
+    "title": "Teamuitnodiging",
+    "accepting": "Uw uitnodiging wordt geaccepteerd…",
+    "failed": "De uitnodiging kon niet worden geaccepteerd.",
+    "retry": "Opnieuw proberen"
   }
 }

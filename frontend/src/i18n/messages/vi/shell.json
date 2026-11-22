@@ -1,5 +1,16 @@
 {
   "nav": {
+    "products": "Sản phẩm",
+    "stores": "Cửa hàng",
+    "mainGroup": "Menu chính",
+    "communicationsGroup": "Liên lạc và lập kế hoạch",
+    "toolsGroup": "Công cụ làm việc",
+    "dashboard": "Bảng điều khiển",
+    "analytics": "Phân tích",
+    "orders": "Bán hàng",
+    "messages": "Tin nhắn",
+    "prices": "Giá của tôi",
+    "pricing": "Định giá",
     "productivity": "Năng suất",
     "hub": "Hub",
     "email": "Email",

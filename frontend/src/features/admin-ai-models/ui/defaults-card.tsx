@@ -17,8 +17,8 @@ export function DefaultsCard({ models, defaults }: { models: AiModel[]; defaults
       <CardHeader className="border-b">
         <CardTitle className="font-normal">Модели по умолчанию</CardTitle>
         <CardDescription>
-          Отвечают в роли, когда человек не выбрал свою модель или его выбор недоступен на тарифе. Запасная модель
-          отвечает, если основная не может.
+          Для остальных ролей: отвечают, когда человек не выбрал свою модель или его выбор недоступен на тарифе. Модель
+          Leo меняется на вкладке «Агент Leo».
         </CardDescription>
       </CardHeader>
       <CardContent className="px-0">
@@ -31,7 +31,7 @@ export function DefaultsCard({ models, defaults }: { models: AiModel[]; defaults
             </TableRow>
           </TableHeader>
           <TableBody className="[&_tr]:border-border/50">
-            {ROLES.map((role) => (
+            {ROLES.filter((role) => role.id !== "leo").map((role) => (
               <RoleRow
                 key={role.id}
                 role={role}
@@ -43,7 +43,7 @@ export function DefaultsCard({ models, defaults }: { models: AiModel[]; defaults
         </Table>
       </CardContent>
       <CardFooter className="text-muted-foreground text-xs">
-        Умолчание — включённая стандартная модель, которая умеет нужное роли; Leo и скриншотам нужны картинки.
+        Умолчание — включённая стандартная модель, которая умеет нужное роли; скриншотам нужны картинки.
       </CardFooter>
     </Card>
   );

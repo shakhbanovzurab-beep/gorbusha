@@ -6,6 +6,7 @@ describe("safeNext", () => {
   it("keeps a page of either panel", () => {
     expect(safeNext("/app/notes/42?tab=tasks")).toBe("/app/notes/42?tab=tasks");
     expect(safeNext("/admin/users")).toBe("/admin/users");
+    expect(safeNext("/store/products?supplier=sup-techno")).toBe("/store/products?supplier=sup-techno");
   });
 
   it("turns anything else into home", () => {

@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "我的價目表",
+    "description": "上傳供應商價目表並比較採購價格"
+  },
+  "title": "我的價目表",
+  "description": "上傳供應商價目表並比較採購價格",
+  "upload": "上傳價目表",
+  "stats": {
+    "suppliers": "供應商",
+    "files": "價目表",
+    "items": "商品"
+  },
+  "search": "依檔案或供應商搜尋",
+  "filter": {
+    "supplier": "供應商",
+    "all": "所有供應商"
+  },
+  "sort": {
+    "label": "排序",
+    "newest": "最新優先",
+    "oldest": "最舊優先"
+  },
+  "table": {
+    "file": "檔案",
+    "supplier": "供應商",
+    "items": "商品",
+    "uploaded": "上傳時間",
+    "status": "狀態",
+    "actions": "操作",
+    "open": "開啟",
+    "replace": "替換",
+    "delete": "刪除",
+    "itemsShort": "件"
+  },
+  "status": {
+    "processing": "處理中",
+    "ready": "完成",
+    "failed": "失敗"
+  },
+  "empty": {
+    "title": "尚無價目表",
+    "description": "上傳第一個供應商價目表，即可比較採購價格。",
+    "action": "上傳價目表"
+  },
+  "noResults": {
+    "title": "找不到結果",
+    "description": "請變更搜尋或供應商篩選。",
+    "reset": "重設篩選"
+  },
+  "uploadDialog": {
+    "title": "上傳價目表",
+    "description": "Excel 或 CSV 檔案，請為每個檔案指定供應商。",
+    "drop": "將檔案拖曳到這裡",
+    "or": "或從電腦選擇",
+    "formats": "XLSX、XLS 或 CSV",
+    "choose": "選擇檔案",
+    "supplier": "供應商",
+    "supplierPlaceholder": "選擇供應商",
+    "newSupplier": "新增供應商",
+    "supplierName": "供應商名稱",
+    "supplierNamePlaceholder": "例如：Aqua Trade",
+    "addSupplier": "新增",
+    "comment": "備註",
+    "commentPlaceholder": "選填",
+    "remove": "移除檔案",
+    "missingSupplier": "請為每個檔案指定供應商",
+    "invalidType": "僅支援 XLSX、XLS 與 CSV 檔案",
+    "confirm": "匯入 ({count, number})",
+    "imported": "價目表正在處理"
+  },
+  "details": {
+    "title": "價目表",
+    "file": "檔案",
+    "size": "大小",
+    "supplier": "供應商",
+    "comment": "備註",
+    "noComment": "沒有備註",
+    "uploaded": "上傳時間",
+    "items": "商品",
+    "status": "狀態",
+    "parsing": "連接檔案解析後，商品與價格就會顯示。"
+  },
+  "deleteDialog": {
+    "title": "刪除價目表",
+    "description": "檔案「{name}」及其商品將一併刪除。",
+    "confirm": "刪除",
+    "deleted": "已刪除價目表"
+  },
+  "replace": {
+    "toast": "已替換檔案",
+    "processing": "檔案已送交處理"
+  },
+  "products": {
+    "title": "商品",
+    "offers": "報價",
+    "places": "國家",
+    "minPrice": "最低價",
+    "best": "最佳價格",
+    "search": "依商品或料號搜尋",
+    "filter": "國家",
+    "allPlaces": "所有國家",
+    "sort": "排序",
+    "sortName": "依名稱",
+    "sortPriceAsc": "最便宜優先",
+    "sortPriceDesc": "最貴優先",
+    "empty": "此價目表尚無商品",
+    "emptyHint": "檔案解析後將顯示商品。",
+    "processing": "檔案正在處理",
+    "processingHint": "解析完成後將顯示商品。",
+    "failed": "無法解析檔案",
+    "failedHint": "請重新上傳檔案或聯絡供應商。",
+    "notFound": "找不到價目表",
+    "back": "返回價目表",
+    "noResults": "找不到結果",
+    "stock": "{count, number} 件"
+  },
+  "dashboard": {
+    "title": "儀表板",
+    "description": "商品、批次與價格總覽",
+    "products": "商品",
+    "batches": "批次",
+    "units": "有數量的單位",
+    "value": "批次價值（價格 × 數量）",
+    "unitsHint": "所有批次的總數量",
+    "pricesRange": "價格：{min} – {max}",
+    "byCategory": "依類別",
+    "byBrand": "依品牌",
+    "byCountry": "依批次國家",
+    "inStock": "有現貨",
+    "stock": "庫存",
+    "preorder": "預購",
+    "priceListKind": "價目表",
+    "europe": "歐洲",
+    "empty": "尚無資料",
+    "categories": {
+      "phones": "智慧型手機",
+      "laptops": "筆記型電腦",
+      "wearables": "手錶與錶帶",
+      "tablets": "平板電腦",
+      "glasses": "眼鏡",
+      "audio": "音訊",
+      "desktops": "桌上型電腦",
+      "accessories": "配件",
+      "vr": "VR 頭戴裝置",
+      "smartHome": "智慧家庭"
+    }
+  }
+}

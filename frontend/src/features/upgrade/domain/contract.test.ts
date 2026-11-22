@@ -10,7 +10,7 @@ type Schemas = components["schemas"];
 describe("upgrade contract", () => {
   it("matches the backend's plans", () => {
     expectTypeOf<
-      Schemas["shosai__features__billing__channels__http__plans__PlansView"]
+      Schemas["gorbusha__features__billing__channels__http__plans__PlansView"]
     >().toEqualTypeOf<PlansResponse>();
   });
 });

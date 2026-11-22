@@ -3,6 +3,7 @@ import { readClientCookie } from "@/lib/cookie.client";
 
 import { endSession, readMe, refreshSession } from "../api/session-api";
 import { CSRF_COOKIE, type Me } from "../domain/session";
+import { setPortalAccess } from "./portal-access-store";
 import { followBrowserZone } from "./profile";
 import { clearSession, sessionState, updateSession } from "./session-store";
 import { exclusively, listenToTabs, tellTabs } from "./session-tabs";
@@ -53,6 +54,7 @@ function adoptToken(token: string, broadcast: boolean): void {
 function signedOut(broadcast: boolean): null {
   started = Promise.resolve(null);
   clearSession();
+  setPortalAccess(null);
   if (broadcast) tellTabs({ kind: "signed-out" });
   return null;
 }

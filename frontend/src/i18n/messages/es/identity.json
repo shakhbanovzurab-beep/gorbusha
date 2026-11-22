@@ -9,7 +9,19 @@
     "emailPlaceholder": "Escribe tu correo",
     "continueWithEmail": "Continuar con correo",
     "orEmail": "o usa tu correo",
-    "terms": "Al continuar, aceptas nuestros <terms>Términos</terms> y nuestra <privacy>Política de privacidad</privacy>."
+    "terms": "Al continuar, aceptas nuestros <terms>Términos</terms> y nuestra <privacy>Política de privacidad</privacy>.",
+    "title": "Iniciar sesión",
+    "description": "Un único punto de entrada para el espacio de trabajo, la tienda y la administración.",
+    "password": "Contraseña",
+    "passwordPlaceholder": "Introduce tu contraseña",
+    "submit": "Iniciar sesión",
+    "forgot": "¿Olvidaste tu contraseña?",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "registrationClosed": "El registro está cerrado. El acceso lo concede un administrador.",
+    "demoTitle": "Accesos de demostración",
+    "demoFill": "Usar",
+    "passwordRequired": "Introduce tu contraseña."
   },
   "code": {
     "title": "Revisa tu correo",
@@ -76,5 +88,11 @@
   "session": {
     "languageNotSaved": "El idioma cambió en este dispositivo, pero no se guardó en tu cuenta.",
     "signOutUnconfirmed": "Cerraste sesión en este dispositivo, pero el servidor no lo confirmó. Cuando vuelvas a tener conexión, inicia y cierra sesión otra vez."
+  },
+  "invitation": {
+    "title": "Invitación al equipo",
+    "accepting": "Aceptando tu invitación…",
+    "failed": "No se pudo aceptar la invitación.",
+    "retry": "Reintentar"
   }
 }

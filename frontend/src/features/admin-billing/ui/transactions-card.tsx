@@ -50,7 +50,8 @@ function TransactionsEmpty({ filtered, onReset }: { filtered: boolean; onReset: 
 export function TransactionsCard() {
   const searchParams = useSearchParams();
   const query = parseTransactionsQuery(searchParams);
-  const search = transactionsSearch(query);
+  // The platform bills in rubles only; the API filter keeps old dollar and euro demo rows out of the list.
+  const search = transactionsSearch({ ...query, currency: "RUB" });
   const resource = transactionsResource(search);
   const state = usePollingResource(resource);
   const [refundTarget, setRefundTarget] = useState<Transaction | null>(null);
@@ -58,7 +59,7 @@ export function TransactionsCard() {
   // The native history API keeps useSearchParams in sync without a server round trip.
   const navigate = (next: TransactionsQuery) =>
     window.history.replaceState(null, "", `${window.location.pathname}${transactionsSearch(next)}`);
-  const filtered = query.status !== undefined || query.currency !== undefined || query.period !== DEFAULT_PERIOD;
+  const filtered = query.status !== undefined || query.period !== DEFAULT_PERIOD;
 
   return (
     <Card>

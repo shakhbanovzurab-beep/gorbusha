@@ -5,6 +5,7 @@
     "autosave": "変更は自動的に保存されます。"
   },
   "sections": {
+    "api": "API",
     "account": "アカウント",
     "privacy": "プライバシー",
     "billing": "請求",
@@ -13,7 +14,8 @@
     "mcp": "MCP",
     "memory": "メモリ",
     "connectors": "コネクタ",
-    "hotkeys": "ショートカット"
+    "hotkeys": "ショートカット",
+    "team": "チーム"
   },
   "loadFailed": "このセクションを読み込めませんでした",
   "manage": "管理",

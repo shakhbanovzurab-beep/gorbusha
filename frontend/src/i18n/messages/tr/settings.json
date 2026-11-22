@@ -5,6 +5,7 @@
     "autosave": "Değişiklikler otomatik olarak kaydedilir."
   },
   "sections": {
+    "api": "API",
     "account": "Hesap",
     "privacy": "Gizlilik",
     "billing": "Faturalandırma",
@@ -13,7 +14,8 @@
     "mcp": "MCP",
     "memory": "Bellek",
     "connectors": "Bağlayıcılar",
-    "hotkeys": "Kısayollar"
+    "hotkeys": "Kısayollar",
+    "team": "Ekip"
   },
   "loadFailed": "Bu bölüm yüklenemedi",
   "manage": "Yönet",

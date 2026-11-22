@@ -1,29 +1,26 @@
 "use client";
 
 import { cn } from "cn";
-import { Blocks, Brain, CircleUser, CreditCard, Gauge, Keyboard, type LucideIcon, Plug, Shield } from "lucide-react";
+import { CircleUser, CreditCard, KeyRound, type LucideIcon, Shield, Users } from "lucide-react";
 import { ThinkingOrb } from "thinking-orbs";
 import { useTranslations } from "use-intl";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { ApiSettingsSection } from "@/features/api-access/ui/api-section";
 import { useMe } from "@/features/identity/model/session-store";
 import { usePollingResource } from "@/hooks/use-polling-resource";
+import { usePanel } from "@/lib/panel-context";
 
 import type { SettingsSection } from "../domain/sections";
 import { useSettingsDialog } from "../model/dialog-store";
 import { leoSettingsResource } from "../model/leo-settings";
-import { settingsResource } from "../model/settings-resources";
 import { AccountSection } from "./account/account-section";
 import { BillingSection } from "./billing/billing-section";
-import { ConnectorsSection } from "./connectors/connectors-section";
-import { HotkeysSection } from "./hotkeys/hotkeys-section";
 import { LeoSection } from "./leo/leo-section";
-import { McpSection } from "./mcp/mcp-section";
-import { MemorySection } from "./memory/memory-section";
 import { PrivacySection } from "./privacy/privacy-section";
 import { SectionState } from "./section-state";
-import { UsageSection } from "./usage/usage-section";
+import { TeamSection } from "./team/team-section";
 
 /** Leo is shown as its orb, like everywhere else in the app; the rest use plain icons. */
 const LeoOrb = () => (
@@ -35,40 +32,30 @@ const LeoOrb = () => (
 /** The sections in the order the navigation lists them; their names come from the catalog. */
 const SECTIONS: { id: SettingsSection; icon: LucideIcon | null }[] = [
   { id: "account", icon: CircleUser },
+  { id: "team", icon: Users },
   { id: "privacy", icon: Shield },
   { id: "billing", icon: CreditCard },
-  { id: "usage", icon: Gauge },
   { id: "leo", icon: null },
-  { id: "mcp", icon: Plug },
-  { id: "memory", icon: Brain },
-  { id: "connectors", icon: Blocks },
-  { id: "hotkeys", icon: Keyboard },
+  { id: "api", icon: KeyRound },
 ];
 
 /**
- * Account и Privacy — данные identity, уже загруженные с сессией; разделы на предпочтениях ждут их, остальные
- * загружают своё сами.
+ * Account, Team и Privacy — данные identity, уже загруженные с сессией; разделы на предпочтениях ждут их,
+ * остальные загружают своё сами.
  */
 function SectionBody({ section }: { section: SettingsSection }) {
-  const settings = usePollingResource(settingsResource);
   const me = useMe();
-  if (section === "account" || section === "privacy") {
+  const panel = usePanel();
+  if (section === "account" || section === "team" || section === "privacy") {
     if (me === null) return <Spinner className="mx-auto my-10" />;
-    return section === "account" ? <AccountSection me={me} /> : <PrivacySection me={me} />;
+    if (section === "account") return <AccountSection me={me} />;
+    if (section === "privacy") return <PrivacySection me={me} />;
+    return <TeamSection />;
   }
   if (section === "billing") return <BillingSection />;
-  if (section === "usage") return <UsageSection />;
-  if (section === "mcp") return <McpSection />;
-  if (section === "connectors") return <ConnectorsSection />;
   if (section === "leo") return <LeoSettingsBody />;
-  if (section === "memory") return <MemorySection />;
-  return (
-    <SectionState state={settings} onRetry={() => void settingsResource.refresh()}>
-      {(data) => {
-        return <HotkeysSection settings={data} />;
-      }}
-    </SectionState>
-  );
+  if (section === "api") return <ApiSettingsSection account={panel === "store" ? "store" : "supplier"} />;
+  return null;
 }
 
 /** Settings › Leo, read from agent's own route. */
@@ -85,7 +72,10 @@ function LeoSettingsBody() {
 export function SettingsDialog() {
   const t = useTranslations("settings");
   const { section, open, close } = useSettingsDialog();
-  const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
+  const panel = usePanel();
+  // В админке нет аккаунта поставщика или магазина, поэтому раздел API ей не показывается.
+  const sections = panel === "admin" ? SECTIONS.filter((item) => item.id !== "api") : SECTIONS;
+  const current = sections.find((s) => s.id === section) ?? sections[0];
 
   return (
     <Dialog open={section !== null} onOpenChange={(next) => (next ? undefined : close())}>
@@ -95,7 +85,7 @@ export function SettingsDialog() {
           className="flex shrink-0 gap-1 overflow-x-auto border-b bg-muted/40 p-2 md:w-52 md:flex-col md:border-e md:border-b-0 md:p-3"
         >
           <DialogTitle className="hidden px-2 pt-1 pb-3 font-medium text-lg md:block">{t("dialog.title")}</DialogTitle>
-          {SECTIONS.map((item) => (
+          {sections.map((item) => (
             <button
               key={item.id}
               type="button"

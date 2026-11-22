@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "Meine Preislisten",
+    "description": "Lade Preislisten deiner Lieferanten hoch und vergleiche Einkaufspreise"
+  },
+  "title": "Meine Preislisten",
+  "description": "Lade Preislisten deiner Lieferanten hoch und vergleiche Einkaufspreise",
+  "upload": "Preisliste hochladen",
+  "stats": {
+    "suppliers": "Lieferanten",
+    "files": "Preislisten",
+    "items": "Produkte"
+  },
+  "search": "Nach Datei oder Lieferant suchen",
+  "filter": {
+    "supplier": "Lieferant",
+    "all": "Alle Lieferanten"
+  },
+  "sort": {
+    "label": "Sortierung",
+    "newest": "Neueste zuerst",
+    "oldest": "Älteste zuerst"
+  },
+  "table": {
+    "file": "Datei",
+    "supplier": "Lieferant",
+    "items": "Produkte",
+    "uploaded": "Hochgeladen",
+    "status": "Status",
+    "actions": "Aktionen",
+    "open": "Öffnen",
+    "replace": "Ersetzen",
+    "delete": "Löschen",
+    "itemsShort": "Stk."
+  },
+  "status": {
+    "processing": "In Bearbeitung",
+    "ready": "Bereit",
+    "failed": "Fehler"
+  },
+  "empty": {
+    "title": "Noch keine Preislisten",
+    "description": "Lade die erste Preisliste eines Lieferanten hoch, um Einkaufspreise zu vergleichen.",
+    "action": "Preisliste hochladen"
+  },
+  "noResults": {
+    "title": "Nichts gefunden",
+    "description": "Ändere die Suche oder den Lieferantenfilter.",
+    "reset": "Filter zurücksetzen"
+  },
+  "uploadDialog": {
+    "title": "Preislisten hochladen",
+    "description": "Excel- oder CSV-Dateien. Gib für jede Datei den Lieferanten an.",
+    "drop": "Dateien hier ablegen",
+    "or": "oder wähle sie auf deinem Computer",
+    "formats": "XLSX, XLS oder CSV",
+    "choose": "Dateien auswählen",
+    "supplier": "Lieferant",
+    "supplierPlaceholder": "Lieferant auswählen",
+    "newSupplier": "Neuer Lieferant",
+    "supplierName": "Name des Lieferanten",
+    "supplierNamePlaceholder": "Zum Beispiel Aqua Trade GmbH",
+    "addSupplier": "Hinzufügen",
+    "comment": "Kommentar",
+    "commentPlaceholder": "Optional",
+    "remove": "Datei entfernen",
+    "missingSupplier": "Gib für jede Datei einen Lieferanten an",
+    "invalidType": "Nur XLSX-, XLS- und CSV-Dateien werden unterstützt",
+    "confirm": "Importieren ({count, number})",
+    "imported": "Preislisten werden verarbeitet"
+  },
+  "details": {
+    "title": "Preisliste",
+    "file": "Datei",
+    "size": "Größe",
+    "supplier": "Lieferant",
+    "comment": "Kommentar",
+    "noComment": "Kein Kommentar",
+    "uploaded": "Hochgeladen",
+    "items": "Produkte",
+    "status": "Status",
+    "parsing": "Produkte und Preise erscheinen, sobald die Dateianalyse verbunden ist."
+  },
+  "deleteDialog": {
+    "title": "Preisliste löschen",
+    "description": "Die Datei „{name}“ und ihre Produkte werden gelöscht.",
+    "confirm": "Löschen",
+    "deleted": "Preisliste gelöscht"
+  },
+  "replace": {
+    "toast": "Datei ersetzt",
+    "processing": "Datei zur Verarbeitung gesendet"
+  },
+  "products": {
+    "title": "Produkte",
+    "offers": "Angebote",
+    "places": "Länder",
+    "minPrice": "Mindestpreis",
+    "best": "Bester Preis",
+    "search": "Nach Produkt oder Artikelnummer suchen",
+    "filter": "Land",
+    "allPlaces": "Alle Länder",
+    "sort": "Sortierung",
+    "sortName": "Nach Name",
+    "sortPriceAsc": "Günstigste zuerst",
+    "sortPriceDesc": "Teuerste zuerst",
+    "empty": "Noch keine Produkte in dieser Preisliste",
+    "emptyHint": "Produkte erscheinen, sobald die Datei analysiert ist.",
+    "processing": "Die Datei wird analysiert",
+    "processingHint": "Produkte erscheinen, wenn die Analyse fertig ist.",
+    "failed": "Die Datei konnte nicht analysiert werden",
+    "failedHint": "Lade die Datei erneut hoch oder wende dich an den Lieferanten.",
+    "notFound": "Preisliste nicht gefunden",
+    "back": "Zurück zu den Preislisten",
+    "noResults": "Nichts gefunden",
+    "stock": "{count, number} Stk."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Überblick über Produkte, Chargen und Preise",
+    "products": "Produkte",
+    "batches": "Chargen",
+    "units": "Einheiten mit Menge",
+    "value": "Chargenwert (Preis × Menge)",
+    "unitsHint": "Gesamtmenge aller Chargen",
+    "pricesRange": "Preise: {min} – {max}",
+    "byCategory": "Nach Kategorie",
+    "byBrand": "Nach Marke",
+    "byCountry": "Nach Land der Chargen",
+    "inStock": "Auf Lager",
+    "stock": "Lager",
+    "preorder": "Vorbestellung",
+    "priceListKind": "Preisliste",
+    "europe": "Europa",
+    "empty": "Noch keine Daten",
+    "categories": {
+      "phones": "Smartphones",
+      "laptops": "Notebooks",
+      "wearables": "Uhren und Armbänder",
+      "tablets": "Tablets",
+      "glasses": "Brillen",
+      "audio": "Audio",
+      "desktops": "Desktops",
+      "accessories": "Zubehör",
+      "vr": "VR-Brillen",
+      "smartHome": "Smart Home"
+    }
+  }
+}

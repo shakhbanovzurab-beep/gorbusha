@@ -15,7 +15,7 @@ export function JoinButton({
 }: { meeting: Meeting } & Omit<ComponentProps<typeof Button>, "asChild" | "children">) {
   const t = useTranslations("meetings");
   if (!meeting.joinUrl) return null;
-  if (meeting.joinUrl.startsWith("/app/meet/"))
+  if (meeting.joinUrl.startsWith("/app/meet/") || meeting.joinUrl.startsWith("/store/meet/"))
     return (
       <Button asChild {...props}>
         <Link href={meeting.joinUrl}>

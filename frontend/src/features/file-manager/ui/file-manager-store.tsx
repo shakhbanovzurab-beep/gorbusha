@@ -6,12 +6,12 @@ import { useTranslations } from "use-intl";
 
 import { NameDialog, type NameRequest } from "@/components/name-dialog";
 import { useSharedFiles } from "@/features/workspace/ui/personal/file-share-control";
-import { useRouter } from "@/lib/navigation";
+import { usePathname, useRouter } from "@/lib/navigation";
 
 import type { FileFolder, FileItem, FilesResponse } from "../domain/contract";
 import type { FileManagerView } from "../domain/files";
 import { DEFAULT_FILTER, type FileFilter } from "../domain/filters";
-import { folderHref, rootHref } from "../domain/paths";
+import { fileManagerRoot, folderHref, rootHref } from "../domain/paths";
 import { renameFile } from "../model/file-actions";
 import { createFolder, renameFolder } from "../model/folder-actions";
 import { type FileActionWords, useFileActionWords } from "../model/words";
@@ -34,6 +34,8 @@ type FileManagerActions = {
 
 type FileManagerContextValue = FilesResponse & {
   filter: FileFilter;
+  /** The panel's files root: /app/file-manager or /store/file-manager. */
+  base: string;
   setFilter: (filter: FileFilter) => void;
   /** Names of the workspaces each file is shared in, by file id. */
   sharedIn: (fileId: string) => Workspace[];
@@ -59,10 +61,12 @@ function makeActions(
   { push, askName, share }: Dialogs,
   t: ReturnType<typeof useTranslations<"fileManager">>,
   words: FileActionWords,
+  base: string,
 ): FileManagerActions {
   const { common } = words;
   return {
-    openFolder: (folderId) => push(folderId ? folderHref(folderId, currentView()) : rootHref(currentView())),
+    openFolder: (folderId) =>
+      push(folderId ? folderHref(folderId, currentView(), base) : rootHref(currentView(), base)),
     renameFile: (file) =>
       askName({
         title: t("dialogs.renameFile"),
@@ -91,6 +95,7 @@ function makeActions(
 /** The loaded files with the dialogs every page shares: naming and sharing in a workspace. */
 export function FileManagerProvider({ data, children }: { data: FilesResponse; children: ReactNode }) {
   const router = useRouter();
+  const base = fileManagerRoot(usePathname());
   const t = useTranslations("fileManager");
   const words = useFileActionWords();
   const shares = useSharedFiles();
@@ -100,10 +105,10 @@ export function FileManagerProvider({ data, children }: { data: FilesResponse; c
 
   const value = useMemo(() => {
     const dialogs = { push: router.push, askName: setNameRequest, share: setSharing };
-    const actions = makeActions(dialogs, t, words);
+    const actions = makeActions(dialogs, t, words, base);
     const sharedIn = (fileId: string) => (shares.get(fileId) ?? []).map((s) => s.workspace);
-    return { ...data, filter, setFilter, sharedIn, actions };
-  }, [data, filter, shares, router.push, t, words]);
+    return { ...data, filter, base, setFilter, sharedIn, actions };
+  }, [data, filter, base, shares, router.push, t, words]);
 
   return (
     <FileManagerContext value={value}>

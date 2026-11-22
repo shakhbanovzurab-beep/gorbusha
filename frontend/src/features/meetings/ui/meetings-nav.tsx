@@ -21,9 +21,11 @@ const ITEMS = FILTERS.filter((item) => SCHEDULE_SERVED || item.view !== "upcomin
 export function MeetingsNav({
   view,
   counts,
+  basePath = "/app/meetings",
 }: {
   view: MeetingsView | null;
   counts: Record<MeetingsView, number> | null;
+  basePath?: string;
 }) {
   const t = useTranslations("meetings");
   const format = useFormatter();
@@ -36,7 +38,7 @@ export function MeetingsNav({
           return (
             <li key={item} className="shrink-0">
               <Link
-                href={viewHref(item)}
+                href={viewHref(item, basePath)}
                 scroll={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(

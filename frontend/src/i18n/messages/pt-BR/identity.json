@@ -9,7 +9,19 @@
     "emailPlaceholder": "Digite seu e-mail",
     "continueWithEmail": "Continuar com e-mail",
     "orEmail": "ou use seu e-mail",
-    "terms": "Ao continuar, você concorda com nossos <terms>Termos</terms> e nossa <privacy>Política de Privacidade</privacy>."
+    "terms": "Ao continuar, você concorda com nossos <terms>Termos</terms> e nossa <privacy>Política de Privacidade</privacy>.",
+    "title": "Entrar",
+    "description": "Um único ponto de entrada para o workspace, a loja e a administração.",
+    "password": "Senha",
+    "passwordPlaceholder": "Digite sua senha",
+    "submit": "Entrar",
+    "forgot": "Esqueceu a senha?",
+    "showPassword": "Mostrar senha",
+    "hidePassword": "Ocultar senha",
+    "registrationClosed": "O cadastro está fechado. O acesso é concedido por um administrador.",
+    "demoTitle": "Acessos de demonstração",
+    "demoFill": "Usar",
+    "passwordRequired": "Digite sua senha."
   },
   "code": {
     "title": "Confira seu e-mail",
@@ -76,5 +88,11 @@
   "session": {
     "languageNotSaved": "O idioma mudou neste dispositivo, mas não foi salvo na sua conta.",
     "signOutUnconfirmed": "Você saiu neste dispositivo, mas o servidor não confirmou. Quando estiver online, entre e saia de novo."
+  },
+  "invitation": {
+    "title": "Convite para a equipe",
+    "accepting": "Aceitando seu convite…",
+    "failed": "Não foi possível aceitar o convite.",
+    "retry": "Tentar novamente"
   }
 }

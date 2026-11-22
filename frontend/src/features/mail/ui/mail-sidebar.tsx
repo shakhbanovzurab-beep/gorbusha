@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/sidebar-sections";
 
 import { accounts } from "../data/accounts";
+import { useMailItems } from "../model/mail-store";
 import { MailAccountSwitcher } from "./mail-account-switcher";
 import { type MailNavItem, mailNavigation } from "./mail-navigation";
 
@@ -28,6 +29,18 @@ export function MailSidebar() {
   const { state } = useSidebar();
   const isCollapsed = state === "collapsed";
   const [selectedAccount, setSelectedAccount] = React.useState(accounts[0]);
+  const mails = useMailItems();
+  const unread = mails.filter((mail) => mail.folder === "inbox" && !mail.isRead).length;
+  const priority = mails.filter((mail) => mail.folder === "inbox" && mail.isPriority && !mail.isRead).length;
+  const drafts = mails.filter((mail) => mail.folder === "drafts").length;
+  const navMain = mailNavigation.navMain.map((item) => {
+    if (item.id === "inbox") return { ...item, count: unread };
+    if (item.id === "priority") return { ...item, count: priority };
+    return item;
+  });
+  const folders = mailNavigation.folders.map((item) =>
+    item.id === "drafts" ? { ...item, count: drafts || undefined } : item,
+  );
   // The sidebar sits where reading starts: on the right in a right-to-left language.
   const side = useDirection() === "rtl" ? "right" : "left";
 
@@ -59,7 +72,7 @@ export function MailSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarMenu className="gap-1">
-            {mailNavigation.navMain.map((nav) => (
+            {navMain.map((nav) => (
               <NavItem key={nav.id} nav={nav} />
             ))}
           </SidebarMenu>
@@ -68,7 +81,7 @@ export function MailSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel className="font-normal">{t("sidebar.folders")}</SidebarGroupLabel>
           <SidebarMenu className="gap-1">
-            {mailNavigation.folders.map((nav) => (
+            {folders.map((nav) => (
               <NavItem key={nav.id} nav={nav} />
             ))}
           </SidebarMenu>

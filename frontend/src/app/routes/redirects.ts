@@ -21,14 +21,9 @@ export function redirectRoute(path: string, target: string): RouteObject {
   };
 }
 
-/** Старые адреса кабинета внутри /app и /admin: экраны, ставшие вкладками, и единственное командное пространство. */
+/** Старые адреса кабинета внутри /app и /admin: экраны, ставшие вкладками. */
 export const legacyRedirects: RouteObject[] = [
-  redirectRoute("/admin/analytics", "/admin/dashboard?tab=analytics"),
-  redirectRoute("/admin/crm", "/admin/dashboard?tab=crm"),
-  redirectRoute("/admin/crm-v1", "/admin/dashboard?tab=crm-v1"),
-  redirectRoute("/app/studio/context", "/app/studio"),
-  redirectRoute("/app/studio/prompts", "/app/studio?tab=prompts"),
-  redirectRoute("/app/studio/models", "/app/studio?tab=models"),
-  redirectRoute("/app/team", "/app/w"),
-  redirectRoute("/app/team/*", "/app/w"),
+  redirectRoute("/admin/analytics", "/admin/dashboard"),
+  redirectRoute("/admin/crm", "/admin/dashboard"),
+  redirectRoute("/admin/crm-v1", "/admin/dashboard"),
 ];

@@ -9,7 +9,19 @@
     "emailPlaceholder": "輸入你的電子郵件",
     "continueWithEmail": "使用電子郵件繼續",
     "orEmail": "或使用電子郵件",
-    "terms": "繼續即表示你同意我們的<terms>條款</terms>和<privacy>隱私權政策</privacy>。"
+    "terms": "繼續即表示你同意我們的<terms>條款</terms>和<privacy>隱私權政策</privacy>。",
+    "title": "登入",
+    "description": "工作空間、商店與管理後台的單一入口。",
+    "password": "密碼",
+    "passwordPlaceholder": "請輸入密碼",
+    "submit": "登入",
+    "forgot": "忘記密碼？",
+    "showPassword": "顯示密碼",
+    "hidePassword": "隱藏密碼",
+    "registrationClosed": "註冊已關閉。存取權限由管理員授予。",
+    "demoTitle": "示範存取",
+    "demoFill": "填入",
+    "passwordRequired": "請輸入密碼。"
   },
   "code": {
     "title": "請查看你的電子郵件",
@@ -76,5 +88,11 @@
   "session": {
     "languageNotSaved": "此裝置的語言已變更，但尚未儲存到你的帳號。",
     "signOutUnconfirmed": "你已在這個裝置上登出，但伺服器尚未確認。重新連線後，請登入再登出一次。"
+  },
+  "invitation": {
+    "title": "團隊邀請",
+    "accepting": "正在接受您的邀請…",
+    "failed": "無法接受邀請。",
+    "retry": "重試"
   }
 }

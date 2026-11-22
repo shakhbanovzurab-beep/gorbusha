@@ -4,8 +4,9 @@ import { Badge } from "@/components/ui/badge";
 
 import type { AdminUserCard } from "../domain/contract";
 import { formatDate, formatDateTime } from "../domain/format";
-import { homeLabel } from "../domain/labels";
+import { ACCOUNT_STATUS_LABEL, homeLabel } from "../domain/labels";
 import { AccountActions } from "./account-actions";
+import { AccountKindBadge } from "./account-kind-badge";
 import { StateBadge } from "./state-badge";
 import { useDisplayZone } from "./use-display-zone";
 
@@ -26,6 +27,10 @@ export function UserHeader({ card }: { card: AdminUserCard }) {
     <header className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <StateBadge state={user.state} />
+        {user.account_status ? (
+          <Badge variant="outline">Аккаунт: {ACCOUNT_STATUS_LABEL[user.account_status]}</Badge>
+        ) : null}
+        <AccountKindBadge kind={user.account_kind} />
         <Badge variant="outline">Дом данных: {homeLabel(user.home)}</Badge>
       </div>
       <h1 className="break-words font-semibold text-xl tracking-tight">
@@ -34,6 +39,9 @@ export function UserHeader({ card }: { card: AdminUserCard }) {
       <p className="break-all text-muted-foreground text-sm">{user.email}</p>
       <dl className="flex flex-wrap gap-x-8 gap-y-3">
         {user.display_name ? <Fact label="Обращение">{user.display_name}</Fact> : null}
+        {user.company ? <Fact label="Компания">{user.company}</Fact> : null}
+        {user.city ? <Fact label="Город">{user.city}</Fact> : null}
+        {user.account_detail ? <Fact label="Профиль">{user.account_detail}</Fact> : null}
         {card.work_role ? <Fact label="Род занятий">{card.work_role}</Fact> : null}
         <Fact label="Страна">{card.country ?? "не указана"}</Fact>
         <Fact label="Язык">{card.language}</Fact>

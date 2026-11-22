@@ -8,7 +8,7 @@ import {
 } from "./contract";
 
 /*
- * Зеркало `backend/src/shosai/features/studio/domain/platform_layer.py`: по нему экран заранее видит, что уйдёт
+ * Зеркало `backend/src/gorbusha/features/studio/domain/platform_layer.py`: по нему экран заранее видит, что уйдёт
  * модели и сколько это стоит токенов. Решает сервер — при публикации он проверяет то же самое сам.
  */
 const RULES_HEADING = "Platform rules, in order:";

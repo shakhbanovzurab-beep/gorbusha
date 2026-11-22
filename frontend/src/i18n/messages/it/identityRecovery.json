@@ -11,5 +11,15 @@
     "done": "Accedi con la tua nuova password.",
     "signIn": "Accedi",
     "missingToken": "Questo link è incompleto. Riaprilo dall’email o accedi con un codice."
+  },
+  "forgot": {
+    "metaTitle": "Recupero password",
+    "title": "Recupera la password",
+    "description": "Invieremo un link di reimpostazione se esiste un account con questo indirizzo.",
+    "email": "Email",
+    "submit": "Invia il link",
+    "sent": "Se esiste un account con questo indirizzo, l’email è stata inviata.",
+    "back": "Torna all’accesso",
+    "demoLink": "Apri il link demo"
   }
 }

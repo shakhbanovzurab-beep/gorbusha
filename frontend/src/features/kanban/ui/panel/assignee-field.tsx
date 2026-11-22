@@ -8,7 +8,6 @@ import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Link } from "@/lib/navigation";
 
 import type { Assignee, TaskSpace } from "../../domain/tasks-contract";
 import { useBoardSelector } from "../../model/board-hooks";
@@ -25,24 +24,16 @@ function useKnownNames(): string {
   );
 }
 
-/** Исполнитель задачи пространства: участник пространства; сменить — там (до API участников, tasks step 11). */
-function WorkspaceAssignee({ assignee, space }: { assignee: Assignee | null; space: TaskSpace }) {
-  const t = useTranslations("kanbanPanel");
+/** Исполнитель задачи пространства: участник пространства, только для чтения. */
+function WorkspaceAssignee({ assignee }: { assignee: Assignee | null }) {
   const tk = useTranslations("kanban");
   return (
-    <>
-      <span className="flex min-w-0 items-center gap-1.5 text-sm">
-        <OwnerAvatar owner={assignee} />
-        <span dir="auto" className="truncate">
-          {assignee?.name ?? tk("card.unassigned")}
-        </span>
+    <span className="flex min-w-0 items-center gap-1.5 text-sm">
+      <OwnerAvatar owner={assignee} />
+      <span dir="auto" className="truncate">
+        {assignee?.name ?? tk("card.unassigned")}
       </span>
-      <Button asChild variant="link" size="xs">
-        <Link href={`/app/w/${encodeURIComponent(space.workspace_slug)}/tasks`}>
-          {t("assignee.inWorkspace", { workspace: space.workspace_name })}
-        </Link>
-      </Button>
-    </>
+    </span>
   );
 }
 
@@ -119,9 +110,5 @@ export function AssigneeField(props: {
   disabled: boolean;
   onChange: (name: string | null) => void;
 }) {
-  return props.space ? (
-    <WorkspaceAssignee assignee={props.assignee} space={props.space} />
-  ) : (
-    <PersonalAssignee {...props} />
-  );
+  return props.space ? <WorkspaceAssignee assignee={props.assignee} /> : <PersonalAssignee {...props} />;
 }

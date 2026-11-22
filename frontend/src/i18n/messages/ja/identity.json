@@ -9,7 +9,19 @@
     "emailPlaceholder": "メールアドレスを入力",
     "continueWithEmail": "メールアドレスで続ける",
     "orEmail": "またはメールアドレスを使用",
-    "terms": "続行すると、<terms>利用規約</terms>と<privacy>プライバシーポリシー</privacy>に同意したものとみなされます。"
+    "terms": "続行すると、<terms>利用規約</terms>と<privacy>プライバシーポリシー</privacy>に同意したものとみなされます。",
+    "title": "ログイン",
+    "description": "ワークスペース、ショップ、管理画面への共通の入口です。",
+    "password": "パスワード",
+    "passwordPlaceholder": "パスワードを入力",
+    "submit": "ログイン",
+    "forgot": "パスワードをお忘れですか？",
+    "showPassword": "パスワードを表示",
+    "hidePassword": "パスワードを非表示",
+    "registrationClosed": "登録は終了しました。アクセスは管理者が付与します。",
+    "demoTitle": "デモアクセス",
+    "demoFill": "入力",
+    "passwordRequired": "パスワードを入力してください。"
   },
   "code": {
     "title": "メールを確認してください",
@@ -76,5 +88,11 @@
   "session": {
     "languageNotSaved": "このデバイスでは言語が変わりましたが、アカウントには保存されていません。",
     "signOutUnconfirmed": "このデバイスではログアウトしましたが、サーバーで確認できませんでした。オンラインに戻ったら、もう一度ログインしてからログアウトしてください。"
+  },
+  "invitation": {
+    "title": "チームへの招待",
+    "accepting": "招待を承認しています…",
+    "failed": "招待を承認できませんでした。",
+    "retry": "再試行"
   }
 }

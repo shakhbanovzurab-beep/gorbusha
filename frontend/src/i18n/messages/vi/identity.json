@@ -9,7 +9,19 @@
     "emailPlaceholder": "Nhập email của bạn",
     "continueWithEmail": "Tiếp tục với email",
     "orEmail": "hoặc dùng email của bạn",
-    "terms": "Khi tiếp tục, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi."
+    "terms": "Khi tiếp tục, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
+    "title": "Đăng nhập",
+    "description": "Một điểm vào cho không gian làm việc, cửa hàng và trang quản trị.",
+    "password": "Mật khẩu",
+    "passwordPlaceholder": "Nhập mật khẩu",
+    "submit": "Đăng nhập",
+    "forgot": "Quên mật khẩu?",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu",
+    "registrationClosed": "Đăng ký đã đóng. Quản trị viên cấp quyền truy cập.",
+    "demoTitle": "Truy cập thử nghiệm",
+    "demoFill": "Dùng",
+    "passwordRequired": "Nhập mật khẩu."
   },
   "code": {
     "title": "Kiểm tra email của bạn",
@@ -76,5 +88,11 @@
   "session": {
     "languageNotSaved": "Ngôn ngữ đã đổi trên thiết bị này nhưng chưa được lưu vào tài khoản của bạn.",
     "signOutUnconfirmed": "Bạn đã đăng xuất trên thiết bị này nhưng máy chủ chưa xác nhận. Khi có kết nối, hãy đăng nhập rồi đăng xuất lại."
+  },
+  "invitation": {
+    "title": "Lời mời vào nhóm",
+    "accepting": "Đang chấp nhận lời mời…",
+    "failed": "Không thể chấp nhận lời mời.",
+    "retry": "Thử lại"
   }
 }

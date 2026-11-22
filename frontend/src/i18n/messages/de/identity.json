@@ -9,7 +9,19 @@
     "emailPlaceholder": "E-Mail-Adresse eingeben",
     "continueWithEmail": "Weiter mit E-Mail",
     "orEmail": "oder nutze deine E-Mail-Adresse",
-    "terms": "Wenn du fortfährst, stimmst du unseren <terms>Nutzungsbedingungen</terms> und der <privacy>Datenschutzerklärung</privacy> zu."
+    "terms": "Wenn du fortfährst, stimmst du unseren <terms>Nutzungsbedingungen</terms> und der <privacy>Datenschutzerklärung</privacy> zu.",
+    "title": "Anmelden",
+    "description": "Ein Einstieg für Workspace, Shop und Adminbereich.",
+    "password": "Passwort",
+    "passwordPlaceholder": "Passwort eingeben",
+    "submit": "Anmelden",
+    "forgot": "Passwort vergessen?",
+    "showPassword": "Passwort anzeigen",
+    "hidePassword": "Passwort verbergen",
+    "registrationClosed": "Die Registrierung ist geschlossen. Zugang vergibt die Administration.",
+    "demoTitle": "Demo-Zugänge",
+    "demoFill": "Einsetzen",
+    "passwordRequired": "Passwort eingeben."
   },
   "code": {
     "title": "Prüfe deine E-Mails",
@@ -76,5 +88,11 @@
   "session": {
     "languageNotSaved": "Die Sprache wurde auf diesem Gerät geändert, aber nicht in deinem Konto gespeichert.",
     "signOutUnconfirmed": "Du bist auf diesem Gerät abgemeldet, aber der Server hat es nicht bestätigt. Melde dich online erneut an und wieder ab."
+  },
+  "invitation": {
+    "title": "Team-Einladung",
+    "accepting": "Einladung wird angenommen…",
+    "failed": "Die Einladung konnte nicht angenommen werden.",
+    "retry": "Erneut versuchen"
   }
 }
