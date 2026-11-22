@@ -41,6 +41,21 @@ RECOMPUTE_LISTINGS: Final = TaskDeclaration(
 )
 
 
+class BuildExportPayload(HomeTaskPayload):
+    """The export job to build."""
+
+    export_id: UUID
+
+
+BUILD_EXPORT: Final = TaskDeclaration(
+    name="catalog.build_export",
+    queue=TaskQueue.BULK,
+    payload=BuildExportPayload,
+    deadline=timedelta(minutes=30),
+    retry=RETRY_TRANSIENT,
+)
+
+
 class CatalogTaskSender(Protocol):
     """Queues catalog tasks: the process's `TaskSender` or a test double."""
 

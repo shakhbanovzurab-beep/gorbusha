@@ -72,8 +72,9 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   rebuild their products immediately. The store market reads the `market_catalog` view, which exposes only
   sale price, stock, SKU and the supplier profile; purchase price and markup are not view columns.
   `POST /v1/catalog/query` runs the documented grammar only, with the account predicate injected. Saved
-  views are personal `catalog_views` rows with account-data export/erasure. Server-side exports remain for
-  G1.6c. The 50k-row benchmark remains to be run on the test host.
+  views are personal `catalog_views` rows with account-data export/erasure. Server-side export jobs build
+  CSV/XLSX/MD files in `catalog.build_export`, store them in S3 and return a signed link; PDF waits for a
+  bundled Unicode font. The 50k-row benchmark remains to be run on the test host.
 - **G0.5 (account and team API) is implemented in the working tree.** `GET /v1/account`,
   `GET /v1/account/team`, `PATCH /v1/account/team/{id}`, `DELETE /v1/account/team/{id}` and
   `POST /v1/account/ownership/transfer` resolve the active account by `X-Portal-Role` or the primary

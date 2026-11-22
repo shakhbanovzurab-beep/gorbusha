@@ -57,6 +57,7 @@ class CatalogFilters:
     min_offers: int = 1
     price_list_id: UUID | None = None
     key: str | None = None
+    keys: tuple[str, ...] = ()
     sort: CatalogSort = CatalogSort.NAME
 
 
@@ -131,8 +132,16 @@ def _toolbar(
         found.append(MarketListing.purchase_price <= filters.max_price)
     if filters.min_offers > 0:
         found.append(count >= filters.min_offers)
+    found.extend(_identity(filters, org_id))
+    return found
+
+
+def _identity(filters: CatalogFilters, org_id: UUID) -> list[ColumnElement[bool]]:
+    found: list[ColumnElement[bool]] = []
     if filters.key is not None:
         found.append(CatalogProduct.key == filters.key)
+    if filters.keys:
+        found.append(CatalogProduct.key.in_(filters.keys))
     if filters.price_list_id is not None:
         found.append(
             exists(

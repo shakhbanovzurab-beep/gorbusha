@@ -226,6 +226,25 @@ class CatalogReads:
             facets,
         )
 
+    async def all_rows(
+        self, home: Home, org_id: UUID, filters: CatalogFilters, limit: int = 50_000
+    ) -> tuple[CatalogRowFacts, ...]:
+        """Every matching row, page by page, up to the export cap."""
+        found: list[CatalogRowFacts] = []
+        cursor: str | None = None
+        while len(found) < limit:
+            page = await self.products(
+                home,
+                org_id,
+                filters,
+                PageRequest(min(1000, limit - len(found)), cursor),
+            )
+            found.extend(page.items)
+            cursor = page.next_cursor
+            if cursor is None:
+                break
+        return tuple(found)
+
     async def row(self, home: Home, org_id: UUID, key: str) -> CatalogRowFacts:
         """One product as the table shows it, for the override endpoints."""
         page = await self.products(home, org_id, CatalogFilters(key=key), PageRequest(1))

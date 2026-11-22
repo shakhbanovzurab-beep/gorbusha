@@ -11,7 +11,8 @@ from gorbusha.core.db.person_rows import PersonRows, person_lines, tables_holdin
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.catalog.infrastructure.records import CatalogView
+from gorbusha.core.storage.port import ObjectStorage
+from gorbusha.features.catalog.infrastructure.records import CatalogExport, CatalogView
 
 OWNER: Final = "catalog"
 VIEWS: Final = PersonRows(
@@ -19,17 +20,39 @@ VIEWS: Final = PersonRows(
     ("name", "filters", "sort", "system", "created_at", "updated_at"),
     key="id",
 )
+EXPORTED_EXPORTS: Final = PersonRows(
+    cast("Table", CatalogExport.__table__),
+    (
+        "state",
+        "format",
+        "scope",
+        "filters",
+        "keys",
+        "fields",
+        "created_at",
+        "finished_at",
+        "expires_at",
+    ),
+    key="id",
+)
 CATALOG_ACCOUNT_DATA: Final = AccountDataSpec(
     OWNER,
-    (TableCoverage("catalog_views", Treatment.ERASE),),
+    (
+        TableCoverage("catalog_views", Treatment.ERASE),
+        TableCoverage("catalog_exports", Treatment.ERASE),
+    ),
+    prefixes=("exports/",),
 )
 
 
 class CatalogAccountData:
     """Exports and erases a member's saved views; the rows stay in their account."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(
+        self, transactions: HomeTransactions, objects: Mapping[Home, ObjectStorage]
+    ) -> None:
         self._transactions = transactions
+        self._objects = objects
 
     @property
     def owner(self) -> str:
@@ -37,14 +60,14 @@ class CatalogAccountData:
 
     async def export(self, account: AccountRef) -> AsyncIterator[ExportFile]:
         """The person's saved views as one JSON Lines file."""
+        scope = TenancyScope(account.home, account.user_id)
         yield ExportFile(
             "catalog_views.jsonl",
-            person_lines(
-                self._transactions,
-                TenancyScope(account.home, account.user_id),
-                VIEWS,
-                account.user_id,
-            ),
+            person_lines(self._transactions, scope, VIEWS, account.user_id),
+        )
+        yield ExportFile(
+            "catalog_exports.jsonl",
+            person_lines(self._transactions, scope, EXPORTED_EXPORTS, account.user_id),
         )
 
     async def erase(self, account: AccountRef) -> None:
@@ -69,6 +92,17 @@ class CatalogAccountData:
                         CatalogView.user_id == account.user_id,
                     )
                 )
+                await session.execute(
+                    delete(CatalogExport).where(
+                        CatalogExport.org_id == org_id,
+                        CatalogExport.user_id == account.user_id,
+                    )
+                )
+        storage = self._objects.get(account.home)
+        if storage is not None:
+            keys = [item.key async for item in storage.list_objects(f"exports/{account.user_id}/")]
+            if keys:
+                await storage.delete_many(keys)
 
     async def copy(self, account: AccountRef, to_home: Home) -> None:
         """An account member does not move between homes; identity refuses it first."""
@@ -82,9 +116,14 @@ class CatalogAccountData:
 
     async def remains(self, account: AccountRef) -> tuple[str, ...]:
         """`catalog_views` while the person still holds a row of it."""
-        return await tables_holding(
+        found = await tables_holding(
             self._transactions,
             TenancyScope(account.home, account.user_id),
-            (cast("Table", CatalogView.__table__),),
+            (cast("Table", CatalogView.__table__), cast("Table", CatalogExport.__table__)),
             account.user_id,
         )
+        storage = self._objects.get(account.home)
+        if storage is not None:
+            async for _ in storage.list_objects(f"exports/{account.user_id}/"):
+                return (*found, "exports/")
+        return found

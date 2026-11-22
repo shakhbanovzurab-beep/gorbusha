@@ -69,11 +69,17 @@ All account tables use `AccountAccessPolicy` and row-level security on `org_id` 
    `WHERE ... AND ...`, `ORDER BY`, `LIMIT` ≤ 1000; the account predicate is injected and no raw statement
    reaches the database. A refusal is a readable 200 `error`, not a 500. Saved views are personal
    `catalog_views` rows with CRUD and account-data export/erasure. Server-side exports (CSV/XLSX/MD/PDF) and
-   their storage jobs follow in G1.6c. The member's saved views are also covered by the deletion registry.
-7. **G1.7 — automation.**
+   their storage jobs are in G1.6c. The member's saved views are also covered by the deletion registry.
+7. **G1.6c — server-side exports (done for CSV/XLSX/MD).**
+   `POST /v1/catalog/exports` queues `catalog.build_export`; the worker writes the file to S3 and
+   `GET /v1/catalog/exports/{id}` returns the state and a signed link. Fields are name, brand, category,
+   purchase, sale, margin, stock, supplier, offers count and update time; selected scope is capped at 500
+   keys. PDF is refused as `export_format_unsupported` until a Unicode font is bundled; CSV/XLSX/MD are
+   covered by tests and open correctly.
+8. **G1.7 — automation.**
    Settings, manual run, run history, recalculation and price-change events. No auto-update without a source
    (GB-D10). Acceptance: manual run idempotent; history visible; recalc updates listings.
-8. **G1.8 — frontend switch.**
+9. **G1.8 — frontend switch.**
    `features/prices` and `features/products` move to the generated client; mocks deleted; store market uses
    the API sale price; the draft price editor stays in G2. Acceptance: screens work on `dev:api`; no mock;
    gates 100.

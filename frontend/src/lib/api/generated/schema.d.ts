@@ -1276,6 +1276,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Export
+         * @description Queue the file; the worker writes it and the status answers the link.
+         */
+        post: operations["create_export_v1_catalog_exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Export
+         * @description The job's state, its size and a 15-minute download link when ready.
+         */
+        get: operations["read_export_v1_catalog_exports__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/catalog/vendors": {
         parameters: {
             query?: never;
@@ -7218,6 +7258,27 @@ export interface components {
             };
         };
         /**
+         * ExportIn
+         * @description What the export form sends.
+         */
+        ExportIn: {
+            /**
+             * Scope
+             * @default all
+             */
+            scope: string;
+            /** Format */
+            format: string;
+            /** Fields */
+            fields: string[];
+            /** Keys */
+            keys?: string[];
+            /** Filters */
+            filters?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
          * ExportJob
          * @description An archive of everything Gorbusha keeps about the person, and where it is.
          */
@@ -7243,6 +7304,29 @@ export interface components {
             download_url: string | null;
             /** Download Expires At */
             download_expires_at: string | null;
+        };
+        /**
+         * ExportOut
+         * @description The export job and, when ready, its signed link.
+         */
+        ExportOut: {
+            /**
+             * Export Id
+             * Format: uuid
+             */
+            export_id: string;
+            /** State */
+            state: string;
+            /** Format */
+            format: string;
+            /** Download Url */
+            download_url: string | null;
+            /** Size Bytes */
+            size_bytes: number | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Error Code */
+            error_code: string | null;
         };
         /**
          * ExportState
@@ -15743,6 +15827,76 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_export_v1_catalog_exports_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_export_v1_catalog_exports__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
+                };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {

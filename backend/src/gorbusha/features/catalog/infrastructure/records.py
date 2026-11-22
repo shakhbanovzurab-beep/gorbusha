@@ -38,6 +38,9 @@ STATUSES = "'processing', 'ready', 'failed'"
 PLACE_KINDS = "'country', 'category'"
 MARKUP_SCOPES = "'all', 'category', 'vendor', 'product'"
 MARKUP_KINDS = "'percent', 'fixed'"
+EXPORT_STATES = "'queued', 'running', 'ready', 'failed'"
+EXPORT_FORMATS = "'csv', 'xlsx', 'md'"
+EXPORT_SCOPES = "'all', 'filtered', 'selected'"
 
 
 def org_id() -> Mapped[UUID]:
@@ -296,6 +299,35 @@ class CatalogView(ModelBase):
     updated_at: Mapped[datetime] = moment(default_now=True)
 
 
+class CatalogExport(ModelBase):
+    """A server-built catalogue file: its request, its object and its state."""
+
+    __tablename__ = "catalog_exports"
+    __table_args__ = (
+        CheckConstraint(f"state IN ({EXPORT_STATES})", name="state_known"),
+        CheckConstraint(f"format IN ({EXPORT_FORMATS})", name="format_known"),
+        CheckConstraint(f"scope IN ({EXPORT_SCOPES})", name="scope_known"),
+        CheckConstraint("size_bytes IS NULL OR size_bytes >= 0", name="size_not_negative"),
+        Index("ix_catalog_exports_org_user", "org_id", "user_id", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = org_id()
+    user_id: Mapped[UUID] = mapped_column(Uuid)
+    state: Mapped[str] = mapped_column(Text, server_default="queued")
+    format: Mapped[str] = mapped_column(Text)
+    scope: Mapped[str] = mapped_column(Text, server_default="all")
+    filters: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    keys: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    fields: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    object_key: Mapped[str | None] = mapped_column(Text)
+    size_bytes: Mapped[int | None] = mapped_column(Integer)
+    error_code: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = moment(default_now=True)
+    finished_at: Mapped[datetime | None] = moment(nullable=True)
+    expires_at: Mapped[datetime | None] = moment(nullable=True)
+
+
 CATALOG_MODELS = (
     Vendor,
     PriceList,
@@ -306,4 +338,5 @@ CATALOG_MODELS = (
     MarkupOverride,
     MarketListing,
     CatalogView,
+    CatalogExport,
 )

@@ -11,6 +11,7 @@ from gorbusha.features.catalog.application.account_data import (
     CatalogAccountData,
 )
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
+from gorbusha.features.catalog.application.exports import CatalogExports
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.application.markup import Markup
@@ -20,6 +21,7 @@ from gorbusha.features.catalog.application.sql_query import SqlRunner
 from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.application.views import SavedViews
 from gorbusha.features.catalog.channels.http.catalog import build_catalog_router
+from gorbusha.features.catalog.channels.http.exports import build_exports_router
 from gorbusha.features.catalog.channels.http.market import build_market_router
 from gorbusha.features.catalog.channels.http.markup import build_markup_router
 from gorbusha.features.catalog.channels.http.query import build_query_router
@@ -35,6 +37,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Build the import service, the price-list routes and the parse task."""
     importer = PriceListImporter(services.transactions, services.objects, services.outbox)
     reads = CatalogReads(services.transactions)
+    exports = CatalogExports(services.transactions, services.objects, services.tasks)
     yield FeatureParts(
         http_routers=(
             build_markup_router(
@@ -52,6 +55,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_views_router(
                 SavedViews(services.transactions), services.transactions, services.ports
             ),
+            build_exports_router(exports, services.transactions, services.ports),
             build_catalog_router(
                 Vendors(services.transactions),
                 PriceLists(services.transactions, services.ports, services.tasks),
@@ -60,8 +64,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 services.ports,
             ),
         ),
-        task_handlers=task_handlers(importer, RecomputeListings(services.transactions)),
-        provides=(ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions)),),
+        task_handlers=task_handlers(importer, RecomputeListings(services.transactions), exports),
+        provides=(
+            ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions, services.objects)),
+        ),
     )
 
 
