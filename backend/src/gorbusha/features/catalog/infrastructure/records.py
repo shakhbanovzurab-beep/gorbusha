@@ -1,0 +1,286 @@
+"""Catalogue tables of each account (G1.1, architecture §7.2).
+
+The bridge column is `org_id` until G0.2b renames it to `account_id`. The API already
+exposes an account. Vendors, price lists and imports keep the supplier's private side.
+Products and offers merge the lists. Markup turns the best purchase into a sale price. The
+market listing is the only row a store reads. Every table carries company isolation.
+"""
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    func,
+    text,
+    true,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from gorbusha.core.db.model_base import ModelBase
+
+KINDS = "'price', 'preorder', 'stock'"
+STATUSES = "'processing', 'ready', 'failed'"
+PLACE_KINDS = "'country', 'category'"
+MARKUP_SCOPES = "'all', 'category', 'vendor', 'product'"
+MARKUP_KINDS = "'percent', 'fixed'"
+
+
+def org_id() -> Mapped[UUID]:
+    """The account of a row. G0.2b renames the column, not the API."""
+    return mapped_column(Uuid)
+
+
+def moment(*, default_now: bool = False, nullable: bool = False) -> Mapped[datetime]:
+    """A timestamp with a time zone, optionally defaulting to now."""
+    return mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now() if default_now else None,
+        nullable=nullable,
+    )
+
+
+class Vendor(ModelBase):
+    """An upstream vendor whose price list a supplier imports."""
+
+    __tablename__ = "vendors"
+    __table_args__ = (
+        CheckConstraint("length(name) BETWEEN 1 AND 120", name="name_length"),
+        CheckConstraint("length(normalized_name) BETWEEN 1 AND 120", name="normalized_length"),
+        UniqueConstraint("org_id", "normalized_name", name="uq_vendors_org_normalized"),
+        Index("ix_vendors_org", "org_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = org_id()
+    name: Mapped[str] = mapped_column(Text)
+    normalized_name: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = moment(default_now=True)
+
+
+class PriceList(ModelBase):
+    """One uploaded file of a vendor and how far its import has got."""
+
+    __tablename__ = "price_lists"
+    __table_args__ = (
+        CheckConstraint(f"kind IN ({KINDS})", name="kind_known"),
+        CheckConstraint(f"status IN ({STATUSES})", name="status_known"),
+        CheckConstraint("file_size >= 0", name="file_size_not_negative"),
+        CheckConstraint("items_count >= 0", name="items_count_not_negative"),
+        CheckConstraint("length(file_name) BETWEEN 1 AND 500", name="file_name_length"),
+        CheckConstraint("length(file_key) BETWEEN 1 AND 1024", name="file_key_length"),
+        CheckConstraint("length(comment) <= 2000", name="comment_length"),
+        Index("ix_price_lists_org_vendor", "org_id", "vendor_id"),
+        Index("ix_price_lists_org_status", "org_id", "status"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = org_id()
+    vendor_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("vendors.id", ondelete="RESTRICT"))
+    kind: Mapped[str] = mapped_column(Text, server_default="price")
+    file_name: Mapped[str] = mapped_column(Text)
+    file_key: Mapped[str] = mapped_column(Text)
+    file_size: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    comment: Mapped[str] = mapped_column(Text, server_default="")
+    status: Mapped[str] = mapped_column(Text, server_default="processing")
+    items_count: Mapped[int] = mapped_column(Integer, server_default="0")
+    error_code: Mapped[str | None] = mapped_column(Text)
+    uploaded_at: Mapped[datetime] = moment(default_now=True)
+    processed_at: Mapped[datetime | None] = moment(nullable=True)
+
+
+class PriceListImport(ModelBase):
+    """One parse run of a price list, with its counters and row errors."""
+
+    __tablename__ = "price_list_imports"
+    __table_args__ = (
+        CheckConstraint(f"status IN ({STATUSES})", name="status_known"),
+        Index("ix_price_list_imports_list", "org_id", "price_list_id", "started_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = org_id()
+    price_list_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("price_lists.id", ondelete="CASCADE")
+    )
+    status: Mapped[str] = mapped_column(Text, server_default="processing")
+    stats: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    errors: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    started_at: Mapped[datetime] = moment(default_now=True)
+    finished_at: Mapped[datetime | None] = moment(nullable=True)
+
+
+class CatalogProduct(ModelBase):
+    """One canonical product of an account: brand and normalized name."""
+
+    __tablename__ = "catalog_products"
+    __table_args__ = (
+        CheckConstraint("length(key) BETWEEN 1 AND 400", name="key_length"),
+        CheckConstraint("length(name) BETWEEN 1 AND 300", name="name_length"),
+        CheckConstraint("length(brand) <= 120", name="brand_length"),
+        CheckConstraint("storage IS NULL OR length(storage) <= 32", name="storage_length"),
+        UniqueConstraint("org_id", "key", name="uq_catalog_products_org_key"),
+        Index("ix_catalog_products_org_category", "org_id", "category"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = org_id()
+    key: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    brand: Mapped[str] = mapped_column(Text)
+    storage: Mapped[str | None] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(Text, server_default="accessories")
+    created_at: Mapped[datetime] = moment(default_now=True)
+    updated_at: Mapped[datetime] = moment(default_now=True)
+
+
+class ProductOffer(ModelBase):
+    """One vendor's price for a canonical product from one price list."""
+
+    __tablename__ = "product_offers"
+    __table_args__ = (
+        CheckConstraint("price >= 0", name="price_not_negative"),
+        CheckConstraint("stock IS NULL OR stock >= 0", name="stock_not_negative"),
+        CheckConstraint(
+            f"place_kind IS NULL OR place_kind IN ({PLACE_KINDS})", name="place_kind_known"
+        ),
+        CheckConstraint(
+            "(place_kind = 'country') = (place_code IS NOT NULL)", name="country_has_code"
+        ),
+        CheckConstraint(
+            "(place_kind = 'category') = (place_emoji IS NOT NULL)", name="category_has_emoji"
+        ),
+        CheckConstraint(
+            "place_kind IS NOT NULL OR (place_code IS NULL AND place_emoji IS NULL)",
+            name="place_without_kind_empty",
+        ),
+        Index("ix_product_offers_org_product_price", "org_id", "product_id", "price"),
+        Index("ix_product_offers_org_sku", "org_id", "sku"),
+        Index("ix_product_offers_org_list", "org_id", "price_list_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = org_id()
+    product_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("catalog_products.id", ondelete="CASCADE")
+    )
+    price_list_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("price_lists.id", ondelete="CASCADE")
+    )
+    vendor_id: Mapped[UUID] = mapped_column(Uuid)
+    price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    place_kind: Mapped[str | None] = mapped_column(Text)
+    place_code: Mapped[str | None] = mapped_column(Text)
+    place_emoji: Mapped[str | None] = mapped_column(Text)
+    stock: Mapped[int | None] = mapped_column(Integer)
+    sku: Mapped[str | None] = mapped_column(Text)
+    uploaded_at: Mapped[datetime] = moment(default_now=True)
+
+
+class MarkupRule(ModelBase):
+    """A rule that turns the best purchase price into a sale price."""
+
+    __tablename__ = "markup_rules"
+    __table_args__ = (
+        CheckConstraint(f"scope IN ({MARKUP_SCOPES})", name="scope_known"),
+        CheckConstraint(f"kind IN ({MARKUP_KINDS})", name="kind_known"),
+        CheckConstraint("value >= 0", name="value_not_negative"),
+        CheckConstraint("priority >= 0", name="priority_not_negative"),
+        Index("ix_markup_rules_org_scope_target", "org_id", "scope", "target"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = org_id()
+    scope: Mapped[str] = mapped_column(Text)
+    target: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(Text)
+    value: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    active: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    priority: Mapped[int] = mapped_column(Integer, server_default="0")
+
+
+class MarkupOverride(ModelBase):
+    """A product's own markup. It beats every rule."""
+
+    __tablename__ = "markup_overrides"
+    __table_args__ = (
+        CheckConstraint(f"kind IN ({MARKUP_KINDS})", name="kind_known"),
+        CheckConstraint("value >= 0", name="value_not_negative"),
+    )
+
+    org_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    product_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("catalog_products.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(Text)
+    value: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    updated_at: Mapped[datetime] = moment(default_now=True)
+
+
+class MarketListing(ModelBase):
+    """The row a store reads: the best purchase, the sale price and the stock."""
+
+    __tablename__ = "market_listings"
+    __table_args__ = (
+        CheckConstraint("purchase_price >= 0", name="purchase_not_negative"),
+        CheckConstraint("sale_price >= 0", name="sale_not_negative"),
+        CheckConstraint("stock IS NULL OR stock >= 0", name="stock_not_negative"),
+        CheckConstraint("length(currency) = 3", name="currency_length"),
+        UniqueConstraint("org_id", "product_id", name="uq_market_listings_org_product"),
+        Index("ix_market_listings_category_sale", "category", "sale_price"),
+        Index("ix_market_listings_sale", "sale_price"),
+        Index(
+            "ix_market_listings_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_market_listings_brand_trgm",
+            "brand",
+            postgresql_using="gin",
+            postgresql_ops={"brand": "gin_trgm_ops"},
+        ),
+        Index("ix_market_listings_org", "org_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = org_id()
+    product_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("catalog_products.id", ondelete="CASCADE")
+    )
+    best_offer_id: Mapped[UUID] = mapped_column(Uuid)
+    name: Mapped[str] = mapped_column(Text)
+    brand: Mapped[str] = mapped_column(Text)
+    purchase_price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    sale_price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    stock: Mapped[int | None] = mapped_column(Integer)
+    sku: Mapped[str | None] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(Text)
+    currency: Mapped[str] = mapped_column(Text, server_default="RUB")
+    updated_at: Mapped[datetime] = moment(default_now=True)
+
+
+CATALOG_MODELS = (
+    Vendor,
+    PriceList,
+    PriceListImport,
+    CatalogProduct,
+    ProductOffer,
+    MarkupRule,
+    MarkupOverride,
+    MarketListing,
+)

@@ -1,0 +1,36 @@
+# catalog
+
+The supplier catalogue and the store market (G1). A supplier imports upstream vendors' price lists, the
+catalogue merges the offers into one product per `brand|normalized name`, markup rules produce a sale price,
+and the store market reads only the sale price.
+
+## G1.1 — domain and tables
+
+Implemented in `domain/`:
+
+- `products.py` — `product_key(brand, name)`, `normalized_name`, `storage_of`;
+- `categories.py` — the classifier from the owner's price lists;
+- `places.py` — a country code or a supplier's category chip, flag/emoji keys;
+- `markup.py` — override, product, category, vendor and all rules; percent/fixed; whole-rouble sale price;
+- `listings.py` — the cheapest in-stock offer, the listing's purchase, sale, stock and update time.
+
+Tables in `infrastructure/records.py`: `vendors`, `price_lists`, `price_list_imports`, `catalog_products`,
+`product_offers`, `markup_rules`, `markup_overrides`, `market_listings`. Every table carries company isolation;
+the migration is `2026_11_22_bcb26b4b0ac8_catalog_tables.py`. Saved views, automation and runs land with
+G1.6–G1.7, when their endpoints exist.
+
+Tests: `backend/tests/features/catalog/test_domain.py` and `test_tables.py`.
+
+## Next
+
+- G1.5 — market listings and reads;
+- G1.6–G1.7 — views, SQL, exports, automation;
+- G1.8 — the price-list and catalogue screens on the API.
+
+G1.1–G1.4 are in place: tables, import, supplier catalogue reads, markup rules and overrides with the
+`catalog.recompute_listings` task.
+
+The package plan is [docs/gorbusha/07-G1-CATALOG.md](../../../../../docs/gorbusha/07-G1-CATALOG.md).
+
+Purchase prices and markup never leave the supplier's catalogue; the market endpoint selects only sale
+prices, stock and the supplier profile.

@@ -1,0 +1,93 @@
+# G1 — Catalog and pricing: package plan
+
+- **Status:** in progress. G1.1 domain and tables are implemented; the import pipeline follows.
+- **Source of truth:** [05-BACKEND_PLAN.md](05-BACKEND_PLAN.md) §G1, [03-ARCHITECTURE.md](03-ARCHITECTURE.md) §6.3
+  and §7.2, [04-API_CONTRACTS.md](04-API_CONTRACTS.md) §4.
+- **Rule:** one increment per session, each with domain, application, infrastructure, channel, tests, OpenAPI,
+  generated client and docs. Gates run once per increment.
+
+## Goal and boundaries
+
+A supplier imports upstream vendors' price lists (XLSX/XLS/CSV), the catalogue merges the offers into one
+product per `brand|normalized name`, markup rules produce a sale price, and the store market reads only the
+sale price. Purchase prices, vendor names in a supplier's private catalogue and markup never leak to a store.
+
+**Depends on:** G0. **Blocks:** G2, G5, G6.
+
+**Slices:** `catalog` (new), `files` (upload purpose `price_list`), `billing` (limits, read-only port),
+`analytics` (events).
+
+## Tables (G1.1)
+
+| Table | Key columns |
+|---|---|
+| `vendors` | id, account_id, name, normalized_name, unique (account_id, normalized_name) |
+| `price_lists` | id, account_id, vendor_id, kind price/preorder/stock, file_name, file_key, file_size, comment, status processing/ready/failed, items_count, error_code, uploaded_at, processed_at |
+| `price_list_imports` | id, account_id, price_list_id, status, stats jsonb, errors jsonb, started_at, finished_at |
+| `catalog_products` | id, account_id, key, name, brand, storage, category, created_at, updated_at, unique (account_id, key) |
+| `product_offers` | id, account_id, product_id, price_list_id, vendor_id, price numeric, place_kind, place_code, place_emoji, stock, sku, uploaded_at; indexes (account_id, product_id, price), (account_id, sku) |
+| `markup_rules` | id, account_id, scope all/category/vendor/product, target, kind percent/fixed, value, active, priority |
+| `markup_overrides` | account_id, product_id, kind, value, updated_at |
+| `market_listings` | id, account_id, product_id, best_offer_id, purchase_price, sale_price, stock, sku, category, currency, updated_at, unique (account_id, product_id); indexes (category, sale_price), (sale_price), trigram on name/brand, (account_id) |
+| `catalog_views` | id, account_id, user_id, name, filters jsonb, sort jsonb, system |
+| `catalog_automation` | account_id PK, auto_update, schedule, recalc, new_items, notify, threshold, notify_new_vendors |
+| `catalog_runs` | id, account_id, at, action, ok, detail |
+
+All account tables use `AccountAccessPolicy` and row-level security on `org_id` until G0.2b renames it to
+`account_id`. New catalog tables are written with the bridge column name `org_id`; the API exposes
+`account_id`.
+
+## Increments
+
+1. **G1.1 — domain and tables (done).** Product key, category classifier, storage, offer place, markup
+   precedence, price with markup, best offer, listing. Core tables, indexes, RLS, grants, migration. Saved
+   views and automation land with G1.6–G1.7. Acceptance: domain tests; schema clean; tenant isolation.
+2. **G1.2 — upload and import (implemented in the working tree).**
+   `POST /v1/me/uploads` purpose `price_list`; `POST /v1/catalog/price-lists`; task
+   `catalog.parse_price_list` on `bulk`; parsers `price/preorder/stock`; `python-calamine` for xlsx/xls,
+   stdlib CSV; row validation, error report, atomic replace; `processing|ready|failed`. Vendor create/list and
+   price-list list/detail/replace/delete are live. The 50k-row p95 benchmark is still to be run on the test
+   host; corrupt files, duplicate rows and replacement are covered by tests.
+3. **G1.3 — supplier catalogue reads (done).**
+   `/v1/catalog/products` with filters, sorts and cursors; product detail with offers, price history, markup,
+   purchase/sale/margin; totals and facets. The account predicate is in every query; a store cannot call the
+   supplier routes. Acceptance: no N+1 (the best offer and offer count are joins/subqueries); keyset
+   pagination; isolation.
+4. **G1.4 — markup API (done).**
+   Rules CRUD/toggle, overrides single/bulk/clear, resolution and recompute. A rule change schedules
+   `catalog.recompute_listings` on `bulk`; overrides rebuild their product immediately; clear-all schedules
+   the whole account. Acceptance: precedence tests; a rule change updates listings within one task; no negative
+   price.
+5. **G1.5 — market projection and reads.**
+   `market_listings` on import/markup change; `/v1/catalog/market`; facets; keyset. Acceptance: store sees
+   sale price only; p95 500 ms at 2.5M listings; isolation.
+6. **G1.6 — views, SQL, exports.**
+   Saved views; restricted SQL over an account-scoped read-only view; export xlsx/csv/md/pdf; limits.
+   Acceptance: SQL grammar tests and fuzz; no cross-account read; 1 000-row cap; file opens.
+7. **G1.7 — automation.**
+   Settings, manual run, run history, recalculation and price-change events. No auto-update without a source
+   (GB-D10). Acceptance: manual run idempotent; history visible; recalc updates listings.
+8. **G1.8 — frontend switch.**
+   `features/prices` and `features/products` move to the generated client; mocks deleted; store market uses
+   the API sale price; the draft price editor stays in G2. Acceptance: screens work on `dev:api`; no mock;
+   gates 100.
+
+## API surface
+
+`/v1/catalog/price-lists*`, `/v1/catalog/vendors`, `/v1/catalog/products*`, `/v1/catalog/market*`,
+`/v1/catalog/markup-rules*`, `/v1/catalog/markup-overrides*`, `/v1/catalog/views*`, `/v1/catalog/query`,
+`/v1/catalog/exports*`, `/v1/catalog/automation*`. Exact shapes are in
+[04-API_CONTRACTS.md](04-API_CONTRACTS.md) §4.
+
+## Tests
+
+Parser fixtures for three file shapes, malformed files, duplicate rows, property-based price computation,
+category table, markup precedence, listing recompute, market query plans, SQL parser, export, tenant
+isolation. Domain tests live in `backend/tests/features/catalog`.
+
+## Deferred by design
+
+- Auto-update without a source (GB-D10).
+- Per-vendor column mapping profiles: the first version uses the `kind` strategy and header synonyms; a saved
+  vendor profile is the next extension if real files need it.
+- LLM review of imports: optional, after parsing, non-blocking and never writes prices. Not part of G1.

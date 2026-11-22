@@ -1,0 +1,53 @@
+"""The catalog slice as composition sees it (G1.2: imports and price-list reads)."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Final
+
+from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.catalog.application.catalog_reads import CatalogReads
+from gorbusha.features.catalog.application.importer import PriceListImporter
+from gorbusha.features.catalog.application.markup import Markup
+from gorbusha.features.catalog.application.price_lists import PriceLists
+from gorbusha.features.catalog.application.recompute import RecomputeListings
+from gorbusha.features.catalog.application.vendors import Vendors
+from gorbusha.features.catalog.channels.http.catalog import build_catalog_router
+from gorbusha.features.catalog.channels.http.markup import build_markup_router
+from gorbusha.features.catalog.channels.tasks import task_handlers
+from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
+from gorbusha.features.catalog.infrastructure.records import CATALOG_MODELS
+from gorbusha.features.files.contracts import UPLOADS
+
+
+@asynccontextmanager
+async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
+    """Build the import service, the price-list routes and the parse task."""
+    importer = PriceListImporter(services.transactions, services.objects, services.outbox)
+    reads = CatalogReads(services.transactions)
+    yield FeatureParts(
+        http_routers=(
+            build_markup_router(
+                Markup(services.transactions, services.tasks),
+                reads,
+                services.transactions,
+                services.ports,
+            ),
+            build_catalog_router(
+                Vendors(services.transactions),
+                PriceLists(services.transactions, services.ports, services.tasks),
+                reads,
+                services.transactions,
+                services.ports,
+            ),
+        ),
+        task_handlers=task_handlers(importer, RecomputeListings(services.transactions)),
+    )
+
+
+CATALOG: Final = FeatureModule(
+    name="catalog",
+    build=build,
+    models=CATALOG_MODELS,
+    events=CATALOG_EVENTS,
+    requires=(UPLOADS,),
+)

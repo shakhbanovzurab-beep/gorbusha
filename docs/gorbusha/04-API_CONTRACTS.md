@@ -114,17 +114,19 @@ in 7 days; a removed member loses access at the next request; their created cont
 | Method | Path | Body / query | Response |
 |---|---|---|---|
 | GET | `/v1/catalog/price-lists` | `?kind=&vendor_id=&status=` | `{items: PriceList[]}` |
-| POST | `/v1/catalog/price-lists` | `{vendor_id, kind, file: {name, size, object_key}, comment}` | `PriceList` (202, `processing`) |
+| POST | `/v1/catalog/price-lists` | `{vendor_id, kind, upload_id, comment}` | `PriceList` (202, `processing`) |
 | GET | `/v1/catalog/price-lists/{id}` | — | `PriceListDetail` (items count, error report, import runs) |
-| PUT | `/v1/catalog/price-lists/{id}/file` | `{name, size, object_key}` | `PriceList` (202, replaces atomically) |
+| PUT | `/v1/catalog/price-lists/{id}/file` | `{upload_id}` | `PriceList` (202, replaces on the next parse) |
 | DELETE | `/v1/catalog/price-lists/{id}` | — | 204 |
 | GET | `/v1/catalog/vendors` | — | `{items: Vendor[]}` |
 | POST | `/v1/catalog/vendors` | `{name}` | `Vendor` |
 
-**`PriceList`:** `{id, kind, file_name, file_size, vendor: {id, name}, comment, items_count, uploaded_at,
+**`PriceList`:** `{id, vendor_id, vendor_name, kind, file_name, file_size, comment, items_count, uploaded_at,
 status, error_code?}`. `kind`: `price|preorder|stock`.
-**Upload flow:** the client asks `/v1/me/uploads` for a `price_list` object, uploads to S3, then calls
-`POST /v1/catalog/price-lists` with the object key. The server verifies ownership/size and enqueues parsing.
+**Upload flow:** the client asks `/v1/me/uploads` for a `price_list` object (up to 100 MiB), uploads to S3, then
+calls `POST /v1/catalog/price-lists` with the upload id. The server claims the upload in the caller's
+transaction, creates the list and queues `catalog.parse_price_list` on `bulk`. `GET /v1/catalog/price-lists/{id}`
+shows the latest import runs and row errors.
 
 ### 4.2 Catalogue (supplier)
 

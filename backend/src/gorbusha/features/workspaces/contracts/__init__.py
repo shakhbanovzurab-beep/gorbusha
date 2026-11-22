@@ -13,6 +13,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
+from http import HTTPStatus
 from typing import Final, Protocol
 from uuid import UUID
 
@@ -21,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.access.shareable import ShareableResource
 from gorbusha.core.events.domain_event import EventCode
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.features.workspaces.domain.access import (
     AccessLevel,
@@ -70,6 +72,7 @@ __all__ = [
     "MembershipReader",
     "MembershipState",
     "PaidSeats",
+    "Permission",
     "RemovalReason",
     "SeatAllowance",
     "TransferredFile",
@@ -77,6 +80,7 @@ __all__ = [
     "WorkspaceFacts",
     "WorkspaceReader",
     "WorkspaceRole",
+    "choose_account",
 ]
 
 
@@ -151,6 +155,37 @@ class AccountBrief:
     job_title: JobTitle
     is_owner: bool
     permissions: frozenset[Permission]
+
+
+ACCOUNT_PRIORITY: Final = (AccountKind.SUPPLIER, AccountKind.STORE)
+
+
+def choose_account(
+    memberships: Collection[AccountMembership],
+    role_hint: str | None,
+    permission: Permission | None = None,
+) -> AccountMembership:
+    """The panel's account: the requested kind or the primary one, active and permitted.
+
+    A person may hold both a supplier and a store account. Without a hint the supplier is
+    primary; a frozen account is refused as `account_blocked`, and a missing right as
+    `forbidden`.
+    """
+    wanted = None
+    if role_hint is not None:
+        if role_hint not in {kind.value for kind in AccountKind}:
+            raise AppError("portal_role_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+        wanted = AccountKind(role_hint)
+    allowed = [item for item in memberships if wanted is None or item.kind is wanted]
+    if not allowed:
+        raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
+    usable = [item for item in allowed if item.status is AccountStatus.ACTIVE]
+    if not usable:
+        raise AppError("account_blocked", HTTPStatus.FORBIDDEN)
+    chosen = min(usable, key=lambda item: ACCOUNT_PRIORITY.index(item.kind))
+    if permission is not None and permission not in chosen.permissions:
+        raise AppError("forbidden", HTTPStatus.FORBIDDEN)
+    return chosen
 
 
 class AccountReader(Protocol):

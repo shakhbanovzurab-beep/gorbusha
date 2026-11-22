@@ -1036,6 +1036,254 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/markup-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Rules
+         * @description The account's rules, narrowest scope and highest priority first.
+         */
+        get: operations["list_rules_v1_catalog_markup_rules_get"];
+        put?: never;
+        /**
+         * Create Rule
+         * @description Create a rule; its scope is rebuilt by a bulk task.
+         */
+        post: operations["create_rule_v1_catalog_markup_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/markup-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Rule
+         * @description Remove a rule and rebuild its scope.
+         */
+        delete: operations["delete_rule_v1_catalog_markup_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Rule
+         * @description Change a rule; the old and the new scope are rebuilt.
+         */
+        patch: operations["update_rule_v1_catalog_markup_rules__rule_id__patch"];
+        trace?: never;
+    };
+    "/v1/catalog/markup-rules/{rule_id}/toggle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Toggle Rule
+         * @description Flip a rule's active flag and rebuild its scope.
+         */
+        post: operations["toggle_rule_v1_catalog_markup_rules__rule_id__toggle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/products/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Override
+         * @description Set the same markup on up to 500 products.
+         */
+        post: operations["bulk_override_v1_catalog_products_overrides_post"];
+        /**
+         * Clear All
+         * @description Remove every override; the whole account's listings are rebuilt.
+         */
+        delete: operations["clear_all_v1_catalog_products_overrides_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/products/{key}/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Override
+         * @description Set one product's markup and return its row.
+         */
+        post: operations["set_override_v1_catalog_products__key__override_post"];
+        /**
+         * Clear Override
+         * @description Remove one product's markup and return its row.
+         */
+        delete: operations["clear_override_v1_catalog_products__key__override_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Vendors
+         * @description The account's upstream vendors, by name.
+         */
+        get: operations["list_vendors_v1_catalog_vendors_get"];
+        put?: never;
+        /**
+         * Create Vendor
+         * @description Create a vendor unique by normalized name inside the account.
+         */
+        post: operations["create_vendor_v1_catalog_vendors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/price-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Price Lists
+         * @description The account's price lists, newest first.
+         */
+        get: operations["list_price_lists_v1_catalog_price_lists_get"];
+        put?: never;
+        /**
+         * Create Price List
+         * @description Claim the upload and queue its parse.
+         */
+        post: operations["create_price_list_v1_catalog_price_lists_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/price-lists/{price_list_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Price List
+         * @description The list, its counts and its five latest runs.
+         */
+        get: operations["read_price_list_v1_catalog_price_lists__price_list_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Price List
+         * @description Remove the list and the offers it brought.
+         */
+        delete: operations["delete_price_list_v1_catalog_price_lists__price_list_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/price-lists/{price_list_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Price List
+         * @description Replace the file; the new parse keeps the old offers until it succeeds.
+         */
+        put: operations["replace_price_list_v1_catalog_price_lists__price_list_id__file_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Products
+         * @description The supplier's catalogue, filtered and paged by its sort key.
+         */
+        get: operations["list_products_v1_catalog_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/products/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Product
+         * @description One product with its offers and price history.
+         */
+        get: operations["read_product_v1_catalog_products__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/plans": {
         parameters: {
             query?: never;
@@ -5581,6 +5829,34 @@ export interface components {
             stop_on_done: boolean;
         };
         /**
+         * BestOfferOut
+         * @description The cheapest in-stock offer of a catalogue row.
+         */
+        BestOfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Vendor */
+            vendor: string;
+            /** Country */
+            country: string | null;
+            /** Category Emoji */
+            category_emoji: string | null;
+            /** Price */
+            price: string;
+            /** Stock */
+            stock: number | null;
+            /** Sku */
+            sku: string | null;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /**
          * BoardCreateBody
          * @description A new board from a template.
          */
@@ -5705,6 +5981,25 @@ export interface components {
          * @enum {string}
          */
         BroadcastState: "scheduled" | "live" | "ended";
+        /**
+         * BulkOverrideIn
+         * @description The same markup for several products.
+         */
+        BulkOverrideIn: {
+            /** Keys */
+            keys: string[];
+            kind: components["schemas"]["MarkupKind"];
+            /** Value */
+            value: number | string;
+        };
+        /**
+         * BulkUpdated
+         * @description How many products the bulk override touched.
+         */
+        BulkUpdated: {
+            /** Updated */
+            updated: number;
+        };
         /**
          * CallOut
          * @description The call going on in a room.
@@ -5838,6 +6133,120 @@ export interface components {
             column_id?: string | null;
             /** Position */
             position?: number | null;
+        };
+        /**
+         * CatalogDetailOut
+         * @description A product and every offer of it.
+         */
+        CatalogDetailOut: {
+            product: components["schemas"]["ProductIdentityOut"];
+            /** Offers */
+            offers: components["schemas"]["OfferOut"][];
+            /** History */
+            history: components["schemas"]["OfferOut"][];
+            markup: components["schemas"]["MarkupOut"];
+            /** Purchase */
+            purchase: string;
+            /** Sale */
+            sale: string;
+            /** Margin */
+            margin: string;
+            /** Margin Percent */
+            margin_percent: string;
+            /** Stock */
+            stock: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CatalogFacetsOut
+         * @description The filter values of the catalogue.
+         */
+        CatalogFacetsOut: {
+            /** Categories */
+            categories: components["schemas"]["CategoryFacetOut"][];
+            /** Vendors */
+            vendors: components["schemas"]["VendorFacetOut"][];
+        };
+        /**
+         * CatalogPageOut
+         * @description One page of the supplier's catalogue.
+         */
+        CatalogPageOut: {
+            /** Items */
+            items: components["schemas"]["CatalogRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            totals: components["schemas"]["CatalogTotalsOut"];
+            facets: components["schemas"]["CatalogFacetsOut"];
+        };
+        /**
+         * CatalogRowOut
+         * @description One product in the supplier's catalogue.
+         */
+        CatalogRowOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Brand */
+            brand: string;
+            /** Storage */
+            storage: string | null;
+            /** Category */
+            category: string;
+            /** Offers Count */
+            offers_count: number;
+            best_offer: components["schemas"]["BestOfferOut"];
+            /** Purchase */
+            purchase: string;
+            /** Sale */
+            sale: string;
+            /** Margin */
+            margin: string;
+            /** Margin Percent */
+            margin_percent: string;
+            markup: components["schemas"]["MarkupOut"];
+            /** Stock */
+            stock: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CatalogSort
+         * @description The order of the supplier's catalogue.
+         * @enum {string}
+         */
+        CatalogSort: "name" | "price-asc" | "price-desc" | "margin-desc" | "offers-desc" | "updated-desc";
+        /**
+         * CatalogTotalsOut
+         * @description Counts over the filtered catalogue.
+         */
+        CatalogTotalsOut: {
+            /** Products */
+            products: number;
+            /** Offers */
+            offers: number;
+            /** In Stock */
+            in_stock: number;
+            /** Out Of Stock */
+            out_of_stock: number;
+        };
+        /**
+         * CategoryFacetOut
+         * @description A category and its product count.
+         */
+        CategoryFacetOut: {
+            /** Value */
+            value: string;
+            /** Count */
+            count: number;
         };
         /**
          * ChallengeRequest
@@ -7208,6 +7617,29 @@ export interface components {
             error: string | null;
         };
         /**
+         * ImportOut
+         * @description One parse run.
+         */
+        ImportOut: {
+            /** Status */
+            status: string;
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            };
+            /** Errors */
+            errors: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /**
          * ImportStarted
          * @description The meeting an upload became and the run that transcribes it.
          */
@@ -8011,6 +8443,99 @@ export interface components {
             label: string;
         };
         /**
+         * MarkupKind
+         * @description A share of the purchase price or a fixed sum in roubles.
+         * @enum {string}
+         */
+        MarkupKind: "percent" | "fixed";
+        /**
+         * MarkupOut
+         * @description The markup that produced the sale price.
+         */
+        MarkupOut: {
+            /** Kind */
+            kind: string;
+            /** Value */
+            value: string;
+            /** Source */
+            source: string | null;
+        };
+        /**
+         * MarkupRuleIn
+         * @description A new rule.
+         */
+        MarkupRuleIn: {
+            scope: components["schemas"]["MarkupScope"];
+            /** Target */
+            target: string;
+            kind: components["schemas"]["MarkupKind"];
+            /** Value */
+            value: number | string;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /**
+             * Priority
+             * @default 0
+             */
+            priority: number;
+        };
+        /**
+         * MarkupRuleList
+         * @description The account's rules.
+         */
+        MarkupRuleList: {
+            /** Items */
+            items: components["schemas"]["MarkupRuleOut"][];
+        };
+        /**
+         * MarkupRuleOut
+         * @description One markup rule.
+         */
+        MarkupRuleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Scope */
+            scope: string;
+            /** Target */
+            target: string;
+            /** Kind */
+            kind: string;
+            /** Value */
+            value: string;
+            /** Active */
+            active: boolean;
+            /** Priority */
+            priority: number;
+        };
+        /**
+         * MarkupRulePatchIn
+         * @description The fields of a rule to change.
+         */
+        MarkupRulePatchIn: {
+            scope?: components["schemas"]["MarkupScope"] | null;
+            /** Target */
+            target?: string | null;
+            kind?: components["schemas"]["MarkupKind"] | null;
+            /** Value */
+            value?: number | string | null;
+            /** Active */
+            active?: boolean | null;
+            /** Priority */
+            priority?: number | null;
+        };
+        /**
+         * MarkupScope
+         * @description Where a rule applies; the narrower scope beats the wider one.
+         * @enum {string}
+         */
+        MarkupScope: "all" | "category" | "vendor" | "product";
+        /**
          * Me
          * @description The signed-in person as Settings shows them.
          */
@@ -8805,6 +9330,44 @@ export interface components {
             number: number | string;
         };
         /**
+         * OfferOut
+         * @description One offer of a product.
+         */
+        OfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vendor Id
+             * Format: uuid
+             */
+            vendor_id: string;
+            /** Vendor */
+            vendor: string;
+            /** Price */
+            price: string;
+            /** Stock */
+            stock: number | null;
+            /** Sku */
+            sku: string | null;
+            /** Country */
+            country: string | null;
+            /** Category Emoji */
+            category_emoji: string | null;
+            /**
+             * Price List Id
+             * Format: uuid
+             */
+            price_list_id: string;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /**
          * OriginOut
          * @description Where the proposal came from.
          */
@@ -8827,6 +9390,15 @@ export interface components {
         OtherValueOut: {
             sticker: components["schemas"]["CustomStickerOut"];
             value: components["schemas"]["StickerValue"];
+        };
+        /**
+         * OverrideIn
+         * @description A product's own markup.
+         */
+        OverrideIn: {
+            kind: components["schemas"]["MarkupKind"];
+            /** Value */
+            value: number | string;
         };
         /**
          * OwnNotesOut
@@ -9289,6 +9861,96 @@ export interface components {
             body: string | null;
         };
         /**
+         * PriceListDetailOut
+         * @description A price list and its recent runs.
+         */
+        PriceListDetailOut: {
+            price_list: components["schemas"]["PriceListOut"];
+            /** Imports */
+            imports: components["schemas"]["ImportOut"][];
+        };
+        /**
+         * PriceListIn
+         * @description A new price list: the vendor, the kind, the claimed upload and a comment.
+         */
+        PriceListIn: {
+            /**
+             * Vendor Id
+             * Format: uuid
+             */
+            vendor_id: string;
+            kind: components["schemas"]["PriceListKind"];
+            /**
+             * Upload Id
+             * Format: uuid
+             */
+            upload_id: string;
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+        };
+        /**
+         * PriceListKind
+         * @description What a file is: current prices, a pre-order list or stock quantities.
+         * @enum {string}
+         */
+        PriceListKind: "price" | "preorder" | "stock";
+        /**
+         * PriceListList
+         * @description The account's price lists.
+         */
+        PriceListList: {
+            /** Items */
+            items: components["schemas"]["PriceListOut"][];
+        };
+        /**
+         * PriceListOut
+         * @description A price list as the supplier's screen lists it.
+         */
+        PriceListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vendor Id
+             * Format: uuid
+             */
+            vendor_id: string;
+            /** Vendor Name */
+            vendor_name: string;
+            /** Kind */
+            kind: string;
+            /** File Name */
+            file_name: string;
+            /** File Size */
+            file_size: number;
+            /** Comment */
+            comment: string;
+            /** Status */
+            status: string;
+            /** Items Count */
+            items_count: number;
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+            /** Processed At */
+            processed_at: string | null;
+        };
+        /**
+         * PriceListStatus
+         * @description How far an import has got.
+         * @enum {string}
+         */
+        PriceListStatus: "processing" | "ready" | "failed";
+        /**
          * PriceSet
          * @description A period's price in minor units in every currency.
          */
@@ -9320,6 +9982,22 @@ export interface components {
          * @enum {string}
          */
         Priority: "high" | "medium" | "low";
+        /**
+         * ProductIdentityOut
+         * @description The product's stable identity and category.
+         */
+        ProductIdentityOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Brand */
+            brand: string;
+            /** Storage */
+            storage: string | null;
+            /** Category */
+            category: string;
+        };
         /**
          * PromoCodesView
          * @description Every promo code, newest first.
@@ -9741,6 +10419,17 @@ export interface components {
             registration_id: string;
             /** Resend After Seconds */
             resend_after_seconds: number;
+        };
+        /**
+         * ReplaceIn
+         * @description The replacement upload.
+         */
+        ReplaceIn: {
+            /**
+             * Upload Id
+             * Format: uuid
+             */
+            upload_id: string;
         };
         /**
          * ResendRequest
@@ -10808,6 +11497,12 @@ export interface components {
             items: components["schemas"]["OwnedStickerOut"][];
         };
         /**
+         * StockFilter
+         * @description Which stock levels the catalogue shows.
+         * @enum {string}
+         */
+        StockFilter: "all" | "in" | "out";
+        /**
          * StopwatchOut
          * @description The stopwatch: closed time, per column, and since when it runs, if it runs.
          */
@@ -11859,7 +12554,7 @@ export interface components {
          * @description Who takes the bytes once they are uploaded.
          * @enum {string}
          */
-        UploadPurpose: "file_manager" | "recording" | "leo_attachment" | "ticket_attachment" | "workspace_upload" | "app_build" | "task_attachment";
+        UploadPurpose: "file_manager" | "recording" | "leo_attachment" | "ticket_attachment" | "workspace_upload" | "app_build" | "task_attachment" | "price_list";
         /**
          * UploadResponse
          * @description The files made from ready uploads.
@@ -11978,6 +12673,50 @@ export interface components {
             subscription: components["schemas"]["SubscriptionCardDTO"] | null;
             quota: components["schemas"]["QuotaSnapshot"] | null;
             features: components["schemas"]["FeaturesOut"];
+        };
+        /**
+         * VendorFacetOut
+         * @description A vendor and its product count.
+         */
+        VendorFacetOut: {
+            /**
+             * Value
+             * Format: uuid
+             */
+            value: string;
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * VendorIn
+         * @description A new vendor's name.
+         */
+        VendorIn: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * VendorList
+         * @description The account's vendors.
+         */
+        VendorList: {
+            /** Items */
+            items: components["schemas"]["VendorOut"][];
+        };
+        /**
+         * VendorOut
+         * @description An upstream vendor.
+         */
+        VendorOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * VerifyRequest
@@ -14055,6 +14794,638 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_rules_v1_catalog_markup_rules_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkupRuleList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_rule_v1_catalog_markup_rules_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkupRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkupRuleOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_rule_v1_catalog_markup_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_rule_v1_catalog_markup_rules__rule_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkupRulePatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkupRuleOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    toggle_rule_v1_catalog_markup_rules__rule_id__toggle_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkupRuleOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_override_v1_catalog_products_overrides_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkOverrideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkUpdated"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    clear_all_v1_catalog_products_overrides_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_override_v1_catalog_products__key__override_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogRowOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    clear_override_v1_catalog_products__key__override_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogRowOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_vendors_v1_catalog_vendors_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_vendor_v1_catalog_vendors_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_price_lists_v1_catalog_price_lists_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["PriceListKind"] | null;
+                vendor_id?: string | null;
+                status?: components["schemas"]["PriceListStatus"] | null;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_price_list_v1_catalog_price_lists_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_price_list_v1_catalog_price_lists__price_list_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListDetailOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_price_list_v1_catalog_price_lists__price_list_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    replace_price_list_v1_catalog_price_lists__price_list_id__file_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_products_v1_catalog_products_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                categories?: string[];
+                vendors?: string[];
+                stock?: components["schemas"]["StockFilter"];
+                min_price?: number | string | null;
+                max_price?: number | string | null;
+                min_offers?: number;
+                price_list_id?: string | null;
+                sort?: components["schemas"]["CatalogSort"];
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogPageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_product_v1_catalog_products__key__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogDetailOut"];
+                };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {

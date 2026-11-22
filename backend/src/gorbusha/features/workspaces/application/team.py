@@ -26,18 +26,15 @@ from gorbusha.features.workspaces.contracts import (
     ACCOUNT_READER,
     AccountFacts,
     AccountMembership,
+    choose_account,
 )
 from gorbusha.features.workspaces.domain.accounts import (
     POSITION_ACCESS,
-    AccountKind,
-    AccountStatus,
     JobTitle,
     Permission,
 )
 from gorbusha.features.workspaces.domain.memberships import MembershipState
 from gorbusha.features.workspaces.infrastructure.organization_records import Membership
-
-PRIORITY = (AccountKind.SUPPLIER, AccountKind.STORE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,32 +71,19 @@ class Team:
 
     async def current(self, principal: Principal, role_hint: str | None) -> AccountMembership:
         """The active membership the screen works in; 403 without an account of that kind."""
-        async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id), read_only=True
-        ) as session:
-            memberships = await self._ports.get(ACCOUNT_READER).memberships(
-                session, principal.user_id
-            )
-        wanted = None
-        if role_hint is not None:
-            if role_hint not in {kind.value for kind in AccountKind}:
-                raise AppError("portal_role_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-            wanted = AccountKind(role_hint)
-        allowed = [item for item in memberships if wanted is None or item.kind is wanted]
-        if not allowed:
-            raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
-        usable = [item for item in allowed if item.status is AccountStatus.ACTIVE]
-        if not usable:
-            raise AppError("account_blocked", HTTPStatus.FORBIDDEN)
-        return min(usable, key=lambda item: PRIORITY.index(item.kind))
+        return choose_account(await self._memberships(principal), role_hint)
 
     async def require(
         self, principal: Principal, role_hint: str | None, permission: Permission
     ) -> AccountMembership:
         """The current membership, admitted only when its job title carries `permission`."""
-        membership = await self.current(principal, role_hint)
-        _require(membership, permission)
-        return membership
+        return choose_account(await self._memberships(principal), role_hint, permission)
+
+    async def _memberships(self, principal: Principal) -> tuple[AccountMembership, ...]:
+        async with self._transactions.begin(
+            TenancyScope(principal.home, principal.user_id), read_only=True
+        ) as session:
+            return await self._ports.get(ACCOUNT_READER).memberships(session, principal.user_id)
 
     async def read(self, principal: Principal, role_hint: str | None) -> TeamFacts:
         """The account and its active members."""
@@ -124,7 +108,11 @@ class Team:
                         Membership.org_id == membership.org_id,
                         Membership.state == MembershipState.ACTIVE,
                     )
-                    .order_by(Membership.joined_at)
+                    .order_by(
+                        Membership.is_owner.desc(),
+                        Membership.joined_at,
+                        Membership.id,
+                    )
                 )
             ).all()
             items = []

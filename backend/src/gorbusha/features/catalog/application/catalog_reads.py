@@ -1,0 +1,436 @@
+"""Reading the supplier's catalogue: rows, one product and its offers (G1.3)."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
+from http import HTTPStatus
+from typing import Any, cast
+from uuid import UUID
+
+from sqlalchemy import ColumnElement, Select, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
+
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.pagination.page import PageRequest, page_of
+from gorbusha.features.catalog.application.catalog_query import (
+    CODEC,
+    CatalogFilters,
+    filters_of,
+    offer_count,
+    page_statement,
+    position_of,
+)
+from gorbusha.features.catalog.domain.markup import (
+    MarkupKind,
+    MarkupOverride,
+    MarkupRule,
+    MarkupScope,
+    price_with_markup,
+    resolve_markup,
+)
+from gorbusha.features.catalog.domain.places import PlaceKind
+from gorbusha.features.catalog.infrastructure.records import (
+    CatalogProduct,
+    MarketListing,
+    ProductOffer,
+    Vendor,
+)
+from gorbusha.features.catalog.infrastructure.records import (
+    MarkupOverride as MarkupOverrideRecord,
+)
+from gorbusha.features.catalog.infrastructure.records import (
+    MarkupRule as MarkupRuleRecord,
+)
+
+HUNDRED = Decimal("100")
+CENTS = Decimal("0.01")
+
+
+@dataclass(frozen=True, slots=True)
+class BestOfferFacts:
+    """The cheapest in-stock offer of a catalogue row."""
+
+    id: UUID
+    vendor: str
+    country: str | None
+    category_emoji: str | None
+    price: Decimal
+    stock: int | None
+    sku: str | None
+    uploaded_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogRowFacts:
+    """One product as the supplier's catalogue table shows it."""
+
+    key: str
+    name: str
+    brand: str
+    storage: str | None
+    category: str
+    offers_count: int
+    best_offer: BestOfferFacts
+    purchase: Decimal
+    sale: Decimal
+    margin: Decimal
+    margin_percent: Decimal
+    markup_kind: str
+    markup_value: Decimal
+    markup_source: str | None
+    stock: int | None
+    updated_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class CategoryFacet:
+    """A category and how many products have it."""
+
+    value: str
+    count: int
+
+
+@dataclass(frozen=True, slots=True)
+class VendorFacet:
+    """A vendor and how many products it offers."""
+
+    value: UUID
+    label: str
+    count: int
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogTotals:
+    """The counts over the filtered catalogue."""
+
+    products: int
+    offers: int
+    in_stock: int
+    out_of_stock: int
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogFacets:
+    """The filter values of the catalogue."""
+
+    categories: tuple[CategoryFacet, ...]
+    vendors: tuple[VendorFacet, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogPageFacts:
+    """One page of the catalogue."""
+
+    items: tuple[CatalogRowFacts, ...]
+    next_cursor: str | None
+    totals: CatalogTotals
+    facets: CatalogFacets
+
+
+@dataclass(frozen=True, slots=True)
+class OfferFacts:
+    """One offer of a product."""
+
+    id: UUID
+    vendor_id: UUID
+    vendor: str
+    price: Decimal
+    stock: int | None
+    sku: str | None
+    country: str | None
+    category_emoji: str | None
+    price_list_id: UUID
+    uploaded_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogDetailFacts:
+    """A product and every offer of it."""
+
+    key: str
+    name: str
+    brand: str
+    storage: str | None
+    category: str
+    offers: tuple[OfferFacts, ...]
+    history: tuple[OfferFacts, ...]
+    purchase: Decimal
+    sale: Decimal
+    margin: Decimal
+    margin_percent: Decimal
+    markup_kind: str
+    markup_value: Decimal
+    markup_source: str | None
+    stock: int | None
+    updated_at: datetime
+
+
+class CatalogReads:
+    """Reads the supplier's catalogue in the account's scope."""
+
+    def __init__(self, transactions: HomeTransactions) -> None:
+        self._transactions = transactions
+
+    async def products(
+        self, home: Home, org_id: UUID, filters: CatalogFilters, request: PageRequest
+    ) -> CatalogPageFacts:
+        """One page of products with the account predicate and the toolbar's filters."""
+        count = offer_count(org_id)
+        best = aliased(ProductOffer)
+        statement = (
+            select(
+                CatalogProduct,
+                MarketListing,
+                Vendor.name,
+                best,
+                count.label("offers"),
+            )
+            .join(MarketListing, MarketListing.product_id == CatalogProduct.id)
+            .join(best, best.id == MarketListing.best_offer_id)
+            .join(Vendor, Vendor.id == best.vendor_id)
+            .where(*filters_of(filters, org_id, count))
+        )
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=True
+        ) as session:
+            rules, overrides = await _markup(session, org_id)
+            rows: list[Any] = (
+                await session.execute(
+                    page_statement(
+                        cast("Select[Any]", statement),
+                        filters.sort,
+                        request.cursor,
+                        request.limit,
+                        count,
+                    )
+                )
+            ).all()
+            page = page_of(
+                rows,
+                request,
+                CODEC,
+                lambda row: _row(row, rules, overrides),
+                lambda row: position_of(filters.sort, row),
+            )
+            totals = await _totals(session, org_id, filters, count)
+            facets = await _facets(session, org_id)
+        return CatalogPageFacts(
+            tuple(page.items),
+            page.next_cursor,
+            totals,
+            facets,
+        )
+
+    async def row(self, home: Home, org_id: UUID, key: str) -> CatalogRowFacts:
+        """One product as the table shows it, for the override endpoints."""
+        page = await self.products(home, org_id, CatalogFilters(key=key), PageRequest(1))
+        if not page.items:
+            raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
+        return page.items[0]
+
+    async def product(self, home: Home, org_id: UUID, key: str) -> CatalogDetailFacts:
+        """One product with all offers and the price history."""
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=True
+        ) as session:
+            product = await session.scalar(
+                select(CatalogProduct).where(
+                    CatalogProduct.org_id == org_id, CatalogProduct.key == key
+                )
+            )
+            if product is None:
+                raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
+            listing = await session.scalar(
+                select(MarketListing).where(
+                    MarketListing.org_id == org_id,
+                    MarketListing.product_id == product.id,
+                )
+            )
+            if listing is None:
+                raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
+            offers = list(
+                await session.execute(
+                    select(ProductOffer, Vendor.name)
+                    .join(Vendor, Vendor.id == ProductOffer.vendor_id)
+                    .where(
+                        ProductOffer.org_id == org_id,
+                        ProductOffer.product_id == product.id,
+                    )
+                    .order_by(ProductOffer.price, ProductOffer.id)
+                )
+            )
+            rules, overrides = await _markup(session, org_id)
+        facts = tuple(_offer(row[0], row[1]) for row in offers)
+        best = next((item for item in facts if item.id == listing.best_offer_id), None)
+        if best is None:
+            raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
+        markup = resolve_markup(
+            product.key, product.category, best.vendor_id, rules, overrides.get(product.id)
+        )
+        sale = price_with_markup(best.price, markup)
+        return CatalogDetailFacts(
+            key=product.key,
+            name=product.name,
+            brand=product.brand,
+            storage=product.storage,
+            category=product.category,
+            offers=facts,
+            history=tuple(sorted(facts, key=lambda item: item.uploaded_at, reverse=True)),
+            purchase=listing.purchase_price,
+            sale=sale,
+            margin=sale - listing.purchase_price,
+            margin_percent=_percent(sale - listing.purchase_price, listing.purchase_price),
+            markup_kind=markup.kind.value,
+            markup_value=markup.value,
+            markup_source=None if markup.source is None else markup.source.value,
+            stock=listing.stock,
+            updated_at=listing.updated_at,
+        )
+
+
+def _row(
+    row: Sequence[Any],
+    rules: tuple[MarkupRule, ...],
+    overrides: dict[UUID, MarkupOverride],
+) -> CatalogRowFacts:
+    product, listing, vendor_name, best, offers = (
+        row[0],
+        row[1],
+        row[2],
+        row[3],
+        row[4],
+    )
+    markup = resolve_markup(
+        product.key, product.category, best.vendor_id, rules, overrides.get(product.id)
+    )
+    sale = price_with_markup(best.price, markup)
+    margin = sale - best.price
+    return CatalogRowFacts(
+        key=product.key,
+        name=product.name,
+        brand=product.brand,
+        storage=product.storage,
+        category=product.category,
+        offers_count=offers,
+        best_offer=_best(best, vendor_name),
+        purchase=best.price,
+        sale=sale,
+        margin=margin,
+        margin_percent=_percent(margin, best.price),
+        markup_kind=markup.kind.value,
+        markup_value=markup.value,
+        markup_source=None if markup.source is None else markup.source.value,
+        stock=best.stock,
+        updated_at=listing.updated_at,
+    )
+
+
+def _best(row: ProductOffer, vendor: str) -> BestOfferFacts:
+    return BestOfferFacts(
+        id=row.id,
+        vendor=vendor,
+        country=row.place_code if row.place_kind == PlaceKind.COUNTRY.value else None,
+        category_emoji=row.place_emoji if row.place_kind == PlaceKind.CATEGORY.value else None,
+        price=row.price,
+        stock=row.stock,
+        sku=row.sku,
+        uploaded_at=row.uploaded_at,
+    )
+
+
+def _offer(row: ProductOffer, vendor: str) -> OfferFacts:
+    return OfferFacts(
+        id=row.id,
+        vendor_id=row.vendor_id,
+        vendor=vendor,
+        price=row.price,
+        stock=row.stock,
+        sku=row.sku,
+        country=row.place_code if row.place_kind == PlaceKind.COUNTRY.value else None,
+        category_emoji=row.place_emoji if row.place_kind == PlaceKind.CATEGORY.value else None,
+        price_list_id=row.price_list_id,
+        uploaded_at=row.uploaded_at,
+    )
+
+
+def _percent(margin: Decimal, purchase: Decimal) -> Decimal:
+    if purchase <= 0:
+        return Decimal("0")
+    return (margin / purchase * HUNDRED).quantize(CENTS, rounding=ROUND_HALF_UP)
+
+
+async def _markup(
+    session: AsyncSession, org_id: UUID
+) -> tuple[tuple[MarkupRule, ...], dict[UUID, MarkupOverride]]:
+    rules = tuple(
+        MarkupRule(
+            id=row.id,
+            scope=MarkupScope(row.scope),
+            target=row.target,
+            kind=MarkupKind(row.kind),
+            value=row.value,
+            active=row.active,
+            priority=row.priority,
+        )
+        for row in await session.scalars(
+            select(MarkupRuleRecord).where(MarkupRuleRecord.org_id == org_id)
+        )
+    )
+    overrides = {
+        row.product_id: MarkupOverride(MarkupKind(row.kind), row.value)
+        for row in await session.scalars(
+            select(MarkupOverrideRecord).where(MarkupOverrideRecord.org_id == org_id)
+        )
+    }
+    return rules, overrides
+
+
+async def _totals(
+    session: AsyncSession, org_id: UUID, filters: CatalogFilters, count: ColumnElement[int]
+) -> CatalogTotals:
+    in_stock, out_of_stock = (
+        MarketListing.stock > 0,
+        or_(MarketListing.stock == 0, MarketListing.stock.is_(None)),
+    )
+    values = (
+        await session.execute(
+            select(
+                func.count(CatalogProduct.id),
+                func.coalesce(func.sum(count), 0),
+                func.count().filter(in_stock),
+                func.count().filter(out_of_stock),
+            )
+            .select_from(CatalogProduct)
+            .join(MarketListing, MarketListing.product_id == CatalogProduct.id)
+            .where(*filters_of(filters, org_id, count))
+        )
+    ).one()
+    return CatalogTotals(int(values[0]), int(values[1]), int(values[2]), int(values[3]))
+
+
+async def _facets(session: AsyncSession, org_id: UUID) -> CatalogFacets:
+    categories = [
+        CategoryFacet(row[0], int(row[1]))
+        for row in await session.execute(
+            select(CatalogProduct.category, func.count())
+            .where(CatalogProduct.org_id == org_id)
+            .group_by(CatalogProduct.category)
+            .order_by(func.count().desc(), CatalogProduct.category)
+        )
+    ]
+    vendors = [
+        VendorFacet(row[0], row[1], int(row[2]))
+        for row in await session.execute(
+            select(Vendor.id, Vendor.name, func.count(func.distinct(ProductOffer.product_id)))
+            .join(ProductOffer, ProductOffer.vendor_id == Vendor.id)
+            .where(Vendor.org_id == org_id, ProductOffer.org_id == org_id)
+            .group_by(Vendor.id, Vendor.name)
+            .order_by(Vendor.name)
+        )
+    ]
+    return CatalogFacets(tuple(categories), tuple(vendors))

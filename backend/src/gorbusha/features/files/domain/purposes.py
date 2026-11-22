@@ -26,6 +26,7 @@ class UploadPurpose(StrEnum):
     WORKSPACE_UPLOAD = "workspace_upload"
     APP_BUILD = "app_build"
     TASK_ATTACHMENT = "task_attachment"
+    PRICE_LIST = "price_list"
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +52,8 @@ PURPOSES: Final = {
     UploadPurpose.WORKSPACE_UPLOAD: PurposeRules(25 * MIB, in_file_manager=False),
     UploadPurpose.APP_BUILD: PurposeRules(500 * MIB, in_file_manager=False),
     UploadPurpose.TASK_ATTACHMENT: PurposeRules(25 * MIB, in_file_manager=False, held=True),
+    # A supplier's price list is parsed by catalog and never becomes a File Manager file.
+    UploadPurpose.PRICE_LIST: PurposeRules(100 * MIB, in_file_manager=False),
 }
 
 

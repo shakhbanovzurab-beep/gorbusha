@@ -1,0 +1,190 @@
+"""Writing parsed rows into products, offers and market listings (G1.2)."""
+
+import uuid
+from datetime import UTC, datetime
+from decimal import Decimal
+
+import sqlalchemy as sa
+
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.catalog.application.importer import PriceListImporter
+from gorbusha.features.catalog.contracts.events import PriceListUpdated
+from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
+from gorbusha.features.catalog.infrastructure.records import (
+    CatalogProduct,
+    MarketListing,
+    PriceList,
+    PriceListImport,
+    ProductOffer,
+    Vendor,
+)
+from tests.harness.database_access import DatabaseAccess
+from tests.harness.run_slot import RunSlot
+
+
+def row(name: str, price: str, *, brand: str = "Apple", stock: int = 5) -> ParsedRow:
+    return ParsedRow(
+        row=2,
+        name=name,
+        brand=brand,
+        sku=f"sku-{name}",
+        price=Decimal(price),
+        stock=stock,
+        currency="RUB",
+        storage=None,
+        place=None,
+    )
+
+
+def stock_row(name: str, stock: int) -> ParsedRow:
+    return ParsedRow(
+        row=2,
+        name=name,
+        brand="Apple",
+        sku=f"sku-{name}",
+        price=None,
+        stock=stock,
+        currency="RUB",
+        storage=None,
+        place=None,
+    )
+
+
+async def seed_list(
+    homes: DatabaseAccess, org: uuid.UUID, *, kind: str = "price"
+) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
+    user, vendor = uuid.uuid4(), uuid.uuid4()
+    price_id = uuid.uuid4()
+    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+        session.add(Vendor(id=vendor, org_id=org, name="Acme", normalized_name="acme"))
+        await session.flush()
+        session.add(
+            PriceList(
+                id=price_id,
+                org_id=org,
+                vendor_id=vendor,
+                kind=kind,
+                file_name="price.csv",
+                file_key=f"transient/{price_id}.csv",
+                file_size=10,
+                status="processing",
+                uploaded_at=datetime.now(UTC),
+            )
+        )
+        session.add(PriceListImport(id=uuid.uuid4(), org_id=org, price_list_id=price_id))
+    return user, vendor, price_id
+
+
+def importer(homes: DatabaseAccess) -> PriceListImporter:
+    outbox = EventOutbox(EventTypes([PriceListUpdated]))
+    return PriceListImporter(homes.transactions, {}, outbox)
+
+
+async def test_a_price_list_creates_products_offers_and_listings(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = uuid.uuid4()
+    _, _, price_id = await seed_list(homes, org)
+
+    await importer(homes)._write(
+        Home.RU,
+        org,
+        price_id,
+        ParseResult((row("iPhone 15", "1000"), row("iPhone 16", "1200")), ()),
+    )
+
+    async with homes.transactions.begin(
+        TenancyScope(Home.RU, org_id=org), read_only=True
+    ) as session:
+        price = await session.get(PriceList, price_id)
+        products = list(await session.scalars(sa.select(CatalogProduct)))
+        offers = list(await session.scalars(sa.select(ProductOffer)))
+        listings = list(await session.scalars(sa.select(MarketListing)))
+        run = await session.scalar(sa.select(PriceListImport))
+        outbox = await session.scalar(sa.text("SELECT count(*) FROM outbox_messages"))
+
+    assert price is not None
+    assert (price.status, price.items_count, price.error_code) == ("ready", 2, None)
+    assert {item.key for item in products} == {"Apple|iphone 15", "Apple|iphone 16"}
+    assert {(item.price, item.stock) for item in offers} == {
+        (Decimal("1000"), 5),
+        (Decimal("1200"), 5),
+    }
+    assert {item.sale_price for item in listings} == {Decimal("1000"), Decimal("1200")}
+    assert run is not None
+    assert run.status == "ready"
+    assert outbox == 1
+
+
+async def test_a_replacement_removes_the_previous_offers(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = uuid.uuid4()
+    _, _, price_id = await seed_list(homes, org)
+    service = importer(homes)
+
+    await service._write(
+        Home.RU,
+        org,
+        price_id,
+        ParseResult((row("iPhone 15", "1000"), row("iPhone 16", "1200")), ()),
+    )
+    await service._write(Home.RU, org, price_id, ParseResult((row("iPhone 17", "1500"),), ()))
+
+    async with homes.transactions.begin(
+        TenancyScope(Home.RU, org_id=org), read_only=True
+    ) as session:
+        offers = list(await session.scalars(sa.select(ProductOffer)))
+        listings = list(await session.scalars(sa.select(MarketListing)))
+
+    assert [item.sku for item in offers] == ["sku-iPhone 17"]
+    assert [item.sku for item in listings] == ["sku-iPhone 17"]
+
+
+async def test_a_stock_list_updates_the_existing_offer(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = uuid.uuid4()
+    _, vendor, price_id = await seed_list(homes, org)
+    service = importer(homes)
+    await service._write(Home.RU, org, price_id, ParseResult((row("iPhone 15", "1000"),), ()))
+    stock_id = uuid.uuid4()
+    async with homes.transactions.begin(TenancyScope(Home.RU, org_id=org)) as session:
+        session.add(
+            PriceList(
+                id=stock_id,
+                org_id=org,
+                vendor_id=vendor,
+                kind="stock",
+                file_name="stock.csv",
+                file_key=f"transient/{stock_id}.csv",
+                file_size=10,
+                status="processing",
+                uploaded_at=datetime.now(UTC),
+            )
+        )
+        session.add(PriceListImport(id=uuid.uuid4(), org_id=org, price_list_id=stock_id))
+
+    await service._write(
+        Home.RU,
+        org,
+        stock_id,
+        ParseResult((stock_row("iPhone 15", 9),), ()),
+    )
+
+    async with homes.transactions.begin(
+        TenancyScope(Home.RU, org_id=org), read_only=True
+    ) as session:
+        offer = await session.scalar(sa.select(ProductOffer))
+        listing = await session.scalar(sa.select(MarketListing))
+
+    assert offer is not None
+    assert offer.stock == 9
+    assert listing is not None
+    assert (listing.stock, listing.sale_price) == (9, Decimal("1000"))
