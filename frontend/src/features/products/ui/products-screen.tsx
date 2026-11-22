@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Percent, Upload } from "lucide-react";
 
@@ -27,6 +27,11 @@ export function ProductsScreen() {
   const suppliers = usePricesStore((state) => state.suppliers);
   const rules = useMarkupStore((state) => state.rules);
   const overrides = useMarkupStore((state) => state.overrides);
+  const load = usePricesStore((state) => state.load);
+
+  useEffect(() => {
+    void load().catch(() => undefined);
+  }, [load]);
 
   const [tab, setTab] = useState<TabValue>("catalog");
   const [uploading, setUploading] = useState(false);

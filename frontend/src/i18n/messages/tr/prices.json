@@ -67,7 +67,8 @@
     "missingSupplier": "Her dosya için tedarikçi belirt",
     "invalidType": "Yalnızca XLSX, XLS ve CSV dosyaları desteklenir",
     "confirm": "İçe aktar ({count, number})",
-    "imported": "Listeler işleme alındı"
+    "imported": "Listeler işleme alındı",
+    "failed": "Fiyat listesi yüklenemedi"
   },
   "details": {
     "title": "Fiyat listesi",

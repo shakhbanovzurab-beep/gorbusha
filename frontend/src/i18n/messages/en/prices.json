@@ -67,7 +67,8 @@
     "missingSupplier": "Name a supplier for every file",
     "invalidType": "Only XLSX, XLS and CSV files are supported",
     "confirm": "Import ({count, number})",
-    "imported": "Price lists are being processed"
+    "imported": "Price lists are being processed",
+    "failed": "Could not upload the price list"
   },
   "details": {
     "title": "Price list",

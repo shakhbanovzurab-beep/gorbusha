@@ -67,7 +67,8 @@
     "missingSupplier": "Geef bij elk bestand een leverancier op",
     "invalidType": "Alleen XLSX-, XLS- en CSV-bestanden worden ondersteund",
     "confirm": "Importeren ({count, number})",
-    "imported": "Prijslijsten worden verwerkt"
+    "imported": "Prijslijsten worden verwerkt",
+    "failed": "De prijslijst kon niet worden geüpload"
   },
   "details": {
     "title": "Prijslijst",

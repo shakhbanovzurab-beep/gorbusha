@@ -30,7 +30,7 @@ interface UploadFileRowProps {
   invalid: boolean;
   onChange: (entry: ImportEntry) => void;
   onRemove: () => void;
-  onCreateSupplier: (name: string) => Supplier;
+  onCreateSupplier: (name: string) => Promise<Supplier>;
 }
 
 /** One picked file: its name and size, the supplier it came from, and an optional comment. */
@@ -41,10 +41,11 @@ export function UploadFileRow({ entry, suppliers, invalid, onChange, onRemove, o
   const [creating, setCreating] = useState(false);
   const [typed, setTyped] = useState("");
 
-  const addSupplier = () => {
+  const addSupplier = async () => {
     const name = typed.trim();
     if (!name) return;
-    onChange({ ...entry, supplier_id: onCreateSupplier(name).id });
+    const supplier = await onCreateSupplier(name);
+    onChange({ ...entry, supplier_id: supplier.id });
     setTyped("");
     setCreating(false);
   };
@@ -83,13 +84,13 @@ export function UploadFileRow({ entry, suppliers, invalid, onChange, onRemove, o
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                     event.preventDefault();
-                    addSupplier();
+                    void addSupplier();
                   }
                 }}
                 placeholder={t("uploadDialog.supplierNamePlaceholder")}
                 aria-label={t("uploadDialog.supplierName")}
               />
-              <Button type="button" size="sm" onClick={addSupplier} disabled={typed.trim().length === 0}>
+              <Button type="button" size="sm" onClick={() => void addSupplier()} disabled={typed.trim().length === 0}>
                 {t("uploadDialog.addSupplier")}
               </Button>
               <Button

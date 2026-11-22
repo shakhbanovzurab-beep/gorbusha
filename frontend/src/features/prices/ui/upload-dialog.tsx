@@ -51,6 +51,7 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         key: crypto.randomUUID(),
         name: file.name,
         size: file.size,
+        file,
         supplier_id: null,
         comment: "",
       })),
@@ -63,9 +64,13 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       setShowErrors(true);
       return;
     }
-    importFiles(entries);
-    toast.success(t("uploadDialog.imported"));
-    close();
+    void importFiles(entries).then(
+      () => {
+        toast.success(t("uploadDialog.imported"));
+        close();
+      },
+      (error: unknown) => toast.error(t("uploadDialog.failed"), { description: String(error) }),
+    );
   };
 
   return (

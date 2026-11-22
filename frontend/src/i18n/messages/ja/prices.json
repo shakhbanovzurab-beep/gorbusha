@@ -67,7 +67,8 @@
     "missingSupplier": "ファイルごとに仕入先を指定してください",
     "invalidType": "対応しているのは XLSX、XLS、CSV ファイルだけです",
     "confirm": "取り込む ({count, number})",
-    "imported": "価格表を処理しています"
+    "imported": "価格表を処理しています",
+    "failed": "価格表をアップロードできませんでした"
   },
   "details": {
     "title": "価格表",

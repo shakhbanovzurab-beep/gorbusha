@@ -92,7 +92,7 @@ export function PriceListsTab({
             toast.error("Поддерживаются только файлы XLSX, XLS и CSV");
             return;
           }
-          replaceFile(target.id, { name: file.name, size: file.size });
+          void replaceFile(target.id, file).catch(() => toast.error("Не удалось заменить прайс"));
           toast.success("Файл отправлен на обработку");
           replacing.current = null;
         }}
@@ -101,7 +101,7 @@ export function PriceListsTab({
         priceList={deleting}
         onClose={() => setDeleting(null)}
         onConfirm={(list) => {
-          removePriceList(list.id);
+          void removePriceList(list.id).catch(() => toast.error("Не удалось удалить прайс"));
           toast.success("Прайс удалён");
           setDeleting(null);
         }}

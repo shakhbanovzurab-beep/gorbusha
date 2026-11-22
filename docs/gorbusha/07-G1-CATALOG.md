@@ -83,10 +83,11 @@ All account tables use `AccountAccessPolicy` and row-level security on `org_id` 
    the rebuild is idempotent. Auto-update without a source is refused as `auto_update_unavailable` (GB-D10).
    Per-product price changes write `catalog.price.changed` in the same transaction as the listing; the event
    carries the old and new purchase/sale prices and the account/product ids.
-9. **G1.8 — frontend switch.**
-   `features/prices` and `features/products` move to the generated client; mocks deleted; store market uses
-   the API sale price; the draft price editor stays in G2. Acceptance: screens work on `dev:api`; no mock;
-   gates 100.
+9. **G1.8a — price-list upload and list on the API (done).**
+   The supplier picks Excel/CSV files, the client asks `/v1/me/uploads` for a `price_list` object, PUTs the
+   parts to S3, completes, creates or reuses a vendor, creates/replaces/deletes price lists and polls their
+   status. The remaining catalogue, market, markup, SQL and automation tabs still read the demo stores and
+   move in G1.8b; `dev:api` is required for the price-list tab.
 
 ## API surface
 

@@ -67,7 +67,8 @@
     "missingSupplier": "Gib für jede Datei einen Lieferanten an",
     "invalidType": "Nur XLSX-, XLS- und CSV-Dateien werden unterstützt",
     "confirm": "Importieren ({count, number})",
-    "imported": "Preislisten werden verarbeitet"
+    "imported": "Preislisten werden verarbeitet",
+    "failed": "Preisliste konnte nicht hochgeladen werden"
   },
   "details": {
     "title": "Preisliste",

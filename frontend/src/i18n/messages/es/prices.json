@@ -67,7 +67,8 @@
     "missingSupplier": "Indica un proveedor para cada archivo",
     "invalidType": "Solo se admiten archivos XLSX, XLS y CSV",
     "confirm": "Importar ({count, number})",
-    "imported": "Las listas están en proceso"
+    "imported": "Las listas están en proceso",
+    "failed": "No se pudo subir la lista de precios"
   },
   "details": {
     "title": "Lista de precios",

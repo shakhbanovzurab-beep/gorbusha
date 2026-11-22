@@ -67,7 +67,8 @@
     "missingSupplier": "請為每個檔案指定供應商",
     "invalidType": "僅支援 XLSX、XLS 與 CSV 檔案",
     "confirm": "匯入 ({count, number})",
-    "imported": "價目表正在處理"
+    "imported": "價目表正在處理",
+    "failed": "無法上傳價目表"
   },
   "details": {
     "title": "價目表",

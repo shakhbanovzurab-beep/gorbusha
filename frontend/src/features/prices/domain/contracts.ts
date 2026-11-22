@@ -52,6 +52,8 @@ export interface ImportEntry {
   key: string;
   name: string;
   size: number;
+  /** The picked file itself; the upload sends its bytes to the bucket. */
+  file: File;
   supplier_id: string | null;
   comment: string;
 }
