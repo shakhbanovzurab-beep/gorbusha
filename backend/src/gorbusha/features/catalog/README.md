@@ -24,11 +24,12 @@ Tests: `backend/tests/features/catalog/test_domain.py` and `test_tables.py`.
 ## Next
 
 - G1.6c follow-up — PDF export with a bundled Unicode font;
-- G1.7 — automation;
+- G1.7b — per-product price-change events;
 - G1.8 — the price-list and catalogue screens on the API.
 
-G1.1–G1.5 and G1.6a–c are in place: tables, import, supplier catalogue reads, markup with recompute, the safe
-store market view, a grammar-only catalogue query, personal saved views and CSV/XLSX/MD export jobs.
+G1.1–G1.5 and G1.6a–c are in place, plus G1.7a: tables, import, supplier catalogue reads, markup with
+recompute, the safe store market view, a grammar-only catalogue query, personal saved views, CSV/XLSX/MD
+export jobs, and manual recalculation settings with run history.
 
 The package plan is [docs/gorbusha/07-G1-CATALOG.md](../../../../../docs/gorbusha/07-G1-CATALOG.md).
 

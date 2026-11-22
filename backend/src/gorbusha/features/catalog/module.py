@@ -10,6 +10,7 @@ from gorbusha.features.catalog.application.account_data import (
     CATALOG_ACCOUNT_DATA,
     CatalogAccountData,
 )
+from gorbusha.features.catalog.application.automation import Automation
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.exports import CatalogExports
 from gorbusha.features.catalog.application.importer import PriceListImporter
@@ -20,6 +21,7 @@ from gorbusha.features.catalog.application.recompute import RecomputeListings
 from gorbusha.features.catalog.application.sql_query import SqlRunner
 from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.application.views import SavedViews
+from gorbusha.features.catalog.channels.http.automation import build_automation_router
 from gorbusha.features.catalog.channels.http.catalog import build_catalog_router
 from gorbusha.features.catalog.channels.http.exports import build_exports_router
 from gorbusha.features.catalog.channels.http.market import build_market_router
@@ -38,6 +40,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     importer = PriceListImporter(services.transactions, services.objects, services.outbox)
     reads = CatalogReads(services.transactions)
     exports = CatalogExports(services.transactions, services.objects, services.tasks)
+    automation = Automation(services.transactions, services.tasks)
     yield FeatureParts(
         http_routers=(
             build_markup_router(
@@ -56,6 +59,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 SavedViews(services.transactions), services.transactions, services.ports
             ),
             build_exports_router(exports, services.transactions, services.ports),
+            build_automation_router(automation, services.transactions, services.ports),
             build_catalog_router(
                 Vendors(services.transactions),
                 PriceLists(services.transactions, services.ports, services.tasks),

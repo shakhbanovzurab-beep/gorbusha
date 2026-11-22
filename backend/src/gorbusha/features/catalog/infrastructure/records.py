@@ -328,6 +328,44 @@ class CatalogExport(ModelBase):
     expires_at: Mapped[datetime | None] = moment(nullable=True)
 
 
+class CatalogAutomation(ModelBase):
+    """An account's manual recalculation settings and notifications."""
+
+    __tablename__ = "catalog_automation"
+    __table_args__ = (
+        CheckConstraint("threshold BETWEEN 0 AND 100", name="threshold_range"),
+        CheckConstraint("length(schedule) <= 32", name="schedule_length"),
+    )
+
+    org_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    auto_update: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    schedule: Mapped[str] = mapped_column(Text, server_default="off")
+    recalc: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    new_items: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    notify: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    threshold: Mapped[int] = mapped_column(Integer, server_default="0")
+    notify_new_vendors: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    updated_at: Mapped[datetime] = moment(default_now=True)
+
+
+class CatalogRun(ModelBase):
+    """One manual recalculation and how it ended."""
+
+    __tablename__ = "catalog_runs"
+    __table_args__ = (
+        CheckConstraint("length(action) BETWEEN 1 AND 32", name="action_length"),
+        CheckConstraint("detail IS NULL OR length(detail) <= 500", name="detail_length"),
+        Index("ix_catalog_runs_org_at", "org_id", "at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = org_id()
+    at: Mapped[datetime] = moment(default_now=True)
+    action: Mapped[str] = mapped_column(Text, server_default="recalculate")
+    ok: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    detail: Mapped[str | None] = mapped_column(Text)
+
+
 CATALOG_MODELS = (
     Vendor,
     PriceList,
@@ -339,4 +377,6 @@ CATALOG_MODELS = (
     MarketListing,
     CatalogView,
     CatalogExport,
+    CatalogAutomation,
+    CatalogRun,
 )

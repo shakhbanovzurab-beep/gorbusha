@@ -76,9 +76,12 @@ All account tables use `AccountAccessPolicy` and row-level security on `org_id` 
    purchase, sale, margin, stock, supplier, offers count and update time; selected scope is capped at 500
    keys. PDF is refused as `export_format_unsupported` until a Unicode font is bundled; CSV/XLSX/MD are
    covered by tests and open correctly.
-8. **G1.7 — automation.**
-   Settings, manual run, run history, recalculation and price-change events. No auto-update without a source
-   (GB-D10). Acceptance: manual run idempotent; history visible; recalc updates listings.
+8. **G1.7a — automation settings, manual run and history (done).**
+   `GET/PATCH /v1/catalog/automation`, `POST /v1/catalog/automation/run` and
+   `GET /v1/catalog/automation/runs`. Settings live in `catalog_automation`; runs in `catalog_runs`. A manual
+   run queues `catalog.recompute_listings` for the whole account and records the run; a repeat is safe because
+   the rebuild is idempotent. Auto-update without a source is refused as `auto_update_unavailable` (GB-D10).
+   Per-product price-change events are the remaining G1.7b piece.
 9. **G1.8 — frontend switch.**
    `features/prices` and `features/products` move to the generated client; mocks deleted; store market uses
    the API sale price; the draft price editor stays in G2. Acceptance: screens work on `dev:api`; no mock;

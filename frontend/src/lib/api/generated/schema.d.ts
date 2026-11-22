@@ -1316,6 +1316,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Settings
+         * @description The settings, or the defaults before the first save.
+         */
+        get: operations["read_settings_v1_catalog_automation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Settings
+         * @description Change the settings; auto-update without a source is refused.
+         */
+        patch: operations["change_settings_v1_catalog_automation_patch"];
+        trace?: never;
+    };
+    "/v1/catalog/automation/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Now
+         * @description Queue a full recalculation and record the run.
+         */
+        post: operations["run_now_v1_catalog_automation_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/automation/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Runs
+         * @description The latest runs, newest first.
+         */
+        get: operations["list_runs_v1_catalog_automation_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/catalog/vendors": {
         parameters: {
             query?: never;
@@ -6299,6 +6363,46 @@ export interface components {
             position?: number | null;
         };
         /**
+         * CatalogAutomationIn
+         * @description The settings to change.
+         */
+        CatalogAutomationIn: {
+            /** Auto Update */
+            auto_update?: boolean | null;
+            /** Schedule */
+            schedule?: string | null;
+            /** Recalc */
+            recalc?: boolean | null;
+            /** New Items */
+            new_items?: boolean | null;
+            /** Notify */
+            notify?: boolean | null;
+            /** Threshold */
+            threshold?: number | null;
+            /** Notify New Vendors */
+            notify_new_vendors?: boolean | null;
+        };
+        /**
+         * CatalogAutomationOut
+         * @description The account's recalculation settings.
+         */
+        CatalogAutomationOut: {
+            /** Auto Update */
+            auto_update: boolean;
+            /** Schedule */
+            schedule: string;
+            /** Recalc */
+            recalc: boolean;
+            /** New Items */
+            new_items: boolean;
+            /** Notify */
+            notify: boolean;
+            /** Threshold */
+            threshold: number;
+            /** Notify New Vendors */
+            notify_new_vendors: boolean;
+        };
+        /**
          * CatalogDetailOut
          * @description A product and every offer of it.
          */
@@ -6381,6 +6485,36 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * CatalogRunList
+         * @description The latest runs.
+         */
+        CatalogRunList: {
+            /** Items */
+            items: components["schemas"]["CatalogRunOut"][];
+        };
+        /**
+         * CatalogRunOut
+         * @description One manual run.
+         */
+        CatalogRunOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Action */
+            action: string;
+            /** Ok */
+            ok: boolean;
+            /** Detail */
+            detail: string | null;
         };
         /**
          * CatalogSort
@@ -15896,6 +16030,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_settings_v1_catalog_automation_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogAutomationOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_settings_v1_catalog_automation_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogAutomationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogAutomationOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    run_now_v1_catalog_automation_run_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogRunOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_runs_v1_catalog_automation_runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogRunList"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
