@@ -1212,6 +1212,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Query
+         * @description Run the restricted grammar; the account predicate is injected by the runner.
+         */
+        post: operations["run_query_v1_catalog_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/catalog/vendors": {
         parameters: {
             query?: never;
@@ -11580,6 +11600,28 @@ export interface components {
             talk_ms: number;
         };
         /**
+         * SqlBody
+         * @description The statement the supplier writes.
+         */
+        SqlBody: {
+            /** Sql */
+            sql: string;
+        };
+        /**
+         * SqlResultOut
+         * @description Columns, rows and a readable refusal; a malformed statement is not a 500.
+         */
+        SqlResultOut: {
+            /** Columns */
+            columns: string[];
+            /** Rows */
+            rows: unknown[][];
+            /** Error */
+            error: string | null;
+            /** Duration Ms */
+            duration_ms: number;
+        };
+        /**
          * Stage
          * @description One stage of a run.
          * @enum {string}
@@ -15473,6 +15515,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketDetailOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    run_query_v1_catalog_query_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SqlBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SqlResultOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

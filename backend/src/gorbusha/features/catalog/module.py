@@ -11,10 +11,12 @@ from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.application.markup import Markup
 from gorbusha.features.catalog.application.price_lists import PriceLists
 from gorbusha.features.catalog.application.recompute import RecomputeListings
+from gorbusha.features.catalog.application.sql_query import SqlRunner
 from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.channels.http.catalog import build_catalog_router
 from gorbusha.features.catalog.channels.http.market import build_market_router
 from gorbusha.features.catalog.channels.http.markup import build_markup_router
+from gorbusha.features.catalog.channels.http.query import build_query_router
 from gorbusha.features.catalog.channels.tasks import task_handlers
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.infrastructure.records import CATALOG_MODELS
@@ -36,6 +38,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ),
             build_market_router(
                 MarketReads(services.transactions), services.transactions, services.ports
+            ),
+            build_query_router(
+                SqlRunner(services.transactions), services.transactions, services.ports
             ),
             build_catalog_router(
                 Vendors(services.transactions),

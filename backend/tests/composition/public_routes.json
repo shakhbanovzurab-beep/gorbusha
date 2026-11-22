@@ -253,6 +253,7 @@
     "POST /v1/catalog/price-lists",
     "POST /v1/catalog/products/overrides",
     "POST /v1/catalog/products/{key}/override",
+    "POST /v1/catalog/query",
     "POST /v1/catalog/vendors",
     "POST /v1/connectors/{app}/authorize",
     "POST /v1/connectors/{app}/credentials",
