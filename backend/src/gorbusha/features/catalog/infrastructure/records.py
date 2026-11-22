@@ -23,6 +23,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    false,
     func,
     text,
     true,
@@ -274,6 +275,27 @@ class MarketListing(ModelBase):
     updated_at: Mapped[datetime] = moment(default_now=True)
 
 
+class CatalogView(ModelBase):
+    """A saved catalogue filter and order, personal to one member."""
+
+    __tablename__ = "catalog_views"
+    __table_args__ = (
+        CheckConstraint("length(name) BETWEEN 1 AND 120", name="name_length"),
+        UniqueConstraint("org_id", "user_id", "name", name="uq_catalog_views_org_user_name"),
+        Index("ix_catalog_views_org_user", "org_id", "user_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = org_id()
+    user_id: Mapped[UUID] = mapped_column(Uuid)
+    name: Mapped[str] = mapped_column(Text)
+    filters: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    sort: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    system: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    created_at: Mapped[datetime] = moment(default_now=True)
+    updated_at: Mapped[datetime] = moment(default_now=True)
+
+
 CATALOG_MODELS = (
     Vendor,
     PriceList,
@@ -283,4 +305,5 @@ CATALOG_MODELS = (
     MarkupRule,
     MarkupOverride,
     MarketListing,
+    CatalogView,
 )

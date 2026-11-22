@@ -4,7 +4,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Final
 
+from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.catalog.application.account_data import (
+    CATALOG_ACCOUNT_DATA,
+    CatalogAccountData,
+)
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.application.market_reads import MarketReads
@@ -13,10 +18,12 @@ from gorbusha.features.catalog.application.price_lists import PriceLists
 from gorbusha.features.catalog.application.recompute import RecomputeListings
 from gorbusha.features.catalog.application.sql_query import SqlRunner
 from gorbusha.features.catalog.application.vendors import Vendors
+from gorbusha.features.catalog.application.views import SavedViews
 from gorbusha.features.catalog.channels.http.catalog import build_catalog_router
 from gorbusha.features.catalog.channels.http.market import build_market_router
 from gorbusha.features.catalog.channels.http.markup import build_markup_router
 from gorbusha.features.catalog.channels.http.query import build_query_router
+from gorbusha.features.catalog.channels.http.views import build_views_router
 from gorbusha.features.catalog.channels.tasks import task_handlers
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.infrastructure.records import CATALOG_MODELS
@@ -42,6 +49,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_query_router(
                 SqlRunner(services.transactions), services.transactions, services.ports
             ),
+            build_views_router(
+                SavedViews(services.transactions), services.transactions, services.ports
+            ),
             build_catalog_router(
                 Vendors(services.transactions),
                 PriceLists(services.transactions, services.ports, services.tasks),
@@ -51,6 +61,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ),
         ),
         task_handlers=task_handlers(importer, RecomputeListings(services.transactions)),
+        provides=(ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions)),),
     )
 
 
@@ -59,5 +70,6 @@ CATALOG: Final = FeatureModule(
     build=build,
     models=CATALOG_MODELS,
     events=CATALOG_EVENTS,
+    account_data=(CATALOG_ACCOUNT_DATA,),
     requires=(UPLOADS,),
 )

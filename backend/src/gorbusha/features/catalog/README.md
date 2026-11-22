@@ -23,12 +23,12 @@ Tests: `backend/tests/features/catalog/test_domain.py` and `test_tables.py`.
 
 ## Next
 
-- G1.6b — saved views and server-side exports (CSV/XLSX/MD/PDF);
+- G1.6c — server-side exports (CSV/XLSX/MD/PDF);
 - G1.7 — automation;
 - G1.8 — the price-list and catalogue screens on the API.
 
-G1.1–G1.5 are in place, plus the restricted SQL endpoint of G1.6: tables, import, supplier catalogue reads,
-markup with recompute, the safe store market view and a grammar-only catalogue query.
+G1.1–G1.5 and G1.6a–b are in place: tables, import, supplier catalogue reads, markup with recompute, the safe
+store market view, a grammar-only catalogue query and personal saved views with their account-data handler.
 
 The package plan is [docs/gorbusha/07-G1-CATALOG.md](../../../../../docs/gorbusha/07-G1-CATALOG.md).
 

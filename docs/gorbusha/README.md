@@ -62,8 +62,8 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   the invitation e-mail link opens `/app/invitations/{token}`, accepts and opens the account's panel. The panel
   sends `X-Portal-Role`; the admin card blocks and unblocks the account itself. Demo accounts remain in the
   development mocks only, and the production build contains no mock data.
-- **G1.1–G1.5 and the restricted SQL part of G1.6 are implemented in the working tree.** Products, offers,
-  markup rules/overrides and market listings have their tables, RLS and migration. Vendors and price lists have
+- **G1.1–G1.5, G1.6a (restricted SQL) and G1.6b (saved views) are implemented in the working tree.** Products,
+  offers, markup rules/overrides and market listings have their tables, RLS and migration. Vendors and price lists have
   their API; `/v1/me/uploads` accepts a `price_list` object; the `catalog.parse_price_list` task on `bulk`
   parses XLSX/XLS through `python-calamine` and CSV through the standard reader, applies the three strategies,
   reports bad rows and replaces a list's offers atomically. The supplier catalogue reads
@@ -71,8 +71,9 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   Markup rules and overrides rebuild listings through `catalog.recompute_listings`; single and bulk overrides
   rebuild their products immediately. The store market reads the `market_catalog` view, which exposes only
   sale price, stock, SKU and the supplier profile; purchase price and markup are not view columns.
-  `POST /v1/catalog/query` runs the documented grammar only, with the account predicate injected. Saved views
-  and server-side exports remain for G1.6b. The 50k-row benchmark remains to be run on the test host.
+  `POST /v1/catalog/query` runs the documented grammar only, with the account predicate injected. Saved
+  views are personal `catalog_views` rows with account-data export/erasure. Server-side exports remain for
+  G1.6c. The 50k-row benchmark remains to be run on the test host.
 - **G0.5 (account and team API) is implemented in the working tree.** `GET /v1/account`,
   `GET /v1/account/team`, `PATCH /v1/account/team/{id}`, `DELETE /v1/account/team/{id}` and
   `POST /v1/account/ownership/transfer` resolve the active account by `X-Portal-Role` or the primary

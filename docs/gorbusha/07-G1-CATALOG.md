@@ -64,11 +64,12 @@ All account tables use `AccountAccessPolicy` and row-level security on `org_id` 
    store reads the `market_catalog` view, which exposes only sale fields and the supplier profile; purchase
    price and markup are not columns of the view. Acceptance: a store sees sale prices, never purchase/markup;
    a supplier cannot enter the market; isolation by view column set.
-6. **G1.6a — saved views and restricted SQL (SQL part done).**
+6. **G1.6a — restricted SQL (done) and G1.6b — saved views (done).**
    `POST /v1/catalog/query` accepts only the documented grammar: one `products` table, allowed columns,
    `WHERE ... AND ...`, `ORDER BY`, `LIMIT` ≤ 1000; the account predicate is injected and no raw statement
-   reaches the database. A refusal is a readable 200 `error`, not a 500. Saved views and server-side exports
-   (CSV/XLSX/MD/PDF) follow in G1.6b with their tables and storage jobs.
+   reaches the database. A refusal is a readable 200 `error`, not a 500. Saved views are personal
+   `catalog_views` rows with CRUD and account-data export/erasure. Server-side exports (CSV/XLSX/MD/PDF) and
+   their storage jobs follow in G1.6c. The member's saved views are also covered by the deletion registry.
 7. **G1.7 — automation.**
    Settings, manual run, run history, recalculation and price-change events. No auto-update without a source
    (GB-D10). Acceptance: manual run idempotent; history visible; recalc updates listings.
