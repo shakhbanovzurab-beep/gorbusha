@@ -4,8 +4,8 @@ from fastapi import FastAPI
 from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 
-from shosai.core.config.sections import WebSettings
-from shosai.core.web.app import HttpTelemetry, build_http_app
+from gorbusha.core.config.sections import WebSettings
+from gorbusha.core.web.app import HttpTelemetry, build_http_app
 from tests.composition.public_routes import route_snapshot
 from tests.core.web.probe_app import client_of
 

@@ -9,14 +9,14 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from sqlalchemy import select
 
-from shosai.core.db.model_base import ModelBase
-from shosai.core.events.records import OutboxMessage
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.connectors.application.authorize import NotOfferedError
-from shosai.features.connectors.domain.catalogue import App, Provider
-from shosai.features.connectors.domain.flows import challenge_of
-from shosai.features.connectors.infrastructure.store.records import (
+from gorbusha.core.db.model_base import ModelBase
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.connectors.application.authorize import NotOfferedError
+from gorbusha.features.connectors.domain.catalogue import App, Provider
+from gorbusha.features.connectors.domain.flows import challenge_of
+from gorbusha.features.connectors.infrastructure.store.records import (
     ConnectionRecord,
     GrantRecord,
     GrantSecretRecord,
@@ -61,7 +61,7 @@ async def test_a_flow_connects_an_app_with_pkce_and_encrypted_tokens(
     query = parse_qs(urlsplit(handoff.authorize_url).query)
 
     assert handoff.authorize_url.startswith("https://idp.test/authorize?")
-    assert query["redirect_uri"] == ["https://shosai.test/v1/connectors/oauth/google/callback"]
+    assert query["redirect_uri"] == ["https://gorbusha.test/v1/connectors/oauth/google/callback"]
     assert query["code_challenge_method"] == ["S256"]
     assert query["access_type"] == ["offline"]
     assert "https://www.googleapis.com/auth/calendar.events" in query["scope"][0]

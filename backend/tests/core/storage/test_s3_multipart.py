@@ -3,9 +3,9 @@
 import httpx
 import pytest
 
-from shosai.core.storage.errors import ObjectNotFoundError, StorageRejectedError
-from shosai.core.storage.port import MultipartUpload, UploadedPart
-from shosai.core.storage.s3_multipart import check_part_number
+from gorbusha.core.storage.errors import ObjectNotFoundError, StorageRejectedError
+from gorbusha.core.storage.port import MultipartUpload, UploadedPart
+from gorbusha.core.storage.s3_multipart import check_part_number
 from tests.core.storage.adapters import SlotStorage, slot_storage
 from tests.harness.shared_services import SlotBucket
 

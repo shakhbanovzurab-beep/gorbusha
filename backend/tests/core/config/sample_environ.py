@@ -2,7 +2,7 @@
 
 from cryptography.fernet import Fernet
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 
 SAMPLE_SECRET = "sample-secret-value"
 SAMPLE_FERNET_KEY = Fernet.generate_key().decode()

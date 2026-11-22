@@ -5,10 +5,10 @@ import asyncio
 import uuid
 from datetime import UTC, datetime
 
-from shosai.core.agent_tools.events import ActionItemExecuted
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.application.action_audit import audit_item
+from gorbusha.core.agent_tools.events import ActionItemExecuted
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.application.action_audit import audit_item
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.turn_bench import HOME
 from tests.features.billing.people_bench import bearer

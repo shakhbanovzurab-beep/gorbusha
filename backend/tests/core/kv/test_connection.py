@@ -11,9 +11,9 @@ from opentelemetry.trace import SpanKind
 from redis.asyncio import Redis
 from redis.exceptions import ConnectionError as RedisConnectionError
 
-from shosai.core.kv.connection import MAX_CONNECTIONS, connect_redis
-from shosai.core.kv.keys import build_key
-from shosai.core.observability.span_privacy import PrivateAttributesSampler
+from gorbusha.core.kv.connection import MAX_CONNECTIONS, connect_redis
+from gorbusha.core.kv.keys import build_key
+from gorbusha.core.observability.span_privacy import PrivateAttributesSampler
 from tests.core.db.tcp_proxy import LOOPBACK
 from tests.core.kv.outages import redis_url, through, upstream_of
 

@@ -2,10 +2,10 @@
 
 import uuid
 
-from shosai.core.kernel.homes import Home
-from shosai.features.files.channels.http.admin_files import build_admin_files_router
-from shosai.features.files.channels.http.files import build_files_router, build_folders_router
-from shosai.features.identity.contracts import ADMIN_COOKIE
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.files.channels.http.admin_files import build_admin_files_router
+from gorbusha.features.files.channels.http.files import build_files_router, build_folders_router
+from gorbusha.features.identity.contracts import ADMIN_COOKIE
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.catalogue_bench import ADMIN_SESSION
 from tests.features.files.file_bench import EDGE, FileBench

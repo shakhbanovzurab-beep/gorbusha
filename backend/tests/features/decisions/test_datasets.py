@@ -8,18 +8,18 @@ from typing import Any
 
 import pytest
 
-from shosai.composition.decisions_command import (
+from gorbusha.composition.decisions_command import (
     DecisionsCommand,
     decisions_command,
     run_decisions,
 )
-from shosai.core.i18n.locales import SUPPORTED_LANGUAGES
-from shosai.entrypoints.cli import build_parser
-from shosai.features.decisions.domain.gates import calibrated
-from shosai.features.decisions.domain.policies import POLICIES
-from shosai.features.decisions.domain.policies.action_friction import ACTION_FRICTION
-from shosai.features.decisions.domain.policy import Policy
-from shosai.features.decisions.infrastructure.datasets import (
+from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
+from gorbusha.entrypoints.cli import build_parser
+from gorbusha.features.decisions.domain.gates import calibrated
+from gorbusha.features.decisions.domain.policies import POLICIES
+from gorbusha.features.decisions.domain.policies.action_friction import ACTION_FRICTION
+from gorbusha.features.decisions.domain.policy import Policy
+from gorbusha.features.decisions.infrastructure.datasets import (
     DATASETS,
     answered,
     point_folder,

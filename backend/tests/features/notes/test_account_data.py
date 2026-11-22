@@ -4,26 +4,26 @@ import uuid
 from collections.abc import Mapping
 from datetime import UTC, date, datetime
 
-from shosai.core.account_data.handlers import AccountRef
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.application.account_data import NotesAccountData
-from shosai.features.notes.infrastructure.meeting_records import (
+from gorbusha.core.account_data.handlers import AccountRef
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.application.account_data import NotesAccountData
+from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
     ParticipantRecord,
     SpeakerRecord,
     TranscriptLineRecord,
 )
-from shosai.features.notes.infrastructure.notes_records import (
+from gorbusha.features.notes.infrastructure.notes_records import (
     FindingRecord,
     FolderRecord,
     NotesRecord,
     SettingsRecord,
     TemplateRecord,
 )
-from shosai.features.notes.infrastructure.own_notes_records import OwnNotesRecord
-from shosai.features.notes.infrastructure.run_records import RunRecord
-from shosai.features.notes.infrastructure.share_records import (
+from gorbusha.features.notes.infrastructure.own_notes_records import OwnNotesRecord
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.features.notes.infrastructure.share_records import (
     ShareCommentRecord,
     ShareLinkRecord,
 )

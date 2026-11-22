@@ -6,12 +6,12 @@ from datetime import UTC, datetime
 
 import pytest
 
-from shosai.composition.features import FEATURES
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.ports.keys import PortKey
-from shosai.features.notes import contracts
-from shosai.features.notes.contracts import LiveLine, MeetingNotFoundError, Side, events
-from shosai.features.notes.module import NOTES
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.ports.keys import PortKey
+from gorbusha.features.notes import contracts
+from gorbusha.features.notes.contracts import LiveLine, MeetingNotFoundError, Side, events
+from gorbusha.features.notes.module import NOTES
 
 
 def test_every_published_event_is_registered_and_named_for_the_slice() -> None:

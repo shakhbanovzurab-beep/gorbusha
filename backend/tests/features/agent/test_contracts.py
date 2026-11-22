@@ -5,16 +5,16 @@ import uuid
 
 import pytest
 
-from shosai.composition.features import FEATURES
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.keys import PortKey
-from shosai.features.agent import contracts
-from shosai.features.agent.contracts import ProposalRefusedError, ProposalRequest, events, memory
-from shosai.features.agent.contracts.events import TurnCompleted
-from shosai.features.agent.domain.actions import ProposalOrigin
-from shosai.features.agent.module import AGENT
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.keys import PortKey
+from gorbusha.features.agent import contracts
+from gorbusha.features.agent.contracts import ProposalRefusedError, ProposalRequest, events, memory
+from gorbusha.features.agent.contracts.events import TurnCompleted
+from gorbusha.features.agent.domain.actions import ProposalOrigin
+from gorbusha.features.agent.module import AGENT
 
 
 def test_the_published_events_are_registered_and_named_for_the_slice() -> None:

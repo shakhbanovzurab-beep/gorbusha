@@ -2,7 +2,7 @@
 
 from prometheus_client import CollectorRegistry
 
-from shosai.core.web.http_metrics import (
+from gorbusha.core.web.http_metrics import (
     DURATION_METRIC,
     ERROR_LABEL,
     METHOD_LABEL,

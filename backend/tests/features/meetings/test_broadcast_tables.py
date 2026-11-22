@@ -7,10 +7,10 @@ import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.meetings.infrastructure.room_records import RoomRecord
-from shosai.features.meetings.infrastructure.stream_records import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
+from gorbusha.features.meetings.infrastructure.stream_records import (
     StreamBanRecord,
     StreamChatMessageRecord,
     StreamMemberRecord,

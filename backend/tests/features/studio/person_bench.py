@@ -10,15 +10,15 @@ import httpx
 import pytest_asyncio
 from prometheus_client import CollectorRegistry
 
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.application.installed_skills import InstalledSkills
-from shosai.features.agent.contracts import SKILL_READER
-from shosai.features.agent.infrastructure.person_records import AgentSkillRecord
-from shosai.features.billing.contracts import (
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.installed_skills import InstalledSkills
+from gorbusha.features.agent.contracts import SKILL_READER
+from gorbusha.features.agent.infrastructure.person_records import AgentSkillRecord
+from gorbusha.features.billing.contracts import (
     ENTITLEMENTS,
     Audience,
     Capability,
@@ -27,10 +27,10 @@ from shosai.features.billing.contracts import (
     EntitlementsUnavailableError,
     PlanLimits,
 )
-from shosai.features.identity.contracts import AUTHENTICATOR
-from shosai.features.studio.application.person_prompts import PersonPrompts
-from shosai.features.studio.application.person_settings import PersonSettings
-from shosai.features.studio.channels.http.studio_routes import build_studio_router
+from gorbusha.features.identity.contracts import AUTHENTICATOR
+from gorbusha.features.studio.application.person_prompts import PersonPrompts
+from gorbusha.features.studio.application.person_settings import PersonSettings
+from gorbusha.features.studio.channels.http.studio_routes import build_studio_router
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest, bearer
 from tests.features.studio.catalogue_bench import CatalogueBench, catalogue_bench

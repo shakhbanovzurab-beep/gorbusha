@@ -4,21 +4,21 @@ import uuid
 
 import pytest
 
-from shosai.composition.agent_cases_command import report_of
-from shosai.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.requests import ChatRequest
-from shosai.core.ai.results import ChatResult
-from shosai.features.agent.application.case_replay import (
+from gorbusha.composition.agent_cases_command import report_of
+from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.requests import ChatRequest
+from gorbusha.core.ai.results import ChatResult
+from gorbusha.features.agent.application.case_replay import (
     CaseReplay,
     CaseScore,
     StoredCase,
     Verdict,
     verdict_of,
 )
-from shosai.features.agent.application.run_context import text_of
-from shosai.features.agent.domain.feedback import Rating
-from shosai.features.agent.infrastructure.prompts import POLICY
+from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.domain.feedback import Rating
+from gorbusha.features.agent.infrastructure.prompts import POLICY
 from tests.features.agent.turn_doubles import Utility
 
 ROUTE = ModelRoute(ModelRef(Provider.OPENROUTER, "standard-model"))

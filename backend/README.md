@@ -1,6 +1,14 @@
-# Shosai backend
+# Gorbusha backend
 
-One modular monolith, one image, four process roles (`api`, `ws`, `workers`, `scheduler`), built feature-first: `core/`, `features/<slice>/`, `composition/`, `entrypoints/` under `src/shosai/` ([target architecture](../docs/design/ARCHITECTURE.md) §5). [F1](../docs/plan/packages/F1-backend-foundation.md) built the foundation described here; each slice adds its own README in its package.
+One modular monolith, one image, four process roles (`api`, `ws`, `workers`, `scheduler`), built feature-first: `core/`, `features/<slice>/`, `composition/`, `entrypoints/` under `src/gorbusha/` ([target architecture](../docs/design/ARCHITECTURE.md) §5). [F1](../docs/plan/packages/F1-backend-foundation.md) built the foundation described here; each slice adds its own README in its package.
+
+> **Product name and operational identifiers.** The package, CLI, image and user-facing text are Gorbusha. The
+> operational identifiers that would be destructive to rename in place — the `shosai_*` metric namespace, the
+> `shosai:` Valkey namespace, the `shosai_admin`/`shosai_connect` cookies, the database roles and names, the
+> bucket names and the registry image tags (`shosai-backend`, `shosai-edge`) — keep their spelling in G0. They
+> are renamed at cutover with a migration runbook, not by a blind replacement. Configuration variable names have
+> no product prefix and are unchanged.
+
 
 ## Boundaries
 
@@ -30,7 +38,7 @@ import-linter contracts in `pyproject.toml` (`uv run lint-imports`):
 - Values under sensitive keys, `SecretStr` values and passwords inside URLs are replaced by `***`; never log request bodies, headers, query strings, personal data or meeting text.
 - Lines and spans leave through bounded queues and never block the event loop; what does not fit is dropped and counted in `shosai_telemetry_dropped_total{signal, reason}`. Without `OTEL_EXPORTER_OTLP_ENDPOINT` spans are recorded for the log correlation but not exported.
 - Metrics register in the process registry passed in (`build_metrics_registry`), never in the global one; labels stay bounded (§16.7). `watch_event_loop_lag` feeds `shosai_event_loop_lag_seconds`.
-- **Debug switch** (§16.7, `core/observability/debug_logs.py`, `debug_switches.py`): `shosai observability debug --user|--org ID --minutes N --reason …` (N ≤ 60) opens one account's or company's DEBUG lines; every long-running process follows the switches in Valkey every 15 s, raises only the `shosai.*` loggers and lets a line under the configured level through only for a switched target until its end. Core writes DEBUG lines for each committed transaction, task queued, event written and paid model call. The guide for slices is [docs/observability.md](../docs/observability.md).
+- **Debug switch** (§16.7, `core/observability/debug_logs.py`, `debug_switches.py`): `gorbusha observability debug --user|--org ID --minutes N --reason …` (N ≤ 60) opens one account's or company's DEBUG lines; every long-running process follows the switches in Valkey every 15 s, raises only the `gorbusha.*` loggers and lets a line under the configured level through only for a switched target until its end. Core writes DEBUG lines for each committed transaction, task queued, event written and paid model call. The guide for slices is [docs/observability.md](../docs/observability.md).
 
 ## HTTP shell
 
@@ -61,7 +69,7 @@ import-linter contracts in `pyproject.toml` (`uv run lint-imports`):
 
 - **Monthly partitions** (§8.2, `core/db/partitions`): a high-volume parent is created with `postgresql_partition_by=monthly_partition_range("created_at")` (the column in the primary key; the same option in the model's `__table_args__`) and registered with `register_monthly_partitions(MonthlyPartitions(table, ahead_months=2, keep_months=…))`, which creates the partitions due now; its downgrade calls `unregister_monthly_partitions(table)` before dropping it. Partitions are `<table>_pYYYYMM`, one per month in UTC, with no default partition. The tick `db.maintain_partitions` (daily, per home) runs `maintain_monthly_partitions(table)` for every registered table: a function owned by the migration role that creates partitions ahead (create, then `ATTACH`, which does not block reads or writes) and drops those past `keep_months`; a drop that cannot get its lock within 2 s waits for the next tick. The application role may call the function and read `partition_policies`, nothing more. `shosai_partition_coverage_seconds{home, table}` says how far ahead a table takes rows. The schema test and autogenerate skip partitions (`is_model_table`).
 
-One Alembic history in `src/shosai/migrations/` for both homes, applied home by home by `core/db/migrations.py` under the migration role over a direct connection ([ADR 0010](../docs/adr/0010-home-scoped-revisions-in-one-alembic-history.md)).
+One Alembic history in `src/gorbusha/migrations/` for both homes, applied home by home by `core/db/migrations.py` under the migration role over a direct connection ([ADR 0010](../docs/adr/0010-home-scoped-revisions-in-one-alembic-history.md)).
 
 - `uv run alembic revision -m "…"` writes a revision from the template. A revision declares `applies_to` (`EVERY_HOME` or a subset) and wraps `upgrade(scope)` and `downgrade(scope)` with `runs_in(applies_to)`; in another home the step is skipped and the revision is still stamped. A revision is either for every home or for one set, never both.
 - Changes only expand the schema (§17), and every revision has a working downgrade: each test run executes it.
@@ -117,7 +125,7 @@ Slices receive these clients from composition by injection; none is a global.
 - **Calling a model** (`core/ai`, ADR 0034): a slice calls `services.ai.chat`, `stream_chat`, `embed`, `rerank` or `generate_image` with a `CallContext`, a `ModelRoute` and a request; nothing else in the backend creates a provider client (import-linter "Provider SDKs only in core.ai", and `tests/architecture/test_provider_hosts.py` for raw HTTP). `CallContext` names the payer — a user's `TenancyScope` or a `PlatformAccount` (`landing_demo`, `help_assistant`, `system`, charged in the EU home) — the effect key, the feature label, the `CallClass` (`essential`, `standard`, `expensive`), the origin, an optional deadline and the cross-border consent. A call of the RU home without that consent is refused (`consent_required`, nfr-14); a model without a price for each unit its kind is charged in is refused before it is sent (`model_unpriced`, ADR 0035); failures are `AiCallError` with a closed code. Speech: `transcribe` (OpenRouter; with `speakers`, Scribe marks who speaks — [ADR 0073](../docs/adr/0073-recordings-transcribed-with-speakers-by-scribe.md)), live sessions `open_transcription_stream` (OpenAI Realtime), `open_translation_stream` and `open_voice_session` (Gemini Live) metered per minute ([ADR 0043](../docs/adr/0043-speech-providers-by-task.md)); `decide` (Jev through OpenRouter's Decisions API) and `ocr` (Mistral).
 - **Cost rows** (`provider_costs`, every home, monthly partitions kept 5 years): each call writes one row in the payer's home through the effect-key ledger (scope `ai.cost`, 35 days), so a replayed effect key writes nothing and runs no settlement again (inv-9). The amount is the provider's reported `usage.cost`, else units times the prices in force (`provider_prices`, EU home, cached 60 s); rubles at the latest USD/RUB rate (`exchange_rates`, EU home, fetched from the Central Bank every 6 h by the periodic job `exchange_rates.fetch`), empty while no rate exists. A slice adds its debit as a `CostSettlement` in `FeatureParts.cost_settlements`; it runs in the row's transaction. A row its home refuses goes to the task `ai.record_cost`; with Valkey out too it is lost and counted in `shosai_ai_calls_without_cost_row_total`, as is a stream closed before its usage arrived.
 - **Resilience** (`core/ai/resilience`): `RouteRunner` tries the models of the `ModelRoute` in order — admission, the breaker of (provider, model) in Valkey, a slot of the provider's semaphore, one retry before the first byte within a 20 % retry budget — and moves to the next model on a provider failure; the context's deadline covers the route. A stream moves on only before its first piece; closing it closes every layer at once, so its slot and reservation are released when the caller leaves.
-- **Spend** (`core/ai/spend`): before each model one Lua script checks the kill switch and every ceiling the call is under (global, platform account, the user's interactive hour, day and month, background day) and reserves the estimate everywhere or nowhere; recorded rows fill the counters once. Essential calls count but are never refused (inv-13). `shosai ai kill-switch engage|release|status` and `shosai ai rebuild-spend-counters`; `CoreServices.ai_spend` gives the operator screens their reports, standing and the OpenRouter balance. Per user: at most `AI_INTERACTIVE_STREAMS` interactive streams, input caps before any provider, one `ai.user_spend.exceeded` event a day.
+- **Spend** (`core/ai/spend`): before each model one Lua script checks the kill switch and every ceiling the call is under (global, platform account, the user's interactive hour, day and month, background day) and reserves the estimate everywhere or nowhere; recorded rows fill the counters once. Essential calls count but are never refused (inv-13). `gorbusha ai kill-switch engage|release|status` and `gorbusha ai rebuild-spend-counters`; `CoreServices.ai_spend` gives the operator screens their reports, standing and the OpenRouter balance. Per user: at most `AI_INTERACTIVE_STREAMS` interactive streams, input caps before any provider, one `ai.user_spend.exceeded` event a day.
 - **Telemetry** (F6 §3.11): every attempt sent to a provider is `shosai_ai_calls_total` and `shosai_ai_call_duration_seconds` by provider, kind, call class and outcome (`ok`, an `AiFailure` code, `interrupted`), streams also `shosai_ai_time_to_first_piece_seconds`; the span `ai.call` carries the provider, model, kind, class and outcome only — no prompt, answer, audio or exception text. Retries, breakers, slots and fallbacks have their `shosai_ai_*` counters; cost is `shosai_ai_cost_microusd_total` by provider and class.
 - **Invariant monitor** (§16.4): every call a provider charged for is `shosai_ai_calls_billed_total` and a `billed` mark in Valkey for its home and the hour of its row (`core/ai/costs/billing.py`); a row whose effect key was already written is marked `repeated`. The periodic job `ai.reconcile_costs` (hourly, each home) compares the hour two hours back — `billed - repeated` — with the rows of `provider_costs` (a BRIN index by time) and sets `shosai_ai_cost_rows_missing{home}`, zero when every billed call has its row; a home or Valkey out of reach leaves the gauge as it was. Alert rules belong to F5.
 - **Settings:** a key per provider (`OPENROUTER_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_LIVE_API_KEY`; without one the provider is disabled, the gate requires them outside development) and its base URL (empty: the provider's own), `OPENROUTER_MANAGEMENT_KEY` for the credit balance, the slot limits, ceilings and guards of `.env.example` section 2, `CBR_DAILY_URL`.
@@ -129,7 +137,7 @@ Slices receive these clients from composition by injection; none is a global.
 - **Delivery:** `email.sweep` (every 2 s, each home) claims due rows and queues `email.send` on `critical` or `email.send_newsletter` on `bulk`; a send leases the row for 5 minutes, renders it and hands it to SMTP outside any transaction. 4xx, a dropped connection or a timeout requeue it after 30 s doubling to an hour, at most 8 attempts; 5xx fails it; `email.purge` deletes final mail after 7 days.
 - **Templates:** a slice adds `EmailTemplate`s (key, Jinja2 body with the layout's macros `heading`, `paragraph`, `code`, `button`, `note`, texts per language with English required) to `FeatureParts.email_templates`. The layout follows the design system, light and dark, RTL for Arabic, with a plain-text part from the same body; parameters are escaped.
 - **Unsubscribing:** every notification and newsletter to a person carries a signed link (`EMAIL_LINK_SECRET`) in its footer and `List-Unsubscribe`; the suppressed kinds of a person are skipped and counted, `account` mail never. `GET /v1/unsubscribe` asks, `POST` applies it (one-click, RFC 8058), the same answer for every token; links from mail the draft sent work with `DRAFT_UNSUBSCRIBE_SECRET`. `GET /email/{name}` serves the layout's images.
-- **Check:** `shosai email check --to ADDRESS [--locale LANG]` sends one mail of each kind straight to SMTP. Locally SMTP is Mailpit ([docs/development.md](../docs/development.md)); tests use `tests/doubles/smtp.py`.
+- **Check:** `gorbusha email check --to ADDRESS [--locale LANG]` sends one mail of each kind straight to SMTP. Locally SMTP is Mailpit ([docs/development.md](../docs/development.md)); tests use `tests/doubles/smtp.py`.
 
 ## Agent tools
 
@@ -145,16 +153,16 @@ Slices receive these clients from composition by injection; none is a global.
 
 ## Process roles
 
-One console command, `shosai`, runs one role per process on one uvloop event loop (§5). Composition (`composition/`) builds what the role needs; `entrypoints/cli.py` only parses the command line.
+One console command, `gorbusha`, runs one role per process on one uvloop event loop (§5). Composition (`composition/`) builds what the role needs; `entrypoints/cli.py` only parses the command line.
 
 | Command | Serves | Runs |
 |---|---|---|
-| `shosai api` | the public app on `HTTP_PORT`: every slice's HTTP routes and `GET /v1/health` | — |
-| `shosai ws` | the public app of the WS gateway on `HTTP_PORT`: every slice's WebSocket routes and `GET /v1/health`. Only this role takes WebSocket upgrades (`websockets`, no compression, frames ≤ 64 KiB, ping every 20 s); a route hands its socket to `CoreServices.sockets` (`core/web/sockets.py`): the cabinet's origin only, at most `WS_SOCKETS_PER_PROCESS` sockets (one more closes with 1013), `hello` with the access token within 5 s (`identity.contracts.sockets.socket_principal`), close codes `4000 + HTTP status`, and `{"type": "server.shutdown"}` before the drain, then 1012 (ADR 0070) | — |
-| `shosai workers --queue Q` | — | TaskIQ's receiver of queue `Q` (`critical`, `default`, `bulk`, `meeting`) |
-| `shosai scheduler` | — | the loops: the outbox relay of each home every 5 s, the walk of periodic jobs of each home every 5 s, every slice's due-row sources, the queue and outbox gauges every 15 s, every slice's loops |
-| `shosai migrate upgrade` / `current` | — | Alembic for both homes, RU first; logs each home's revision |
-| `shosai observability debug` | — | one-shot: switches DEBUG lines of one account or company on or off, lists the switches that are on |
+| `gorbusha api` | the public app on `HTTP_PORT`: every slice's HTTP routes and `GET /v1/health` | — |
+| `gorbusha ws` | the public app of the WS gateway on `HTTP_PORT`: every slice's WebSocket routes and `GET /v1/health`. Only this role takes WebSocket upgrades (`websockets`, no compression, frames ≤ 64 KiB, ping every 20 s); a route hands its socket to `CoreServices.sockets` (`core/web/sockets.py`): the cabinet's origin only, at most `WS_SOCKETS_PER_PROCESS` sockets (one more closes with 1013), `hello` with the access token within 5 s (`identity.contracts.sockets.socket_principal`), close codes `4000 + HTTP status`, and `{"type": "server.shutdown"}` before the drain, then 1012 (ADR 0070) | — |
+| `gorbusha workers --queue Q` | — | TaskIQ's receiver of queue `Q` (`critical`, `default`, `bulk`, `meeting`) |
+| `gorbusha scheduler` | — | the loops: the outbox relay of each home every 5 s, the walk of periodic jobs of each home every 5 s, every slice's due-row sources, the queue and outbox gauges every 15 s, every slice's loops |
+| `gorbusha migrate upgrade` / `current` | — | Alembic for both homes, RU first; logs each home's revision |
+| `gorbusha observability debug` | — | one-shot: switches DEBUG lines of one account or company on or off, lists the switches that are on |
 
 - **Objectives and monitors** (§16.3, §16.4): a slice declares its `ServiceLevelObjective`s and `InvariantMonitor`s on its `FeatureModule` (`objectives`, `monitors`; `core/observability/objectives.py`), core its own in `composition/objectives.py`; `core/observability/rule_files.py` renders them into Prometheus rules and promtool tests under `deploy/observability/prometheus/rules/generated/`. `tests/composition/test_observability_rules.py` keeps the files in step (`--update-rules` rewrites them) and checks every metric a rule names against what the four roles export.
 - **Ops port.** Every long-running role also serves `OPS_PORT`, which the edge never proxies: `GET /livez` (200 while the event loop runs; checks nothing else), `GET /readyz` (200 while the process takes work, 503 while it starts or drains; the body names `homes.ru`, `homes.eu`, `valkey`, `cache`, `storage` and each slice's probes `ok` or `down`, each within 2 s) and `GET /metrics` (the process registry; OpenMetrics when asked, for exemplars). A dependency that is down never fails readiness (F1-C2): it is alerted through metrics.
@@ -167,22 +175,22 @@ One console command, `shosai`, runs one role per process on one uvloop event loo
 With the local environment up ([docs/development.md](../docs/development.md), "Run the backend"):
 
 ```bash
-uv run --env-file ../.env shosai migrate upgrade
-uv run --env-file ../.env shosai api
-OPS_PORT=9101 uv run --env-file ../.env shosai scheduler
-OPS_PORT=9102 uv run --env-file ../.env shosai workers --queue critical
+uv run --env-file ../.env gorbusha migrate upgrade
+uv run --env-file ../.env gorbusha api
+OPS_PORT=9101 uv run --env-file ../.env gorbusha scheduler
+OPS_PORT=9102 uv run --env-file ../.env gorbusha workers --queue critical
 ```
 
 Several roles on one machine need different ports; in containers each process has its own.
 
 ### Container image
 
-`Dockerfile` builds one image for every role from the context `backend/` (F4 step 1). CI builds it; no server ever builds it (§17). The build stage installs the project with uv 0.12.21 into `/app/.venv` without development dependencies, the runtime stage on `python:3.14.7-slim-trixie` carries only that environment: no uv, no compiler, user `1001:1001`. The role is the command: the entrypoint is `shosai`, the default command `api`.
+`Dockerfile` builds one image for every role from the context `backend/` (F4 step 1). CI builds it; no server ever builds it (§17). The build stage installs the project with uv 0.12.21 into `/app/.venv` without development dependencies, the runtime stage on `python:3.14.7-slim-trixie` carries only that environment: no uv, no compiler, user `1001:1001`. The role is the command: the entrypoint is `gorbusha`, the default command `api`.
 
 ```bash
-docker buildx build -t shosai-backend .
-docker run --rm --env-file ../.env shosai-backend workers --queue default
-docker run --rm --env-file ../.env shosai-backend migrate upgrade
+docker buildx build -t gorbusha-backend .
+docker run --rm --env-file ../.env gorbusha-backend workers --queue default
+docker run --rm --env-file ../.env gorbusha-backend migrate upgrade
 ```
 
 The image sets `BIND_HOST=0.0.0.0`; every other setting comes from the environment as for a local process. It runs with a read-only root filesystem and a `tmpfs` at `/tmp`. On 2026-10-15 the image was 464 MB uncompressed, each role used about 190 MiB idle, and every role answered `/readyz` against the local stack and stopped with exit code 0 within 2 s of SIGTERM.

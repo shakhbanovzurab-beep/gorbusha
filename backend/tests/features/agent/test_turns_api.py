@@ -4,9 +4,9 @@ to think longer reasons at its model's highest effort."""
 import asyncio
 import uuid
 
-from shosai.core.ai.requests import ReasoningEffort
-from shosai.features.agent.domain.runs import ENDED_LOG
-from shosai.features.agent.infrastructure.run_keys import log_key
+from gorbusha.core.ai.requests import ReasoningEffort
+from gorbusha.features.agent.domain.runs import ENDED_LOG
+from gorbusha.features.agent.infrastructure.run_keys import log_key
 from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.harness.connections import fetch_rows, fetch_value
 
@@ -25,7 +25,7 @@ async def test_a_turn_streams_its_answer_and_keeps_it(turn_bench: TurnBench) -> 
     person = uuid.uuid4()
     thread = await turn_bench.thread(person)
 
-    answer = await turn_bench.ask(person, thread, "  What is Shosai?  ")
+    answer = await turn_bench.ask(person, thread, "  What is Gorbusha?  ")
     events = stream_of(answer)
 
     assert answer.status_code == 200
@@ -48,7 +48,7 @@ async def test_a_turn_streams_its_answer_and_keeps_it(turn_bench: TurnBench) -> 
     )
     assert [(m["role"], m["text"], m["status"]) for m in history.json()["items"]] == [
         ("assistant", "Hello, world.", "done"),
-        ("user", "What is Shosai?", None),
+        ("user", "What is Gorbusha?", None),
     ]
     run = await fetch_rows(
         turn_bench.connection,
@@ -65,7 +65,7 @@ async def test_a_turn_streams_its_answer_and_keeps_it(turn_bench: TurnBench) -> 
         "SELECT title FROM agent_threads WHERE id = %s",
         (uuid.UUID(thread),),
     )
-    assert title == "What is Shosai?"
+    assert title == "What is Gorbusha?"
     # Законченный прогон держит журнал минуты для переподключения, а не час.
     kept_ms = await turn_bench.valkey.pttl(log_key(uuid.UUID(started["run_id"])))
     assert 0 < kept_ms <= ENDED_LOG.total_seconds() * 1000

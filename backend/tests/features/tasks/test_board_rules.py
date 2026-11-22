@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.tasks.domain.boards import (
+from gorbusha.features.tasks.domain.boards import (
     BOARD_NAME_MAX,
     TEMPLATES,
     BoardRule,
@@ -21,7 +21,7 @@ from shosai.features.tasks.domain.boards import (
     checked_column_title,
     checked_layout,
 )
-from shosai.features.tasks.domain.tasks import TaskStatus
+from gorbusha.features.tasks.domain.tasks import TaskStatus
 
 
 def rule_of(error: pytest.ExceptionInfo[BoardRuleError]) -> BoardRule:

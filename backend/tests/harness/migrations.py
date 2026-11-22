@@ -7,10 +7,10 @@ the production one, so every run also proves that each revision downgrades.
 
 from psycopg import sql
 
-from shosai.composition.metadata import application_metadata
-from shosai.core.db.migrations import MigrationTarget, downgrade, upgrade
-from shosai.core.db.model_base import is_seeded_by_migration, metadata_for_home
-from shosai.core.kernel.homes import Home
+from gorbusha.composition.metadata import application_metadata
+from gorbusha.core.db.migrations import MigrationTarget, downgrade, upgrade
+from gorbusha.core.db.model_base import is_seeded_by_migration, metadata_for_home
+from gorbusha.core.kernel.homes import Home
 from tests.harness.connections import Connection, fetch_value
 from tests.harness.slots import ClaimedSlot
 

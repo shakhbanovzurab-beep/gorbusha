@@ -19,9 +19,9 @@ from collections.abc import Awaitable, Callable
 import sqlalchemy as sa
 import structlog
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.workspaces.probe_resources import NOTES
 from tests.features.workspaces.test_access_policy import policy
 from tests.harness.connections import Connection, fetch_value

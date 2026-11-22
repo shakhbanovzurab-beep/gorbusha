@@ -7,8 +7,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.tasks.domain.changes import UNSET, Schedule, TaskChange, schedule_after
-from shosai.features.tasks.domain.recurrence import (
+from gorbusha.features.tasks.domain.changes import UNSET, Schedule, TaskChange, schedule_after
+from gorbusha.features.tasks.domain.recurrence import (
     WEEK,
     Every,
     Recurrence,
@@ -21,7 +21,7 @@ from shosai.features.tasks.domain.recurrence import (
     recurrence_of,
     shifted_start,
 )
-from shosai.features.tasks.domain.tasks import TaskRule, TaskRuleError
+from gorbusha.features.tasks.domain.tasks import TaskRule, TaskRuleError
 
 DAYS = st.dates(min_value=date(2027, 1, 1), max_value=date(2028, 12, 31))
 WEEKDAY_SETS = st.sets(st.sampled_from(WEEK), min_size=1).map(lambda days: tuple(sorted(days)))

@@ -3,9 +3,9 @@
 from datetime import timedelta
 from uuid import UUID, uuid4
 
-from shosai.core.account_data.handlers import AccountRef
-from shosai.core.kernel.homes import Home
-from shosai.features.billing.application.account_data import BillingAccountData
+from gorbusha.core.account_data.handlers import AccountRef
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.billing.application.account_data import BillingAccountData
 from tests.features.billing.catalogue_bench import created, plan_draft
 from tests.features.billing.entitlement_bench import EntitlementBench
 

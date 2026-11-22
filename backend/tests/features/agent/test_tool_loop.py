@@ -4,10 +4,10 @@ import json
 import uuid
 from typing import Any
 
-from shosai.core.ai.requests import ChatMessage, ChatRequest, Role
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.application.run_context import text_of
-from shosai.features.agent.infrastructure.person_records import AgentFeedbackRecord
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.infrastructure.person_records import AgentFeedbackRecord
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
 from tests.features.billing.people_bench import bearer

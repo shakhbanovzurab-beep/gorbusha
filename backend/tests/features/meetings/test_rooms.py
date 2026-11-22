@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from shosai.features.meetings.domain.rooms import (
+from gorbusha.features.meetings.domain.rooms import (
     TITLE_MAX,
     ClosedBy,
     Room,

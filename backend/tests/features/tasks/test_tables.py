@@ -10,17 +10,17 @@ from psycopg import sql
 from sqlalchemy import select
 from sqlalchemy.exc import DBAPIError
 
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
-from shosai.features.tasks.infrastructure.board_records import BoardRecord
-from shosai.features.tasks.infrastructure.task_records import TASK_RESOURCE, TaskRecord
-from shosai.features.workspaces.application.access_policy import WorkspaceAccessPolicy
-from shosai.features.workspaces.contracts import Viewer
-from shosai.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
-from shosai.features.workspaces.module import WORKSPACES
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
+from gorbusha.features.tasks.infrastructure.board_records import BoardRecord
+from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE, TaskRecord
+from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.contracts import Viewer
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.features.workspaces.module import WORKSPACES
 from tests.harness.connections import Connection, fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot

@@ -6,9 +6,9 @@ message and cut the answer off, so nothing was admitted (measured on staging's t
 fallback keeps its provider's default.
 """
 
-from shosai.core.ai.calls import ModelRef, ModelRoute, Provider
-from shosai.core.ai.requests import ReasoningEffort
-from shosai.features.memory.settings import MemorySettings
+from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.requests import ReasoningEffort
+from gorbusha.features.memory.settings import MemorySettings
 
 PRIMARY = "google/gemini-3.8-flash"
 FALLBACK = "anthropic/claude-haiku-5.5"

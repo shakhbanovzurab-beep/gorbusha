@@ -6,9 +6,9 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import update
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.infrastructure.meeting_records import MEETING_RESOURCE, MeetingRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE, MeetingRecord
 from tests.features.notes.library_bench import LibraryBench, MeetingSeed
 from tests.features.notes.test_library_isolation import world
 from tests.harness.run_slot import RunSlot

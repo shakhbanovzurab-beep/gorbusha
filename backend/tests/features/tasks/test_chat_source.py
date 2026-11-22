@@ -9,14 +9,14 @@ import pytest
 from prometheus_client import CollectorRegistry
 from psycopg import errors
 
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.identity.contracts import Principal
-from shosai.features.tasks.application.task_writes import NewTask, TaskWrites
-from shosai.features.tasks.contracts import ChatOrigin, Messenger
-from shosai.features.tasks.domain.tasks import Assignee
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.tasks.application.task_writes import NewTask, TaskWrites
+from gorbusha.features.tasks.contracts import ChatOrigin, Messenger
+from gorbusha.features.tasks.domain.tasks import Assignee
 from tests.features.tasks.board_helpers import board, code_of, column_ids, made
 from tests.features.tasks.task_bench import HOME, OUTBOX, TaskBench
 

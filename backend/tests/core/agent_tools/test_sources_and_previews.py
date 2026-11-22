@@ -7,16 +7,16 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.agent_tools.previews import (
+from gorbusha.core.agent_tools.previews import (
     EMPTY,
     LANGUAGES,
     PreviewField,
     PreviewWording,
     render_preview,
 )
-from shosai.core.agent_tools.provenance import Provenance
-from shosai.core.agent_tools.results import Preview, ToolError, ToolErrorCode, ToolResult
-from shosai.core.agent_tools.sources import ArtifactKind, ArtifactRef, SourceKind, SourceRef
+from gorbusha.core.agent_tools.provenance import Provenance
+from gorbusha.core.agent_tools.results import Preview, ToolError, ToolErrorCode, ToolResult
+from gorbusha.core.agent_tools.sources import ArtifactKind, ArtifactRef, SourceKind, SourceRef
 from tests.core.agent_tools.probe_tools import ARCHIVE, SEARCH, FoundNotes
 
 

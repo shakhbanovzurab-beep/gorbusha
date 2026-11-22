@@ -9,12 +9,12 @@ from typing import Final
 
 from redis.asyncio import Redis
 
-from shosai.features.agent.application.eval_model import SCRIPTED_ROUTE
-from shosai.features.agent.application.eval_runner import EvalRunner
-from shosai.features.agent.application.eval_studio import StudioWords
-from shosai.features.agent.application.eval_suites import scripted
-from shosai.features.agent.infrastructure.eval_files import load_scenarios
-from shosai.features.agent.infrastructure.prompts import PERSONAL_CONTEXT, POLICY
+from gorbusha.features.agent.application.eval_model import SCRIPTED_ROUTE
+from gorbusha.features.agent.application.eval_runner import EvalRunner
+from gorbusha.features.agent.application.eval_studio import StudioWords
+from gorbusha.features.agent.application.eval_suites import scripted
+from gorbusha.features.agent.infrastructure.eval_files import load_scenarios
+from gorbusha.features.agent.infrastructure.prompts import PERSONAL_CONTEXT, POLICY
 from tests.features.agent.eval.conftest import eval_services
 from tests.harness.database_access import DatabaseAccess
 

@@ -3,13 +3,13 @@
 import inspect
 from importlib import import_module
 
-from shosai.composition.features import FEATURES
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.ports.keys import Cardinality, PortKey
-from shosai.features.workspaces import contracts
-from shosai.features.workspaces.contracts import events
-from shosai.features.workspaces.domain.audit import AuditAction
-from shosai.features.workspaces.module import WORKSPACES
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.ports.keys import Cardinality, PortKey
+from gorbusha.features.workspaces import contracts
+from gorbusha.features.workspaces.contracts import events
+from gorbusha.features.workspaces.domain.audit import AuditAction
+from gorbusha.features.workspaces.module import WORKSPACES
 
 
 def declared_events() -> set[type[DomainEvent]]:
@@ -41,6 +41,8 @@ def test_ports_are_single_and_named_for_the_slice() -> None:
 
     assert {key.name for key in keys} == {
         "workspaces.access_policy",
+        "workspaces.account_access",
+        "workspaces.account_reader",
         "workspaces.membership_reader",
         "workspaces.workspace_reader",
         "workspaces.audit_log",
@@ -56,6 +58,8 @@ def test_the_seat_port_is_not_required_until_billing_binds_it() -> None:
 
 
 def test_the_audit_log_accepts_exactly_the_domains_actions() -> None:
-    revision = import_module("shosai.migrations.versions.2026_10_17_c41d7e9a2b85_workspaces")
+    revision = import_module(
+        "gorbusha.migrations.versions.2026_11_22_6022ff0f98af_account_status_audit"
+    )
 
-    assert ", ".join(f"'{action.value}'" for action in AuditAction) == revision.AUDIT_ACTIONS
+    assert ", ".join(f"'{action.value}'" for action in AuditAction) == revision.ACTIONS

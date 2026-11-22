@@ -6,10 +6,10 @@ import uuid
 
 from sqlalchemy import select
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.meetings.domain.broadcasts import AUDIENCE, ON_STAGE, VIEWERS_MAX
-from shosai.features.meetings.infrastructure.stream_records import StreamBanRecord, StreamRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.meetings.domain.broadcasts import AUDIENCE, ON_STAGE, VIEWERS_MAX
+from gorbusha.features.meetings.infrastructure.stream_records import StreamBanRecord, StreamRecord
 from tests.features.meetings.broadcast_bench import BroadcastBench
 from tests.features.meetings.test_chat_api import code_of
 from tests.harness.database_access import DatabaseAccess

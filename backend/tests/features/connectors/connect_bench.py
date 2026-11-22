@@ -19,48 +19,48 @@ from pydantic import SecretStr
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.crypto.key_ring import FernetKeyRing
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.connectors.application.authorize import (
+from gorbusha.core.crypto.key_ring import FernetKeyRing
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.connectors.application.authorize import (
     Authorizer,
     AuthorizeTools,
     ConnectRequest,
 )
-from shosai.features.connectors.application.callback import (
+from gorbusha.features.connectors.application.callback import (
     CallbackTools,
     Completer,
     ProviderAnswer,
 )
-from shosai.features.connectors.application.installation_audit import InstallationAudit
-from shosai.features.connectors.application.offers import Offers
-from shosai.features.connectors.contracts import CONNECTOR_USES, ConnectorUses, Handoff
-from shosai.features.connectors.contracts.events import CONNECTOR_EVENTS
-from shosai.features.connectors.domain.catalogue import App, Provider
-from shosai.features.connectors.domain.descriptors import (
+from gorbusha.features.connectors.application.installation_audit import InstallationAudit
+from gorbusha.features.connectors.application.offers import Offers
+from gorbusha.features.connectors.contracts import CONNECTOR_USES, ConnectorUses, Handoff
+from gorbusha.features.connectors.contracts.events import CONNECTOR_EVENTS
+from gorbusha.features.connectors.domain.catalogue import App, Provider
+from gorbusha.features.connectors.domain.descriptors import (
     ProviderDescriptor,
     Revocation,
     RevocationKind,
     TokenAuth,
 )
-from shosai.features.connectors.domain.flows import FlowError, ReturnKind, ReturnTarget
-from shosai.features.connectors.infrastructure.oauth.flow_store import FlowStore
-from shosai.features.connectors.infrastructure.oauth.tokens import (
+from gorbusha.features.connectors.domain.flows import FlowError, ReturnKind, ReturnTarget
+from gorbusha.features.connectors.infrastructure.oauth.flow_store import FlowStore
+from gorbusha.features.connectors.infrastructure.oauth.tokens import (
     ClientCredentials,
     TokenSet,
     standard_tokens,
 )
-from shosai.features.connectors.infrastructure.providers.base import (
+from gorbusha.features.connectors.infrastructure.providers.base import (
     AccountIdentity,
     ConfiguredClient,
     HeldTokens,
     ProviderRegistry,
     RevocationFailedError,
 )
-from shosai.features.identity.contracts import AUTHENTICATOR
-from shosai.features.workspaces.contracts import (
+from gorbusha.features.identity.contracts import AUTHENTICATOR
+from gorbusha.features.workspaces.contracts import (
     AUDIT_LOG,
     MEMBERSHIP_READER,
     ActiveMembership,
@@ -70,7 +70,7 @@ from shosai.features.workspaces.contracts import (
 from tests.features.billing.people_bench import BearerOfTheTest
 from tests.harness.database_access import DatabaseAccess
 
-BASE_URL = "https://shosai.test"
+BASE_URL = "https://gorbusha.test"
 GOOGLE = ProviderDescriptor(
     provider=Provider.GOOGLE, client_key="google", authorize_url="https://idp.test/authorize",
     token_url="https://idp.test/token", token_auth=TokenAuth.BODY, pkce=True,

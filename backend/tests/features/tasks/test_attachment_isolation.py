@@ -6,12 +6,12 @@ import uuid
 import pytest
 from sqlalchemy import delete
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.tasks.application.attachment_releases import AttachmentReleases
-from shosai.features.tasks.infrastructure.task_records import TASK_RESOURCE, TaskRecord
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.tasks.application.attachment_releases import AttachmentReleases
+from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE, TaskRecord
+from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.tasks.task_bench import PARENTS, TaskBench, task_columns
 from tests.harness.connections import Connection
 from tests.harness.database_access import ProcessShape, open_database_access, slot_urls

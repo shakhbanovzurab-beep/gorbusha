@@ -6,12 +6,12 @@ import pytest
 import sqlalchemy as sa
 from redis.asyncio import Redis
 
-from shosai.core.events.relay import OutboxRelay
-from shosai.core.events.system import RELAY_OUTBOX
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.tasks.payloads import HomeTaskPayload
-from shosai.core.tasks.queues import TaskQueue
+from gorbusha.core.events.relay import OutboxRelay
+from gorbusha.core.events.system import RELAY_OUTBOX
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.events.bench import (
     Applied,
     EventBench,

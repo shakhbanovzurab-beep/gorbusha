@@ -1,9 +1,9 @@
-"""Gmail's API as recorded answers, behind `MAILBOXES` over a connected "Shosai Mail" grant.
+"""Gmail's API as recorded answers, behind `MAILBOXES` over a connected "Gorbusha Mail" grant.
 
 The double answers the shapes Google documents: labels with system flags and inbox tabs, a
 list of two messages and their metadata, a full message with plain, HTML and a PDF part, a
 history since `100` (added, relabelled, deleted) and 404 for the forgotten `1`, a profile,
-drafts and a send that fails once with 503. "Shosai Mail" here has a quota of 30 units a
+drafts and a send that fails once with 503. "Gorbusha Mail" here has a quota of 30 units a
 minute, so a burst is visible.
 """
 
@@ -20,16 +20,16 @@ import pytest_asyncio
 from pydantic import SecretStr
 from redis.asyncio import Redis
 
-from shosai.features.connectors.application.mailboxes import ConnectorMailboxes
-from shosai.features.connectors.domain.catalogue import App
-from shosai.features.connectors.domain.descriptors import LimitSubject, ProviderLimit
-from shosai.features.connectors.infrastructure.oauth.tokens import ClientCredentials
-from shosai.features.connectors.infrastructure.providers.base import (
+from gorbusha.features.connectors.application.mailboxes import ConnectorMailboxes
+from gorbusha.features.connectors.domain.catalogue import App
+from gorbusha.features.connectors.domain.descriptors import LimitSubject, ProviderLimit
+from gorbusha.features.connectors.infrastructure.oauth.tokens import ClientCredentials
+from gorbusha.features.connectors.infrastructure.providers.base import (
     ConfiguredClient,
     ProviderRegistry,
 )
-from shosai.features.connectors.infrastructure.providers.gmail import Gmail
-from shosai.features.connectors.infrastructure.providers.google import GOOGLE_MAIL, GoogleAdapter
+from gorbusha.features.connectors.infrastructure.providers.gmail import Gmail
+from gorbusha.features.connectors.infrastructure.providers.google import GOOGLE_MAIL, GoogleAdapter
 from tests.features.connectors.google_bench import GoogleBench
 from tests.features.connectors.provider_sessions import provider_access
 

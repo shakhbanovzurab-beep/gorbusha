@@ -6,11 +6,11 @@ from typing import Any
 
 from sqlalchemy import select
 
-from shosai.core.account_data.handlers import AccountRef
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.meetings.application.account_data import PERSONAL_ROWS, MeetingsAccountData
-from shosai.features.meetings.infrastructure.room_records import RoomRecord
+from gorbusha.core.account_data.handlers import AccountRef
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.meetings.application.account_data import PERSONAL_ROWS, MeetingsAccountData
+from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
 from tests.features.meetings.room_kit import add_broadcast, add_room, room_row
 from tests.harness.database_access import DatabaseAccess
 

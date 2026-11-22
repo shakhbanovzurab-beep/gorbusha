@@ -4,7 +4,7 @@ from ipaddress import IPv4Address, IPv6Address
 
 import pytest
 
-from shosai.core.config.loading import ConfigurationError, load_settings
+from gorbusha.core.config.loading import ConfigurationError, load_settings
 from tests.core.config.sample_environ import local_environ
 
 

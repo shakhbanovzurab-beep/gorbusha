@@ -10,7 +10,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import BaseModel
 
-from shosai.core.pagination.cursor import CursorCodec, InvalidCursorError
+from gorbusha.core.pagination.cursor import CursorCodec, InvalidCursorError
 
 
 class SessionPosition(BaseModel):

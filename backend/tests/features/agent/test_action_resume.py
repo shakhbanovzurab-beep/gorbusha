@@ -13,9 +13,9 @@ import uuid
 from collections.abc import Sequence
 from typing import Final
 
-from shosai.core.ai.requests import ChatMessage
-from shosai.features.agent.application.run_resumption import ResumePayload
-from shosai.features.agent.infrastructure.run_keys import checkpoint_key
+from gorbusha.core.ai.requests import ChatMessage
+from gorbusha.features.agent.application.run_resumption import ResumePayload
+from gorbusha.features.agent.infrastructure.run_keys import checkpoint_key
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.tool_doubles import saying
 from tests.features.agent.turn_bench import HOME, stream_of

@@ -12,7 +12,7 @@ the screens.
 import uuid
 from typing import Any, Final
 
-from shosai.features.identity.contracts import ACCOUNT_PROFILE_READER
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.turn_bench import HOME
 from tests.features.agent.turn_doubles import Profiles

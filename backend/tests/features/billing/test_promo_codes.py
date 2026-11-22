@@ -4,7 +4,7 @@ from uuid import UUID
 
 import httpx
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.features.billing.catalogue_bench import (
     CatalogueBench,
     created,

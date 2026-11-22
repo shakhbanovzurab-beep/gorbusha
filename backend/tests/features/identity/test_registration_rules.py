@@ -3,9 +3,9 @@
 import pytest
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
-from shosai.features.identity.domain.registration import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.features.identity.domain.registration import (
     CODE_DIGITS,
     RegistrationConsents,
     RegistrationProblem,

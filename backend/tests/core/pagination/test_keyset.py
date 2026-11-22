@@ -8,11 +8,11 @@ import pytest
 import sqlalchemy as sa
 from pydantic import BaseModel
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.pagination.cursor import CursorCodec
-from shosai.core.pagination.keyset import Keyset
-from shosai.core.pagination.page import Page, PageRequest, page_of
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.pagination.cursor import CursorCodec
+from gorbusha.core.pagination.keyset import Keyset
+from gorbusha.core.pagination.page import Page, PageRequest, page_of
 from tests.core.db.probe_table import probe_records
 from tests.harness.database_access import DatabaseAccess
 

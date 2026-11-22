@@ -7,14 +7,14 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.connectors.contracts.calendar_errors import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.connectors.contracts.calendar_errors import (
     CalendarConflictError,
     CalendarCursorExpiredError,
     CalendarUnsupportedError,
 )
-from shosai.features.connectors.contracts.calendars import (
+from gorbusha.features.connectors.contracts.calendars import (
     AttendeeResponse,
     CalendarAccess,
     ChangesQuery,
@@ -27,8 +27,8 @@ from shosai.features.connectors.contracts.calendars import (
     WatchRequest,
     WindowQuery,
 )
-from shosai.features.connectors.domain.catalogue import App
-from shosai.features.connectors.infrastructure.store.records import ConnectionRecord
+from gorbusha.features.connectors.domain.catalogue import App
+from gorbusha.features.connectors.infrastructure.store.records import ConnectionRecord
 from tests.features.connectors.calendar_bench import PRIMARY, CalendarBench, calendar
 from tests.features.connectors.google_bench import google
 
@@ -121,7 +121,7 @@ async def test_channels_open_stop_quietly_when_expired_and_notifications_decode(
     scope, connection_id = await connection(calendar)
     expires = datetime(2026, 11, 28, tzinfo=UTC)
 
-    hook = "https://shosai.test/v1/integrations/google/notifications"
+    hook = "https://gorbusha.test/v1/integrations/google/notifications"
     channel = await calendar.calendars.watch(
         scope, connection_id, WatchRequest(PRIMARY, "chan-1", hook, "tok", expires)
     )

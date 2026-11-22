@@ -7,10 +7,10 @@ from datetime import timedelta
 
 from sqlalchemy import insert
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.memory.domain.admission import Admission
-from shosai.features.memory.infrastructure.records import MemoryRefusalRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.memory.domain.admission import Admission
+from gorbusha.features.memory.infrastructure.records import MemoryRefusalRecord
 from tests.features.memory.admission_bench import AdmissionBench, said
 from tests.features.memory.recall_bench import MODEL, ROUTE, axis
 from tests.features.memory.upkeep_bench import NOW, UpkeepBench

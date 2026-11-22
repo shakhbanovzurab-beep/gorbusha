@@ -11,10 +11,10 @@ import sqlalchemy as sa
 from alembic import op
 from psycopg import sql
 
-from shosai.core.db.migration_scope import MigrationScope, grant_to_application
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.schedule.due_rows import DueRows, claim_due
+from gorbusha.core.db.migration_scope import MigrationScope, grant_to_application
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.schedule.due_rows import DueRows, claim_due
 from tests.core.db.operations import run_step
 from tests.harness.connections import Connection
 from tests.harness.database_access import DatabaseAccess

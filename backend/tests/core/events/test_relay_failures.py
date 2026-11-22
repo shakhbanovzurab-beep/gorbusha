@@ -5,13 +5,13 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.events.relay import OutboxRelay, RelayPass
-from shosai.core.events.system import event_task_handlers
-from shosai.core.kernel.homes import Home
-from shosai.core.kv.connection import connect_redis
-from shosai.core.tasks.errors import TaskQueueUnavailableError
-from shosai.core.tasks.queues import TaskQueue
-from shosai.core.tasks.system import build_task_system
+from gorbusha.core.events.relay import OutboxRelay, RelayPass
+from gorbusha.core.events.system import event_task_handlers
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kv.connection import connect_redis
+from gorbusha.core.tasks.errors import TaskQueueUnavailableError
+from gorbusha.core.tasks.queues import TaskQueue
+from gorbusha.core.tasks.system import build_task_system
 from tests.core.events.bench import Applied, event_bench, insert_raw_event, outbox_rows, recording
 from tests.core.events.relay_bench import RecordingSender, write_notes
 from tests.core.kv.outages import closed_port, redis_url

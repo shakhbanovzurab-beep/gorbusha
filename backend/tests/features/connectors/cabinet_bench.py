@@ -13,30 +13,30 @@ import pytest_asyncio
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.connectors.application.cabinet_list import CabinetConnectors
-from shosai.features.connectors.application.credentials import (
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.connectors.application.cabinet_list import CabinetConnectors
+from gorbusha.features.connectors.application.credentials import (
     Credentials,
     CredentialsRejectedError,
     CredentialTools,
     GivenSecret,
 )
-from shosai.features.connectors.application.offers import Offers
-from shosai.features.connectors.application.resources import Resources
-from shosai.features.connectors.channels.http.connect_routes import build_connect_router
-from shosai.features.connectors.channels.http.connector_routes import build_connector_router
-from shosai.features.connectors.contracts import (
+from gorbusha.features.connectors.application.offers import Offers
+from gorbusha.features.connectors.application.resources import Resources
+from gorbusha.features.connectors.channels.http.connect_routes import build_connect_router
+from gorbusha.features.connectors.channels.http.connector_routes import build_connector_router
+from gorbusha.features.connectors.contracts import (
     CONNECTOR_USES,
     ConnectorUses,
     ProviderCall,
     ProviderSession,
 )
-from shosai.features.connectors.contracts.resources import Resource, ResourcePage, ResourceQuery
-from shosai.features.connectors.domain.catalogue import App, AuthKind
-from shosai.features.connectors.infrastructure.providers.base import AccountIdentity
-from shosai.features.identity.contracts import AUTHENTICATOR
+from gorbusha.features.connectors.contracts.resources import Resource, ResourcePage, ResourceQuery
+from gorbusha.features.connectors.domain.catalogue import App, AuthKind
+from gorbusha.features.connectors.infrastructure.providers.base import AccountIdentity
+from gorbusha.features.identity.contracts import AUTHENTICATOR
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
 from tests.features.connectors.connect_bench import USED
@@ -92,7 +92,7 @@ class CabinetBench:
 
 @pytest_asyncio.fixture
 async def cabinet(transport: TransportBench, valkey: Redis) -> AsyncIterator[CabinetBench]:
-    """Both connectors routers at Shosai's public address."""
+    """Both connectors routers at Gorbusha's public address."""
     connect = transport.lifecycle.connect
     registry, http, outbox = connect.wiring
     ports = PortDirectory()
@@ -114,5 +114,5 @@ async def cabinet(transport: TransportBench, valkey: Redis) -> AsyncIterator[Cab
         build_connector_router(services, ports, limiter),
     )
     app = build_probe_app(extra=routers).app
-    async with client_of(app, base_url="https://shosai.test") as client:
+    async with client_of(app, base_url="https://gorbusha.test") as client:
         yield CabinetBench(client, transport)

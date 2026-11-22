@@ -8,18 +8,25 @@ import httpx
 import pytest
 from redis.asyncio import Redis
 
-from shosai.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRef, ModelRoute, Provider
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.requests import (
+from gorbusha.core.ai.calls import (
+    CallClass,
+    CallContext,
+    CallOrigin,
+    ModelRef,
+    ModelRoute,
+    Provider,
+)
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.requests import (
     ChatMessage,
     ChatRequest,
     ReasoningEffort,
     Role,
     TextPart,
 )
-from shosai.core.ai.resilience.breakers import FAILURES_TO_OPEN
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ai.resilience.breakers import FAILURES_TO_OPEN
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.ai.bench import ORG_ID, USER_ID, AiBench, Doubles, ai_bench, context, set_prices
 from tests.core.ai.test_decisions import SOON, TICKET, delivered, recorded
 from tests.doubles.openrouter import chat_answer, stream_answer, usage

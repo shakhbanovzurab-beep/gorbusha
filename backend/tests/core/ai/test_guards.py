@@ -8,19 +8,19 @@ import pytest
 from prometheus_client import CollectorRegistry
 from redis.asyncio import ConnectionPool, Redis
 
-from shosai.core.ai.calls import CallClass, ModelRef, Provider
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.resilience.breakers import (
+from gorbusha.core.ai.calls import CallClass, ModelRef, Provider
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.resilience.breakers import (
     FAILURES_TO_OPEN,
     Breakers,
     Gate,
     LocalBreaker,
     model_part,
 )
-from shosai.core.ai.resilience.metrics import ResilienceMetrics
-from shosai.core.ai.resilience.retries import RetryBudget
-from shosai.core.ai.resilience.slots import ProviderSlots
-from shosai.core.kv.keys import build_key
+from gorbusha.core.ai.resilience.metrics import ResilienceMetrics
+from gorbusha.core.ai.resilience.retries import RetryBudget
+from gorbusha.core.ai.resilience.slots import ProviderSlots
+from gorbusha.core.kv.keys import build_key
 from tests.core.ai.bench import unreachable_valkey
 from tests.core.kv.outages import LateAnswerValkey
 

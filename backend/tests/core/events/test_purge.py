@@ -7,11 +7,11 @@ import pytest
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.events.metrics import EventMetrics
-from shosai.core.events.purge import OutboxPurge, PurgeResult, Retention
-from shosai.core.events.system import PURGE_OUTBOX, event_task_handlers
-from shosai.core.kernel.homes import Home
-from shosai.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.events.metrics import EventMetrics
+from gorbusha.core.events.purge import OutboxPurge, PurgeResult, Retention
+from gorbusha.core.events.system import PURGE_OUTBOX, event_task_handlers
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.tasks.payloads import HomeTaskPayload
 from tests.core.events.bench import event_bench, insert_raw_event
 from tests.harness.connections import Connection, fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess

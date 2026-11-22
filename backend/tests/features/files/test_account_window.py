@@ -11,25 +11,25 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
-from shosai.core.events.records import OutboxMessage
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.files.application.visibility import visible_files
-from shosai.features.files.channels.subscriptions import subscriptions
-from shosai.features.files.domain.leo import bytes_in_use
-from shosai.features.files.infrastructure.file_records import FILE_RESOURCE, StorageFileRecord
-from shosai.features.files.infrastructure.upload_records import StorageUsageRecord
-from shosai.features.identity.channels.subscriptions import audit_operator_action
-from shosai.features.identity.contracts import (
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.files.application.visibility import visible_files
+from gorbusha.features.files.channels.subscriptions import subscriptions
+from gorbusha.features.files.domain.leo import bytes_in_use
+from gorbusha.features.files.infrastructure.file_records import FILE_RESOURCE, StorageFileRecord
+from gorbusha.features.files.infrastructure.upload_records import StorageUsageRecord
+from gorbusha.features.identity.channels.subscriptions import audit_operator_action
+from gorbusha.features.identity.contracts import (
     AccountDeletionCancelled,
     AccountDeletionScheduled,
     OperatorActed,
     Principal,
 )
-from shosai.features.workspaces.contracts import ACCESS_POLICY, Viewer
-from shosai.features.workspaces.infrastructure.share_records import SHARE_RECORDS
+from gorbusha.features.workspaces.contracts import ACCESS_POLICY, Viewer
+from gorbusha.features.workspaces.infrastructure.share_records import SHARE_RECORDS
 from tests.features.files.file_bench import FileBench
 from tests.features.files.upload_bench import person
 from tests.harness.connections import fetch_rows

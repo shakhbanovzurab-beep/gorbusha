@@ -14,8 +14,8 @@ from typing import Any, Final
 
 import pytest
 
-from shosai.features.agent.application.injection_watch import JUDGEMENT_WAIT
-from shosai.features.agent.contracts import InjectionJudge, InjectionPiece
+from gorbusha.features.agent.application.injection_watch import JUDGEMENT_WAIT
+from gorbusha.features.agent.contracts import InjectionJudge, InjectionPiece
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.harness.connections import fetch_rows

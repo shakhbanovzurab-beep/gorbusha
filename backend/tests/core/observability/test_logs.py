@@ -10,12 +10,12 @@ import structlog
 from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.config.values import LogLevel
-from shosai.core.kernel.homes import Home
-from shosai.core.observability.log_context import log_context
-from shosai.core.observability.logs import DroppingQueueHandler
-from shosai.core.observability.metrics import ObservabilityMetrics
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.config.values import LogLevel
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.observability.log_context import log_context
+from gorbusha.core.observability.logs import DroppingQueueHandler
+from gorbusha.core.observability.metrics import ObservabilityMetrics
 from tests.core.observability.capture import captured_logs
 
 USER_ID = UUID("01920000-0000-7000-8000-000000000001")

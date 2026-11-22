@@ -6,12 +6,12 @@ from datetime import UTC, datetime, timedelta
 
 import sqlalchemy as sa
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.billing.infrastructure.minutes_records import UsageEventRecord
-from shosai.features.notes.infrastructure.meeting_records import MeetingRecord
-from shosai.features.notes.infrastructure.notes_records import SettingsRecord
-from shosai.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.billing.infrastructure.minutes_records import UsageEventRecord
+from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
+from gorbusha.features.notes.infrastructure.notes_records import SettingsRecord
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from tests.composition.native_clients import decode_session_start
 from tests.features.notes.meeting_bench import MeetingBench, bearer
 

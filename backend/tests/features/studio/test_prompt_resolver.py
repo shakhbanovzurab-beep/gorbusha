@@ -5,12 +5,12 @@ left out and counted, the built-in prompt when none is active, and the personal 
 import pytest
 from sqlalchemy import delete
 
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.infrastructure.person_records import AgentSkillRecord
-from shosai.features.studio.contracts import RolePrompt, RoutePerson
-from shosai.features.studio.domain.roles import PromptRole
-from shosai.features.studio.infrastructure.person_records import ContextRecord
-from shosai.features.studio.infrastructure.route_metrics import SKILLS_LEFT_OUT
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.infrastructure.person_records import AgentSkillRecord
+from gorbusha.features.studio.contracts import RolePrompt, RoutePerson
+from gorbusha.features.studio.domain.roles import PromptRole
+from gorbusha.features.studio.infrastructure.person_records import ContextRecord
+from gorbusha.features.studio.infrastructure.route_metrics import SKILLS_LEFT_OUT
 from tests.features.studio.catalogue_bench import catalogue_bench, person
 from tests.features.studio.resolution_kit import Resolution, active_prompt, resolution
 from tests.harness.database_access import DatabaseAccess

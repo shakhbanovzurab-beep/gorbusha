@@ -2,9 +2,9 @@
 
 import pytest
 
-from shosai.composition.agent_tools import install_agent_tools
-from shosai.core.agent_tools.catalog import AgentToolCatalog
-from shosai.core.features import FeatureModule, FeatureParts
+from gorbusha.composition.agent_tools import install_agent_tools
+from gorbusha.core.agent_tools.catalog import AgentToolCatalog
+from gorbusha.core.features import FeatureModule, FeatureParts
 from tests.core.agent_tools.probe_tools import ARCHIVE, ARCHIVE_TOOL, SEARCH, SEARCH_TOOL
 
 NOTES = FeatureModule(name="notes", agent_tools=(SEARCH, ARCHIVE))

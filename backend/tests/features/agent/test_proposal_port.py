@@ -13,14 +13,14 @@ import pytest
 from prometheus_client import CollectorRegistry
 from pydantic import JsonValue
 
-from shosai.core.agent_tools.sources import ArtifactKind, ArtifactRef
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.application.action_cards import ActionCards
-from shosai.features.agent.application.proposal_port import PortProposals
-from shosai.features.agent.application.threads import Threads
-from shosai.features.agent.contracts import ProposalOrigin, ProposalRefusedError, ProposalRequest
+from gorbusha.core.agent_tools.sources import ArtifactKind, ArtifactRef
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.application.action_cards import ActionCards
+from gorbusha.features.agent.application.proposal_port import PortProposals
+from gorbusha.features.agent.application.threads import Threads
+from gorbusha.features.agent.contracts import ProposalOrigin, ProposalRefusedError, ProposalRequest
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import HOME, stream_of

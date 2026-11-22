@@ -4,14 +4,14 @@ nothing — counted — when there is nothing to give (memory step 4, MM-D6, MM-
 import uuid
 from datetime import timedelta
 
-from shosai.core.agent_tools.context import Taint
-from shosai.core.agent_tools.provenance import Provenance
-from shosai.core.ai.errors import AiFailure
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.identity.contracts import Principal
-from shosai.features.memory.application.switch import MemorySwitch
-from shosai.features.memory.infrastructure.presence import has_memories_key
+from gorbusha.core.agent_tools.context import Taint
+from gorbusha.core.agent_tools.provenance import Provenance
+from gorbusha.core.ai.errors import AiFailure
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.memory.application.switch import MemorySwitch
+from gorbusha.features.memory.infrastructure.presence import has_memories_key
 from tests.features.memory.recall_bench import MODEL, RecallBench, axis
 
 

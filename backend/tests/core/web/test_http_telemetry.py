@@ -6,8 +6,8 @@ these tests run the HTTP metrics and the native tracing together on every run.
 
 from opentelemetry.trace import SpanKind, StatusCode
 
-from shosai.core.observability.span_privacy import PRIVATE_SPAN_ATTRIBUTES
-from shosai.core.web.http_metrics import ABSENT
+from gorbusha.core.observability.span_privacy import PRIVATE_SPAN_ATTRIBUTES
+from gorbusha.core.web.http_metrics import ABSENT
 from tests.core.observability.capture import captured_logs
 from tests.core.web.metric_samples import requests_counted
 from tests.core.web.probe_app import ITEM_ROUTE, build_probe_app, client_of

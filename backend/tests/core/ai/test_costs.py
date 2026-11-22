@@ -4,10 +4,10 @@ from decimal import Decimal
 
 import pytest
 
-from shosai.core.ai.calls import CallClass, CallContext, CallOrigin, PlatformAccount
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.requests import ChatMessage, ChatRequest, RerankRequest, Role, TextPart
-from shosai.core.kernel.homes import Home
+from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, PlatformAccount
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, RerankRequest, Role, TextPart
+from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import (
     CHAT_MODEL,
     ROUTE,

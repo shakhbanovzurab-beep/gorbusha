@@ -5,8 +5,8 @@ import pytest
 from opentelemetry.trace import StatusCode
 from redis.asyncio import Redis
 
-from shosai.core.ai.errors import AiCallError
-from shosai.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
+from gorbusha.core.ai.errors import AiCallError
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
 from tests.core.ai.bench import CHAT_MODEL, ROUTE, AiBench, Doubles, ai_bench, context, set_prices
 from tests.doubles.openrouter import chat_answer, stream_answer, usage
 from tests.harness.database_access import DatabaseAccess

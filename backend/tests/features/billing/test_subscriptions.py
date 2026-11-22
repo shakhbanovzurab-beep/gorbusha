@@ -6,11 +6,11 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from shosai.core.kernel.homes import Home
-from shosai.features.billing.application.catalogue import Catalogue
-from shosai.features.billing.contracts import EntitlementsUnavailableError
-from shosai.features.billing.domain.plans import FREE_PLAN_ID
-from shosai.features.billing.infrastructure.plan_holders import SubscriptionHolders
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.billing.application.catalogue import Catalogue
+from gorbusha.features.billing.contracts import EntitlementsUnavailableError
+from gorbusha.features.billing.domain.plans import FREE_PLAN_ID
+from gorbusha.features.billing.infrastructure.plan_holders import SubscriptionHolders
 from tests.features.billing.catalogue_bench import created, plan_draft
 from tests.features.billing.entitlement_bench import EntitlementBench
 

@@ -6,17 +6,17 @@ from http import HTTPStatus
 
 from sqlalchemy import select, update
 
-from shosai.core.events.records import OutboxMessage
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.pagination.page import PageRequest
-from shosai.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled
-from shosai.features.notes.application.minutes import MeetingMinutesCount
-from shosai.features.notes.channels.subscriptions import hide_with_account, show_with_account
-from shosai.features.notes.infrastructure.meeting_records import MeetingRecord
-from shosai.features.notes.infrastructure.run_records import RunRecord
-from shosai.features.notes.infrastructure.share_records import (
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.pagination.page import PageRequest
+from gorbusha.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled
+from gorbusha.features.notes.application.minutes import MeetingMinutesCount
+from gorbusha.features.notes.channels.subscriptions import hide_with_account, show_with_account
+from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.features.notes.infrastructure.share_records import (
     ShareCommentRecord,
     ShareLinkRecord,
 )

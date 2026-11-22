@@ -8,19 +8,19 @@ import pytest
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from shosai.core.ai.calls import CallClass, ModelRef, Provider
-from shosai.core.ai.requests import ReasoningEffort
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.billing.contracts import ModelTier, TokenDecision, TokenLimit, TokenRoute
-from shosai.features.studio.contracts import (
+from gorbusha.core.ai.calls import CallClass, ModelRef, Provider
+from gorbusha.core.ai.requests import ReasoningEffort
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.billing.contracts import ModelTier, TokenDecision, TokenLimit, TokenRoute
+from gorbusha.features.studio.contracts import (
     ModelRoleUnconfiguredError,
     ResolvedRoute,
     RoutePerson,
     TokenLimitError,
 )
-from shosai.features.studio.domain.roles import ModelCapability, ModelRole, Tier
-from shosai.features.studio.domain.routing import Substitution
-from shosai.features.studio.infrastructure.route_metrics import SUBSTITUTIONS, UNCONFIGURED
+from gorbusha.features.studio.domain.roles import ModelCapability, ModelRole, Tier
+from gorbusha.features.studio.domain.routing import Substitution
+from gorbusha.features.studio.infrastructure.route_metrics import SUBSTITUTIONS, UNCONFIGURED
 from tests.features.studio.catalogue_bench import catalogue_bench, person
 from tests.features.studio.resolution_kit import (
     FLASH,

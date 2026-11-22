@@ -6,12 +6,12 @@ from email.message import EmailMessage
 import pytest
 import sqlalchemy as sa
 
-from shosai.core.email.delivery import MAX_ATTEMPTS, pause_after
-from shosai.core.email.messages import EmailKind, OutgoingEmail
-from shosai.core.email.records import EmailMessage as MailRow
-from shosai.core.email.records import EmailSuppression
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.email.delivery import MAX_ATTEMPTS, pause_after
+from gorbusha.core.email.messages import EmailKind, OutgoingEmail
+from gorbusha.core.email.records import EmailMessage as MailRow
+from gorbusha.core.email.records import EmailSuppression
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.email.bench import (
     ACCOUNT_MAILBOX,
     NOTIFICATIONS_MAILBOX,
@@ -90,7 +90,7 @@ async def test_a_committed_mail_is_delivered_once_from_its_mailbox(
     [(sender, message)] = captured.received
     [row] = await rows(run_slot)
     assert sender == ACCOUNT_MAILBOX
-    assert message["From"] == f"Shosai <{ACCOUNT_MAILBOX}>"
+    assert message["From"] == f"Gorbusha <{ACCOUNT_MAILBOX}>"
     assert message["Subject"] == "Ваш код 482 913"
     assert message["Message-ID"] == f"<{mail_id.hex}@shosai.example>"
     assert message["Auto-Submitted"] == "auto-generated"

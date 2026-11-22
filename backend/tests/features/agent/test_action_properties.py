@@ -13,10 +13,10 @@ from typing import Final
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from shosai.features.agent.application.action_execution import ActionExecution, Claimed
-from shosai.features.agent.application.egress_calls import EgressCalls
-from shosai.features.agent.application.result_pages import ResultPages
-from shosai.features.agent.domain.action_items import ActionItem
+from gorbusha.features.agent.application.action_execution import ActionExecution, Claimed
+from gorbusha.features.agent.application.egress_calls import EgressCalls
+from gorbusha.features.agent.application.result_pages import ResultPages
+from gorbusha.features.agent.domain.action_items import ActionItem
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.turn_bench import HOME
 

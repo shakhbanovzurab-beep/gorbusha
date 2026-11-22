@@ -6,16 +6,16 @@ for a meeting the owner cannot read, nothing twice, and only the first notes rec
 import uuid
 from datetime import UTC, datetime
 
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.tasks.declaration import TaskDeclaration
-from shosai.core.tasks.payloads import TaskPayload
-from shosai.features.identity.contracts import Principal
-from shosai.features.memory.application.switch import MemorySwitch
-from shosai.features.memory.channels.subscriptions import subscriptions
-from shosai.features.memory.domain.admission import Admission
-from shosai.features.notes.contracts.events import NotesReady
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.tasks.declaration import TaskDeclaration
+from gorbusha.core.tasks.payloads import TaskPayload
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.memory.application.switch import MemorySwitch
+from gorbusha.features.memory.channels.subscriptions import subscriptions
+from gorbusha.features.memory.domain.admission import Admission
+from gorbusha.features.notes.contracts.events import NotesReady
 from tests.features.memory.recall_bench import axis
 from tests.features.memory.recollection_bench import RecollectionBench
 from tests.harness.database_access import DatabaseAccess

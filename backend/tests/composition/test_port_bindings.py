@@ -10,7 +10,7 @@ import ast
 from pathlib import Path
 from typing import Final
 
-SOURCES: Final = Path(__file__).resolve().parents[2] / "src" / "shosai"
+SOURCES: Final = Path(__file__).resolve().parents[2] / "src" / "gorbusha"
 # Мир оценки Leo привязывает свои дублёры портов: это не привязка платформы.
 DOUBLES: Final = frozenset({"eval_world.py"})
 

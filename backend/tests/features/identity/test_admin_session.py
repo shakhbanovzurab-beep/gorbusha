@@ -8,18 +8,18 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.exc import ProgrammingError
 
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.features.identity.application.admin_access import AdminAccess
-from shosai.features.identity.channels.subscriptions import audit_operator_action
-from shosai.features.identity.contracts import ADMIN_COOKIE, OperatorActed, OperatorAction
-from shosai.features.identity.infrastructure.admin_sessions import AdminSessions
-from shosai.features.identity.infrastructure.password_hasher import PasswordHasher
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.features.identity.application.admin_access import AdminAccess
+from gorbusha.features.identity.channels.subscriptions import audit_operator_action
+from gorbusha.features.identity.contracts import ADMIN_COOKIE, OperatorActed, OperatorAction
+from gorbusha.features.identity.infrastructure.admin_sessions import AdminSessions
+from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
 from tests.composition.public_routes import route_snapshot
 from tests.features.identity.admin_bench import ADMIN_USERNAME, sign_in_admin
 from tests.features.identity.registration_bench import registration_bench

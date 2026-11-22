@@ -10,23 +10,23 @@ from typing import Any, cast
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.ai.calls import CallClass, ModelRef, ModelRoute, Provider
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.ports.keys import PortBinding
-from shosai.features.agent.application.preferences import AgentPreferences
-from shosai.features.agent.application.studio_context import voice_layers
-from shosai.features.agent.application.turn_route import leo_route
-from shosai.features.agent.infrastructure.prompts import POLICY
-from shosai.features.billing.contracts import (
+from gorbusha.core.ai.calls import CallClass, ModelRef, ModelRoute, Provider
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.ports.keys import PortBinding
+from gorbusha.features.agent.application.preferences import AgentPreferences
+from gorbusha.features.agent.application.studio_context import voice_layers
+from gorbusha.features.agent.application.turn_route import leo_route
+from gorbusha.features.agent.infrastructure.prompts import POLICY
+from gorbusha.features.billing.contracts import (
     ENTITLEMENTS,
     TOKEN_ALLOWANCE,
     EntitlementSnapshot,
     TokenRoute,
 )
-from shosai.features.identity.contracts import Principal
-from shosai.features.studio.contracts import (
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.studio.contracts import (
     MODEL_ROUTES,
     PROMPT_RESOLVER,
     ModelCapability,
@@ -154,7 +154,7 @@ async def test_a_turn_calls_studio_s_route_and_is_counted_in_its_tier(
     me = uuid.uuid4()
     thread = await turn_bench.thread(me)
 
-    answer = await turn_bench.ask(me, thread, "What is Shosai?")
+    answer = await turn_bench.ask(me, thread, "What is Gorbusha?")
     [run] = await fetch_rows(
         turn_bench.connection, "SELECT tier, token_route FROM agent_runs WHERE user_id = %s", (me,)
     )

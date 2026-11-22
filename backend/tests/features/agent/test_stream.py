@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.agent.domain.stream import (
+from gorbusha.features.agent.domain.stream import (
     TERMINAL,
     EventKind,
     StreamClosedError,

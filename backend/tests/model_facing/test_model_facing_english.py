@@ -4,7 +4,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from shosai.core.agent_tools.spec import ToolEffect, ToolSpec
+from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from tests.model_facing.collector import find_violations
 from tests.model_facing.registry import MODEL_FACING_SOURCES, ModelFacingSource, tool_spec_texts
 

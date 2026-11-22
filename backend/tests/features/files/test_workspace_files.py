@@ -8,16 +8,16 @@ from typing import Any
 
 import pytest
 
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.events.subscriptions import EventSubscription, ReceivedEvent
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.files.channels.http.files import build_files_router
-from shosai.features.files.channels.subscriptions import subscriptions
-from shosai.features.identity.contracts import Principal
-from shosai.features.workspaces.channels.file_consumers import DeletedFiles
-from shosai.features.workspaces.contracts.events import MemberRemoved, WorkspaceDeleted
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.files.channels.http.files import build_files_router
+from gorbusha.features.files.channels.subscriptions import subscriptions
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.workspaces.channels.file_consumers import DeletedFiles
+from gorbusha.features.workspaces.contracts.events import MemberRemoved, WorkspaceDeleted
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.files.file_bench import FileBench
 from tests.features.files.upload_bench import person

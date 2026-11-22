@@ -12,38 +12,38 @@ import pytest_asyncio
 from redis.asyncio import Redis
 from sqlalchemy import select
 
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.events.records import OutboxMessage
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.tasks.sender import TaskSender
-from shosai.features.identity.application.operator_journal import OperatorJournal
-from shosai.features.identity.channels.subscriptions import audit_operator_action
-from shosai.features.identity.contracts import (
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.tasks.sender import TaskSender
+from gorbusha.features.identity.application.operator_journal import OperatorJournal
+from gorbusha.features.identity.channels.subscriptions import audit_operator_action
+from gorbusha.features.identity.contracts import (
     ADMIN_COOKIE,
     ADMIN_GATE,
     IDENTITY_EVENTS,
     OPERATOR_AUDIT,
     OperatorActed,
 )
-from shosai.features.meetings.application.admin_actions import AdminRoomActions
-from shosai.features.meetings.application.admin_views import ServerFacts
-from shosai.features.meetings.application.admin_watch import LiveKitWatch
-from shosai.features.meetings.application.calls import Calls
-from shosai.features.meetings.application.sfu_metrics import LoadNow, LoadSample, NodeLoad
-from shosai.features.meetings.application.video_server import (
+from gorbusha.features.meetings.application.admin_actions import AdminRoomActions
+from gorbusha.features.meetings.application.admin_views import ServerFacts
+from gorbusha.features.meetings.application.admin_watch import LiveKitWatch
+from gorbusha.features.meetings.application.calls import Calls
+from gorbusha.features.meetings.application.sfu_metrics import LoadNow, LoadSample, NodeLoad
+from gorbusha.features.meetings.application.video_server import (
     EgressReport,
     SfuParticipant,
     SfuTrack,
     TrackKind,
 )
-from shosai.features.meetings.channels.http.admin_livekit import build_admin_livekit_router
-from shosai.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
-from shosai.features.meetings.infrastructure.room_passes import RoomPasses
-from shosai.features.meetings.infrastructure.room_records import RoomBanRecord, RoomRecord
+from gorbusha.features.meetings.channels.http.admin_livekit import build_admin_livekit_router
+from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
+from gorbusha.features.meetings.infrastructure.room_passes import RoomPasses
+from gorbusha.features.meetings.infrastructure.room_records import RoomBanRecord, RoomRecord
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.catalogue_bench import ADMIN_SESSION, BenchGate
 from tests.features.meetings.room_bench import NOW, RoomsBench

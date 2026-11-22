@@ -7,9 +7,9 @@ import pytest
 import sqlalchemy as sa
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
-from shosai.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler
-from shosai.core.tasks.queues import TaskQueue
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler
+from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.observability.capture import captured_logs
 from tests.core.tasks.workbench import HomeProbe, eventually, running, settled, workbench
 from tests.harness.connections import fetch_value

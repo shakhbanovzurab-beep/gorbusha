@@ -12,26 +12,26 @@ from prometheus_client import CollectorRegistry
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.tasks.declaration import TaskDeclaration
-from shosai.core.tasks.sender import TaskSender
-from shosai.features.meetings.application.calls import Calls
-from shosai.features.meetings.application.handover import CallTask
-from shosai.features.meetings.application.recording import Recordings
-from shosai.features.meetings.application.recording_rules import RecordingLimits
-from shosai.features.meetings.application.sweep import Sweep
-from shosai.features.meetings.application.video_server import RoomSpec, SfuWebhook, WebhookKind
-from shosai.features.meetings.channels.http.webhook import build_webhook_router
-from shosai.features.meetings.contracts import PENDING_EVENTS
-from shosai.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
-from shosai.features.meetings.infrastructure.call_records import RoomChatMessageRecord
-from shosai.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
-from shosai.features.meetings.infrastructure.room_records import RoomCallRecord, RoomRecord
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.tasks.declaration import TaskDeclaration
+from gorbusha.core.tasks.sender import TaskSender
+from gorbusha.features.meetings.application.calls import Calls
+from gorbusha.features.meetings.application.handover import CallTask
+from gorbusha.features.meetings.application.recording import Recordings
+from gorbusha.features.meetings.application.recording_rules import RecordingLimits
+from gorbusha.features.meetings.application.sweep import Sweep
+from gorbusha.features.meetings.application.video_server import RoomSpec, SfuWebhook, WebhookKind
+from gorbusha.features.meetings.channels.http.webhook import build_webhook_router
+from gorbusha.features.meetings.contracts import PENDING_EVENTS
+from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
+from gorbusha.features.meetings.infrastructure.call_records import RoomChatMessageRecord
+from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
+from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord, RoomRecord
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.meetings.room_bench import NOW, SfuDouble
 from tests.features.meetings.room_kit import add_room, room_row

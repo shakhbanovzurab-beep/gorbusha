@@ -5,10 +5,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from shosai.features.decisions.application.promotion import Promotion
-from shosai.features.decisions.domain.policies import policies_by_key
-from shosai.features.decisions.domain.policies.action_friction import ACTION_FRICTION
-from shosai.features.decisions.infrastructure.policy_admin import StoredRevision, VersionState
+from gorbusha.features.decisions.application.promotion import Promotion
+from gorbusha.features.decisions.domain.policies import policies_by_key
+from gorbusha.features.decisions.domain.policies.action_friction import ACTION_FRICTION
+from gorbusha.features.decisions.infrastructure.policy_admin import StoredRevision, VersionState
 
 NOW = datetime(2026, 11, 20, tzinfo=UTC)
 KEY = "action.friction@1"

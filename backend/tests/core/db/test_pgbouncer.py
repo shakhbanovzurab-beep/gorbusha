@@ -14,10 +14,10 @@ import pytest
 import pytest_asyncio
 import sqlalchemy as sa
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.db.engines import DatabaseProfile
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.db.engines import DatabaseProfile
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.db.tcp_proxy import CountingProxy, Upstream, through
 from tests.harness.database_access import (
     DatabaseAccess,

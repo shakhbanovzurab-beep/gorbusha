@@ -1,11 +1,11 @@
-"""`shosai observability debug`: the operator switches one account's DEBUG lines on and off."""
+"""`gorbusha observability debug`: the operator switches one account's DEBUG lines on and off."""
 
 import uuid
 from pathlib import Path
 
 from redis.asyncio import Redis
 
-from shosai.core.observability.debug_switches import DEBUG_SWITCHES_KEY
+from gorbusha.core.observability.debug_switches import DEBUG_SWITCHES_KEY
 from tests.composition.role_process import run_command
 from tests.harness.process_environ import slot_environ
 from tests.harness.run_slot import RunSlot

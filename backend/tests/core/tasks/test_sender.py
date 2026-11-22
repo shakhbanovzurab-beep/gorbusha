@@ -7,11 +7,11 @@ import pytest
 from redis.asyncio import Redis
 from taskiq import TaskiqMessage
 
-from shosai.core.kv.connection import connect_redis
-from shosai.core.observability.log_context import log_context
-from shosai.core.tasks.declaration import TaskKind
-from shosai.core.tasks.errors import TaskQueueUnavailableError, UnregisteredTaskError
-from shosai.core.tasks.queues import TaskQueue, stream_key, tick_key
+from gorbusha.core.kv.connection import connect_redis
+from gorbusha.core.observability.log_context import log_context
+from gorbusha.core.tasks.declaration import TaskKind
+from gorbusha.core.tasks.errors import TaskQueueUnavailableError, UnregisteredTaskError
+from gorbusha.core.tasks.queues import TaskQueue, stream_key, tick_key
 from tests.core.kv.outages import LateAnswerValkey, closed_port, redis_url, silent_server
 from tests.core.tasks.workbench import Probe, Runs, declare, stream_entries_of, workbench
 

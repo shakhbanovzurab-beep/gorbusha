@@ -12,10 +12,10 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import SpanKind, StatusCode
 from sqlalchemy import exc
 
-from shosai.core.db.tracing import operation_name
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.observability.span_privacy import PrivateAttributesSampler
+from gorbusha.core.db.tracing import operation_name
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.observability.span_privacy import PrivateAttributesSampler
 from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
@@ -60,7 +60,7 @@ async def test_each_statement_is_a_client_span_under_the_current_one(
         assert span.parent is not None
         assert span.parent.span_id == request.get_span_context().span_id
         assert attributes["db.system.name"] == "postgresql"
-        assert attributes["shosai.home"] == "ru"
+        assert attributes["gorbusha.home"] == "ru"
         assert str(attributes["db.namespace"]).startswith("shosai_test_")
         assert SECRET_NOTE not in str(attributes)
         assert str(scope.user_id) not in str(attributes)

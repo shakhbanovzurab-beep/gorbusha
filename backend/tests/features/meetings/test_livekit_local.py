@@ -20,19 +20,24 @@ from livekit.protocol.rtc import SignalResponse
 from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
 
-from shosai.features.meetings.application.video_server import (
+from gorbusha.features.meetings.application.video_server import (
     PassRequest,
     RoomSpec,
     SessionPass,
     VideoServer,
     VideoUnavailableError,
 )
-from shosai.features.meetings.domain.broadcasts import AUDIENCE, ON_STAGE, SPEAKERS_MAX, VIEWERS_MAX
-from shosai.features.meetings.domain.joining import IN_CALL, Grants
-from shosai.features.meetings.domain.principals import Principal, new_identity
-from shosai.features.meetings.infrastructure.livekit_metrics import LiveKitMetrics
-from shosai.features.meetings.infrastructure.livekit_server import open_video_server
-from shosai.features.meetings.settings import LiveKitSettings
+from gorbusha.features.meetings.domain.broadcasts import (
+    AUDIENCE,
+    ON_STAGE,
+    SPEAKERS_MAX,
+    VIEWERS_MAX,
+)
+from gorbusha.features.meetings.domain.joining import IN_CALL, Grants
+from gorbusha.features.meetings.domain.principals import Principal, new_identity
+from gorbusha.features.meetings.infrastructure.livekit_metrics import LiveKitMetrics
+from gorbusha.features.meetings.infrastructure.livekit_server import open_video_server
+from gorbusha.features.meetings.settings import LiveKitSettings
 
 VARIABLES: Final = ("TEST_LIVEKIT_URL", "TEST_LIVEKIT_API_URL", "TEST_LIVEKIT_API_KEY")
 SECRET_VARIABLE: Final = "TEST_LIVEKIT_API_SECRET"

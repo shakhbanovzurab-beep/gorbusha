@@ -12,9 +12,9 @@ from typing import Any
 
 import httpx
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.infrastructure.meeting_records import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
     TranscriptLineRecord,
 )

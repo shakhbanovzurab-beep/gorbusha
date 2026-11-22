@@ -5,27 +5,27 @@ giving instructions only by an active version, judged by the run and the piece (
 
 import uuid
 
-from shosai.core.agent_tools.context import Taint
-from shosai.core.agent_tools.spec import Reversibility
-from shosai.core.ai.decisions import NoulAnswer
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.contracts import (
+from gorbusha.core.agent_tools.context import Taint
+from gorbusha.core.agent_tools.spec import Reversibility
+from gorbusha.core.ai.decisions import NoulAnswer
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.contracts import (
     CardEnd,
     Friction,
     FrictionFacts,
     InjectionPiece,
     RouteRequest,
 )
-from shosai.features.decisions.channels.agent_ports import (
+from gorbusha.features.decisions.channels.agent_ports import (
     AgentFrictionJudge,
     AgentInjectionJudge,
     AgentTurnRouter,
 )
-from shosai.features.decisions.domain.policies.action_friction import ACTION_FRICTION
-from shosai.features.decisions.domain.policies.content_injection import CONTENT_INJECTION
-from shosai.features.decisions.domain.policies.turn_route import TURN_ROUTE
-from shosai.features.decisions.domain.verdicts import Cut
+from gorbusha.features.decisions.domain.policies.action_friction import ACTION_FRICTION
+from gorbusha.features.decisions.domain.policies.content_injection import CONTENT_INJECTION
+from gorbusha.features.decisions.domain.policies.turn_route import TURN_ROUTE
+from gorbusha.features.decisions.domain.verdicts import Cut
 from tests.features.decisions.engine_bench import FRICTION_CUTS, bench, matching, stored
 
 ACTIVE = stored(ACTION_FRICTION, "active", FRICTION_CUTS)

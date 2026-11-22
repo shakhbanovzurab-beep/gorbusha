@@ -1,6 +1,6 @@
 """An environment with TEST_* variables for the harness unit tests; it never connects."""
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 
 SAMPLE_PASSWORD = "sample-secret-value"
 

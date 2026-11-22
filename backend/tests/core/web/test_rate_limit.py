@@ -11,12 +11,12 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.config.sections import WebSettings
-from shosai.core.kv.connection import connect_redis
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimit, RateLimiter
-from shosai.core.web.app import HttpTelemetry, build_http_app
-from shosai.core.web.rate_limit import rate_limited
+from gorbusha.core.config.sections import WebSettings
+from gorbusha.core.kv.connection import connect_redis
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
+from gorbusha.core.web.app import HttpTelemetry, build_http_app
+from gorbusha.core.web.rate_limit import rate_limited
 from tests.core.kv.outages import closed_port, redis_url
 
 SIGN_IN = RateLimit("sign_in", rate=5, period=timedelta(minutes=1), burst=2)

@@ -10,9 +10,9 @@ from datetime import timedelta
 import pytest
 from prometheus_client import CollectorRegistry
 
-from shosai.core.kernel.homes import Home
-from shosai.core.schedule.metrics import ScheduleMetrics
-from shosai.core.schedule.walker import ScheduleWalker, WalkResult
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.schedule.metrics import ScheduleMetrics
+from gorbusha.core.schedule.walker import ScheduleWalker, WalkResult
 from tests.core.schedule.jobs_bench import DAILY_EU, HOURLY, RecordingTicks
 from tests.harness.connections import Connection, fetch_rows
 from tests.harness.database_access import DatabaseAccess

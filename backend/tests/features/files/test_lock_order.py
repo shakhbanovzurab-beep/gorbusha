@@ -15,10 +15,10 @@ from typing import Final
 import pytest
 from sqlalchemy import select
 
-from shosai.core.kernel.homes import Home
-from shosai.features.files.domain.quota import GIB, QuotaAction
-from shosai.features.files.infrastructure.upload_records import StorageUsageRecord
-from shosai.features.identity.contracts import Principal
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.files.domain.quota import GIB, QuotaAction
+from gorbusha.features.files.infrastructure.upload_records import StorageUsageRecord
+from gorbusha.features.identity.contracts import Principal
 from tests.features.files.file_bench import FileBench
 from tests.features.files.test_quota import seed
 from tests.features.files.upload_bench import person

@@ -5,10 +5,10 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select, update
 
-from shosai.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
-from shosai.core.agent_tools.spec import CostClass, Reversibility
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.channels.agent_write_tools import (
+from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
+from gorbusha.core.agent_tools.spec import CostClass, Reversibility
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.channels.agent_write_tools import (
     WRITE_TOOLS,
     MoveToFolder,
     RegenerateNotes,
@@ -16,11 +16,11 @@ from shosai.features.notes.channels.agent_write_tools import (
     SetShareLink,
     TemplateCode,
 )
-from shosai.features.notes.domain.sharing import ShareExpiry
-from shosai.features.notes.domain.templates import BUILTIN_BY_ID
-from shosai.features.notes.infrastructure.meeting_records import MeetingRecord
-from shosai.features.notes.infrastructure.run_records import RunRecord
-from shosai.features.notes.infrastructure.share_records import (
+from gorbusha.features.notes.domain.sharing import ShareExpiry
+from gorbusha.features.notes.domain.templates import BUILTIN_BY_ID
+from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.features.notes.infrastructure.share_records import (
     ShareCommentRecord,
     ShareLinkRecord,
 )

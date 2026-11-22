@@ -6,8 +6,8 @@ import pytest
 from fastapi import APIRouter
 from starlette.types import Message
 
-from shosai.core.config.sections import WebSettings
-from shosai.core.web.http_metrics import ABSENT, OTHER
+from gorbusha.core.config.sections import WebSettings
+from gorbusha.core.web.http_metrics import ABSENT, OTHER
 from tests.core.observability.capture import captured_logs
 from tests.core.web.asgi import asgi_scope, call
 from tests.core.web.metric_samples import requests_counted, samples

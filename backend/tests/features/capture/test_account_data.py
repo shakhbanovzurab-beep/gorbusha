@@ -3,11 +3,11 @@
 import uuid
 from datetime import UTC, datetime
 
-from shosai.core.account_data.handlers import AccountRef
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.capture.application.account_data import CaptureAccountData
-from shosai.features.capture.infrastructure.voice_records import VoiceSessionRecord
+from gorbusha.core.account_data.handlers import AccountRef
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.capture.application.account_data import CaptureAccountData
+from gorbusha.features.capture.infrastructure.voice_records import VoiceSessionRecord
 from tests.harness.database_access import DatabaseAccess
 
 

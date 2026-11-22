@@ -13,8 +13,8 @@ from urllib.parse import urlsplit
 
 from pydantic import SecretStr, ValidationError
 
-from shosai.core.config.sections import StorageSettings, home_prefix
-from shosai.core.kernel.homes import Home
+from gorbusha.core.config.sections import StorageSettings, home_prefix
+from gorbusha.core.kernel.homes import Home
 
 VALKEY_VARIABLE: Final = "TEST_VALKEY_URL"
 REDIS_CACHE_VARIABLE: Final = "TEST_REDIS_CACHE_URL"

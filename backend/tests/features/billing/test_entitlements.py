@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.billing.domain.entitlements import (
+from gorbusha.features.billing.domain.entitlements import (
     RENEWAL_GRACE,
     QueuedPlan,
     SubscriptionFacts,
@@ -14,8 +14,8 @@ from shosai.features.billing.domain.entitlements import (
     entitled,
     next_change,
 )
-from shosai.features.billing.domain.money import Currency, Prices
-from shosai.features.billing.domain.plans import Audience, BillingPeriod, Plan, PlanLimits
+from gorbusha.features.billing.domain.money import Currency, Prices
+from gorbusha.features.billing.domain.plans import Audience, BillingPeriod, Plan, PlanLimits
 
 START = datetime(2026, 10, 1, tzinfo=UTC)
 FREE = Plan("basic", "Basic", Audience.INDIVIDUAL, PlanLimits(120, 0, 0))

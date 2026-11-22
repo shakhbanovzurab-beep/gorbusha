@@ -9,15 +9,15 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import SecretStr
 
-from shosai.core.kernel.homes import Home
-from shosai.features.identity.domain.tokens import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.identity.domain.tokens import (
     ACCESS_TOKEN_LIFETIME,
     AccessClaims,
     InvalidTokenError,
     RefreshClaims,
 )
-from shosai.features.identity.infrastructure.token_codec import TokenCodec
-from shosai.features.identity.settings import TokenKey
+from gorbusha.features.identity.infrastructure.token_codec import TokenCodec
+from gorbusha.features.identity.settings import TokenKey
 
 NEW_KEY = TokenKey("k1", SecretStr("n" * 48))
 DRAFT_SECRET = "draft-jwt-secret-" + "x" * 32

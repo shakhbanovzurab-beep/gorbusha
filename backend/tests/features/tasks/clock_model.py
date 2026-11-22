@@ -11,8 +11,8 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from shosai.features.tasks.domain.board_fields import StopwatchAutomations
-from shosai.features.tasks.domain.clocks import Span, Stopwatch, stopwatch_of
+from gorbusha.features.tasks.domain.board_fields import StopwatchAutomations
+from gorbusha.features.tasks.domain.clocks import Span, Stopwatch, stopwatch_of
 
 
 @dataclass

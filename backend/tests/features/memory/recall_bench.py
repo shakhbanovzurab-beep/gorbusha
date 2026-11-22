@@ -14,23 +14,27 @@ from redis.asyncio import Redis
 from sqlalchemy import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.requests import EmbeddingRequest
-from shosai.core.ai.results import Embeddings, Usage
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.contracts.memory import RecallRequest
-from shosai.features.identity.contracts import CONSENT_READER
-from shosai.features.memory.application.embedding_pass import EmbeddingPass
-from shosai.features.memory.application.fact_list import FactLists
-from shosai.features.memory.application.recall import Recall
-from shosai.features.memory.infrastructure.embeddings import DOCUMENT_PREFIX, QUERY_PREFIX, Embedder
-from shosai.features.memory.infrastructure.metrics import MemoryMetrics
-from shosai.features.memory.infrastructure.records import EMBEDDING_DIMENSIONS, MemoryFactRecord
-from shosai.features.workspaces.contracts import MEMBERSHIP_READER
+from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.requests import EmbeddingRequest
+from gorbusha.core.ai.results import Embeddings, Usage
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.contracts.memory import RecallRequest
+from gorbusha.features.identity.contracts import CONSENT_READER
+from gorbusha.features.memory.application.embedding_pass import EmbeddingPass
+from gorbusha.features.memory.application.fact_list import FactLists
+from gorbusha.features.memory.application.recall import Recall
+from gorbusha.features.memory.infrastructure.embeddings import (
+    DOCUMENT_PREFIX,
+    QUERY_PREFIX,
+    Embedder,
+)
+from gorbusha.features.memory.infrastructure.metrics import MemoryMetrics
+from gorbusha.features.memory.infrastructure.records import EMBEDDING_DIMENSIONS, MemoryFactRecord
+from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER
 from tests.features.memory.facts_api_bench import Spaces
 from tests.harness.database_access import (
     DatabaseAccess,

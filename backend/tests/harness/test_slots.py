@@ -9,7 +9,7 @@ import secrets
 
 import pytest
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.harness.connections import (
     Connection,
     connect,

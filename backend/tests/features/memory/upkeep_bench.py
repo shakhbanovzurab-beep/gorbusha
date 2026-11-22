@@ -11,24 +11,24 @@ from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 from sqlalchemy import insert, select
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.identity.contracts import ACCOUNT_PROFILE_READER, CONSENT_READER
-from shosai.features.memory.application.departures import Departures
-from shosai.features.memory.application.fact_list import FactLists
-from shosai.features.memory.application.forgetting import Forgetting
-from shosai.features.memory.application.invariants import MemoryInvariants
-from shosai.features.memory.application.summaries import Summaries
-from shosai.features.memory.application.summary_facts import SummaryFacts
-from shosai.features.memory.application.upkeep import Upkeep
-from shosai.features.memory.infrastructure.memory_model import MemoryModel
-from shosai.features.memory.infrastructure.metrics import MemoryMetrics, SummaryTrigger
-from shosai.features.memory.infrastructure.records import MemoryFactRecord, MemoryRefusalRecord
-from shosai.features.memory.infrastructure.summary_model import SummaryModel
-from shosai.features.notes.contracts import MEETING_READER
-from shosai.features.workspaces.contracts import MEMBERSHIP_READER
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, CONSENT_READER
+from gorbusha.features.memory.application.departures import Departures
+from gorbusha.features.memory.application.fact_list import FactLists
+from gorbusha.features.memory.application.forgetting import Forgetting
+from gorbusha.features.memory.application.invariants import MemoryInvariants
+from gorbusha.features.memory.application.summaries import Summaries
+from gorbusha.features.memory.application.summary_facts import SummaryFacts
+from gorbusha.features.memory.application.upkeep import Upkeep
+from gorbusha.features.memory.infrastructure.memory_model import MemoryModel
+from gorbusha.features.memory.infrastructure.metrics import MemoryMetrics, SummaryTrigger
+from gorbusha.features.memory.infrastructure.records import MemoryFactRecord, MemoryRefusalRecord
+from gorbusha.features.memory.infrastructure.summary_model import SummaryModel
+from gorbusha.features.notes.contracts import MEETING_READER
+from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER
 from tests.features.memory.admission_bench import CHAT
 from tests.features.memory.facts_api_bench import Meetings, Spaces
 from tests.features.memory.recall_bench import MODEL, Consents, axis

@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.kernel.business_calendar import BusinessCalendar
+from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from tests.doubles.business_calendar import MOSCOW
 
 START = datetime(2026, 1, 1, tzinfo=UTC)

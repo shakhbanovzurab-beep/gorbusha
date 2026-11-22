@@ -11,20 +11,20 @@ import pytest_asyncio
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.composition.features import FEATURES
-from shosai.core.agent_tools.spec import ToolSpec
-from shosai.core.email.account_data import CoreAccountData
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.features.agent.application.account_data import AgentAccountData
-from shosai.features.agent.application.eval_model import SCRIPTED_ROUTE
-from shosai.features.agent.application.eval_runner import EvalRunner, EvalServices
-from shosai.features.agent.application.eval_stage import answered_specs
-from shosai.features.agent.module import AGENT
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.agent_tools.spec import ToolSpec
+from gorbusha.core.email.account_data import CoreAccountData
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.features.agent.application.account_data import AgentAccountData
+from gorbusha.features.agent.application.eval_model import SCRIPTED_ROUTE
+from gorbusha.features.agent.application.eval_runner import EvalRunner, EvalServices
+from gorbusha.features.agent.application.eval_stage import answered_specs
+from gorbusha.features.agent.module import AGENT
 from tests.harness.database_access import DatabaseAccess
 
 

@@ -7,13 +7,13 @@ cost within a tenth of the baseline, and its answer within the budgets in all 16
 
 import pytest
 
-from shosai.core.i18n.locales import SUPPORTED_LANGUAGES
-from shosai.core.kernel.homes import Home
-from shosai.features.agent.application.eval_runner import EvalRunner
-from shosai.features.agent.application.eval_suites import scripted_languages, scripted_trajectory
-from shosai.features.agent.domain.eval_cases import EvalScenario
-from shosai.features.agent.domain.eval_checks import cost_regressions
-from shosai.features.agent.infrastructure.eval_files import load_cost_baseline, load_scenarios
+from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.agent.application.eval_runner import EvalRunner
+from gorbusha.features.agent.application.eval_suites import scripted_languages, scripted_trajectory
+from gorbusha.features.agent.domain.eval_cases import EvalScenario
+from gorbusha.features.agent.domain.eval_checks import cost_regressions
+from gorbusha.features.agent.infrastructure.eval_files import load_cost_baseline, load_scenarios
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot

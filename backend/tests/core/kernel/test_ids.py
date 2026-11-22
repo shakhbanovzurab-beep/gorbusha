@@ -1,6 +1,6 @@
 """Platform ids are UUIDv7: unique and ordered by creation time."""
 
-from shosai.core.kernel.ids import new_id
+from gorbusha.core.kernel.ids import new_id
 
 
 def test_ids_are_version_7_and_sort_by_creation() -> None:

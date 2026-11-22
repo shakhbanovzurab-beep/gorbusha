@@ -3,12 +3,12 @@
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from shosai.core.kernel.homes import Home
-from shosai.core.schedule.jobs import PeriodicJob
-from shosai.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskKind
-from shosai.core.tasks.errors import TaskQueueUnavailableError
-from shosai.core.tasks.payloads import HomeTaskPayload, TaskPayload
-from shosai.core.tasks.queues import TaskQueue
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.schedule.jobs import PeriodicJob
+from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskKind
+from gorbusha.core.tasks.errors import TaskQueueUnavailableError
+from gorbusha.core.tasks.payloads import HomeTaskPayload, TaskPayload
+from gorbusha.core.tasks.queues import TaskQueue
 
 
 def tick(name: str) -> TaskDeclaration[HomeTaskPayload]:

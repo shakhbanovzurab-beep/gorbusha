@@ -5,9 +5,9 @@ from uuid import uuid4
 
 import pytest
 
-from shosai.features.memory.domain.box import BoxReply, NewStatement, plan
-from shosai.features.memory.domain.facts import EndReason, FactKind, FactStatus, MemorySource
-from shosai.features.memory.domain.lifetimes import (
+from gorbusha.features.memory.domain.box import BoxReply, NewStatement, plan
+from gorbusha.features.memory.domain.facts import EndReason, FactKind, FactStatus, MemorySource
+from gorbusha.features.memory.domain.lifetimes import (
     candidate_expired,
     erase_after_departure,
     erase_after_meeting_deleted,
@@ -16,7 +16,7 @@ from shosai.features.memory.domain.lifetimes import (
     purgeable,
     refusal_remembered,
 )
-from shosai.features.memory.domain.summary import (
+from gorbusha.features.memory.domain.summary import (
     SummaryProblem,
     SummaryRefusedError,
     checked,

@@ -7,7 +7,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.workspaces.domain.memberships import (
+from gorbusha.features.workspaces.domain.memberships import (
     MembershipState,
     MembershipTransitionError,
     OwnershipTransferError,
@@ -20,7 +20,7 @@ from shosai.features.workspaces.domain.memberships import (
     ownership_transfer,
     successor,
 )
-from shosai.features.workspaces.domain.roles import WorkspaceRole
+from gorbusha.features.workspaces.domain.roles import WorkspaceRole
 
 START = datetime(2026, 1, 1, tzinfo=UTC)
 ALLOWED = {

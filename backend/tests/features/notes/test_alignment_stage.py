@@ -9,20 +9,20 @@ from typing import Any
 import pytest
 from sqlalchemy import select, update
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.application.align_stage import AlignStage
-from shosai.features.notes.application.pipeline import StageFailedError, StageWork
-from shosai.features.notes.application.run_rows import ensure_run
-from shosai.features.notes.application.transcribe_stage import raw_key
-from shosai.features.notes.domain.runs import RunSource, RunState, Stage, idempotency_key
-from shosai.features.notes.domain.transcript_archive import archive_key
-from shosai.features.notes.infrastructure.meeting_records import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.application.align_stage import AlignStage
+from gorbusha.features.notes.application.pipeline import StageFailedError, StageWork
+from gorbusha.features.notes.application.run_rows import ensure_run
+from gorbusha.features.notes.application.transcribe_stage import raw_key
+from gorbusha.features.notes.domain.runs import RunSource, RunState, Stage, idempotency_key
+from gorbusha.features.notes.domain.transcript_archive import archive_key
+from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
     SpeakerRecord,
     TranscriptLineRecord,
 )
-from shosai.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from tests.features.notes.recording_bench import RecordingBench
 from tests.features.notes.scribe_answers import unmarked
 from tests.features.notes.test_imports import TRANSCRIPTIONS, imported, run_and_meeting

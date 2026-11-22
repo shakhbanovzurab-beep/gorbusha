@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.features.identity.registration_bench import RegistrationBench, registration_bench
 from tests.features.identity.test_sign_in import EMAIL, PASSWORD, account, csrf, login
 from tests.harness.connections import fetch_rows

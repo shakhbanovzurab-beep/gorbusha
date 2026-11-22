@@ -6,17 +6,17 @@ from collections.abc import Mapping
 import httpx
 import pytest
 
-from shosai.core.kernel.homes import Home
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.billing.contracts import ENTITLEMENTS
-from shosai.features.files.channels.bucket_rules import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.billing.contracts import ENTITLEMENTS
+from gorbusha.features.files.channels.bucket_rules import (
     apply_bucket_rules,
     cabinet_origins,
     cors_rules,
     lifecycle_rules,
 )
-from shosai.features.files.channels.http.uploads import build_uploads_router
-from shosai.features.identity.contracts import AUTHENTICATOR
+from gorbusha.features.files.channels.http.uploads import build_uploads_router
+from gorbusha.features.identity.contracts import AUTHENTICATOR
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
 from tests.features.files.upload_bench import UploadBench

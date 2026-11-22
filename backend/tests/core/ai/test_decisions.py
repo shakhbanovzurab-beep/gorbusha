@@ -12,11 +12,11 @@ from typing import Any
 import httpx
 import pytest
 
-from shosai.core.ai.adapters.openrouter_decisions import decision_of
-from shosai.core.ai.calls import ModelRef, ModelRoute, Provider
-from shosai.core.ai.costs.entries import CostEntry
-from shosai.core.ai.costs.writer import RECORD_COST, record_cost_handler
-from shosai.core.ai.decisions import (
+from gorbusha.core.ai.adapters.openrouter_decisions import decision_of
+from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.costs.writer import RECORD_COST, record_cost_handler
+from gorbusha.core.ai.decisions import (
     ChoiceAnswer,
     ChoiceQuestion,
     DecisionRequest,
@@ -25,8 +25,8 @@ from shosai.core.ai.decisions import (
     ScoreAnswer,
     ScoreQuestion,
 )
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.kernel.homes import Home
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import AiBench, Doubles, ai_bench, context, set_prices
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess

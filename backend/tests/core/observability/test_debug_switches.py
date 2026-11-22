@@ -9,20 +9,20 @@ import pytest
 import structlog
 from redis.asyncio import Redis
 
-from shosai.core.observability.debug_logs import DebugScope, DebugSwitch
-from shosai.core.observability.debug_switches import (
+from gorbusha.core.observability.debug_logs import DebugScope, DebugSwitch
+from gorbusha.core.observability.debug_switches import (
     DEBUG_SWITCHES_KEY,
     DebugSwitches,
     following_debug_switches,
 )
-from shosai.core.observability.log_context import log_context
+from gorbusha.core.observability.log_context import log_context
 from tests.core.observability.capture import captured_logs
 
 USER = uuid.UUID("0190f0f0-0000-7000-8000-0000000000d4")
 ORG = uuid.UUID("0190f0f0-0000-7000-8000-0000000000d5")
 NOW = datetime(2026, 10, 16, 12, 0, tzinfo=UTC)
 LATER = timedelta(minutes=10)
-log = structlog.stdlib.get_logger("shosai.tests.switches")
+log = structlog.stdlib.get_logger("gorbusha.tests.switches")
 
 
 async def test_a_switch_is_on_until_its_end_and_then_gone(valkey: Redis) -> None:
@@ -85,7 +85,7 @@ async def test_a_process_follows_the_switches_and_logs_each_change(valkey: Redis
             await asyncio.sleep(0.2)
             with log_context(user_id=USER):
                 log.debug("отладка после выключения")
-        assert logging.getLogger("shosai").level == logging.NOTSET
+        assert logging.getLogger("gorbusha").level == logging.NOTSET
 
     messages = [line["message"] for line in logs.lines()]
     assert "отладка во время переключателя" in messages

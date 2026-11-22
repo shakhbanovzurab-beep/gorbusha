@@ -6,9 +6,9 @@ from uuid import UUID
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.tasks.declaration import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.tasks.declaration import (
     HOLD_GRACE,
     MAX_DELIVERIES,
     NO_RETRY,
@@ -17,8 +17,8 @@ from shosai.core.tasks.declaration import (
     TaskDeclaration,
     TaskKind,
 )
-from shosai.core.tasks.payloads import MASK_SECRETS
-from shosai.core.tasks.queues import TaskQueue
+from gorbusha.core.tasks.payloads import MASK_SECRETS
+from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.tasks.workbench import HomeProbe, Probe, declare
 
 USER_ID = UUID("01920000-0000-7000-8000-000000000001")

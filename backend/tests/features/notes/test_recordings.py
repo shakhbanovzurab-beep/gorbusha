@@ -9,7 +9,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.notes.domain.recordings import (
+from gorbusha.features.notes.domain.recordings import (
     PART_MAX_MS,
     PART_MIN_MS,
     RECORDING_MAX_MS,
@@ -19,7 +19,7 @@ from shosai.features.notes.domain.recordings import (
     readable,
     too_long,
 )
-from shosai.features.notes.infrastructure.media_tools import (
+from gorbusha.features.notes.infrastructure.media_tools import (
     UNREADABLE,
     MediaError,
     MediaLimits,

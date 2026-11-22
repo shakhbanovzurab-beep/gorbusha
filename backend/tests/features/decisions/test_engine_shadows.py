@@ -4,18 +4,18 @@ ADR 0026 point 3)."""
 from collections.abc import Mapping
 from datetime import timedelta
 
-from shosai.features.decisions.contracts import (
+from gorbusha.features.decisions.contracts import (
     ACTION_FRICTION,
     CardFacts,
     CardFriction,
     DecisionReason,
     DecisionSource,
 )
-from shosai.features.decisions.domain.policies.action_friction import (
+from gorbusha.features.decisions.domain.policies.action_friction import (
     ACTION_FRICTION as POLICY,
 )
-from shosai.features.decisions.domain.policies.action_friction import ActionFriction
-from shosai.features.decisions.domain.verdicts import Cut, Verdict
+from gorbusha.features.decisions.domain.policies.action_friction import ActionFriction
+from gorbusha.features.decisions.domain.verdicts import Cut, Verdict
 from tests.features.decisions.engine_bench import FRICTION_CUTS, bench, card_call, matching, stored
 
 STRICT_CUTS = {"matches": Cut(lower=0.96, upper=0.99), "wide": Cut(lower=0.0, upper=0.05)}

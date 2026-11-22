@@ -11,7 +11,7 @@ gone (ADR 0059).
 import uuid
 from dataclasses import dataclass, field
 
-from shosai.features.workspaces.infrastructure.share_records import SHARE_RECORDS
+from gorbusha.features.workspaces.infrastructure.share_records import SHARE_RECORDS
 from tests.support.access_model import (
     GrantRow,
     MemberRow,

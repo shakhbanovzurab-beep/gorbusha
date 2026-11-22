@@ -11,20 +11,20 @@ from typing import cast
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.ai.calls import CallClass, ModelRef, ModelRoute, Provider
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.billing.contracts import ENTITLEMENTS, EntitlementSnapshot, TokenRoute
-from shosai.features.notes.application.notes_studio import NotesStudio, notes_studio
-from shosai.features.notes.application.pipeline import StageFailedError
-from shosai.features.notes.infrastructure.prompts import (
+from gorbusha.core.ai.calls import CallClass, ModelRef, ModelRoute, Provider
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.billing.contracts import ENTITLEMENTS, EntitlementSnapshot, TokenRoute
+from gorbusha.features.notes.application.notes_studio import NotesStudio, notes_studio
+from gorbusha.features.notes.application.pipeline import StageFailedError
+from gorbusha.features.notes.infrastructure.prompts import (
     CONTRACT_START,
     FINDINGS_INSTRUCTIONS,
     MERGE_INSTRUCTIONS,
     SUMMARY_INSTRUCTIONS,
 )
-from shosai.features.studio.contracts import (
+from gorbusha.features.studio.contracts import (
     MODEL_ROUTES,
     PROMPT_RESOLVER,
     ModelCapability,

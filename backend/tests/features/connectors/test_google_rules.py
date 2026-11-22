@@ -5,14 +5,14 @@ from datetime import UTC, datetime, timedelta
 
 from pydantic import SecretStr
 
-from shosai.features.connectors.domain.flows import FlowError
-from shosai.features.connectors.infrastructure.providers.configured import configured_clients
-from shosai.features.connectors.infrastructure.providers.google import (
+from gorbusha.features.connectors.domain.flows import FlowError
+from gorbusha.features.connectors.infrastructure.providers.configured import configured_clients
+from gorbusha.features.connectors.infrastructure.providers.google import (
     GOOGLE,
     GOOGLE_MAIL,
     GoogleAdapter,
 )
-from shosai.features.connectors.settings import ConnectorsSettings
+from gorbusha.features.connectors.settings import ConnectorsSettings
 
 NOW = datetime(2026, 10, 28, tzinfo=UTC)
 

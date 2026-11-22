@@ -8,14 +8,14 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.features.connectors.application.grant_tokens import GrantTokens, TokenTools
-from shosai.features.connectors.application.provider_access import ConnectorProviderAccess
-from shosai.features.connectors.infrastructure.metrics import ConnectorsMetrics
-from shosai.features.connectors.infrastructure.providers.base import ProviderRegistry
-from shosai.features.connectors.infrastructure.transport.guards import ProviderGuards
-from shosai.features.connectors.infrastructure.transport.session import SessionParts
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.features.connectors.application.grant_tokens import GrantTokens, TokenTools
+from gorbusha.features.connectors.application.provider_access import ConnectorProviderAccess
+from gorbusha.features.connectors.infrastructure.metrics import ConnectorsMetrics
+from gorbusha.features.connectors.infrastructure.providers.base import ProviderRegistry
+from gorbusha.features.connectors.infrastructure.transport.guards import ProviderGuards
+from gorbusha.features.connectors.infrastructure.transport.session import SessionParts
 from tests.features.connectors.google_bench import GoogleBench
 
 type Handler = Callable[[httpx.Request], httpx.Response]

@@ -12,8 +12,8 @@ import re
 import uuid
 from typing import Final
 
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.results import ChatDelta
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.results import ChatDelta
 from tests.features.agent.proxy_bench import CHAT, MACOS, MODEL, WINDOWS, ProxyBench, spoken
 from tests.features.agent.turn_bench import HOME
 from tests.features.billing.people_bench import bearer

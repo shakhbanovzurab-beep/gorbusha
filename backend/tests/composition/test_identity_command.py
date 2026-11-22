@@ -1,11 +1,11 @@
-"""`shosai identity admin-password-hash`: the hash of the admin's password (ADR 0049)."""
+"""`gorbusha identity admin-password-hash`: the hash of the admin's password (ADR 0049)."""
 
 import io
 from collections.abc import Iterator
 
 import bcrypt
 
-from shosai.composition.identity_command import (
+from gorbusha.composition.identity_command import (
     EXIT_FAILED,
     EXIT_OK,
     FIRST_PROMPT,
@@ -13,8 +13,8 @@ from shosai.composition.identity_command import (
     PasswordReader,
     run_admin_password_hash,
 )
-from shosai.entrypoints.cli import build_parser
-from shosai.features.identity.domain.admin_credentials import is_bcrypt_hash
+from gorbusha.entrypoints.cli import build_parser
+from gorbusha.features.identity.domain.admin_credentials import is_bcrypt_hash
 
 PASSWORD = "a long admin passphrase"
 

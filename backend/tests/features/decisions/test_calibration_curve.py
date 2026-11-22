@@ -6,17 +6,17 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.ai.decisions import NoulAnswer
-from shosai.core.i18n.locales import SUPPORTED_LANGUAGES
-from shosai.features.decisions.domain.calibration import (
+from gorbusha.core.ai.decisions import NoulAnswer
+from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
+from gorbusha.features.decisions.domain.calibration import (
     cross_fitted,
     expected_calibration_error,
     fit_curve,
 )
-from shosai.features.decisions.domain.gates import calibrated
-from shosai.features.decisions.domain.policies.action_friction import ACTION_FRICTION
-from shosai.features.decisions.domain.verdicts import Cut, Signal, on_curve, read
-from shosai.features.decisions.infrastructure.policy_store import cuts_json, parsed_cuts
+from gorbusha.features.decisions.domain.gates import calibrated
+from gorbusha.features.decisions.domain.policies.action_friction import ACTION_FRICTION
+from gorbusha.features.decisions.domain.verdicts import Cut, Signal, on_curve, read
+from gorbusha.features.decisions.infrastructure.policy_store import cuts_json, parsed_cuts
 from tests.features.decisions.sets_bench import friction_sets
 
 cases = st.lists(

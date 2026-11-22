@@ -6,11 +6,11 @@ from redis.asyncio import Redis
 from structlog.contextvars import clear_contextvars, get_contextvars
 from taskiq import TaskiqMessage, TaskiqResult
 
-from shosai.core.tasks.declaration import TaskKind
-from shosai.core.tasks.deliveries import Delivery, LeavePending
-from shosai.core.tasks.lifecycle import TaskLifecycle
-from shosai.core.tasks.queues import tick_key
-from shosai.core.tasks.ticks import TickMarkers
+from gorbusha.core.tasks.declaration import TaskKind
+from gorbusha.core.tasks.deliveries import Delivery, LeavePending
+from gorbusha.core.tasks.lifecycle import TaskLifecycle
+from gorbusha.core.tasks.queues import tick_key
+from gorbusha.core.tasks.ticks import TickMarkers
 from tests.core.observability.capture import captured_logs
 from tests.core.tasks.workbench import (
     Probe,

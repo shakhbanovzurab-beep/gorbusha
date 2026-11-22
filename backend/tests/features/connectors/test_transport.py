@@ -9,18 +9,18 @@ import pytest
 import structlog
 from sqlalchemy import select
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.connectors.contracts import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.connectors.contracts import (
     NeedsReconnectError,
     NotConnectedError,
     ProviderBusyError,
     ProviderCall,
 )
-from shosai.features.connectors.contracts.provider import ProviderUnavailableError
-from shosai.features.connectors.domain.catalogue import App
-from shosai.features.connectors.infrastructure.metrics import CALLS, QUOTA_NEAR
-from shosai.features.connectors.infrastructure.store.records import ConnectionRecord
+from gorbusha.features.connectors.contracts.provider import ProviderUnavailableError
+from gorbusha.features.connectors.domain.catalogue import App
+from gorbusha.features.connectors.infrastructure.metrics import CALLS, QUOTA_NEAR
+from gorbusha.features.connectors.infrastructure.store.records import ConnectionRecord
 from tests.features.connectors.connect_bench import connect_bench
 from tests.features.connectors.lifecycle_bench import lifecycle
 from tests.features.connectors.transport_bench import TransportBench, body_of, transport

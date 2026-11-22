@@ -5,11 +5,11 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import insert
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.decisions.infrastructure.policy_admin import PolicyAdmin
-from shosai.features.decisions.infrastructure.records import DecisionRow
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.decisions.infrastructure.policy_admin import PolicyAdmin
+from gorbusha.features.decisions.infrastructure.records import DecisionRow
 from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,

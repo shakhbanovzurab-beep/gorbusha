@@ -5,8 +5,8 @@ import asyncio
 import httpx
 import pytest
 
-from shosai.core.ai.adapters.openrouter import OPENROUTER_API
-from shosai.core.ai.listing import (
+from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
+from gorbusha.core.ai.listing import (
     ListedModel,
     ModelListUnavailableError,
     OpenRouterModels,

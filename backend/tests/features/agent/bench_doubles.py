@@ -9,10 +9,10 @@ from typing import Any, Final, Protocol
 
 import pytest
 
-from shosai.core.ports.keys import PortBinding
-from shosai.features.agent.contracts import FrictionJudge, InjectionJudge, TurnRouter
-from shosai.features.agent.contracts.effort import EffortJudge
-from shosai.features.agent.contracts.memory import (
+from gorbusha.core.ports.keys import PortBinding
+from gorbusha.features.agent.contracts import FrictionJudge, InjectionJudge, TurnRouter
+from gorbusha.features.agent.contracts.effort import EffortJudge
+from gorbusha.features.agent.contracts.memory import (
     MEMORY_RECALL,
     PROFILE_FACTS,
     MemoryRecall,

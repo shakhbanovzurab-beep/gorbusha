@@ -7,19 +7,22 @@ from typing import cast
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.tasks.declaration import TaskDeclaration
-from shosai.core.tasks.payloads import TaskPayload
-from shosai.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled
-from shosai.features.workspaces.application.account_visibility import (
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.tasks.declaration import TaskDeclaration
+from gorbusha.core.tasks.payloads import TaskPayload
+from gorbusha.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled
+from gorbusha.features.workspaces.application.account_visibility import (
     AccountEvent,
     apply_account_event,
 )
-from shosai.features.workspaces.channels.consumers import AccountWindow
-from shosai.features.workspaces.channels.tasks import APPLY_ACCOUNT_EVENT, AccountVisibilityPayload
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.features.workspaces.channels.consumers import AccountWindow
+from gorbusha.features.workspaces.channels.tasks import (
+    APPLY_ACCOUNT_EVENT,
+    AccountVisibilityPayload,
+)
+from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.workspaces.probe_resources import NOTES
 from tests.features.workspaces.test_access_policy import policy
 from tests.harness.connections import fetch_value

@@ -12,16 +12,16 @@ import httpx
 import pytest_asyncio
 from prometheus_client import CollectorRegistry
 
-from shosai.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
-from shosai.core.ai.errors import AiCallError
-from shosai.core.ai.requests import ChatRequest
-from shosai.core.ai.results import ChatDelta, Usage
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimit, RateLimiter
-from shosai.features.agent.application.native_proxy import NativeProxy
-from shosai.features.agent.channels.http.native_proxy import build_native_proxy_router
-from shosai.features.agent.infrastructure.proxy_metrics import ProxyMetrics
-from shosai.features.identity.contracts import ACCOUNT_PROFILE_READER
+from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.errors import AiCallError
+from gorbusha.core.ai.requests import ChatRequest
+from gorbusha.core.ai.results import ChatDelta, Usage
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
+from gorbusha.features.agent.application.native_proxy import NativeProxy
+from gorbusha.features.agent.channels.http.native_proxy import build_native_proxy_router
+from gorbusha.features.agent.infrastructure.proxy_metrics import ProxyMetrics
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.agent.turn_bench import ROUTE, TurnBench
 from tests.features.agent.turn_doubles import Profiles

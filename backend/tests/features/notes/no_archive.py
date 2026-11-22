@@ -2,6 +2,6 @@
 
 from typing import Final
 
-from shosai.features.notes.infrastructure.transcript_archive import TranscriptArchive
+from gorbusha.features.notes.infrastructure.transcript_archive import TranscriptArchive
 
 NO_ARCHIVE: Final = TranscriptArchive({})

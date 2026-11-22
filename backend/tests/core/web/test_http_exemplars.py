@@ -4,7 +4,7 @@ import pytest
 from prometheus_client import CollectorRegistry
 from prometheus_client.exposition import choose_encoder
 
-from shosai.core.web.http_metrics import (
+from gorbusha.core.web.http_metrics import (
     DURATION_METRIC,
     SLOW_REQUEST_SECONDS,
     CompletedRequest,

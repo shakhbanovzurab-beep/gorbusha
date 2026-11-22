@@ -16,10 +16,10 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import Connection, NullPool, make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from shosai.composition.metadata import application_metadata
-from shosai.core.db.engines import DRIVER
-from shosai.core.db.migration_scope import MigrationScope, ScopedStep, runs_in
-from shosai.core.db.migrations import (
+from gorbusha.composition.metadata import application_metadata
+from gorbusha.core.db.engines import DRIVER
+from gorbusha.core.db.migration_scope import MigrationScope, ScopedStep, runs_in
+from gorbusha.core.db.migrations import (
     MIGRATION_LOCK_KEY,
     MigrationHistory,
     RevisionState,
@@ -27,9 +27,9 @@ from shosai.core.db.migrations import (
     current_revision,
     upgrade,
 )
-from shosai.core.db.model_base import metadata_for_home
-from shosai.core.db.partitions.policy import is_model_table
-from shosai.core.kernel.homes import Home
+from gorbusha.core.db.model_base import metadata_for_home
+from gorbusha.core.db.partitions.policy import is_model_table
+from gorbusha.core.kernel.homes import Home
 from tests.core.db.operations import run_step
 from tests.harness.connections import fetch_value
 from tests.harness.migrations import migration_targets

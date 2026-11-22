@@ -3,7 +3,7 @@ person may see (memory plan §3.3, step 3)."""
 
 import uuid
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.features.billing.people_bench import bearer
 from tests.features.memory.facts_api_bench import START, FactsBench
 

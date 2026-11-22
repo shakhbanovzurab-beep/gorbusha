@@ -10,10 +10,10 @@ import pytest
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.kv.locks import LockOutagePolicy
-from shosai.features.agent.infrastructure.person_records import AgentSettingsRecord
-from shosai.features.capture.application.voice_minutes import LOCK_TTL
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.kv.locks import LockOutagePolicy
+from gorbusha.features.agent.infrastructure.person_records import AgentSettingsRecord
+from gorbusha.features.capture.application.voice_minutes import LOCK_TTL
 from tests.features.agent.turn_bench import HOME
 from tests.features.capture.voice_bench import CABINET, VoiceBench, hello
 from tests.features.capture.voice_scenario import ANSWER, QUESTION

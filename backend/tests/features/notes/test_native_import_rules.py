@@ -5,13 +5,13 @@ from itertools import pairwise
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.i18n.locales import LOCALES
-from shosai.features.notes.channels.http.native_import_texts import (
+from gorbusha.core.i18n.locales import LOCALES
+from gorbusha.features.notes.channels.http.native_import_texts import (
     FAILURE_TEXTS,
     OTHER_FAILURE,
     failure_text,
 )
-from shosai.features.notes.domain.native_import import (
+from gorbusha.features.notes.domain.native_import import (
     FILENAME_MAX,
     JobStage,
     accepted_name,
@@ -19,7 +19,7 @@ from shosai.features.notes.domain.native_import import (
     media_type_of,
     stored_name,
 )
-from shosai.features.notes.domain.runs import (
+from gorbusha.features.notes.domain.runs import (
     STAGES,
     RunSource,
     RunState,

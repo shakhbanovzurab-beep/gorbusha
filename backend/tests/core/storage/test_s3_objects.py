@@ -6,9 +6,9 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 
-from shosai.core.storage.errors import ObjectNotFoundError
-from shosai.core.storage.port import Disposition
-from shosai.core.storage.s3_objects import content_disposition
+from gorbusha.core.storage.errors import ObjectNotFoundError
+from gorbusha.core.storage.port import Disposition
+from gorbusha.core.storage.s3_objects import content_disposition
 from tests.core.storage.adapters import slot_storage
 from tests.harness.shared_services import SlotBucket
 

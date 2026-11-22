@@ -3,14 +3,14 @@
 import uuid
 from collections.abc import Mapping
 
-from shosai.core.account_data.handlers import AccountRef
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.files.application.account_data import FilesAccountData
-from shosai.features.files.domain.keys import PersonOwner, file_key, held_key, preview_key
-from shosai.features.files.infrastructure.file_records import FileFolderRecord, StorageFileRecord
-from shosai.features.files.infrastructure.held_records import HeldObjectRecord
-from shosai.features.files.infrastructure.upload_records import StorageUsageRecord
+from gorbusha.core.account_data.handlers import AccountRef
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.files.application.account_data import FilesAccountData
+from gorbusha.features.files.domain.keys import PersonOwner, file_key, held_key, preview_key
+from gorbusha.features.files.infrastructure.file_records import FileFolderRecord, StorageFileRecord
+from gorbusha.features.files.infrastructure.held_records import HeldObjectRecord
+from gorbusha.features.files.infrastructure.upload_records import StorageUsageRecord
 from tests.core.storage.adapters import slot_storage
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.shared_services import SlotBucket

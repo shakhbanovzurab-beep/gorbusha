@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from shosai.core.config.sections import WebSettings
+from gorbusha.core.config.sections import WebSettings
 from tests.core.web.probe_app import build_probe_app, client_of
 
 ERROR_RESPONSE_REF = "#/components/schemas/ErrorResponse"

@@ -32,43 +32,43 @@ from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.ai.calls import ModelRef, ModelRoute, Provider
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.storage.port import MultipartUploads, ObjectStorage
-from shosai.features.billing.application.minutes import MinutesMeter
-from shosai.features.billing.contracts import MINUTES_ALLOWANCE
-from shosai.features.files.application.upload_claims import UploadClaims
-from shosai.features.files.contracts import UPLOADS
-from shosai.features.files.infrastructure.upload_records import UploadRecord
-from shosai.features.identity.contracts import (
+from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.storage.port import MultipartUploads, ObjectStorage
+from gorbusha.features.billing.application.minutes import MinutesMeter
+from gorbusha.features.billing.contracts import MINUTES_ALLOWANCE
+from gorbusha.features.files.application.upload_claims import UploadClaims
+from gorbusha.features.files.contracts import UPLOADS
+from gorbusha.features.files.infrastructure.upload_records import UploadRecord
+from gorbusha.features.identity.contracts import (
     ACCOUNT_PROFILE_READER,
     AUTHENTICATOR,
     CONSENT_READER,
     AccountProfile,
 )
-from shosai.features.notes.application.align_stage import AlignStage
-from shosai.features.notes.application.import_jobs import ImportJobs
-from shosai.features.notes.application.imports import RecordingImports
-from shosai.features.notes.application.intake_stage import IntakeStage
-from shosai.features.notes.application.native_imports import NativeImports
-from shosai.features.notes.application.pipeline import PipelineEngine, StageHandler, StageWork
-from shosai.features.notes.application.recording_uploads import RecordingUploads
-from shosai.features.notes.application.stage_task import StageRetryError
-from shosai.features.notes.application.transcribe_stage import TranscribeStage
-from shosai.features.notes.channels.http.imports import build_imports_router
-from shosai.features.notes.channels.http.native_audio import build_native_audio_router
-from shosai.features.notes.channels.http.native_import import build_native_import_router
-from shosai.features.notes.domain.runs import Stage
-from shosai.features.notes.infrastructure.media_tools import MediaLimits, MediaTools
-from shosai.features.notes.infrastructure.part_links import PartLinks, part_client
-from shosai.features.notes.infrastructure.pipeline_metrics import PipelineMetrics
-from shosai.features.workspaces.application.access_policy import WorkspaceAccessPolicy
-from shosai.features.workspaces.contracts import ACCESS_POLICY
-from shosai.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.features.notes.application.align_stage import AlignStage
+from gorbusha.features.notes.application.import_jobs import ImportJobs
+from gorbusha.features.notes.application.imports import RecordingImports
+from gorbusha.features.notes.application.intake_stage import IntakeStage
+from gorbusha.features.notes.application.native_imports import NativeImports
+from gorbusha.features.notes.application.pipeline import PipelineEngine, StageHandler, StageWork
+from gorbusha.features.notes.application.recording_uploads import RecordingUploads
+from gorbusha.features.notes.application.stage_task import StageRetryError
+from gorbusha.features.notes.application.transcribe_stage import TranscribeStage
+from gorbusha.features.notes.channels.http.imports import build_imports_router
+from gorbusha.features.notes.channels.http.native_audio import build_native_audio_router
+from gorbusha.features.notes.channels.http.native_import import build_native_import_router
+from gorbusha.features.notes.domain.runs import Stage
+from gorbusha.features.notes.infrastructure.media_tools import MediaLimits, MediaTools
+from gorbusha.features.notes.infrastructure.part_links import PartLinks, part_client
+from gorbusha.features.notes.infrastructure.pipeline_metrics import PipelineMetrics
+from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.contracts import ACCESS_POLICY
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.ai.bench import AiBench, Doubles, ai_bench, set_prices, set_rate
 from tests.core.storage.adapters import slot_storage
 from tests.core.web.probe_app import build_probe_app, client_of

@@ -2,15 +2,15 @@
 
 from pathlib import Path
 
-from shosai.composition.features import FEATURES, feature_settings_sections
-from shosai.core.config.loading import load_settings
-from shosai.core.config.sections import (
+from gorbusha.composition.features import FEATURES, feature_settings_sections
+from gorbusha.core.config.loading import load_settings
+from gorbusha.core.config.sections import (
     HomeSettings,
     SettingsSection,
     StorageSettings,
     home_prefix,
 )
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 
 ENV_EXAMPLE = Path(__file__).resolve().parents[4] / ".env.example"
 SECTION_TWO = "# 2. "

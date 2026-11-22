@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# Образ бэкенда Shosai: одна сборка на все роли (target architecture §5, §17). Роль — подкоманда
-# `shosai`: api, ws, workers --queue <очередь>, scheduler, migrate, а также команды оператора.
+# Образ бэкенда Gorbusha: одна сборка на все роли (target architecture §5, §17). Роль — подкоманда
+# `gorbusha`: api, ws, workers --queue <очередь>, scheduler, migrate, а также команды оператора.
 # Собирается в CI из контекста backend/ и не собирается ни на одном сервере (F4, урок черновика).
 
 ARG PYTHON_IMAGE=python:3.14.7-slim-trixie
@@ -29,16 +29,16 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 FROM ${PYTHON_IMAGE} AS runtime
 LABEL org.opencontainers.image.source="https://github.com/shakhbanovzurab-beep/shosai" \
-      org.opencontainers.image.title="shosai-backend" \
-      org.opencontainers.image.description="Shosai backend: api, ws, workers, scheduler and migrate roles" \
+      org.opencontainers.image.title="gorbusha-backend" \
+      org.opencontainers.image.description="Gorbusha backend: api, ws, workers, scheduler and migrate roles" \
       org.opencontainers.image.licenses="LicenseRef-Shosai-Commercial"
 # ffmpeg и ffprobe — подпроцессы стадий записей (MT-D10): с пределами времени и памяти через
 # prlimit (util-linux образа), без сети. Пакеты Debian, без рекомендованных, списки apt удалены.
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
-RUN groupadd --system --gid 1001 shosai \
-    && useradd --system --uid 1001 --gid 1001 --no-create-home --shell /usr/sbin/nologin shosai
+RUN groupadd --system --gid 1001 gorbusha \
+    && useradd --system --uid 1001 --gid 1001 --no-create-home --shell /usr/sbin/nologin gorbusha
 COPY --link --from=build --chown=1001:1001 /app/.venv /app/.venv
 # В контейнере процесс слушает все интерфейсы своей сети; снаружи его открывает только edge.
 ENV PATH=/app/.venv/bin:$PATH \
@@ -49,5 +49,5 @@ WORKDIR /app
 USER 1001:1001
 # HTTP_PORT: публичный порт api и ws; OPS_PORT: /livez, /readyz, /metrics каждой роли.
 EXPOSE 8000 9100
-ENTRYPOINT ["shosai"]
+ENTRYPOINT ["gorbusha"]
 CMD ["api"]

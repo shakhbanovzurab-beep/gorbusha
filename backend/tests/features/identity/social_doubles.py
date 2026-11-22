@@ -3,8 +3,8 @@
 from collections.abc import Mapping
 from typing import Final
 
-from shosai.features.identity.domain.social import Provider, SocialIdentity
-from shosai.features.identity.infrastructure.social.base import SocialProviderFailedError
+from gorbusha.features.identity.domain.social import Provider, SocialIdentity
+from gorbusha.features.identity.infrastructure.social.base import SocialProviderFailedError
 
 PROVIDER_PAGE: Final = "https://provider.example/authorize"
 WIDGET_REDIRECT: Final = "https://shosai.example/v1/auth/social/vk/callback"

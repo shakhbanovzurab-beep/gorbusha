@@ -7,13 +7,13 @@ from typing import Any
 
 from sqlalchemy import insert, select
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.decisions.application.reliability import ReliabilityPass
-from shosai.features.decisions.domain.policies import policies_by_key
-from shosai.features.decisions.domain.reliability import BandKey, DecisionGroup, Tally, tallied
-from shosai.features.decisions.infrastructure.records import (
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.decisions.application.reliability import ReliabilityPass
+from gorbusha.features.decisions.domain.policies import policies_by_key
+from gorbusha.features.decisions.domain.reliability import BandKey, DecisionGroup, Tally, tallied
+from gorbusha.features.decisions.infrastructure.records import (
     DecisionOutcomeRow,
     DecisionRow,
     ReliabilityRow,

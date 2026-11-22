@@ -16,7 +16,7 @@ from typing import Final
 
 import httpx
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.features.tasks.task_bench import TaskBench, bearer
 from tests.harness.connections import Connection
 from tests.harness.run_slot import RunSlot

@@ -11,8 +11,8 @@ from openpyxl import Workbook
 from pptx import Presentation
 from pptx.util import Inches
 
-from shosai.core.documents.extraction import DocumentReader, ExtractionError
-from shosai.core.documents.formats import DocumentFormat, FileKind, sniff
+from gorbusha.core.documents.extraction import DocumentReader, ExtractionError
+from gorbusha.core.documents.formats import DocumentFormat, FileKind, sniff
 
 
 def pdf_bytes(text: str) -> bytes:

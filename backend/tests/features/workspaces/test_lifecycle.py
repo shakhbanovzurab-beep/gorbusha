@@ -4,10 +4,10 @@ import uuid
 
 import pytest
 
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.workspaces.contracts.events import SuspensionSource
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.workspaces.contracts.events import SuspensionSource
 from tests.features.workspaces.services import (
     FixedSeats,
     audit_actions,

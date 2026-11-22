@@ -8,16 +8,16 @@ from typing import cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.ai.requests import ChatMessage, Role, TextPart
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.application.proxy_studio import (
+from gorbusha.core.ai.requests import ChatMessage, Role, TextPart
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.proxy_studio import (
     PROXY_ROLES,
     StudioLayers,
     studio_layers,
     system_messages,
 )
-from shosai.features.agent.infrastructure.prompts import PROXY_CODE, PROXY_RESPONSES, PROXY_SKILLS
-from shosai.features.studio.contracts import (
+from gorbusha.features.agent.infrastructure.prompts import PROXY_CODE, PROXY_RESPONSES, PROXY_SKILLS
+from gorbusha.features.studio.contracts import (
     PROMPT_RESOLVER,
     PlatformFeature,
     PlatformLayer,

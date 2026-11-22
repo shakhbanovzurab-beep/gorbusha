@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.composition.role_process import RoleProcess, messages, role_process
 from tests.core.db.tcp_proxy import CountingProxy, Upstream, through
 from tests.harness.process_environ import slot_environ

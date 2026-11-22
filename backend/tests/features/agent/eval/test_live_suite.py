@@ -14,21 +14,21 @@ from typing import Final
 
 from redis.asyncio import Redis
 
-from shosai.core.ai.calls import CallContext, ModelRoute
-from shosai.core.ai.requests import ChatRequest
-from shosai.core.ai.results import ChatDelta, ChatResult, Usage
-from shosai.features.agent.application.eval_judge import Judge
-from shosai.features.agent.application.eval_model import SCRIPTED, SCRIPTED_ROUTE, ScriptedRounds
-from shosai.features.agent.application.eval_runner import EvalRunner
-from shosai.features.agent.application.eval_suites import LiveSuite
-from shosai.features.agent.application.run_context import text_of
-from shosai.features.agent.domain.eval_report import (
+from gorbusha.core.ai.calls import CallContext, ModelRoute
+from gorbusha.core.ai.requests import ChatRequest
+from gorbusha.core.ai.results import ChatDelta, ChatResult, Usage
+from gorbusha.features.agent.application.eval_judge import Judge
+from gorbusha.features.agent.application.eval_model import SCRIPTED, SCRIPTED_ROUTE, ScriptedRounds
+from gorbusha.features.agent.application.eval_runner import EvalRunner
+from gorbusha.features.agent.application.eval_suites import LiveSuite
+from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.domain.eval_report import (
     LiveBaseline,
     Quantiles,
     live_regressions,
     summarize,
 )
-from shosai.features.agent.infrastructure.eval_files import live_report_markdown, load_scenarios
+from gorbusha.features.agent.infrastructure.eval_files import live_report_markdown, load_scenarios
 from tests.features.agent.eval.conftest import eval_services
 from tests.harness.database_access import DatabaseAccess
 

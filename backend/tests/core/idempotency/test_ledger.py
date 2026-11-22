@@ -8,21 +8,21 @@ import pytest
 import sqlalchemy as sa
 from prometheus_client import CollectorRegistry
 
-from shosai.core.idempotency.errors import (
+from gorbusha.core.idempotency.errors import (
     IdempotencyKeyReusedError,
     ReadOnlyEffectTransactionError,
 )
-from shosai.core.idempotency.ledger import (
+from gorbusha.core.idempotency.ledger import (
     EffectKey,
     EffectLedger,
     EffectScope,
     account_key,
     fingerprint_of,
 )
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.idempotency.purge import EffectKeyPurge
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.idempotency.purge import EffectKeyPurge
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.idempotency.ledger_bench import NOTES, NoteWriter, NoteWritten
 from tests.harness.connections import fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess

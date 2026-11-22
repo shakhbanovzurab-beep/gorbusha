@@ -8,9 +8,9 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic_settings import BaseSettings
 
-from shosai.core.config.loading import ConfigurationError, _SectionReader, load_settings
-from shosai.core.config.values import Environment, LogLevel
-from shosai.core.kernel.homes import Home
+from gorbusha.core.config.loading import ConfigurationError, _SectionReader, load_settings
+from gorbusha.core.config.values import Environment, LogLevel
+from gorbusha.core.kernel.homes import Home
 from tests.core.config.sample_environ import (
     REQUIRED_VARIABLES,
     SAMPLE_FERNET_KEY,

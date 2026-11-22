@@ -7,19 +7,19 @@ from datetime import timedelta
 
 import pytest
 
-from shosai.core.agent_tools.spec import Reversibility
-from shosai.core.ai.calls import CallClass, CallOrigin
-from shosai.core.ai.errors import AiFailure
-from shosai.core.kernel.homes import Home
-from shosai.features.decisions.contracts import (
+from gorbusha.core.agent_tools.spec import Reversibility
+from gorbusha.core.ai.calls import CallClass, CallOrigin
+from gorbusha.core.ai.errors import AiFailure
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.decisions.contracts import (
     ACTION_FRICTION,
     CardFriction,
     CardResolution,
     DecisionReason,
     DecisionSource,
 )
-from shosai.features.decisions.domain.outcomes import Subject, SubjectKind
-from shosai.features.decisions.domain.policies.action_friction import ACTION_FRICTION as POLICY
+from gorbusha.features.decisions.domain.outcomes import Subject, SubjectKind
+from gorbusha.features.decisions.domain.policies.action_friction import ACTION_FRICTION as POLICY
 from tests.features.decisions.engine_bench import FRICTION_CUTS, bench, card_call, matching, stored
 
 ACTIVE = stored(POLICY, "active", FRICTION_CUTS)

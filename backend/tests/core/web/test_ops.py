@@ -6,9 +6,9 @@ from contextlib import asynccontextmanager
 import httpx
 from prometheus_client import CollectorRegistry, Counter
 
-from shosai.core.health.probes import DependencyProbe
-from shosai.core.health.readiness import Readiness
-from shosai.core.web.ops import build_ops_app
+from gorbusha.core.health.probes import DependencyProbe
+from gorbusha.core.health.readiness import Readiness
+from gorbusha.core.web.ops import build_ops_app
 
 OPENMETRICS = "application/openmetrics-text"
 

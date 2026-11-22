@@ -4,11 +4,11 @@ from datetime import timedelta
 
 import pytest
 
-from shosai.core.db.engines import DatabaseProfile
-from shosai.core.db.errors import HomeUnavailableError
-from shosai.core.db.metrics import register_pool_occupancy
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.db.engines import DatabaseProfile
+from gorbusha.core.db.errors import HomeUnavailableError
+from gorbusha.core.db.metrics import register_pool_occupancy
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.db.tcp_proxy import CountingProxy, Upstream, through
 from tests.harness.database_access import (
     DatabaseAccess,

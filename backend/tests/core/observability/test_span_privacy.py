@@ -5,15 +5,15 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.sdk.trace.sampling import Decision
 from prometheus_client import CollectorRegistry
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.config.sections import ObservabilitySettings
-from shosai.core.config.values import Environment
-from shosai.core.observability.metrics import ObservabilityMetrics
-from shosai.core.observability.span_privacy import (
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.config.sections import ObservabilitySettings
+from gorbusha.core.config.values import Environment
+from gorbusha.core.observability.metrics import ObservabilityMetrics
+from gorbusha.core.observability.span_privacy import (
     PRIVATE_SPAN_ATTRIBUTES,
     PrivateAttributesSampler,
 )
-from shosai.core.observability.tracing import build_tracer_provider
+from gorbusha.core.observability.tracing import build_tracer_provider
 
 START_ATTRIBUTES = {
     "http.request.method": "GET",

@@ -9,27 +9,27 @@ from typing import cast
 
 from sqlalchemy import select
 
-from shosai.core.account_data.handlers import AccountRef
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.files.contracts.held_objects import HELD_OBJECTS, HeldObjects
-from shosai.features.tasks.application.account_data import TasksAccountData
-from shosai.features.tasks.infrastructure.attachment_records import TaskAttachmentRecord
-from shosai.features.tasks.infrastructure.board_records import (
+from gorbusha.core.account_data.handlers import AccountRef
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.files.contracts.held_objects import HELD_OBJECTS, HeldObjects
+from gorbusha.features.tasks.application.account_data import TasksAccountData
+from gorbusha.features.tasks.infrastructure.attachment_records import TaskAttachmentRecord
+from gorbusha.features.tasks.infrastructure.board_records import (
     BoardColumnRecord,
     BoardRecord,
     TaskPlacementRecord,
     TaskSettingsRecord,
 )
-from shosai.features.tasks.infrastructure.clock_records import TaskClockSpanRecord
-from shosai.features.tasks.infrastructure.sticker_records import (
+from gorbusha.features.tasks.infrastructure.clock_records import TaskClockSpanRecord
+from gorbusha.features.tasks.infrastructure.sticker_records import (
     StickerRecord,
     StickerStateRecord,
     TaskStickerValueRecord,
 )
-from shosai.features.tasks.infrastructure.task_records import MeetingTaskSetRecord, TaskRecord
-from shosai.features.tasks.infrastructure.thread_records import (
+from gorbusha.features.tasks.infrastructure.task_records import MeetingTaskSetRecord, TaskRecord
+from gorbusha.features.tasks.infrastructure.thread_records import (
     TaskCommentRecord,
     TaskSubtaskRecord,
 )

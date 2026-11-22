@@ -6,23 +6,23 @@ from datetime import UTC, datetime
 from redis.asyncio import Redis
 from sqlalchemy import select
 
-from shosai.core.account_data.handlers import AccountRef
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.application.account_data import AgentAccountData
-from shosai.features.agent.infrastructure.person_records import (
+from gorbusha.core.account_data.handlers import AccountRef
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.application.account_data import AgentAccountData
+from gorbusha.features.agent.infrastructure.person_records import (
     AgentEvalCaseRecord,
     AgentFeedbackRecord,
     AgentSettingsRecord,
     AgentSkillRecord,
 )
-from shosai.features.agent.infrastructure.run_keys import lease_key, log_key
-from shosai.features.agent.infrastructure.run_records import (
+from gorbusha.features.agent.infrastructure.run_keys import lease_key, log_key
+from gorbusha.features.agent.infrastructure.run_records import (
     AgentActionRecord,
     AgentAuditRecord,
     AgentRunRecord,
 )
-from shosai.features.agent.infrastructure.thread_records import (
+from gorbusha.features.agent.infrastructure.thread_records import (
     AgentMessageRecord,
     AgentThreadRecord,
     AgentToolResultRecord,

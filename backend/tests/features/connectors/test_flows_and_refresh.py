@@ -7,7 +7,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.connectors.domain.flows import (
+from gorbusha.features.connectors.domain.flows import (
     CALLBACK_PAGE,
     FlowError,
     Outcome,
@@ -22,7 +22,7 @@ from shosai.features.connectors.domain.flows import (
     new_nonce,
     new_verifier,
 )
-from shosai.features.connectors.domain.refresh import (
+from gorbusha.features.connectors.domain.refresh import (
     KEEPALIVE_FLOOR,
     RefreshOutcome,
     classify_refresh,

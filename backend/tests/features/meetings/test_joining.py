@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from shosai.features.meetings.domain.joining import (
+from gorbusha.features.meetings.domain.joining import (
     IN_CALL,
     LIVEKIT_TOKEN_TTL,
     ROOM_PASS_TTL,
@@ -17,8 +17,8 @@ from shosai.features.meetings.domain.joining import (
     join_refusal,
     may_remove,
 )
-from shosai.features.meetings.domain.principals import Principal
-from shosai.features.meetings.domain.rooms import ClosedBy, Room, RoomState, closed
+from gorbusha.features.meetings.domain.principals import Principal
+from gorbusha.features.meetings.domain.rooms import ClosedBy, Room, RoomState, closed
 
 OWNER = uuid.uuid4()
 ROOM = Room(

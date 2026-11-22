@@ -5,10 +5,10 @@ import uuid
 from http import HTTPStatus
 from typing import Any
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
-from shosai.features.notes.infrastructure.notes_records import TemplateRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
+from gorbusha.features.notes.infrastructure.notes_records import TemplateRecord
 from tests.features.notes.library_bench import LibraryBench, MeetingSeed, bearer
 from tests.features.notes.test_library_isolation import MEETING_COLUMNS
 from tests.harness.run_slot import RunSlot

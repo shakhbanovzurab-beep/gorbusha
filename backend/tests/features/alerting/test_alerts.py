@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from shosai.features.alerting.domain.alerts import (
+from gorbusha.features.alerting.domain.alerts import (
     BusinessAlert,
     Severity,
     account_deleted,

@@ -7,19 +7,19 @@ from uuid import UUID
 import httpx
 from redis.asyncio import Redis
 
-from shosai.core.ai.adapters.openrouter import OPENROUTER_API
-from shosai.core.ai.calls import PlatformAccount
-from shosai.core.ai.costs.entries import CostEntry
-from shosai.core.ai.spend.guard import Ceilings
-from shosai.core.ai.spend.kill_switch import KillSwitch
-from shosai.core.ai.spend.reports import (
+from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
+from gorbusha.core.ai.calls import PlatformAccount
+from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.spend.guard import Ceilings
+from gorbusha.core.ai.spend.kill_switch import KillSwitch
+from gorbusha.core.ai.spend.reports import (
     ReportPeriod,
     SpendReports,
     SummaryGroup,
 )
-from shosai.core.ai.spend.standing import OpenRouterCredits, SpendStanding
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
+from gorbusha.core.ai.spend.standing import OpenRouterCredits, SpendStanding
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
 from tests.core.ai.bench import ORG_ID, USER_ID, Doubles, ai_bench
 from tests.doubles.business_calendar import MOSCOW
 from tests.harness.database_access import DatabaseAccess

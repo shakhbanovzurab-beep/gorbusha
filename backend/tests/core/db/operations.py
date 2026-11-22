@@ -11,9 +11,9 @@ from alembic.runtime.migration import MigrationContext
 from sqlalchemy import Connection, NullPool, make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from shosai.core.db.engines import DRIVER
-from shosai.core.db.migration_scope import MigrationScope
-from shosai.core.kernel.homes import Home
+from gorbusha.core.db.engines import DRIVER
+from gorbusha.core.db.migration_scope import MigrationScope
+from gorbusha.core.kernel.homes import Home
 from tests.harness.run_slot import RunSlot
 
 type SchemaStep = Callable[[MigrationScope], None]

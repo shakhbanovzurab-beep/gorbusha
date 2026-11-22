@@ -12,28 +12,28 @@ from redis.asyncio import Redis
 from sqlalchemy import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.identity.contracts import AUTHENTICATOR
-from shosai.features.memory.application.fact_changes import FactChanges
-from shosai.features.memory.application.fact_list import FactLists
-from shosai.features.memory.application.fact_restore import FactRestore
-from shosai.features.memory.application.switch import MemorySwitch
-from shosai.features.memory.channels.http.facts import build_memory_router
-from shosai.features.memory.infrastructure.metrics import MemoryMetrics
-from shosai.features.memory.infrastructure.records import MemoryFactRecord
-from shosai.features.notes.contracts import (
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts import AUTHENTICATOR
+from gorbusha.features.memory.application.fact_changes import FactChanges
+from gorbusha.features.memory.application.fact_list import FactLists
+from gorbusha.features.memory.application.fact_restore import FactRestore
+from gorbusha.features.memory.application.switch import MemorySwitch
+from gorbusha.features.memory.channels.http.facts import build_memory_router
+from gorbusha.features.memory.infrastructure.metrics import MemoryMetrics
+from gorbusha.features.memory.infrastructure.records import MemoryFactRecord
+from gorbusha.features.notes.contracts import (
     MEETING_READER,
     MeetingFacts,
     MeetingNotFoundError,
     TranscriptPage,
 )
-from shosai.features.notes.domain.meetings import MeetingStatus
-from shosai.features.workspaces.contracts import MEMBERSHIP_READER, ActiveMembership, Viewer
-from shosai.features.workspaces.domain.roles import WorkspaceRole
+from gorbusha.features.notes.domain.meetings import MeetingStatus
+from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER, ActiveMembership, Viewer
+from gorbusha.features.workspaces.domain.roles import WorkspaceRole
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
 from tests.harness.database_access import DatabaseAccess

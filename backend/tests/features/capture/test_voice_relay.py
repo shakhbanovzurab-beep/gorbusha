@@ -6,8 +6,8 @@ from datetime import timedelta
 
 import pytest
 
-from shosai.core.ai.errors import AiFailure
-from shosai.core.ai.results import (
+from gorbusha.core.ai.errors import AiFailure
+from gorbusha.core.ai.results import (
     LiveAudio,
     LiveChannel,
     LiveEnd,
@@ -17,10 +17,10 @@ from shosai.core.ai.results import (
     LiveToolsCancelled,
     LiveTurnEnd,
 )
-from shosai.features.capture.channels.voice_links import RelayTimes
-from shosai.features.capture.channels.voice_relay import VoiceRelay
-from shosai.features.capture.domain.voice import VoiceEnd
-from shosai.features.capture.infrastructure.voice_texts import TOOL_FAILED
+from gorbusha.features.capture.channels.voice_links import RelayTimes
+from gorbusha.features.capture.channels.voice_relay import VoiceRelay
+from gorbusha.features.capture.domain.voice import VoiceEnd
+from gorbusha.features.capture.infrastructure.voice_texts import TOOL_FAILED
 from tests.features.capture.relay_doubles import CARD, FOUND, Cabinet, Gemini, Minutes, Talk, until
 
 SPEECH = b"\x01\x00" * 8

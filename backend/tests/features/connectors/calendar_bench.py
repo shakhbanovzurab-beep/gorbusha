@@ -15,10 +15,10 @@ import httpx
 import pytest_asyncio
 from redis.asyncio import Redis
 
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.connectors.application.calendars import ConnectorCalendars
-from shosai.features.connectors.domain.catalogue import App
-from shosai.features.connectors.infrastructure.providers.google_calendar import GoogleCalendar
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.connectors.application.calendars import ConnectorCalendars
+from gorbusha.features.connectors.domain.catalogue import App
+from gorbusha.features.connectors.infrastructure.providers.google_calendar import GoogleCalendar
 from tests.features.connectors.google_bench import GoogleBench, Person
 from tests.features.connectors.provider_sessions import provider_access
 

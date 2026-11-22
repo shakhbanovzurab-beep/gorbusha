@@ -5,10 +5,10 @@ from dataclasses import dataclass
 from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 
-from shosai.core.storage.metrics import StorageMetrics
-from shosai.core.storage.s3_client import S3Calls
-from shosai.core.storage.s3_multipart import S3MultipartUploads
-from shosai.core.storage.s3_objects import S3ObjectStorage
+from gorbusha.core.storage.metrics import StorageMetrics
+from gorbusha.core.storage.s3_client import S3Calls
+from gorbusha.core.storage.s3_multipart import S3MultipartUploads
+from gorbusha.core.storage.s3_objects import S3ObjectStorage
 from tests.harness.shared_services import SlotBucket
 
 

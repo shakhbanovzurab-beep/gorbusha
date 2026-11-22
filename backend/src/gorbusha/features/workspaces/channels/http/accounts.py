@@ -1,0 +1,202 @@
+"""The account-side HTTP routes: portal role, current account and team (G0.2/G0.5)."""
+
+from datetime import date
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header
+from pydantic import BaseModel
+
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts import Principal, bearer_principal
+from gorbusha.features.workspaces.application.portal import Portal
+from gorbusha.features.workspaces.application.team import Team, TeamFacts
+from gorbusha.features.workspaces.contracts import AccountFacts
+from gorbusha.features.workspaces.domain.accounts import JobTitle
+
+
+class PortalAccessView(BaseModel):
+    """The role the cabinet opens and the home of the first one."""
+
+    role: str
+    roles: list[str]
+    home: str
+
+
+class SupplierView(BaseModel):
+    specialization: str
+    description: str
+    rating: float
+    delivery_days: int
+    min_order: int
+    tags: list[str]
+    directory_status: str
+
+
+class StoreView(BaseModel):
+    profile: str
+
+
+class AccountView(BaseModel):
+    account_id: UUID
+    kind: str
+    status: str
+    name: str
+    legal_name: str
+    city: str
+    address: str
+    contact_name: str
+    phone: str
+    email: str
+    since: date | None
+    plan_id: UUID | None
+    supplier: SupplierView | None
+    store: StoreView | None
+
+
+class MemberView(BaseModel):
+    membership_id: UUID
+    user_id: UUID
+    full_name: str
+    email: str | None
+    job_title: str
+    is_owner: bool
+    is_you: bool
+
+
+class PositionView(BaseModel):
+    job_title: str
+    permissions: list[str]
+
+
+class TeamView(BaseModel):
+    account: AccountView
+    items: list[MemberView]
+    positions: list[PositionView]
+
+
+class JobTitlePatch(BaseModel):
+    job_title: JobTitle
+
+
+class OwnershipTransfer(BaseModel):
+    membership_id: UUID
+
+
+def account_view(account: AccountFacts) -> AccountView:
+    return AccountView(
+        account_id=account.org_id,
+        kind=account.kind.value,
+        status=account.status.value,
+        name=account.name,
+        legal_name=account.legal_name,
+        city=account.city,
+        address=account.address,
+        contact_name=account.contact_name,
+        phone=account.phone,
+        email=account.email,
+        since=account.since,
+        plan_id=account.plan_id,
+        supplier=(
+            SupplierView(
+                specialization=account.supplier.specialization,
+                description=account.supplier.description,
+                rating=float(account.supplier.rating),
+                delivery_days=account.supplier.delivery_days,
+                min_order=account.supplier.min_order,
+                tags=list(account.supplier.tags),
+                directory_status=account.supplier.directory_status.value,
+            )
+            if account.supplier is not None
+            else None
+        ),
+        store=StoreView(profile=account.store.profile) if account.store is not None else None,
+    )
+
+
+def team_view(facts: TeamFacts) -> TeamView:
+    return TeamView(
+        account=account_view(facts.account),
+        items=[
+            MemberView(
+                membership_id=item.membership_id,
+                user_id=item.user_id,
+                full_name=item.full_name,
+                email=item.email,
+                job_title=item.job_title.value,
+                is_owner=item.is_owner,
+                is_you=item.is_you,
+            )
+            for item in facts.members
+        ],
+        positions=[
+            PositionView(
+                job_title=title.value,
+                permissions=sorted(permission.value for permission in permissions),
+            )
+            for title, permissions in facts.positions
+        ],
+    )
+
+
+def build_accounts_router(portal: Portal, team: Team, ports: PortDirectory) -> APIRouter:
+    """The portal role, the current account and its team."""
+    router = APIRouter(prefix="/v1", tags=["accounts"])
+    person_dependency = bearer_principal(ports)
+    portal_role_header = Annotated[str | None, Header(alias="X-Portal-Role")]
+
+    @router.get("/access/role")
+    async def access_role(
+        person: Annotated[Principal, Depends(person_dependency)],
+    ) -> PortalAccessView:
+        """The roles of the person's active accounts; 403 when there is none."""
+        access = await portal.access(person)
+        return PortalAccessView(role=access.role, roles=list(access.roles), home=access.home)
+
+    @router.get("/account")
+    async def current_account(
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: portal_role_header = None,
+    ) -> AccountView:
+        """The account the current panel works in."""
+        facts = await team.read(person, portal_role)
+        return account_view(facts.account)
+
+    @router.get("/account/team")
+    async def account_team(
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: portal_role_header = None,
+    ) -> TeamView:
+        """The active members of the current account and the position matrix."""
+        facts = await team.read(person, portal_role)
+        return team_view(facts)
+
+    @router.patch("/account/team/{membership_id}", status_code=204)
+    async def change_job_title(
+        membership_id: UUID,
+        body: JobTitlePatch,
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: portal_role_header = None,
+    ) -> None:
+        """The head gives a member a new job title."""
+        await team.change_title(person, portal_role, membership_id, body.job_title)
+
+    @router.delete("/account/team/{membership_id}", status_code=204)
+    async def remove_member(
+        membership_id: UUID,
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: portal_role_header = None,
+    ) -> None:
+        """The head removes a member; the owner and themselves stay."""
+        await team.remove(person, portal_role, membership_id)
+
+    @router.post("/account/ownership/transfer", status_code=204)
+    async def transfer_ownership(
+        body: OwnershipTransfer,
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: portal_role_header = None,
+    ) -> None:
+        """The owner hands the account to an active member."""
+        await team.transfer_ownership(person, portal_role, body.membership_id)
+
+    return router

@@ -10,19 +10,19 @@ import pytest
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import DBAPIError
 
-from shosai.core.account_data.handlers import AccountRef
-from shosai.core.db.model_base import ModelBase
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.studio.application.account_data import StudioAccountData
-from shosai.features.studio.infrastructure.person_records import (
+from gorbusha.core.account_data.handlers import AccountRef
+from gorbusha.core.db.model_base import ModelBase
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.studio.application.account_data import StudioAccountData
+from gorbusha.features.studio.infrastructure.person_records import (
     ContextRecord,
     PromptRecord,
     PromptSkillRecord,
     RoleModelRecord,
     RolePromptRecord,
 )
-from shosai.features.studio.infrastructure.platform_records import (
+from gorbusha.features.studio.infrastructure.platform_records import (
     CatalogueRecord,
     PlatformVersionRecord,
     RoleDefaultRecord,

@@ -11,15 +11,15 @@ from typing import Final
 import pytest
 from sqlalchemy.dialects.postgresql import insert
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.features.files.application.file_edits import FileChanges
-from shosai.features.files.application.leo_sweep import LeoSweep
-from shosai.features.files.domain.quota import QuotaAction
-from shosai.features.files.infrastructure.file_records import FileFolderRecord, StorageFileRecord
-from shosai.features.files.infrastructure.upload_records import StorageUsageRecord
-from shosai.features.identity.contracts import Principal
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.files.application.file_edits import FileChanges
+from gorbusha.features.files.application.leo_sweep import LeoSweep
+from gorbusha.features.files.domain.quota import QuotaAction
+from gorbusha.features.files.infrastructure.file_records import FileFolderRecord, StorageFileRecord
+from gorbusha.features.files.infrastructure.upload_records import StorageUsageRecord
+from gorbusha.features.identity.contracts import Principal
 from tests.features.files.file_bench import FileBench
 from tests.features.files.upload_bench import person
 from tests.harness.connections import fetch_value

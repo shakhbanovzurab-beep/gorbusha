@@ -6,10 +6,10 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.agent_tools.context import Taint
-from shosai.core.agent_tools.provenance import Provenance
-from shosai.core.agent_tools.sources import SourceKind, SourceRef
-from shosai.features.agent.domain.budgets import (
+from gorbusha.core.agent_tools.context import Taint
+from gorbusha.core.agent_tools.provenance import Provenance
+from gorbusha.core.agent_tools.sources import SourceKind, SourceRef
+from gorbusha.features.agent.domain.budgets import (
     HARD_ROUNDS,
     SOFT_ROUNDS,
     estimate_tokens,
@@ -17,8 +17,8 @@ from shosai.features.agent.domain.budgets import (
     recent_window,
     round_policy,
 )
-from shosai.features.agent.domain.sources import SOURCES_MAX, SourceLedger
-from shosai.features.agent.domain.wrapper import (
+from gorbusha.features.agent.domain.sources import SOURCES_MAX, SourceLedger
+from gorbusha.features.agent.domain.wrapper import (
     Label,
     boundary,
     closing,

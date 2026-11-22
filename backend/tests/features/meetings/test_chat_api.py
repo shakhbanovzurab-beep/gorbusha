@@ -6,9 +6,9 @@ import uuid
 
 import httpx
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.meetings.infrastructure.room_records import RoomCallRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord
 from tests.features.meetings.room_bench import NOW, RoomsBench
 
 

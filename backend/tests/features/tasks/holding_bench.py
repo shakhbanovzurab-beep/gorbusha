@@ -12,19 +12,19 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.tasks.declaration import TaskDeclaration
-from shosai.features.files.application.held_objects import HeldObjectsService
-from shosai.features.files.application.preview_task import PreviewPayload
-from shosai.features.files.application.previews import Previews
-from shosai.features.files.application.upload_rules import UploadRequest
-from shosai.features.files.domain.keys import PersonOwner, file_key
-from shosai.features.files.domain.purposes import UploadPurpose
-from shosai.features.files.infrastructure.file_records import StorageFileRecord
-from shosai.features.files.infrastructure.upload_records import StorageUsageRecord
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.tasks.declaration import TaskDeclaration
+from gorbusha.features.files.application.held_objects import HeldObjectsService
+from gorbusha.features.files.application.preview_task import PreviewPayload
+from gorbusha.features.files.application.previews import Previews
+from gorbusha.features.files.application.upload_rules import UploadRequest
+from gorbusha.features.files.domain.keys import PersonOwner, file_key
+from gorbusha.features.files.domain.purposes import UploadPurpose
+from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
+from gorbusha.features.files.infrastructure.upload_records import StorageUsageRecord
 from tests.features.files.upload_bench import UploadBench, person
 from tests.harness.database_access import ProcessShape, open_database_access, slot_urls
 from tests.harness.run_slot import RunSlot

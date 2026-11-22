@@ -4,12 +4,12 @@ import uuid
 
 from prometheus_client import CollectorRegistry
 
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.application.after_turn import AfterTurn, ThreadTask
-from shosai.features.agent.application.thread_care import ThreadCare
-from shosai.features.agent.contracts.events import TurnCompleted
-from shosai.features.identity.contracts import CONSENT_READER
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.after_turn import AfterTurn, ThreadTask
+from gorbusha.features.agent.application.thread_care import ThreadCare
+from gorbusha.features.agent.contracts.events import TurnCompleted
+from gorbusha.features.identity.contracts import CONSENT_READER
 from tests.features.agent.test_context import text_of
 from tests.features.agent.turn_bench import HOME, ROUTE, TurnBench, stream_of
 from tests.features.agent.turn_doubles import SentTasks, Terms, Utility

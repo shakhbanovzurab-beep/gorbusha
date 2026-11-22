@@ -10,7 +10,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Final
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.harness.connections import Connection, connect, fetch_value
 from tests.harness.guards import ensure_prepared_test_database
 from tests.harness.settings import DatabaseTarget, HarnessSettings, HomeTargets

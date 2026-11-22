@@ -10,8 +10,8 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from starlette.types import ASGIApp
 
-from shosai.core.web.health import build_health_router
-from shosai.core.web.http_metrics import ABSENT, KNOWN_METHODS, OTHER, status_labels
+from gorbusha.core.web.health import build_health_router
+from gorbusha.core.web.http_metrics import ABSENT, KNOWN_METHODS, OTHER, status_labels
 from tests.core.web.asgi import asgi_scope, call
 from tests.core.web.metric_samples import requests_counted
 from tests.core.web.probe_app import build_probe_app, probe_router

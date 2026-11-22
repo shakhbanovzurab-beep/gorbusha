@@ -5,10 +5,10 @@ import uuid
 
 import httpx
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.meetings.application.video_server import RoomSpec
-from shosai.features.meetings.infrastructure.room_records import RoomCallRecord, RoomRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.meetings.application.video_server import RoomSpec
+from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord, RoomRecord
 from tests.features.meetings.room_bench import NOW, RoomsBench
 
 KEY = {"Idempotency-Key": "new-meeting-1"}

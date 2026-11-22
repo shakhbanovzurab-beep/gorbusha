@@ -4,11 +4,11 @@ no consent write nothing (memory step 7)."""
 
 import uuid
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.identity.contracts import Principal
-from shosai.features.memory.application.summaries import Written
-from shosai.features.memory.infrastructure.metrics import SummaryTrigger
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.memory.application.summaries import Written
+from gorbusha.features.memory.infrastructure.metrics import SummaryTrigger
 from tests.features.billing.people_bench import bearer
 from tests.features.memory.summary_bench import SummaryBench
 

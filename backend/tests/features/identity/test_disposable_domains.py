@@ -3,10 +3,10 @@
 import pytest
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
-from shosai.features.identity.domain import emails
-from shosai.features.identity.domain.emails import is_disposable, normalize_email
-from shosai.features.identity.domain.social import Provider
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.identity.domain import emails
+from gorbusha.features.identity.domain.emails import is_disposable, normalize_email
+from gorbusha.features.identity.domain.social import Provider
 from tests.features.identity.registration_bench import BenchOptions, form, registration_bench
 from tests.features.identity.social_doubles import ProviderDouble, identity
 from tests.features.identity.test_email_sign_in import WORLD, codes, start, verify

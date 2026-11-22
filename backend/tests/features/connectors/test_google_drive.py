@@ -13,28 +13,28 @@ import pytest_asyncio
 from redis.asyncio import Redis
 from sqlalchemy import select
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.connectors.application.file_sources import ConnectorFileSources
-from shosai.features.connectors.application.picker import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.connectors.application.file_sources import ConnectorFileSources
+from gorbusha.features.connectors.application.picker import (
     DrivePicker,
     PickerSetup,
     PickerUnavailableError,
 )
-from shosai.features.connectors.application.resources import Resources
-from shosai.features.connectors.channels.http.picker_routes import build_picker_router
-from shosai.features.connectors.contracts import CONNECTOR_USES, ConnectorUses
-from shosai.features.connectors.contracts.files import FileQuery, FileTooLargeError
-from shosai.features.connectors.contracts.resources import ResourceQuery
-from shosai.features.connectors.domain.catalogue import App
-from shosai.features.connectors.infrastructure.providers.google_drive import (
+from gorbusha.features.connectors.application.resources import Resources
+from gorbusha.features.connectors.channels.http.picker_routes import build_picker_router
+from gorbusha.features.connectors.contracts import CONNECTOR_USES, ConnectorUses
+from gorbusha.features.connectors.contracts.files import FileQuery, FileTooLargeError
+from gorbusha.features.connectors.contracts.resources import ResourceQuery
+from gorbusha.features.connectors.domain.catalogue import App
+from gorbusha.features.connectors.infrastructure.providers.google_drive import (
     FOLDER,
     GoogleDrive,
     GoogleDriveResources,
 )
-from shosai.features.connectors.infrastructure.store.records import ConnectionRecord
-from shosai.features.identity.contracts import AUTHENTICATOR
+from gorbusha.features.connectors.infrastructure.store.records import ConnectionRecord
+from gorbusha.features.identity.contracts import AUTHENTICATOR
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest, bearer
 from tests.features.connectors.google_bench import GoogleBench, google
@@ -113,7 +113,7 @@ async def drive(google: GoogleBench, valkey: Redis) -> AsyncIterator[DriveBench]
     app = build_probe_app(extra=(build_picker_router(picker, ports),)).app
     async with (
         provider_access(google, valkey, ("www.googleapis.com", api.handle)) as access,
-        client_of(app, base_url="https://shosai.test") as http,
+        client_of(app, base_url="https://gorbusha.test") as http,
     ):
         yield DriveBench(
             ConnectorFileSources(access, {App.GOOGLE_DRIVE: adapter}),

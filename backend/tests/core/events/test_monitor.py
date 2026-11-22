@@ -5,9 +5,9 @@ from datetime import timedelta
 import pytest
 from prometheus_client import CollectorRegistry
 
-from shosai.core.events.metrics import EventMetrics
-from shosai.core.events.monitor import OutboxMonitor
-from shosai.core.kernel.homes import Home
+from gorbusha.core.events.metrics import EventMetrics
+from gorbusha.core.events.monitor import OutboxMonitor
+from gorbusha.core.kernel.homes import Home
 from tests.core.db.tcp_proxy import CountingProxy, Upstream, through
 from tests.core.events.bench import insert_raw_event
 from tests.core.kv.outages import closed_port

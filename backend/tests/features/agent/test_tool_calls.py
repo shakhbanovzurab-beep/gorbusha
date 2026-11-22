@@ -4,10 +4,10 @@ import json
 import uuid
 from typing import Any
 
-from shosai.core.ai.requests import ChatRequest, Role
-from shosai.core.ai.results import ChatDelta
-from shosai.features.agent.application.run_context import text_of
-from shosai.features.agent.infrastructure.prompts import CONCLUDE, LAST_ROUND
+from gorbusha.core.ai.requests import ChatRequest, Role
+from gorbusha.core.ai.results import ChatDelta
+from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.infrastructure.prompts import CONCLUDE, LAST_ROUND
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.agent.turn_doubles import Script

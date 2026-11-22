@@ -6,12 +6,12 @@ from datetime import UTC, datetime
 
 import httpx
 
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.ids import new_id
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.contracts.events import SkillRemoved
-from shosai.features.studio.channels.subscriptions import skill_removed
-from shosai.features.studio.domain.roles import Tier
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.contracts.events import SkillRemoved
+from gorbusha.features.studio.channels.subscriptions import skill_removed
+from gorbusha.features.studio.domain.roles import Tier
 from tests.features.billing.people_bench import bearer
 from tests.features.studio.catalogue_bench import entry, openrouter_list
 from tests.features.studio.person_bench import PersonBench, someone

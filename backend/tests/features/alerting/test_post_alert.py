@@ -8,13 +8,13 @@ import httpx
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.config.values import Environment
-from shosai.core.kernel.homes import Home
-from shosai.core.tasks.declaration import MAX_DELIVERIES
-from shosai.features.alerting.channels.tasks import POST_ALERT, AlertPayload, task_handlers
-from shosai.features.alerting.domain.alerts import spend_exceeded
-from shosai.features.alerting.infrastructure.alertmanager import Alertmanager
-from shosai.features.alerting.infrastructure.metrics import AlertingMetrics
+from gorbusha.core.config.values import Environment
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.tasks.declaration import MAX_DELIVERIES
+from gorbusha.features.alerting.channels.tasks import POST_ALERT, AlertPayload, task_handlers
+from gorbusha.features.alerting.domain.alerts import spend_exceeded
+from gorbusha.features.alerting.infrastructure.alertmanager import Alertmanager
+from gorbusha.features.alerting.infrastructure.metrics import AlertingMetrics
 from tests.core.tasks.workbench import eventually, running, settled, workbench
 
 USER_ID = uuid.UUID("0190f0f0-0000-7000-8000-0000000000a3")

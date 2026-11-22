@@ -7,9 +7,9 @@ import httpx
 import pytest
 from sqlalchemy import update
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.meetings.infrastructure.room_records import RoomBanRecord, RoomRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.meetings.infrastructure.room_records import RoomBanRecord, RoomRecord
 from tests.features.meetings.room_bench import NOW, PLATFORM_CEILING, RoomsBench
 
 GUEST = {"name": "Гость", "device": {"os": "linux", "client": "web", "browser": "Firefox 140"}}

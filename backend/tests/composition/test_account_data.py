@@ -5,21 +5,21 @@ from collections.abc import AsyncIterator, Mapping
 import pytest
 from sqlalchemy import Column, ForeignKey, MetaData, Table, Uuid
 
-from shosai.composition.account_data import (
+from gorbusha.composition.account_data import (
     account_data_problems,
     check_account_handlers,
 )
-from shosai.composition.features import FEATURES, account_data_specs
-from shosai.composition.metadata import application_metadata
-from shosai.core.account_data.handlers import (
+from gorbusha.composition.features import FEATURES, account_data_specs
+from gorbusha.composition.metadata import application_metadata
+from gorbusha.core.account_data.handlers import (
     ACCOUNT_DATA_HANDLERS,
     AccountRef,
     ExportFile,
     handler_problems,
 )
-from shosai.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
-from shosai.core.kernel.homes import Home
-from shosai.core.ports.directory import PortDirectory
+from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.ports.directory import PortDirectory
 
 
 def fixture_metadata() -> MetaData:

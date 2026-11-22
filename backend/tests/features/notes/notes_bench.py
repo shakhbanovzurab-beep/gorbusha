@@ -19,41 +19,41 @@ from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.ai.calls import ModelRef, ModelRoute, Provider
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.events.records import OutboxMessage
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.tasks.declaration import TaskDeclaration
-from shosai.features.identity.contracts import AUTHENTICATOR, CONSENT_READER
-from shosai.features.notes.application.findings_stage import FindingsStage
-from shosai.features.notes.application.notes_model import NotesModel
-from shosai.features.notes.application.pipeline import PipelineEngine, StageHandler
-from shosai.features.notes.application.run_rows import stage_state
-from shosai.features.notes.application.stage_task import StagePayload, StageRetryError
-from shosai.features.notes.application.write_up_rewrites import WriteUpRewrites
-from shosai.features.notes.application.write_up_stage import WriteUpStage
-from shosai.features.notes.channels.http.write_up import build_write_up_router
-from shosai.features.notes.domain.runs import RunSource, Stage, initial_progress
-from shosai.features.notes.infrastructure.meeting_records import (
+from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.tasks.declaration import TaskDeclaration
+from gorbusha.features.identity.contracts import AUTHENTICATOR, CONSENT_READER
+from gorbusha.features.notes.application.findings_stage import FindingsStage
+from gorbusha.features.notes.application.notes_model import NotesModel
+from gorbusha.features.notes.application.pipeline import PipelineEngine, StageHandler
+from gorbusha.features.notes.application.run_rows import stage_state
+from gorbusha.features.notes.application.stage_task import StagePayload, StageRetryError
+from gorbusha.features.notes.application.write_up_rewrites import WriteUpRewrites
+from gorbusha.features.notes.application.write_up_stage import WriteUpStage
+from gorbusha.features.notes.channels.http.write_up import build_write_up_router
+from gorbusha.features.notes.domain.runs import RunSource, Stage, initial_progress
+from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
     TranscriptLineRecord,
 )
-from shosai.features.notes.infrastructure.notes_metrics import NotesMetrics
-from shosai.features.notes.infrastructure.notes_records import FindingRecord, NotesRecord
-from shosai.features.notes.infrastructure.pipeline_metrics import PipelineMetrics
-from shosai.features.notes.infrastructure.run_records import RunRecord
-from shosai.features.notes.module import NOTES
-from shosai.features.workspaces.application.access_policy import WorkspaceAccessPolicy
-from shosai.features.workspaces.contracts import ACCESS_POLICY
-from shosai.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
-from shosai.features.workspaces.module import WORKSPACES
+from gorbusha.features.notes.infrastructure.notes_metrics import NotesMetrics
+from gorbusha.features.notes.infrastructure.notes_records import FindingRecord, NotesRecord
+from gorbusha.features.notes.infrastructure.pipeline_metrics import PipelineMetrics
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.features.notes.module import NOTES
+from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.contracts import ACCESS_POLICY
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.features.workspaces.module import WORKSPACES
 from tests.core.ai.bench import Doubles, ai_bench, set_prices, set_rate
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.entitlement_bench import Clock

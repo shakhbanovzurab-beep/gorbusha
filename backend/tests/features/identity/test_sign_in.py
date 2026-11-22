@@ -6,10 +6,10 @@ import pytest
 from psycopg import sql
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
-from shosai.features.identity.domain.accounts import AccountState
-from shosai.features.identity.infrastructure import directory as directory_module
-from shosai.features.identity.infrastructure.account_markers import AccountMarker
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.identity.domain.accounts import AccountState
+from gorbusha.features.identity.infrastructure import directory as directory_module
+from gorbusha.features.identity.infrastructure.account_markers import AccountMarker
 from tests.features.identity.registration_bench import (
     BenchOptions,
     RegistrationBench,

@@ -10,18 +10,18 @@ from prometheus_client import CollectorRegistry
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.identity.contracts import ACCOUNT_PROFILE_READER, CONSENT_READER
-from shosai.features.memory.application.meeting_recollection import MeetingRecollection
-from shosai.features.memory.infrastructure.embeddings import Embedder
-from shosai.features.memory.infrastructure.metrics import MemoryMetrics
-from shosai.features.memory.infrastructure.recollector import Recollector
-from shosai.features.memory.infrastructure.records import MemoryFactRecord
-from shosai.features.notes.contracts import (
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, CONSENT_READER
+from gorbusha.features.memory.application.meeting_recollection import MeetingRecollection
+from gorbusha.features.memory.infrastructure.embeddings import Embedder
+from gorbusha.features.memory.infrastructure.metrics import MemoryMetrics
+from gorbusha.features.memory.infrastructure.recollector import Recollector
+from gorbusha.features.memory.infrastructure.records import MemoryFactRecord
+from gorbusha.features.notes.contracts import (
     MEETING_FINDINGS,
     MEETING_READER,
     FindingFacts,
@@ -32,7 +32,7 @@ from shosai.features.notes.contracts import (
     ParticipantFacts,
     TranscriptPage,
 )
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.memory.admission_bench import CHAT
 from tests.features.memory.facts_api_bench import START
 from tests.features.memory.recall_bench import ROUTE, Consents, VectorModel

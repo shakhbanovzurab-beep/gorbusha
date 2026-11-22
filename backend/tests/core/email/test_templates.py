@@ -2,9 +2,9 @@
 
 import pytest
 
-from shosai.core.email.check import MAIL_CHECK
-from shosai.core.email.messages import EmailKind
-from shosai.core.email.templates import (
+from gorbusha.core.email.check import MAIL_CHECK
+from gorbusha.core.email.messages import EmailKind
+from gorbusha.core.email.templates import (
     EmailRenderer,
     EmailTemplate,
     EmailTemplates,
@@ -61,7 +61,7 @@ def test_the_plain_text_part_carries_the_content_without_markup() -> None:
 
     assert "<" not in rendered.text
     assert "123 456" in rendered.text
-    assert "Open Shosai: https://shosai.example/app/" in rendered.text
+    assert "Open Gorbusha: https://shosai.example/app/" in rendered.text
     assert "https://shosai.example/u" in rendered.text
     assert "https://shosai.example/email/shosai-icon.png" in rendered.html
 

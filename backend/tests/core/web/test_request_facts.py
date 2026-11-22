@@ -10,11 +10,11 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from prometheus_client import CollectorRegistry
 
-from shosai.core.config.sections import WebSettings
-from shosai.core.kernel.homes import Home
-from shosai.core.web.app import HttpTelemetry, build_http_app
-from shosai.core.web.http_metrics import DURATION_METRIC
-from shosai.core.web.request_facts import note_caller
+from gorbusha.core.config.sections import WebSettings
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.web.app import HttpTelemetry, build_http_app
+from gorbusha.core.web.http_metrics import DURATION_METRIC
+from gorbusha.core.web.request_facts import note_caller
 from tests.core.observability.capture import captured_logs
 
 USER_ID = uuid4()
@@ -75,4 +75,4 @@ async def test_the_caller_reaches_the_metric_the_access_line_and_the_span() -> N
     assert "home" not in access["/v1/facts/public"]
     [mine] = [span for span in spans.get_finished_spans() if "mine" in span.name]
     attributes = dict(mine.attributes or {})
-    assert (attributes["shosai.home"], attributes["user.id"]) == ("eu", str(USER_ID))
+    assert (attributes["gorbusha.home"], attributes["user.id"]) == ("eu", str(USER_ID))

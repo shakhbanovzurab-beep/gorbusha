@@ -15,22 +15,22 @@ from typing import Any, Final
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
-from shosai.core.agent_tools.bindings import AgentTool, ReadTool, WriteTool
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.previews import LANGUAGES, PreviewField, PreviewWording
-from shosai.core.agent_tools.provenance import Provenance
-from shosai.core.agent_tools.results import (
+from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool, WriteTool
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.previews import LANGUAGES, PreviewField, PreviewWording
+from gorbusha.core.agent_tools.provenance import Provenance
+from gorbusha.core.agent_tools.results import (
     PlannedEffect,
     Preview,
     ToolError,
     ToolErrorCode,
     ToolResult,
 )
-from shosai.core.agent_tools.sources import ArtifactRef, SourceRef
-from shosai.core.agent_tools.spec import CostClass, Reversibility, ToolEffect, ToolSpec
-from shosai.core.ai.calls import ModelRef, Provider
-from shosai.core.ai.requests import ToolCall
-from shosai.core.ai.results import ChatDelta, Usage
+from gorbusha.core.agent_tools.sources import ArtifactRef, SourceRef
+from gorbusha.core.agent_tools.spec import CostClass, Reversibility, ToolEffect, ToolSpec
+from gorbusha.core.ai.calls import ModelRef, Provider
+from gorbusha.core.ai.requests import ToolCall
+from gorbusha.core.ai.results import ChatDelta, Usage
 
 USAGE: Final = Usage(input_tokens=10, output_tokens=2, reported_cost_usd=Decimal("0.0010"))
 MODEL: Final = ModelRef(Provider.OPENROUTER, "probe/leo")

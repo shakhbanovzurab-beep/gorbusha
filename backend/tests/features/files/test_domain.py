@@ -7,8 +7,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.files.domain.keys import PersonOwner, WorkspaceOwner, file_key, transient_key
-from shosai.features.files.domain.kinds import (
+from gorbusha.features.files.domain.keys import PersonOwner, WorkspaceOwner, file_key, transient_key
+from gorbusha.features.files.domain.kinds import (
     LEO_EXTENSIONS,
     LEO_MAX_FILE_BYTES,
     FileKind,
@@ -16,10 +16,10 @@ from shosai.features.files.domain.kinds import (
     leo_readable,
     opens_inline,
 )
-from shosai.features.files.domain.leo import LeoVia, fits_knowledge, leo_use
-from shosai.features.files.domain.names import NameRule, NameRuleError, checked_name
-from shosai.features.files.domain.purposes import PURPOSES, UploadPurpose, within_cap
-from shosai.features.files.domain.quota import (
+from gorbusha.features.files.domain.leo import LeoVia, fits_knowledge, leo_use
+from gorbusha.features.files.domain.names import NameRule, NameRuleError, checked_name
+from gorbusha.features.files.domain.purposes import PURPOSES, UploadPurpose, within_cap
+from gorbusha.features.files.domain.quota import (
     OverLimitMark,
     QuotaAction,
     QuotaExceededError,
@@ -31,7 +31,7 @@ from shosai.features.files.domain.quota import (
     removal_due,
     reserve,
 )
-from shosai.features.files.domain.uploads import MAX_PARTS, MIN_PART_BYTES, part_sizes
+from gorbusha.features.files.domain.uploads import MAX_PARTS, MIN_PART_BYTES, part_sizes
 
 START = datetime(2026, 10, 18, tzinfo=UTC)
 names = st.text(min_size=1, max_size=120)

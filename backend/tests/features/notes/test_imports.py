@@ -10,20 +10,20 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.files.infrastructure.upload_records import UploadRecord
-from shosai.features.notes.application.run_rows import progress_of
-from shosai.features.notes.application.transcribe_stage import raw_key
-from shosai.features.notes.domain import recordings
-from shosai.features.notes.domain.runs import STAGES, RunSource, RunState, Stage, StageStatus
-from shosai.features.notes.infrastructure.meeting_records import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.files.infrastructure.upload_records import UploadRecord
+from gorbusha.features.notes.application.run_rows import progress_of
+from gorbusha.features.notes.application.transcribe_stage import raw_key
+from gorbusha.features.notes.domain import recordings
+from gorbusha.features.notes.domain.runs import STAGES, RunSource, RunState, Stage, StageStatus
+from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
     SpeakerRecord,
     TranscriptLineRecord,
 )
-from shosai.features.notes.infrastructure.notes_records import SettingsRecord
-from shosai.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.features.notes.infrastructure.notes_records import SettingsRecord
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from tests.features.billing.people_bench import bearer
 from tests.features.notes.recording_bench import VIDEO_SECONDS, RecordingBench, ffmpeg
 from tests.features.notes.scribe_answers import by_length, scribe

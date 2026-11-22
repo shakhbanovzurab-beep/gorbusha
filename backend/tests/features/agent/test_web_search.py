@@ -8,28 +8,28 @@ from typing import Any
 
 import pytest
 
-from shosai.core.agent_tools.bindings import ReadTool
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.provenance import Provenance
-from shosai.core.agent_tools.results import ToolErrorCode
-from shosai.core.agent_tools.sources import SourceKind, SourceRef
-from shosai.core.agent_tools.spec import CostClass, ToolEffect
-from shosai.core.ai.calls import CallContext, CallOrigin, ModelRef, ModelRoute, Provider
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.requests import ChatRequest, Role
-from shosai.core.ai.results import ChatResult, Citation, Usage
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.application.run_context import text_of
-from shosai.features.agent.channels.web_tools import (
+from gorbusha.core.agent_tools.bindings import ReadTool
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.provenance import Provenance
+from gorbusha.core.agent_tools.results import ToolErrorCode
+from gorbusha.core.agent_tools.sources import SourceKind, SourceRef
+from gorbusha.core.agent_tools.spec import CostClass, ToolEffect
+from gorbusha.core.ai.calls import CallContext, CallOrigin, ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.requests import ChatRequest, Role
+from gorbusha.core.ai.results import ChatResult, Citation, Usage
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.channels.web_tools import (
     PAGES,
     WEB_SEARCH_SPEC,
     WebSearchInput,
     web_tools,
 )
-from shosai.features.agent.domain.preferences import Switch
-from shosai.features.agent.domain.spaces import space_of
-from shosai.features.agent.infrastructure.prompts import WEB_SEARCH
+from gorbusha.features.agent.domain.preferences import Switch
+from gorbusha.features.agent.domain.spaces import space_of
+from gorbusha.features.agent.infrastructure.prompts import WEB_SEARCH
 
 ROUTE = ModelRoute(ModelRef(Provider.OPENROUTER, "probe/standard"))
 

@@ -6,8 +6,8 @@ import pytest
 from pydantic import SecretStr
 from sqlalchemy.pool import QueuePool
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.db.engines import (
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.db.engines import (
     DRIVER,
     POOL_RECYCLE_SECONDS,
     DatabaseProfile,
@@ -16,7 +16,7 @@ from shosai.core.db.engines import (
     database_profile,
     engine_options,
 )
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 
 URL = SecretStr(
     "postgresql://shosai_app:sample-secret@db.ru.example:6432/shosai"

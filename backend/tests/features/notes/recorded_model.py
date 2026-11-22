@@ -12,8 +12,8 @@ from typing import Any
 
 import httpx
 
-from shosai.core.ai.adapters.openrouter import OPENROUTER_API
-from shosai.features.notes.infrastructure.prompts import ASK_AGAIN
+from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
+from gorbusha.features.notes.infrastructure.prompts import ASK_AGAIN
 from tests.doubles.openrouter import chat_answer, usage
 
 type Json = dict[str, Any]

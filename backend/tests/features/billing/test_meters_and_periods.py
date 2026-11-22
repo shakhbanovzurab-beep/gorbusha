@@ -8,22 +8,22 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.billing.domain.meters import (
+from gorbusha.features.billing.domain.meters import (
     MinutesLeft,
     TokenAllowance,
     TokenRoute,
     token_route,
     tombstones_since,
 )
-from shosai.features.billing.domain.money import Currency, Money
-from shosai.features.billing.domain.periods import (
+from gorbusha.features.billing.domain.money import Currency, Money
+from gorbusha.features.billing.domain.periods import (
     Period,
     prorated,
     renewal_period_key,
     unused_refund,
 )
-from shosai.features.billing.domain.plans import BillingPeriod, ModelTier
-from shosai.features.billing.domain.promos import (
+from gorbusha.features.billing.domain.plans import BillingPeriod, ModelTier
+from gorbusha.features.billing.domain.promos import (
     PromoCode,
     PromoRefusal,
     PromoRule,

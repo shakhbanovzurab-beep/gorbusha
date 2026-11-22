@@ -4,9 +4,9 @@ kept, a broken file failing alone, the notes read again on later turns (agent st
 import json
 import uuid
 
-from shosai.core.ai.requests import ChatRequest, ImagePart, TextPart
-from shosai.core.ai.results import ChatDelta
-from shosai.features.agent.domain.attachments import DIGEST_CHARS
+from gorbusha.core.ai.requests import ChatRequest, ImagePart, TextPart
+from gorbusha.core.ai.results import ChatDelta
+from gorbusha.features.agent.domain.attachments import DIGEST_CHARS
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
 from tests.features.billing.people_bench import bearer

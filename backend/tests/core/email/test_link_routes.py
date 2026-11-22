@@ -9,18 +9,18 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.config.sections import WebSettings
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.email.images import load_email_images
-from shosai.core.email.messages import EmailKind, OutgoingEmail
-from shosai.core.email.page import UnsubscribePage
-from shosai.core.email.routes import build_email_links_router
-from shosai.core.email.unsubscribe import UnsubscribeMetrics, Unsubscribes
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.core.web.app import HttpTelemetry, build_http_app
+from gorbusha.core.config.sections import WebSettings
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.email.images import load_email_images
+from gorbusha.core.email.messages import EmailKind, OutgoingEmail
+from gorbusha.core.email.page import UnsubscribePage
+from gorbusha.core.email.routes import build_email_links_router
+from gorbusha.core.email.unsubscribe import UnsubscribeMetrics, Unsubscribes
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.core.web.app import HttpTelemetry, build_http_app
 from tests.core.email.bench import USER_ID, mail_bench, mail_links
 from tests.core.email.test_links import V2_TOKEN, draft_token
 from tests.harness.connections import fetch_rows

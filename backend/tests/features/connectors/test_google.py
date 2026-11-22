@@ -7,11 +7,11 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import select
 
-from shosai.core.events.records import OutboxMessage
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.connectors.domain.catalogue import App
-from shosai.features.connectors.infrastructure.store.records import (
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.connectors.domain.catalogue import App
+from gorbusha.features.connectors.infrastructure.store.records import (
     ConnectionRecord,
     GrantRecord,
     GrantSecretRecord,

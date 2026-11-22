@@ -7,18 +7,18 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.ports.keys import PortBinding
-from shosai.features.billing.application.minutes import MinutesMeter
-from shosai.features.billing.contracts import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.ports.keys import PortBinding
+from gorbusha.features.billing.application.minutes import MinutesMeter
+from gorbusha.features.billing.contracts import (
     MEETING_MINUTES,
     FreeDeviceTakenError,
     MinutesExhaustedError,
     UploadExceedsMinutesError,
 )
-from shosai.features.billing.domain.meters import MinutesLeft, tombstones_since
+from gorbusha.features.billing.domain.meters import MinutesLeft, tombstones_since
 from tests.doubles.business_calendar import MOSCOW
 from tests.features.billing.catalogue_bench import created, plan_draft
 from tests.features.billing.entitlement_bench import EntitlementBench

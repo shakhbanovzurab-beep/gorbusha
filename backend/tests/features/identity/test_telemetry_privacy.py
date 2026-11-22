@@ -19,12 +19,12 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.config.values import LogLevel
-from shosai.core.kernel.homes import Home
-from shosai.core.kv.connection import connect_redis
-from shosai.core.observability.span_privacy import PrivateAttributesSampler
-from shosai.core.web.app import HttpTelemetry
-from shosai.core.web.http_metrics import DURATION_METRIC
+from gorbusha.core.config.values import LogLevel
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kv.connection import connect_redis
+from gorbusha.core.observability.span_privacy import PrivateAttributesSampler
+from gorbusha.core.web.app import HttpTelemetry
+from gorbusha.core.web.http_metrics import DURATION_METRIC
 from tests.core.observability.capture import captured_logs
 from tests.core.observability.telemetry_canaries import leaks
 from tests.features.identity.registration_bench import (

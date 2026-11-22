@@ -6,17 +6,17 @@ from datetime import UTC, datetime, timedelta
 from prometheus_client import CollectorRegistry
 from sqlalchemy.dialects.postgresql import insert
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.homes import Home
-from shosai.features.billing.contracts.events import SubscriptionChanged
-from shosai.features.files.application.quota_reconciliation import QuotaReconciliation
-from shosai.features.files.channels.http.storage import build_storage_router
-from shosai.features.files.channels.subscriptions import subscriptions
-from shosai.features.files.infrastructure.object_deleter import record_deletions
-from shosai.features.files.infrastructure.quota_metrics import QuotaMetrics
-from shosai.features.files.infrastructure.upload_records import StorageUsageRecord
-from shosai.features.identity.contracts import Principal
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.billing.contracts.events import SubscriptionChanged
+from gorbusha.features.files.application.quota_reconciliation import QuotaReconciliation
+from gorbusha.features.files.channels.http.storage import build_storage_router
+from gorbusha.features.files.channels.subscriptions import subscriptions
+from gorbusha.features.files.infrastructure.object_deleter import record_deletions
+from gorbusha.features.files.infrastructure.quota_metrics import QuotaMetrics
+from gorbusha.features.files.infrastructure.upload_records import StorageUsageRecord
+from gorbusha.features.identity.contracts import Principal
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.files.file_bench import FileBench
 from tests.features.files.test_quota import seed

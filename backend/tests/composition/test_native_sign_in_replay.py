@@ -28,7 +28,7 @@ from shosai_contracts import (
 )
 from shosai_contracts.jsonvalue import Json
 
-from shosai.composition.features import FEATURES
+from gorbusha.composition.features import FEATURES
 from tests.composition.native_clients import (
     decode_auth_user,
     decode_desktop_tokens,

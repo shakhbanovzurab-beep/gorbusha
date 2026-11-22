@@ -2,8 +2,8 @@
 
 import pytest
 
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.ports.keys import Cardinality, PortKey
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.ports.keys import Cardinality, PortKey
 
 GREETER = PortKey[str]("greetings.greeter")
 LISTENERS = PortKey[str]("greetings.listener", Cardinality.MANY)

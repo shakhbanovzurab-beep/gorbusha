@@ -6,10 +6,10 @@ import httpx
 import pytest
 from prometheus_client import CollectorRegistry
 
-from shosai.core.exchange_rates.fetch import parse_rates, rate_fetch_handler
-from shosai.core.exchange_rates.rates import CurrencyPair, ExchangeRates
-from shosai.core.kernel.homes import Home
-from shosai.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.exchange_rates.fetch import parse_rates, rate_fetch_handler
+from gorbusha.core.exchange_rates.rates import CurrencyPair, ExchangeRates
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.tasks.payloads import HomeTaskPayload
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot

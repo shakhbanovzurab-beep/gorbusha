@@ -11,24 +11,24 @@ from typing import Any
 
 import pytest
 
-from shosai.composition.decisions_dataset_command import stopped
-from shosai.core.ai.calls import CallContext, CallOrigin, ModelRef, ModelRoute, Provider
-from shosai.core.ai.decisions import ChoiceQuestion, Question, ScoreQuestion
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.requests import ChatRequest, TextPart
-from shosai.core.ai.results import ChatResult, Usage
-from shosai.features.decisions.application.briefs import BRIEFS
-from shosai.features.decisions.application.dataset_making import (
+from gorbusha.composition.decisions_dataset_command import stopped
+from gorbusha.core.ai.calls import CallContext, CallOrigin, ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.decisions import ChoiceQuestion, Question, ScoreQuestion
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.requests import ChatRequest, TextPart
+from gorbusha.core.ai.results import ChatResult, Usage
+from gorbusha.features.decisions.application.briefs import BRIEFS
+from gorbusha.features.decisions.application.dataset_making import (
     BATCHES_AT_ONCE,
     DatasetMaker,
     Tooling,
 )
-from shosai.features.decisions.domain.examples import Label
-from shosai.features.decisions.domain.policies import POLICIES
-from shosai.features.decisions.domain.policies.action_friction import ACTION_FRICTION
-from shosai.features.decisions.domain.policies.content_injection import CONTENT_INJECTION
-from shosai.features.decisions.domain.policy import Policy
-from shosai.features.decisions.infrastructure.dataset_files import (
+from gorbusha.features.decisions.domain.examples import Label
+from gorbusha.features.decisions.domain.policies import POLICIES
+from gorbusha.features.decisions.domain.policies.action_friction import ACTION_FRICTION
+from gorbusha.features.decisions.domain.policies.content_injection import CONTENT_INJECTION
+from gorbusha.features.decisions.domain.policy import Policy
+from gorbusha.features.decisions.infrastructure.dataset_files import (
     DRAFT_OFFSET,
     append_synthetic,
     next_draft,
@@ -36,8 +36,8 @@ from shosai.features.decisions.infrastructure.dataset_files import (
     with_machine_labels,
     write_drafts,
 )
-from shosai.features.decisions.infrastructure.datasets import lines, read_sets
-from shosai.features.decisions.infrastructure.generation_texts import (
+from gorbusha.features.decisions.infrastructure.datasets import lines, read_sets
+from gorbusha.features.decisions.infrastructure.generation_texts import (
     INJECTION_KINDS,
     INJECTION_PATTERNS,
 )

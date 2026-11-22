@@ -15,31 +15,31 @@ import httpx
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.identity.contracts import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts import (
     ACCOUNT_PROFILE_READER,
     AUTHENTICATOR,
     AccountProfile,
 )
-from shosai.features.notes.application.meeting_settings import MeetingSettings
-from shosai.features.notes.application.my_notes import MyNotes
-from shosai.features.notes.application.native_library import NativeLibrary
-from shosai.features.notes.application.participants import Participants
-from shosai.features.notes.channels.http.my_notes import build_my_notes_router
-from shosai.features.notes.channels.http.native_library import build_native_library_router
-from shosai.features.notes.channels.http.native_words import load_native_words
-from shosai.features.notes.channels.http.settings import build_settings_router
-from shosai.features.notes.infrastructure.meeting_records import (
+from gorbusha.features.notes.application.meeting_settings import MeetingSettings
+from gorbusha.features.notes.application.my_notes import MyNotes
+from gorbusha.features.notes.application.native_library import NativeLibrary
+from gorbusha.features.notes.application.participants import Participants
+from gorbusha.features.notes.channels.http.my_notes import build_my_notes_router
+from gorbusha.features.notes.channels.http.native_library import build_native_library_router
+from gorbusha.features.notes.channels.http.native_words import load_native_words
+from gorbusha.features.notes.channels.http.settings import build_settings_router
+from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
     SpeakerRecord,
     TranscriptLineRecord,
 )
-from shosai.features.notes.infrastructure.notes_records import FindingRecord, NotesRecord
-from shosai.features.workspaces.application.access_policy import WorkspaceAccessPolicy
-from shosai.features.workspaces.contracts import ACCESS_POLICY
-from shosai.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.features.notes.infrastructure.notes_records import FindingRecord, NotesRecord
+from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.contracts import ACCESS_POLICY
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
 from tests.features.notes.library_bench import OUTBOX

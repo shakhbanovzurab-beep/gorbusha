@@ -9,15 +9,15 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy.dialects.postgresql import insert
 
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.features.files.application.file_edits import FileChanges
-from shosai.features.files.application.file_views import FileView
-from shosai.features.files.contracts import IndexStage
-from shosai.features.files.domain.leo import LeoVia
-from shosai.features.files.infrastructure.file_records import StorageFileRecord
-from shosai.features.files.infrastructure.upload_records import StorageUsageRecord
-from shosai.features.identity.contracts import Principal
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.files.application.file_edits import FileChanges
+from gorbusha.features.files.application.file_views import FileView
+from gorbusha.features.files.contracts import IndexStage
+from gorbusha.features.files.domain.leo import LeoVia
+from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
+from gorbusha.features.files.infrastructure.upload_records import StorageUsageRecord
+from gorbusha.features.identity.contracts import Principal
 from tests.features.files.file_bench import FileBench
 from tests.features.files.upload_bench import person
 

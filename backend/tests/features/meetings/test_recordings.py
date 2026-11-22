@@ -7,7 +7,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.meetings.domain.recordings import (
+from gorbusha.features.meetings.domain.recordings import (
     ACTIVE_STATES,
     LENGTH_LIMIT,
     RecordingRefusal,

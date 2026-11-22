@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 
-from shosai.features.identity.infrastructure.export_archive import (
+from gorbusha.features.identity.infrastructure.export_archive import (
     PART_SIZE,
     ArchiveEntry,
     write_archive,

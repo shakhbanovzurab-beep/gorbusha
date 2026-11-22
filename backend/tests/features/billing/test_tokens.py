@@ -7,21 +7,21 @@ from uuid import UUID, uuid4
 from prometheus_client import CollectorRegistry
 from sqlalchemy import insert
 
-from shosai.core.ai.costs.billing import BillingMarks
-from shosai.core.ai.costs.entries import CostEntry
-from shosai.core.ai.costs.settlement import CostSettlements
-from shosai.core.ai.costs.writer import CostWriter
-from shosai.core.ai.metrics import AiMetrics
-from shosai.core.idempotency.batch import EffectBatch
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.billing.application.tokens import TokenSettlement, TokenStanding, packs_left
-from shosai.features.billing.contracts import TokenLimit, TokenRoute
-from shosai.features.billing.domain.plans import ModelTier
-from shosai.features.billing.infrastructure.token_records import CreditLedgerRecord
+from gorbusha.core.ai.costs.billing import BillingMarks
+from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.costs.settlement import CostSettlements
+from gorbusha.core.ai.costs.writer import CostWriter
+from gorbusha.core.ai.metrics import AiMetrics
+from gorbusha.core.idempotency.batch import EffectBatch
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.billing.application.tokens import TokenSettlement, TokenStanding, packs_left
+from gorbusha.features.billing.contracts import TokenLimit, TokenRoute
+from gorbusha.features.billing.domain.plans import ModelTier
+from gorbusha.features.billing.infrastructure.token_records import CreditLedgerRecord
 from tests.core.ai.bench import RecordingSender, unreachable_valkey
 from tests.doubles.business_calendar import MOSCOW
 from tests.features.billing.catalogue_bench import created, plan_draft

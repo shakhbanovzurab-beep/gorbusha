@@ -29,11 +29,11 @@ from shosai_contracts import (
 from shosai_contracts.jsonvalue import Json
 from sqlalchemy import select
 
-from shosai.composition.features import FEATURES
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from tests.composition.native_clients import (
     decode_import_job,
     decode_meeting_detail,

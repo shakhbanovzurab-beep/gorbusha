@@ -8,24 +8,24 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.ai.events import UserSpendExceeded
-from shosai.core.events.catalog import EventCatalog
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.events.metrics import EventMetrics
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.events.relay import OutboxRelay
-from shosai.core.events.relay_limits import RelayLimits
-from shosai.core.events.resources import EventResources
-from shosai.core.events.system import event_task_handlers
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.tasks.declaration import TaskDeclaration
-from shosai.core.tasks.payloads import TaskPayload
-from shosai.features.alerting.channels.subscriptions import BusinessAlerts
-from shosai.features.alerting.channels.tasks import POST_ALERT, AlertPayload
-from shosai.features.billing.contracts.events import SalesInquiryReceived
-from shosai.features.identity.contracts import AccountDeleted
-from shosai.features.studio.contracts.events import STUDIO_EVENTS
+from gorbusha.core.ai.events import UserSpendExceeded
+from gorbusha.core.events.catalog import EventCatalog
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.events.metrics import EventMetrics
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.events.relay import OutboxRelay
+from gorbusha.core.events.relay_limits import RelayLimits
+from gorbusha.core.events.resources import EventResources
+from gorbusha.core.events.system import event_task_handlers
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.tasks.declaration import TaskDeclaration
+from gorbusha.core.tasks.payloads import TaskPayload
+from gorbusha.features.alerting.channels.subscriptions import BusinessAlerts
+from gorbusha.features.alerting.channels.tasks import POST_ALERT, AlertPayload
+from gorbusha.features.billing.contracts.events import SalesInquiryReceived
+from gorbusha.features.identity.contracts import AccountDeleted
+from gorbusha.features.studio.contracts.events import STUDIO_EVENTS
 from tests.core.events.relay_bench import RecordingSender
 from tests.core.tasks.workbench import bound_workbench, eventually, running, settled
 from tests.harness.database_access import DatabaseAccess

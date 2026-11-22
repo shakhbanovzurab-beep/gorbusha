@@ -6,11 +6,11 @@ import uuid
 import httpx
 from sqlalchemy import select
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.meetings.application.account_rooms import AccountRooms
-from shosai.features.meetings.infrastructure.room_records import RoomRecord
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.meetings.application.account_rooms import AccountRooms
+from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
 from tests.features.meetings.room_bench import NOW, RoomsBench
 from tests.harness.database_access import ProcessShape, open_database_access, slot_urls
 from tests.harness.run_slot import RunSlot

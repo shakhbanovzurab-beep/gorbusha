@@ -11,9 +11,9 @@ from hypothesis import strategies as st
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.kv.connection import connect_redis
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimit, RateLimiter, subject_key
+from gorbusha.core.kv.connection import connect_redis
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter, subject_key
 from tests.core.kv.outages import closed_port, redis_url, silent_server
 
 HOUR = timedelta(hours=1)

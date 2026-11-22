@@ -8,8 +8,8 @@ plan's minutes.
 
 from redis.asyncio import Redis
 
-from shosai.composition.features import FEATURES
-from shosai.core.kernel.homes import Home
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.kernel.homes import Home
 from tests.composition.native_clients import decode_auth_user, decode_token_response
 from tests.composition.test_native_sign_in_replay import KEYS, LOGIN, bearer, connection
 from tests.composition.test_public_routes import compose

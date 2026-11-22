@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Shosai API",
+    "title": "Gorbusha API",
     "version": "2.0.0"
   },
   "paths": {
@@ -551,7 +551,7 @@
           "me"
         ],
         "summary": "Read Me",
-        "description": "The profile, the consents and a 15-minute link to the avatar.",
+        "description": "The profile, the consents, the accounts and a 15-minute link to the avatar.",
         "operationId": "read_me_v1_me_get",
         "parameters": [
           {
@@ -2140,7 +2140,7 @@
           "admin"
         ],
         "summary": "Search Users",
-        "description": "By exact email, or by a part of the full or display name in both homes.",
+        "description": "By exact email, by a part of the name, or the whole directory when neither is given.",
         "operationId": "search_users_v1_admin_users_get",
         "parameters": [
           {
@@ -2649,6 +2649,799 @@
         }
       }
     },
+    "/v1/access/role": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Access Role",
+        "description": "The roles of the person's active accounts; 403 when there is none.",
+        "operationId": "access_role_v1_access_role_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalAccessView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Current Account",
+        "description": "The account the current panel works in.",
+        "operationId": "current_account_v1_account_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/team": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Account Team",
+        "description": "The active members of the current account and the position matrix.",
+        "operationId": "account_team_v1_account_team_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/team/{membership_id}": {
+      "patch": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Change Job Title",
+        "description": "The head gives a member a new job title.",
+        "operationId": "change_job_title_v1_account_team__membership_id__patch",
+        "parameters": [
+          {
+            "name": "membership_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Membership Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobTitlePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Remove Member",
+        "description": "The head removes a member; the owner and themselves stay.",
+        "operationId": "remove_member_v1_account_team__membership_id__delete",
+        "parameters": [
+          {
+            "name": "membership_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Membership Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/ownership/transfer": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Transfer Ownership",
+        "description": "The owner hands the account to an active member.",
+        "operationId": "transfer_ownership_v1_account_ownership_transfer_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipTransfer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/team/invitations": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Invite",
+        "description": "Invite an address with a job title; the link is sent by e-mail.",
+        "operationId": "invite_v1_account_team_invitations_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Pending Invitations",
+        "description": "The pending invitations of the current account.",
+        "operationId": "pending_invitations_v1_account_team_invitations_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/team/invitations/{invitation_id}": {
+      "delete": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Revoke Invitation",
+        "description": "Withdraw a pending invitation; its link stops working.",
+        "operationId": "revoke_invitation_v1_account_team_invitations__invitation_id__delete",
+        "parameters": [
+          {
+            "name": "invitation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invitation Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/invitations/{token}/accept": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Accept Invitation",
+        "description": "Accept the invitation addressed to the signed-in person.",
+        "operationId": "accept_invitation_v1_account_invitations__token__accept_post",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedInvitationView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/accounts/{account_id}/block": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Block Account",
+        "description": "Freeze the account's marketplace access; its members lose the portal for it.",
+        "operationId": "block_account_v1_admin_accounts__account_id__block_post",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "shosai_admin",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shosai Admin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountActionReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/accounts/{account_id}/unblock": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Unblock Account",
+        "description": "Return a frozen account; a repeat or an unknown account is answered as usual.",
+        "operationId": "unblock_account_v1_admin_accounts__account_id__unblock_post",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "shosai_admin",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shosai Admin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountActionReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/plans": {
       "get": {
         "tags": [
@@ -2682,7 +3475,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/shosai__features__billing__channels__http__admin_plans__PlansView"
+                  "$ref": "#/components/schemas/gorbusha__features__billing__channels__http__admin_plans__PlansView"
                 }
               }
             }
@@ -3154,7 +3947,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/shosai__features__billing__channels__http__plans__PlansView"
+                  "$ref": "#/components/schemas/gorbusha__features__billing__channels__http__plans__PlansView"
                 }
               }
             }
@@ -11429,7 +12222,7 @@
           "connectors"
         ],
         "summary": "Drive Picker",
-        "description": "Google's Picker for choosing the Drive files Shosai may read.",
+        "description": "Google's Picker for choosing the Drive files Gorbusha may read.",
         "operationId": "drive_picker_v1_connectors_google_drive_picker_get",
         "parameters": [
           {
@@ -18539,6 +19332,47 @@
   },
   "components": {
     "schemas": {
+      "AcceptedInvitationView": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "membership_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Membership Id"
+          },
+          "job_title": {
+            "type": "string",
+            "title": "Job Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "membership_id",
+          "job_title"
+        ],
+        "title": "AcceptedInvitationView"
+      },
+      "AccountActionReason": {
+        "properties": {
+          "reason_code": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.:-]{1,64}$",
+            "title": "Reason Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason_code"
+        ],
+        "title": "AccountActionReason",
+        "description": "Why the operator acts, as a code the audit log keeps."
+      },
       "AccountCreatedResponse": {
         "properties": {
           "user_id": {
@@ -18587,6 +19421,113 @@
         ],
         "title": "AccountState",
         "description": "Where an account is in its life; the directory mirrors it in the EU home."
+      },
+      "AccountView": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "legal_name": {
+            "type": "string",
+            "title": "Legal Name"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "contact_name": {
+            "type": "string",
+            "title": "Contact Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "store": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoreView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "kind",
+          "status",
+          "name",
+          "legal_name",
+          "city",
+          "address",
+          "contact_name",
+          "phone",
+          "email",
+          "since",
+          "plan_id",
+          "supplier",
+          "store"
+        ],
+        "title": "AccountView"
       },
       "ActionItemOut": {
         "properties": {
@@ -19662,6 +20603,73 @@
               }
             ],
             "title": "Last Login At"
+          },
+          "account_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Kind"
+          },
+          "account_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Status"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "company_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Id"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "account_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Detail"
           }
         },
         "type": "object",
@@ -22999,7 +24007,7 @@
           "download_expires_at"
         ],
         "title": "ExportJob",
-        "description": "An archive of everything Shosai keeps about the person, and where it is."
+        "description": "An archive of everything Gorbusha keeps about the person, and where it is."
       },
       "ExportState": {
         "type": "string",
@@ -24124,6 +25132,75 @@
         "title": "InvalidField",
         "description": "Where a request failed validation and why; the submitted value is never echoed."
       },
+      "InvitationDraft": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "job_title": {
+            "$ref": "#/components/schemas/JobTitle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "job_title"
+        ],
+        "title": "InvitationDraft"
+      },
+      "InvitationList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InvitationView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "InvitationList"
+      },
+      "InvitationView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "job_title": {
+            "type": "string",
+            "title": "Job Title"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sent At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "job_title",
+          "sent_at",
+          "expires_at"
+        ],
+        "title": "InvitationView"
+      },
       "JiraAvailableOut": {
         "properties": {
           "connected": {
@@ -24341,6 +25418,29 @@
         ],
         "title": "JobStage",
         "description": "An import job's stage, as the shipped clients decode it."
+      },
+      "JobTitle": {
+        "type": "string",
+        "enum": [
+          "head",
+          "buyer",
+          "analyst",
+          "assistant"
+        ],
+        "title": "JobTitle",
+        "description": "The job a person does in an account; it also sets what they may do."
+      },
+      "JobTitlePatch": {
+        "properties": {
+          "job_title": {
+            "$ref": "#/components/schemas/JobTitle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_title"
+        ],
+        "title": "JobTitlePatch"
       },
       "JoinBody": {
         "properties": {
@@ -25959,6 +27059,14 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/MeAccount"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "description": "The accounts this person belongs to; empty for a person without one."
           }
         },
         "type": "object",
@@ -25979,6 +27087,46 @@
         ],
         "title": "Me",
         "description": "The signed-in person as Settings shows them."
+      },
+      "MeAccount": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "job_title": {
+            "type": "string",
+            "title": "Job Title"
+          },
+          "is_owner": {
+            "type": "boolean",
+            "title": "Is Owner"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "kind",
+          "status",
+          "name",
+          "job_title",
+          "is_owner"
+        ],
+        "title": "MeAccount",
+        "description": "One account the person may enter, with their job title there."
       },
       "MePatch": {
         "properties": {
@@ -26721,7 +27869,7 @@
           "import"
         ],
         "title": "MeetingSource",
-        "description": "How the meeting came to Shosai."
+        "description": "How the meeting came to Gorbusha."
       },
       "MeetingStatus": {
         "type": "string",
@@ -26764,6 +27912,58 @@
         ],
         "title": "MeetingUsageView",
         "description": "The month's meeting minutes; `limit_minutes` is null on unlimited plans."
+      },
+      "MemberView": {
+        "properties": {
+          "membership_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Membership Id"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "job_title": {
+            "type": "string",
+            "title": "Job Title"
+          },
+          "is_owner": {
+            "type": "boolean",
+            "title": "Is Owner"
+          },
+          "is_you": {
+            "type": "boolean",
+            "title": "Is You"
+          }
+        },
+        "type": "object",
+        "required": [
+          "membership_id",
+          "user_id",
+          "full_name",
+          "email",
+          "job_title",
+          "is_owner",
+          "is_you"
+        ],
+        "title": "MemberView"
       },
       "MemoryChangeOut": {
         "properties": {
@@ -27638,6 +28838,20 @@
         ],
         "title": "OwnedStickerOut",
         "description": "A sticker of its owner, with the boards it is on and its usage."
+      },
+      "OwnershipTransfer": {
+        "properties": {
+          "membership_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Membership Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "membership_id"
+        ],
+        "title": "OwnershipTransfer"
       },
       "Page_AdminPlatformVersionSummary_": {
         "properties": {
@@ -28778,6 +29992,54 @@
         ],
         "title": "PlanView",
         "description": "A plan as the admin's list shows it."
+      },
+      "PortalAccessView": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "home": {
+            "type": "string",
+            "title": "Home"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "roles",
+          "home"
+        ],
+        "title": "PortalAccessView",
+        "description": "The role the cabinet opens and the home of the first one."
+      },
+      "PositionView": {
+        "properties": {
+          "job_title": {
+            "type": "string",
+            "title": "Job Title"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Permissions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_title",
+          "permissions"
+        ],
+        "title": "PositionView"
       },
       "PreviewOut": {
         "properties": {
@@ -32554,6 +33816,19 @@
         "title": "StorageOut",
         "description": "What the person holds against what the plan allows; a null limit is unlimited."
       },
+      "StoreView": {
+        "properties": {
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile"
+        ],
+        "title": "StoreView"
+      },
       "StudioActiveChoice": {
         "properties": {
           "role": {
@@ -33247,6 +34522,52 @@
         "type": "object",
         "title": "SubtaskPatchBody",
         "description": "A change of a line by field presence; none of its fields is cleared."
+      },
+      "SupplierView": {
+        "properties": {
+          "specialization": {
+            "type": "string",
+            "title": "Specialization"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "rating": {
+            "type": "number",
+            "title": "Rating"
+          },
+          "delivery_days": {
+            "type": "integer",
+            "title": "Delivery Days"
+          },
+          "min_order": {
+            "type": "integer",
+            "title": "Min Order"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "directory_status": {
+            "type": "string",
+            "title": "Directory Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "specialization",
+          "description",
+          "rating",
+          "delivery_days",
+          "min_order",
+          "tags",
+          "directory_status"
+        ],
+        "title": "SupplierView"
       },
       "SurfaceIn": {
         "properties": {
@@ -34299,6 +35620,34 @@
         ],
         "title": "TasksDeleteBody",
         "description": "Tasks to delete after the cabinet's Undo, all or none."
+      },
+      "TeamView": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountView"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemberView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/PositionView"
+            },
+            "type": "array",
+            "title": "Positions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account",
+          "items",
+          "positions"
+        ],
+        "title": "TeamView"
       },
       "TemplateIcon": {
         "type": "string",
@@ -35767,7 +37116,7 @@
         "title": "WriteUpOut",
         "description": "Leo's write-up of the meeting by its template."
       },
-      "shosai__features__billing__channels__http__admin_plans__PlansView": {
+      "gorbusha__features__billing__channels__http__admin_plans__PlansView": {
         "properties": {
           "plans": {
             "items": {
@@ -35784,7 +37133,7 @@
         "title": "PlansView",
         "description": "Every plan of the catalogue."
       },
-      "shosai__features__billing__channels__http__plans__PlansView": {
+      "gorbusha__features__billing__channels__http__plans__PlansView": {
         "properties": {
           "plans": {
             "items": {

@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from shosai.features.meetings.domain.idle import (
+from gorbusha.features.meetings.domain.idle import (
     IDLE_CLOSE_AFTER,
     SWEEP_EVERY,
     IdleFacts,

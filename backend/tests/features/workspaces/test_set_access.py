@@ -4,11 +4,11 @@ import uuid
 
 import pytest
 
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.workspaces.application.access_policy import AccessScopeMismatchError
-from shosai.features.workspaces.contracts import (
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.workspaces.application.access_policy import AccessScopeMismatchError
+from gorbusha.features.workspaces.contracts import (
     AccessChange,
     AccessLevel,
     Grantee,

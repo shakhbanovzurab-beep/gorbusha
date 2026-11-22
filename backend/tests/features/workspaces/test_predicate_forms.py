@@ -12,9 +12,9 @@ import sqlalchemy as sa
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.workspaces.legacy_predicates import legacy_manageable, legacy_readable
 from tests.features.workspaces.random_worlds import worlds
 from tests.features.workspaces.test_access_policy import POLICY_PROPERTY, RESOURCES, policy

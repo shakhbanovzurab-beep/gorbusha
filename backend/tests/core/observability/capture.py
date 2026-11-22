@@ -9,12 +9,12 @@ from typing import Any
 
 from prometheus_client import CollectorRegistry
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.config.sections import ObservabilitySettings
-from shosai.core.config.values import LogLevel
-from shosai.core.observability.debug_logs import DebugLogGate
-from shosai.core.observability.logs import configure_logging
-from shosai.core.observability.metrics import ObservabilityMetrics
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.config.sections import ObservabilitySettings
+from gorbusha.core.config.values import LogLevel
+from gorbusha.core.observability.debug_logs import DebugLogGate
+from gorbusha.core.observability.logs import configure_logging
+from gorbusha.core.observability.metrics import ObservabilityMetrics
 
 
 @dataclass(frozen=True, slots=True)

@@ -15,24 +15,24 @@ from PIL import Image
 from prometheus_client import CollectorRegistry
 from sqlalchemy import select
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.tasks.declaration import TaskDeclaration
-from shosai.features.files.application.held_objects import HeldObjectsService
-from shosai.features.files.application.hidden_files import HiddenFiles
-from shosai.features.files.application.preview_task import PreviewPayload
-from shosai.features.files.application.previews import Previews
-from shosai.features.files.application.quota_reconciliation import QuotaReconciliation
-from shosai.features.files.application.upload_rules import UploadRequest
-from shosai.features.files.contracts.held_objects import HeldObject
-from shosai.features.files.domain.purposes import UploadPurpose
-from shosai.features.files.infrastructure.held_records import HeldObjectRecord
-from shosai.features.files.infrastructure.quota_metrics import QuotaMetrics
-from shosai.features.identity.contracts import Principal
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.tasks.declaration import TaskDeclaration
+from gorbusha.features.files.application.held_objects import HeldObjectsService
+from gorbusha.features.files.application.hidden_files import HiddenFiles
+from gorbusha.features.files.application.preview_task import PreviewPayload
+from gorbusha.features.files.application.previews import Previews
+from gorbusha.features.files.application.quota_reconciliation import QuotaReconciliation
+from gorbusha.features.files.application.upload_rules import UploadRequest
+from gorbusha.features.files.contracts.held_objects import HeldObject
+from gorbusha.features.files.domain.purposes import UploadPurpose
+from gorbusha.features.files.infrastructure.held_records import HeldObjectRecord
+from gorbusha.features.files.infrastructure.quota_metrics import QuotaMetrics
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.files.file_bench import EDGE, FileBench
 from tests.features.files.upload_bench import GuardedTransactions, person
 from tests.harness.database_access import ProcessShape, open_database_access, slot_urls

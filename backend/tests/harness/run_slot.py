@@ -3,7 +3,7 @@
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.harness.catalog import CatalogFingerprint, restore_prepared_state
 from tests.harness.settings import HarnessSettings
 from tests.harness.slots import ClaimedSlot, claim_slot

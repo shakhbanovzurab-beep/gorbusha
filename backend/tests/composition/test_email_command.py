@@ -1,8 +1,8 @@
-"""`shosai email check`: the operator proves the mail path from both mailboxes (F6-C11)."""
+"""`gorbusha email check`: the operator proves the mail path from both mailboxes (F6-C11)."""
 
 from pathlib import Path
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.composition.role_process import run_command
 from tests.doubles.smtp import captured_email
 from tests.harness.connections import fetch_rows
@@ -34,7 +34,7 @@ async def test_the_check_sends_one_mail_of_each_kind_without_the_database(
     )
     assert code == 0
     assert senders == ["account@shosai.example", "info@shosai.example", "info@shosai.example"]
-    assert all(message["Subject"] == "Shosai メール確認" for message in captured.messages)
+    assert all(message["Subject"] == "Gorbusha メール確認" for message in captured.messages)
     assert [line["kind"] for line in lines if line["message"] == ACCEPTED] == [
         "account",
         "notification",

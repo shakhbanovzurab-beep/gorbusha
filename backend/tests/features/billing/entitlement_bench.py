@@ -13,21 +13,21 @@ from uuid import UUID
 import pytest_asyncio
 from redis.asyncio import Redis
 
-from shosai.core.db.errors import HomeUnavailableError
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.billing.application.entitlement_snapshots import EntitlementSnapshots
-from shosai.features.billing.application.subscription_ledger import (
+from gorbusha.core.db.errors import HomeUnavailableError
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.billing.application.entitlement_snapshots import EntitlementSnapshots
+from gorbusha.features.billing.application.subscription_ledger import (
     PlanRef,
     SubscriptionLedger,
     SubscriptionTerms,
 )
-from shosai.features.billing.domain.plans import BillingPeriod
-from shosai.features.billing.infrastructure.entitlement_cache import EntitlementCache
-from shosai.features.billing.module import BILLING
+from gorbusha.features.billing.domain.plans import BillingPeriod
+from gorbusha.features.billing.infrastructure.entitlement_cache import EntitlementCache
+from gorbusha.features.billing.module import BILLING
 from tests.features.billing.catalogue_bench import CatalogueBench
 from tests.harness.database_access import DatabaseAccess
 

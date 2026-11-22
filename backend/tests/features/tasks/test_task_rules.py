@@ -6,8 +6,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from shosai.features.tasks.domain.changes import UNSET, TaskChange, checked_change
-from shosai.features.tasks.domain.tasks import (
+from gorbusha.features.tasks.domain.changes import UNSET, TaskChange, checked_change
+from gorbusha.features.tasks.domain.tasks import (
     DESCRIPTION_MAX,
     TITLE_MAX,
     Assignee,

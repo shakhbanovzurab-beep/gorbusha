@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator
 import bcrypt
 import pytest_asyncio
 
-from shosai.features.identity.infrastructure.password_hasher import PasswordHasher
+from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
 
 # Тесты не ждут 250 мс на хеш: стоимость 4 проверяет те же пути.
 TEST_ROUNDS = 4

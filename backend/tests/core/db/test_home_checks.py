@@ -9,11 +9,11 @@ import pytest
 import sqlalchemy as sa
 from pydantic import SecretStr
 
-from shosai.core.db.errors import RETRY_AFTER_SECONDS, HomeUnavailableError
-from shosai.core.db.home_checks import HomeMisconfiguredError, HomeState
-from shosai.core.db.migrations import MigrationHistory
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.db.errors import RETRY_AFTER_SECONDS, HomeUnavailableError
+from gorbusha.core.db.home_checks import HomeMisconfiguredError, HomeState
+from gorbusha.core.db.migrations import MigrationHistory
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.db.tcp_proxy import CountingProxy, Upstream, through
 from tests.core.observability.capture import captured_logs
 from tests.harness.database_access import (

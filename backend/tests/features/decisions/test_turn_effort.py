@@ -4,15 +4,15 @@ shadow, an unsure answer or a failure, and never below the rule (agent step 21; 
 
 import uuid
 
-from shosai.core.ai.decisions import NoulAnswer
-from shosai.core.ai.errors import AiFailure
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.contracts.effort import EffortRequest
-from shosai.features.decisions.channels.agent_ports import AgentEffortJudge
-from shosai.features.decisions.domain.policies.turn_effort import TURN_EFFORT as POLICY
-from shosai.features.decisions.domain.policies.turn_effort import EffortFacts, TurnEffort
-from shosai.features.decisions.domain.verdicts import Cut
+from gorbusha.core.ai.decisions import NoulAnswer
+from gorbusha.core.ai.errors import AiFailure
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.contracts.effort import EffortRequest
+from gorbusha.features.decisions.channels.agent_ports import AgentEffortJudge
+from gorbusha.features.decisions.domain.policies.turn_effort import TURN_EFFORT as POLICY
+from gorbusha.features.decisions.domain.policies.turn_effort import EffortFacts, TurnEffort
+from gorbusha.features.decisions.domain.verdicts import Cut
 from tests.features.decisions.engine_bench import bench, stored
 
 CUTS = {"deliberate": Cut(lower=0.6, upper=0.8)}

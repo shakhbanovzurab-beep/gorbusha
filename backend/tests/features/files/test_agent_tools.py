@@ -7,14 +7,14 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.provenance import Provenance
-from shosai.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
-from shosai.core.agent_tools.sources import SourceKind
-from shosai.core.events.records import OutboxMessage
-from shosai.core.kernel.homes import Home
-from shosai.features.files.application.file_edits import FileChanges
-from shosai.features.files.channels.agent_tools import (
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.provenance import Provenance
+from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
+from gorbusha.core.agent_tools.sources import SourceKind
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.files.application.file_edits import FileChanges
+from gorbusha.features.files.channels.agent_tools import (
     DeleteFile,
     ExcerptGap,
     MoveFile,
@@ -22,8 +22,8 @@ from shosai.features.files.channels.agent_tools import (
     SearchFiles,
     SetLeoUse,
 )
-from shosai.features.files.domain.leo import LeoVia
-from shosai.features.identity.contracts import Principal
+from gorbusha.features.files.domain.leo import LeoVia
+from gorbusha.features.identity.contracts import Principal
 from tests.features.files.file_bench import FileBench
 from tests.features.files.test_account_window import shared_file
 from tests.features.files.upload_bench import person

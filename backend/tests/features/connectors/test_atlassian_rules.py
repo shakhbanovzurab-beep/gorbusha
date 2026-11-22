@@ -6,26 +6,26 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from shosai.features.connectors.domain.account_report import (
+from gorbusha.features.connectors.domain.account_report import (
     ReportedAccount,
     accounts_of,
     batches,
     cycle_of,
     rfc3339,
 )
-from shosai.features.connectors.domain.catalogue import Provider
-from shosai.features.connectors.domain.descriptors import (
+from gorbusha.features.connectors.domain.catalogue import Provider
+from gorbusha.features.connectors.domain.descriptors import (
     ProviderDescriptor,
     Revocation,
     RevocationKind,
     TokenAuth,
 )
-from shosai.features.connectors.infrastructure.oauth.urls import callback_uri
-from shosai.features.connectors.infrastructure.providers.atlassian import ATLASSIAN
-from shosai.features.connectors.infrastructure.providers.atlassian_report import verdicts_of
-from shosai.features.connectors.infrastructure.providers.configured import configured_clients
-from shosai.features.connectors.infrastructure.transport.quota import near_quota, quota_used
-from shosai.features.connectors.settings import ConnectorsSettings
+from gorbusha.features.connectors.infrastructure.oauth.urls import callback_uri
+from gorbusha.features.connectors.infrastructure.providers.atlassian import ATLASSIAN
+from gorbusha.features.connectors.infrastructure.providers.atlassian_report import verdicts_of
+from gorbusha.features.connectors.infrastructure.providers.configured import configured_clients
+from gorbusha.features.connectors.infrastructure.transport.quota import near_quota, quota_used
+from gorbusha.features.connectors.settings import ConnectorsSettings
 
 MOMENT = datetime(2026, 10, 28, 12, 30, 15, 123456, tzinfo=UTC)
 
@@ -73,8 +73,8 @@ def test_an_answer_past_eighty_percent_of_the_quota_is_near_it() -> None:
 
 
 def test_atlassian_returns_to_the_draft_s_registered_callback() -> None:
-    assert callback_uri("https://shosai.test/", ATLASSIAN) == (
-        "https://shosai.test/v1/jira/oauth/callback"
+    assert callback_uri("https://gorbusha.test/", ATLASSIAN) == (
+        "https://gorbusha.test/v1/jira/oauth/callback"
     )
     assert ATLASSIAN.rotating_refresh
     assert ATLASSIAN.revocation.kind is RevocationKind.NONE

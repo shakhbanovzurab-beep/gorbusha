@@ -5,8 +5,8 @@ from datetime import timedelta
 from pydantic import SecretStr
 from redis.asyncio import Redis
 
-from shosai.core.tasks.declaration import MAX_DELIVERIES, RETRY_TRANSIENT, TaskKind
-from shosai.core.tasks.queues import stream_key, tick_key
+from gorbusha.core.tasks.declaration import MAX_DELIVERIES, RETRY_TRANSIENT, TaskKind
+from gorbusha.core.tasks.queues import stream_key, tick_key
 from tests.core.observability.capture import captured_logs
 from tests.core.tasks.workbench import (
     Probe,
@@ -105,7 +105,7 @@ async def test_a_payload_that_does_not_match_is_dead_lettered_without_its_values
 
     assert runs.notes == []
     [entry] = await bench.dead_letters()
-    assert entry["error_type"] == "shosai.core.tasks.errors.InvalidTaskPayloadError"
+    assert entry["error_type"] == "gorbusha.core.tasks.errors.InvalidTaskPayloadError"
     assert entry["error"] == "данные задачи probe.strict не прошли проверку: note: missing"
     assert entry["payload"] is None
 

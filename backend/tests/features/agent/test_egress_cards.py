@@ -1,4 +1,4 @@
-"""A call that sends data outside Shosai (Leo §7.4; agent step 13b): at once while the run has
+"""A call that sends data outside Gorbusha (Leo §7.4; agent step 13b): at once while the run has
 read only the person's own data, as a card once it has read text from outside; approved, it
 runs once and the epilogue reads its result as the call's own answer; rejected, it never runs;
 behind its switch, it is never offered."""
@@ -8,9 +8,9 @@ from typing import Final
 
 import pytest
 
-from shosai.core.agent_tools.sources import SourceKind, SourceRef
-from shosai.core.ai.requests import ChatMessage, Role
-from shosai.features.agent.application.run_context import text_of
+from gorbusha.core.agent_tools.sources import SourceKind, SourceRef
+from gorbusha.core.ai.requests import ChatMessage, Role
+from gorbusha.features.agent.application.run_context import text_of
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.tool_doubles import ProbeTools, calling, saying
 from tests.features.agent.turn_bench import HOME, TurnBench, stream_of

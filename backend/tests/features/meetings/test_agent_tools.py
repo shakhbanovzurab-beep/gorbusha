@@ -6,23 +6,23 @@ from datetime import UTC, datetime, timedelta
 from prometheus_client import CollectorRegistry
 from sqlalchemy import select
 
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.events import ActionItemExecuted
-from shosai.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.idempotency.action_items import ActionItems
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.meetings.application.rooms import RoomBook
-from shosai.features.meetings.application.video_server import RoomSpec
-from shosai.features.meetings.channels.agent_specs import EndCall, NoArguments, StartCall
-from shosai.features.meetings.channels.agent_tools import MeetingTools
-from shosai.features.meetings.infrastructure.room_records import RoomRecord
-from shosai.features.workspaces.contracts import MEMBERSHIP_READER
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.events import ActionItemExecuted
+from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.idempotency.action_items import ActionItems
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.meetings.application.rooms import RoomBook
+from gorbusha.features.meetings.application.video_server import RoomSpec
+from gorbusha.features.meetings.channels.agent_specs import EndCall, NoArguments, StartCall
+from gorbusha.features.meetings.channels.agent_tools import MeetingTools
+from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
+from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER
 from tests.features.meetings.room_bench import NOW, ORIGIN, RoomsBench
 from tests.features.meetings.room_kit import add_room, room_row
 

@@ -8,8 +8,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.capture.domain.exchanges import Exchange
-from shosai.features.capture.domain.voice import (
+from gorbusha.features.capture.domain.exchanges import Exchange
+from gorbusha.features.capture.domain.voice import (
     PATH_MAX,
     MalformedHelloError,
     VoicePlace,

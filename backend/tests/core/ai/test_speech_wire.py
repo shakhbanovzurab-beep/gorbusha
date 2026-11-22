@@ -4,14 +4,14 @@ from decimal import Decimal
 
 import pytest
 
-from shosai.core.ai.adapters.audio_formats import audio_format
-from shosai.core.ai.adapters.openrouter_audio import (
+from gorbusha.core.ai.adapters.audio_formats import audio_format
+from gorbusha.core.ai.adapters.openrouter_audio import (
     segments_of,
     speaker_segments,
     transcription_usage,
 )
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.results import Unit, Usage
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.results import Unit, Usage
 
 
 def test_a_token_billed_transcription_without_seconds_has_no_audio_unit() -> None:

@@ -10,18 +10,18 @@ import pytest
 from redis.asyncio import Redis
 from redis.exceptions import ResponseError
 
-from shosai.core.ai.results import ChatDelta
-from shosai.features.agent.application.model_stream import (
+from gorbusha.core.ai.results import ChatDelta
+from gorbusha.features.agent.application.model_stream import (
     AnswerBuffer,
     ModelStalledError,
     Pace,
     stream_answer,
 )
-from shosai.features.agent.domain.stream import EventKind, StreamEvent
-from shosai.features.agent.infrastructure.fleet import Admission, Fleet
-from shosai.features.agent.infrastructure.log_tail import LogTail, Silence
-from shosai.features.agent.infrastructure.run_log import RunLog
-from shosai.features.agent.infrastructure.thread_lease import ThreadLeases
+from gorbusha.features.agent.domain.stream import EventKind, StreamEvent
+from gorbusha.features.agent.infrastructure.fleet import Admission, Fleet
+from gorbusha.features.agent.infrastructure.log_tail import LogTail, Silence
+from gorbusha.features.agent.infrastructure.run_log import RunLog
+from gorbusha.features.agent.infrastructure.thread_lease import ThreadLeases
 
 DELTA = EventKind.TEXT_DELTA
 

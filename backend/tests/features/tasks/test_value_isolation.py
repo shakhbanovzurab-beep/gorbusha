@@ -4,9 +4,9 @@ import uuid
 
 import pytest
 
-from shosai.core.kernel.homes import Home
-from shosai.features.tasks.infrastructure.task_records import TASK_RESOURCE
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE
+from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.tasks.task_bench import PARENTS, TaskBench, task_columns
 from tests.harness.connections import Connection
 from tests.harness.run_slot import RunSlot

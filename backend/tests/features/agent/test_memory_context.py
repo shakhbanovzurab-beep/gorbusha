@@ -9,16 +9,16 @@ from typing import Final
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.agent_tools.context import Taint
-from shosai.core.agent_tools.provenance import Provenance
-from shosai.core.ai.requests import ChatRequest, TextPart
-from shosai.features.agent.contracts.memory import (
+from gorbusha.core.agent_tools.context import Taint
+from gorbusha.core.agent_tools.provenance import Provenance
+from gorbusha.core.ai.requests import ChatRequest, TextPart
+from gorbusha.features.agent.contracts.memory import (
     MEMORY_SWITCH,
     ProfileCore,
     RecalledFact,
     RecallRequest,
 )
-from shosai.features.agent.infrastructure.prompts import MEMORY_OFF, MEMORY_ON, RECALLED
+from gorbusha.features.agent.infrastructure.prompts import MEMORY_OFF, MEMORY_ON, RECALLED
 from tests.features.agent.bench_doubles import MemoryPorts
 from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.harness.connections import fetch_rows

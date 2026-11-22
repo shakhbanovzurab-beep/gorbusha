@@ -10,30 +10,30 @@ import pytest
 from prometheus_client import CollectorRegistry
 from sqlalchemy import select
 
-from shosai.core.ai.calls import ModelRef, ModelRoute, Provider
-from shosai.core.config.roles import ProcessRole
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.notes.application.notes_model import NotesModel
-from shosai.features.notes.application.pipeline import StageWork
-from shosai.features.notes.application.run_recovery import RunRecovery
-from shosai.features.notes.application.run_rows import progress_of
-from shosai.features.notes.application.write_up_stage import WriteUpStage
-from shosai.features.notes.domain.runs import RunSource, RunState, Stage, StageStatus
-from shosai.features.notes.infrastructure.meeting_records import (
+from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.notes.application.notes_model import NotesModel
+from gorbusha.features.notes.application.pipeline import StageWork
+from gorbusha.features.notes.application.run_recovery import RunRecovery
+from gorbusha.features.notes.application.run_rows import progress_of
+from gorbusha.features.notes.application.write_up_stage import WriteUpStage
+from gorbusha.features.notes.domain.runs import RunSource, RunState, Stage, StageStatus
+from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
     SpeakerRecord,
     TranscriptLineRecord,
 )
-from shosai.features.notes.infrastructure.notes_metrics import NotesMetrics
-from shosai.features.notes.infrastructure.notes_records import NotesRecord
-from shosai.features.notes.infrastructure.own_notes_records import OwnNotesRecord
-from shosai.features.notes.infrastructure.pipeline_metrics import PipelineMetrics
-from shosai.features.notes.infrastructure.run_records import RunRecord
-from shosai.features.notes.module import NOTES
+from gorbusha.features.notes.infrastructure.notes_metrics import NotesMetrics
+from gorbusha.features.notes.infrastructure.notes_records import NotesRecord
+from gorbusha.features.notes.infrastructure.own_notes_records import OwnNotesRecord
+from gorbusha.features.notes.infrastructure.pipeline_metrics import PipelineMetrics
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.features.notes.module import NOTES
 from tests.features.notes.desktop_upload import audio, call, init, live_meeting, put_part
 from tests.features.notes.no_archive import NO_ARCHIVE
 from tests.features.notes.recording_bench import RecordingBench, ffmpeg

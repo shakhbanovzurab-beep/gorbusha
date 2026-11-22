@@ -2,8 +2,8 @@
 
 import uuid
 
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.tasks.application.board_facts import BoardFactsReader
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.tasks.application.board_facts import BoardFactsReader
 from tests.features.tasks.board_helpers import made
 from tests.features.tasks.task_bench import HOME, TaskBench
 

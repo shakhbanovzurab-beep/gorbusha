@@ -7,8 +7,8 @@ from datetime import timedelta
 import httpx
 import pytest
 
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.requests import (
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.requests import (
     ChatMessage,
     ChatRequest,
     EmbeddingRequest,
@@ -18,7 +18,7 @@ from shosai.core.ai.requests import (
     TextPart,
     ToolSchema,
 )
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import CHAT_MODEL, ROUTE, AiBench, Doubles, ai_bench, context, set_prices
 from tests.doubles.openrouter import (
     chat_answer,

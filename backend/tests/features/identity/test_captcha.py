@@ -6,7 +6,7 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from shosai.features.identity.infrastructure.captcha import CaptchaOff, Turnstile
+from gorbusha.features.identity.infrastructure.captcha import CaptchaOff, Turnstile
 
 SECRET = SecretStr("turnstile-secret")
 

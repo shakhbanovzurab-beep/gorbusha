@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.kv.keys import KEY_PART, build_key
+from gorbusha.core.kv.keys import KEY_PART, build_key
 
 
 def test_parts_join_under_the_project_prefix() -> None:

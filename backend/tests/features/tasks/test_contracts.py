@@ -3,14 +3,14 @@
 import inspect
 import uuid
 
-from shosai.composition.features import FEATURES
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.ports.keys import PortKey
-from shosai.features.tasks import contracts
-from shosai.features.tasks.contracts import BoardNotFoundError, TaskNotFoundError, events
-from shosai.features.tasks.contracts.events import TaskCompleted
-from shosai.features.tasks.domain.tasks import TaskSource
-from shosai.features.tasks.module import TASKS
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.ports.keys import PortKey
+from gorbusha.features.tasks import contracts
+from gorbusha.features.tasks.contracts import BoardNotFoundError, TaskNotFoundError, events
+from gorbusha.features.tasks.contracts.events import TaskCompleted
+from gorbusha.features.tasks.domain.tasks import TaskSource
+from gorbusha.features.tasks.module import TASKS
 
 
 def test_every_published_event_is_registered_and_named_for_the_slice() -> None:

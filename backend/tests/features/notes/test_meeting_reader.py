@@ -9,25 +9,25 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select, update
 
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.pagination.cursor import InvalidCursorError
-from shosai.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled
-from shosai.features.notes.application.import_rows import RecordingObject, open_import
-from shosai.features.notes.application.meeting_reader import MeetingsFindings, MeetingsReader
-from shosai.features.notes.channels.agent_tool_reads import MeetingReads
-from shosai.features.notes.channels.agent_tools import MeetingId, SearchMeetings
-from shosai.features.notes.channels.subscriptions import hide_with_account, show_with_account
-from shosai.features.notes.contracts import MeetingNotFoundError
-from shosai.features.notes.domain.findings import FindingKind
-from shosai.features.notes.infrastructure.meeting_records import (
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.pagination.cursor import InvalidCursorError
+from gorbusha.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled
+from gorbusha.features.notes.application.import_rows import RecordingObject, open_import
+from gorbusha.features.notes.application.meeting_reader import MeetingsFindings, MeetingsReader
+from gorbusha.features.notes.channels.agent_tool_reads import MeetingReads
+from gorbusha.features.notes.channels.agent_tools import MeetingId, SearchMeetings
+from gorbusha.features.notes.channels.subscriptions import hide_with_account, show_with_account
+from gorbusha.features.notes.contracts import MeetingNotFoundError
+from gorbusha.features.notes.domain.findings import FindingKind
+from gorbusha.features.notes.infrastructure.meeting_records import (
     MEETING_RESOURCE,
     MeetingRecord,
 )
-from shosai.features.notes.infrastructure.notes_records import SettingsRecord
-from shosai.features.workspaces.contracts import Viewer
-from shosai.features.workspaces.infrastructure.share_records import SHARE_RECORDS
+from gorbusha.features.notes.infrastructure.notes_records import SettingsRecord
+from gorbusha.features.workspaces.contracts import Viewer
+from gorbusha.features.workspaces.infrastructure.share_records import SHARE_RECORDS
 from tests.features.notes.library_bench import (
     MeetingSeed,
     Notes,

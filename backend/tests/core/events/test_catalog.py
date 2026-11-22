@@ -7,12 +7,12 @@ from uuid import UUID
 import pytest
 from redis.asyncio import Redis
 
-from shosai.core.events.catalog import EventCatalog, EventTypes
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.events.subscriptions import EventSubscription, ReceivedEvent
-from shosai.core.events.system import PURGE_OUTBOX, RELAY_OUTBOX
-from shosai.core.tasks.declaration import RETRY_TRANSIENT
-from shosai.core.tasks.queues import TaskQueue
+from gorbusha.core.events.catalog import EventCatalog, EventTypes
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
+from gorbusha.core.events.system import PURGE_OUTBOX, RELAY_OUTBOX
+from gorbusha.core.tasks.declaration import RETRY_TRANSIENT
+from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.events.bench import (
     Applied,
     NoteArchived,

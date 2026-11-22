@@ -11,12 +11,12 @@ from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 from prometheus_client import CollectorRegistry
 from pydantic import HttpUrl
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.config.sections import ObservabilitySettings
-from shosai.core.config.values import Environment
-from shosai.core.observability import tracing
-from shosai.core.observability.metrics import ObservabilityMetrics
-from shosai.core.observability.tracing import (
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.config.sections import ObservabilitySettings
+from gorbusha.core.config.values import Environment
+from gorbusha.core.observability import tracing
+from gorbusha.core.observability.metrics import ObservabilityMetrics
+from gorbusha.core.observability.tracing import (
     BoundedSpanProcessor,
     build_tracer_provider,
     traces_endpoint,
@@ -123,7 +123,7 @@ def test_the_provider_describes_the_process() -> None:
     attributes = provider.resource.attributes
     assert attributes["service.name"] == "shosai-staging"
     assert attributes["deployment.environment.name"] == "staging"
-    assert attributes["shosai.role"] == "scheduler"
+    assert attributes["gorbusha.role"] == "scheduler"
     assert attributes["service.version"]
 
 

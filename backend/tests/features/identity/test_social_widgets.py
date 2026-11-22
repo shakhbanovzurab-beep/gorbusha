@@ -6,7 +6,7 @@ from base64 import urlsafe_b64encode
 import httpx
 from redis.asyncio import Redis
 
-from shosai.features.identity.domain.social import Provider
+from gorbusha.features.identity.domain.social import Provider
 from tests.features.identity.registration_bench import BenchOptions, registration_bench
 from tests.features.identity.social_doubles import WIDGET_REDIRECT, ProviderDouble, identity
 from tests.harness.database_access import DatabaseAccess

@@ -6,7 +6,7 @@ import signal
 
 import pytest
 
-from shosai.core.runtime.signals import stop_on_signals
+from gorbusha.core.runtime.signals import stop_on_signals
 
 
 @pytest.mark.parametrize("stop_signal", [signal.SIGTERM, signal.SIGINT])

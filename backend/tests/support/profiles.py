@@ -5,7 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.features.identity.contracts import AccountProfile
+from gorbusha.features.identity.contracts import AccountProfile
 
 type ProfileOf = Callable[[AsyncSession, UUID], Awaitable[AccountProfile | None]]
 

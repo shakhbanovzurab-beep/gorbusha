@@ -6,8 +6,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from shosai.core.pagination.cursor import CursorCodec
-from shosai.core.pagination.page import (
+from gorbusha.core.pagination.cursor import CursorCodec
+from gorbusha.core.pagination.page import (
     MAX_PAGE_SIZE,
     Page,
     PageParameters,

@@ -8,8 +8,8 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import SecretStr
 
-from shosai.core.config.loading import load_settings
-from shosai.core.observability.redaction import (
+from gorbusha.core.config.loading import load_settings
+from gorbusha.core.observability.redaction import (
     MAX_DEPTH,
     REDACTED,
     SENSITIVE_KEYS,

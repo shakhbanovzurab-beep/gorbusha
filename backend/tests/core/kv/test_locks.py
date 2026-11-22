@@ -10,14 +10,14 @@ import pytest
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.kv.connection import connect_redis
-from shosai.core.kv.locks import (
+from gorbusha.core.kv.connection import connect_redis
+from gorbusha.core.kv.locks import (
     DistributedLocks,
     LockOutagePolicy,
     LockUnavailableError,
     lock_milliseconds,
 )
-from shosai.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.metrics import KeyValueMetrics
 from tests.core.db.tcp_proxy import CountingProxy
 from tests.core.kv.outages import (
     LateAnswerValkey,

@@ -3,10 +3,10 @@ connection serving a workspace only while its person is an active member there (
 
 import uuid
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.connectors.application.registry import ConnectorRegistry
-from shosai.features.connectors.domain.catalogue import App, Capability
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.connectors.application.registry import ConnectorRegistry
+from gorbusha.features.connectors.domain.catalogue import App, Capability
 from tests.features.connectors.connect_bench import connect_bench
 from tests.features.connectors.lifecycle_bench import LifecycleBench, lifecycle
 

@@ -11,19 +11,19 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, Table, and_, exists, false, or_, select, true
 
-from shosai.core.access.shareable import ShareableResource
-from shosai.features.workspaces.domain.memberships import MembershipState
-from shosai.features.workspaces.infrastructure.organization_records import (
+from gorbusha.core.access.shareable import ShareableResource
+from gorbusha.features.workspaces.domain.memberships import MembershipState
+from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
 )
-from shosai.features.workspaces.infrastructure.policy_predicates import (
+from gorbusha.features.workspaces.infrastructure.policy_predicates import (
     ACTIVE_WORKSPACE,
     MANAGERS,
     _member_of,
     level_admits,
 )
-from shosai.features.workspaces.infrastructure.share_records import SHARE_RECORDS, ShareRecords
+from gorbusha.features.workspaces.infrastructure.share_records import SHARE_RECORDS, ShareRecords
 
 MEMBERSHIPS = cast("Table", Membership.__table__)
 WORKSPACES = cast("Table", Organization.__table__)

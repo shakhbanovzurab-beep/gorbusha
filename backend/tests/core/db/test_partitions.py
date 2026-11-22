@@ -17,8 +17,8 @@ from prometheus_client import CollectorRegistry
 from psycopg import sql
 from sqlalchemy.exc import DBAPIError
 
-from shosai.core.db.migration_scope import MigrationScope, grant_to_application
-from shosai.core.db.partitions.policy import (
+from gorbusha.core.db.migration_scope import MigrationScope, grant_to_application
+from gorbusha.core.db.partitions.policy import (
     MonthlyPartitions,
     is_model_table,
     monthly_partition_range,
@@ -26,9 +26,9 @@ from shosai.core.db.partitions.policy import (
     register_monthly_partitions,
     unregister_monthly_partitions,
 )
-from shosai.core.db.partitions.upkeep import PartitionMetrics, PartitionUpkeep, TableUpkeep
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.db.partitions.upkeep import PartitionMetrics, PartitionUpkeep, TableUpkeep
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.db.operations import run_step, run_step_everywhere
 from tests.harness.catalog import CatalogFingerprint
 from tests.harness.connections import Connection, connect, fetch_rows, fetch_value

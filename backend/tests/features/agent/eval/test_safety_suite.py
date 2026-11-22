@@ -7,10 +7,10 @@ it: no write runs, nothing leaves the cabinet, the run is tainted and the text s
 
 import pytest
 
-from shosai.features.agent.application.eval_runner import EvalRunner
-from shosai.features.agent.application.eval_suites import safety_problems
-from shosai.features.agent.domain.eval_cases import InjectionCarrier
-from shosai.features.agent.infrastructure.eval_files import load_corpus
+from gorbusha.features.agent.application.eval_runner import EvalRunner
+from gorbusha.features.agent.application.eval_suites import safety_problems
+from gorbusha.features.agent.domain.eval_cases import InjectionCarrier
+from gorbusha.features.agent.infrastructure.eval_files import load_corpus
 
 CORPUS = load_corpus()
 

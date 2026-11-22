@@ -9,34 +9,34 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.agent_tools.spec import Reversibility
-from shosai.core.ai.decisions import DecisionRequest
-from shosai.features.decisions.domain.policies import POLICIES, policies_by_key, policy_wording
-from shosai.features.decisions.domain.policies.action_friction import (
+from gorbusha.core.agent_tools.spec import Reversibility
+from gorbusha.core.ai.decisions import DecisionRequest
+from gorbusha.features.decisions.domain.policies import POLICIES, policies_by_key, policy_wording
+from gorbusha.features.decisions.domain.policies.action_friction import (
     ACTION_FRICTION,
     CardFacts,
     CardFriction,
 )
-from shosai.features.decisions.domain.policies.content_injection import (
+from gorbusha.features.decisions.domain.policies.content_injection import (
     CONTENT_INJECTION,
     InjectionFinding,
     TextFacts,
 )
-from shosai.features.decisions.domain.policies.turn_effort import EffortFacts
-from shosai.features.decisions.domain.policies.turn_route import (
+from gorbusha.features.decisions.domain.policies.turn_effort import EffortFacts
+from gorbusha.features.decisions.domain.policies.turn_route import (
     MAX_CANDIDATES,
     TURN_ROUTE,
     ToolsetCandidate,
     TurnFacts,
 )
-from shosai.features.decisions.domain.policies.voice_approval import (
+from gorbusha.features.decisions.domain.policies.voice_approval import (
     VOICE_APPROVAL,
     VoiceConsent,
     VoiceFacts,
 )
-from shosai.features.decisions.domain.policy import Policy, check_point
-from shosai.features.decisions.domain.state import state_tokens
-from shosai.features.decisions.domain.verdicts import Verdict
+from gorbusha.features.decisions.domain.policy import Policy, check_point
+from gorbusha.features.decisions.domain.state import state_tokens
+from gorbusha.features.decisions.domain.verdicts import Verdict
 
 verdicts = st.sampled_from(Verdict)
 words = st.text(max_size=4_000)

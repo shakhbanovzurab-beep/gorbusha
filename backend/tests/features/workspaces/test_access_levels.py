@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.workspaces.domain.access import (
+from gorbusha.features.workspaces.domain.access import (
     Access,
     AccessLevel,
     Audience,
@@ -19,7 +19,7 @@ from shosai.features.workspaces.domain.access import (
     audience_of,
     level_admits,
 )
-from shosai.features.workspaces.domain.roles import WorkspaceRole
+from gorbusha.features.workspaces.domain.roles import WorkspaceRole
 
 ids = st.uuids()
 grantees = st.builds(Grantee, st.sampled_from(GranteeKind), ids)

@@ -7,16 +7,16 @@ import uuid
 from redis.asyncio import Redis
 from sqlalchemy import select
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.identity.contracts import Principal
-from shosai.features.memory.application.switch import MemorySwitch
-from shosai.features.memory.infrastructure.metrics import CANDIDATES
-from shosai.features.memory.infrastructure.presence import has_memories_key
-from shosai.features.memory.infrastructure.records import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.memory.application.switch import MemorySwitch
+from gorbusha.features.memory.infrastructure.metrics import CANDIDATES
+from gorbusha.features.memory.infrastructure.presence import has_memories_key
+from gorbusha.features.memory.infrastructure.records import (
     EMBEDDING_DIMENSIONS as DIMENSIONS,
 )
-from shosai.features.memory.infrastructure.records import (
+from gorbusha.features.memory.infrastructure.records import (
     MemoryFactRecord,
     MemoryRefusalRecord,
     MemorySummaryRecord,

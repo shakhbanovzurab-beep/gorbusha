@@ -6,11 +6,11 @@ from datetime import timedelta
 from redis.asyncio import Redis
 from redis.exceptions import ResponseError
 
-from shosai.core.kv.connection import connect_redis
-from shosai.core.tasks.declaration import RETRY_TRANSIENT, TaskKind
-from shosai.core.tasks.queues import CONSUMER_GROUP, TaskQueue, stream_key
-from shosai.core.tasks.stream import TaskStream, as_text
-from shosai.core.tasks.worker import consume_queue
+from gorbusha.core.kv.connection import connect_redis
+from gorbusha.core.tasks.declaration import RETRY_TRANSIENT, TaskKind
+from gorbusha.core.tasks.queues import CONSUMER_GROUP, TaskQueue, stream_key
+from gorbusha.core.tasks.stream import TaskStream, as_text
+from gorbusha.core.tasks.worker import consume_queue
 from tests.core.kv.outages import closed_port, redis_url
 from tests.core.observability.capture import captured_logs
 from tests.core.tasks.workbench import (

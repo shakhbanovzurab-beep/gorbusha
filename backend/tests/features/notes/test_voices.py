@@ -5,8 +5,8 @@ from itertools import pairwise
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.notes.domain.recordings import Part
-from shosai.features.notes.domain.voices import HeardPart, Segment, joined
+from gorbusha.features.notes.domain.recordings import Part
+from gorbusha.features.notes.domain.voices import HeardPart, Segment, joined
 
 CUT = 5_400_000
 

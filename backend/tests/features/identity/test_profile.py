@@ -3,20 +3,25 @@
 import struct
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from redis.asyncio import Redis
 
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.identity.application.profile import Profiles
-from shosai.features.identity.channels.agent_tools import NoArguments, account_tools
-from shosai.features.identity.domain.avatars import AvatarFormat, AvatarProblem, check_avatar
-from shosai.features.identity.infrastructure.consents import ConsentJournal
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.application.profile import Profiles
+from gorbusha.features.identity.channels.agent_tools import NoArguments, account_tools
+from gorbusha.features.identity.domain.avatars import AvatarFormat, AvatarProblem, check_avatar
+from gorbusha.features.identity.infrastructure.consents import ConsentJournal
+from gorbusha.features.workspaces.infrastructure.organization_records import (
+    Membership,
+    Organization,
+    SupplierProfile,
+)
 from tests.core.storage.adapters import slot_storage
 from tests.features.identity.registration_bench import (
     BenchOptions,
@@ -86,6 +91,7 @@ async def test_the_profile_shows_and_changes_the_persons_fields(
         "personal_data": True, "cross_border": True, "marketing": False,
         "improve_models": False, "share_location": False,
     }  # fmt: skip
+    assert before["accounts"] == []
     assert (before["home"], before["country"], before["avatar_url"]) == ("ru", "RU", None)
     assert (changed.json()["display_name"], changed.json()["work_role"]) == ("Аня", "founder")
     assert [answer.json()["error"]["code"] for answer in refused] == [
@@ -93,6 +99,49 @@ async def test_the_profile_shows_and_changes_the_persons_fields(
     ]  # fmt: skip
     assert cleared.json()["display_name"] is None
     assert cleared.json()["timezone"] == "Europe/Moscow"
+
+
+async def test_the_profile_lists_the_accounts_the_person_belongs_to(
+    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+) -> None:
+    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+        headers = await signed_in(bench, run_slot)
+        user = UUID((await bench.http.get("/v1/me", headers=headers)).json()["id"])
+        org = uuid4()
+        async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+            session.add(
+                Organization(
+                    id=org,
+                    slug=f"acme-{org.hex[:8]}",
+                    name="Acme",
+                    kind="supplier",
+                    created_by=user,
+                )
+            )
+            await session.flush()
+            session.add(
+                Membership(
+                    id=uuid4(),
+                    org_id=org,
+                    user_id=user,
+                    role="owner",
+                    job_title="head",
+                )
+            )
+            session.add(SupplierProfile(org_id=org, specialization="Электроника"))
+
+        accounts = (await bench.http.get("/v1/me", headers=headers)).json()["accounts"]
+
+    assert accounts == [
+        {
+            "account_id": str(org),
+            "kind": "supplier",
+            "status": "active",
+            "name": "Acme",
+            "job_title": "head",
+            "is_owner": True,
+        }
+    ]
 
 
 async def test_a_chosen_zone_is_fixed_until_the_person_picks_automatic_again(

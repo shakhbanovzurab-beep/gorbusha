@@ -6,14 +6,14 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.pool import QueuePool
 
-from shosai.core.db.engines import HomeDatabases
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.events.delivery import EventDeliveryPayload
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.tasks.declaration import TaskDeclaration
-from shosai.core.tasks.payloads import TaskPayload
+from gorbusha.core.db.engines import HomeDatabases
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.delivery import EventDeliveryPayload
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.tasks.declaration import TaskDeclaration
+from gorbusha.core.tasks.payloads import TaskPayload
 from tests.core.events.bench import NoteState, NoteWritten
 
 

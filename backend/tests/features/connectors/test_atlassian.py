@@ -9,14 +9,14 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from sqlalchemy import select, update
 
-from shosai.core.events.records import OutboxMessage
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.connectors.contracts import NeedsReconnectError
-from shosai.features.connectors.contracts.provider import ProviderUnavailableError
-from shosai.features.connectors.domain.states import Problem
-from shosai.features.connectors.infrastructure.metrics import ACCOUNTS_REPORTED
-from shosai.features.connectors.infrastructure.store.records import (
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.connectors.contracts import NeedsReconnectError
+from gorbusha.features.connectors.contracts.provider import ProviderUnavailableError
+from gorbusha.features.connectors.domain.states import Problem
+from gorbusha.features.connectors.infrastructure.metrics import ACCOUNTS_REPORTED
+from gorbusha.features.connectors.infrastructure.store.records import (
     ConnectionRecord,
     GrantRecord,
     GrantSecretRecord,
@@ -110,7 +110,7 @@ async def test_every_refresh_keeps_the_rotated_token_and_a_reused_one_breaks_the
     first = await atlassian.tokens.access(scope, grant_id)
     await expire(atlassian, person, grant_id)
     second = await atlassian.tokens.access(scope, grant_id)
-    # Текущий токен обновления израсходовал кто-то вне Shosai: Atlassian его больше не примет.
+    # Текущий токен обновления израсходовал кто-то вне Gorbusha: Atlassian его больше не примет.
     atlassian.atlassian.live_refresh.clear()
     await expire(atlassian, person, grant_id)
     with pytest.raises(NeedsReconnectError) as broken:

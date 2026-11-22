@@ -4,15 +4,15 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.billing.domain.currency import currency_for_country
-from shosai.features.billing.domain.money import (
+from gorbusha.features.billing.domain.currency import currency_for_country
+from gorbusha.features.billing.domain.money import (
     FREE,
     Currency,
     MixedCurrenciesError,
     Money,
     Prices,
 )
-from shosai.features.billing.domain.plans import (
+from gorbusha.features.billing.domain.plans import (
     Audience,
     BillingPeriod,
     ModelTier,

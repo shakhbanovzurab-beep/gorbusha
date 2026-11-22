@@ -12,12 +12,12 @@ from typing import Any, Final
 
 import pytest
 
-from shosai.composition.features import FEATURES
-from shosai.core.agent_tools.previews import LANGUAGES, PreviewWording, render_preview
-from shosai.core.agent_tools.results import Preview, PreviewParam
-from shosai.core.agent_tools.spec import ToolEffect, ToolSpec
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.agent_tools.previews import LANGUAGES, PreviewWording, render_preview
+from gorbusha.core.agent_tools.results import Preview, PreviewParam
+from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 
-SOURCE: Final = Path(__file__).parents[3] / "src" / "shosai" / "features"
+SOURCE: Final = Path(__file__).parents[3] / "src" / "gorbusha" / "features"
 # Ключ превью в коде среза: строка `agent.<срез>.<имя>`.
 KEY_LITERAL: Final = re.compile(r"""["'](agent\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)["']""")
 WRITES: Final[tuple[ToolSpec[Any, Any], ...]] = tuple(

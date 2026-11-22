@@ -6,8 +6,8 @@ import time
 
 from prometheus_client import CollectorRegistry
 
-from shosai.core.observability.loop_lag import watch_event_loop_lag
-from shosai.core.observability.metrics import ObservabilityMetrics, build_metrics_registry
+from gorbusha.core.observability.loop_lag import watch_event_loop_lag
+from gorbusha.core.observability.metrics import ObservabilityMetrics, build_metrics_registry
 
 BLOCKING_SECONDS = 0.2
 

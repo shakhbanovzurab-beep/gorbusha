@@ -10,25 +10,25 @@ from typing import Any
 import httpx
 from prometheus_client import CollectorRegistry
 
-from shosai.core.ai.adapters.openrouter import OPENROUTER_API
-from shosai.core.ai.calls import ModelRef, Provider
-from shosai.core.ai.listing import ModelListing, OpenRouterModels
-from shosai.core.ai.pricing.prices import PriceBook
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.features.billing.contracts import (
+from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
+from gorbusha.core.ai.calls import ModelRef, Provider
+from gorbusha.core.ai.listing import ModelListing, OpenRouterModels
+from gorbusha.core.ai.pricing.prices import PriceBook
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.billing.contracts import (
     Audience,
     Capability,
     EntitlementSnapshot,
     EntitlementSource,
     PlanLimits,
 )
-from shosai.features.studio.application.catalogue_admin import CatalogueAdmin
-from shosai.features.studio.contracts import RoutePerson
-from shosai.features.studio.contracts.events import STUDIO_EVENTS
-from shosai.features.studio.infrastructure.platform_snapshot import PlatformSnapshot
+from gorbusha.features.studio.application.catalogue_admin import CatalogueAdmin
+from gorbusha.features.studio.contracts import RoutePerson
+from gorbusha.features.studio.contracts.events import STUDIO_EVENTS
+from gorbusha.features.studio.infrastructure.platform_snapshot import PlatformSnapshot
 from tests.core.ai.bench import set_prices
 from tests.doubles.openrouter import ScriptedOpenRouter
 from tests.harness.database_access import DatabaseAccess

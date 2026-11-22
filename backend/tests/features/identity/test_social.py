@@ -4,8 +4,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
-from shosai.features.identity.domain.social import Provider
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.identity.domain.social import Provider
 from tests.features.identity.registration_bench import (
     BenchOptions,
     RegistrationBench,

@@ -7,23 +7,23 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.workspaces.domain.domains import (
+from gorbusha.features.workspaces.domain.domains import (
     CompanyDomain,
     DomainRefusal,
     DomainRefusedError,
 )
-from shosai.features.workspaces.domain.invitations import (
+from gorbusha.features.workspaces.domain.invitations import (
     INVITATION_LIFETIME,
     InvalidInvitationTokenError,
     InvitationToken,
     is_expired,
 )
-from shosai.features.workspaces.domain.seats import (
+from gorbusha.features.workspaces.domain.seats import (
     SeatUse,
     seats_at_creation_valid,
     seats_change_valid,
 )
-from shosai.features.workspaces.domain.slugs import SLUG_MAX_LENGTH, base_slug, slug_candidates
+from gorbusha.features.workspaces.domain.slugs import SLUG_MAX_LENGTH, base_slug, slug_candidates
 
 counts = st.integers(0, 600)
 

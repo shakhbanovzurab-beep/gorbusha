@@ -21,37 +21,37 @@ from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
 from redis.asyncio import Redis
 
-from shosai.core.crypto.key_ring import FernetKeyRing
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.connectors.application.authorize import Authorizer, AuthorizeTools
-from shosai.features.connectors.application.calendars import ConnectorCalendars
-from shosai.features.connectors.application.callback import CallbackTools, Completer
-from shosai.features.connectors.application.grant_tokens import GrantTokens, TokenTools
-from shosai.features.connectors.application.installation_audit import InstallationAudit
-from shosai.features.connectors.application.offers import Offers
-from shosai.features.connectors.application.provider_access import ConnectorProviderAccess
-from shosai.features.connectors.contracts import CONNECTOR_USES, ConnectorUses
-from shosai.features.connectors.contracts.events import CONNECTOR_EVENTS
-from shosai.features.connectors.domain.catalogue import App
-from shosai.features.connectors.infrastructure.metrics import ConnectorsMetrics
-from shosai.features.connectors.infrastructure.oauth.flow_store import FlowStore
-from shosai.features.connectors.infrastructure.oauth.tokens import ClientCredentials
-from shosai.features.connectors.infrastructure.providers.base import (
+from gorbusha.core.crypto.key_ring import FernetKeyRing
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.connectors.application.authorize import Authorizer, AuthorizeTools
+from gorbusha.features.connectors.application.calendars import ConnectorCalendars
+from gorbusha.features.connectors.application.callback import CallbackTools, Completer
+from gorbusha.features.connectors.application.grant_tokens import GrantTokens, TokenTools
+from gorbusha.features.connectors.application.installation_audit import InstallationAudit
+from gorbusha.features.connectors.application.offers import Offers
+from gorbusha.features.connectors.application.provider_access import ConnectorProviderAccess
+from gorbusha.features.connectors.contracts import CONNECTOR_USES, ConnectorUses
+from gorbusha.features.connectors.contracts.events import CONNECTOR_EVENTS
+from gorbusha.features.connectors.domain.catalogue import App
+from gorbusha.features.connectors.infrastructure.metrics import ConnectorsMetrics
+from gorbusha.features.connectors.infrastructure.oauth.flow_store import FlowStore
+from gorbusha.features.connectors.infrastructure.oauth.tokens import ClientCredentials
+from gorbusha.features.connectors.infrastructure.providers.base import (
     ConfiguredClient,
     ProviderRegistry,
 )
-from shosai.features.connectors.infrastructure.providers.microsoft import MicrosoftAdapter
-from shosai.features.connectors.infrastructure.providers.outlook_calendar import (
+from gorbusha.features.connectors.infrastructure.providers.microsoft import MicrosoftAdapter
+from gorbusha.features.connectors.infrastructure.providers.outlook_calendar import (
     GRAPH,
     OutlookCalendar,
 )
-from shosai.features.connectors.infrastructure.transport.guards import ProviderGuards
-from shosai.features.connectors.infrastructure.transport.session import SessionParts
-from shosai.features.workspaces.contracts import AUDIT_LOG, MEMBERSHIP_READER
+from gorbusha.features.connectors.infrastructure.transport.guards import ProviderGuards
+from gorbusha.features.connectors.infrastructure.transport.session import SessionParts
+from gorbusha.features.workspaces.contracts import AUDIT_LOG, MEMBERSHIP_READER
 from tests.features.connectors.connect_bench import BASE_URL, Workspaces
 from tests.harness.database_access import DatabaseAccess
 

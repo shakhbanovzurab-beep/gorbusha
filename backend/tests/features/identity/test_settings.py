@@ -2,9 +2,9 @@
 
 import pytest
 
-from shosai.core.config.gate import UnsafeConfigurationError, enforce_production_gate
-from shosai.core.config.loading import ConfigurationError, load_settings
-from shosai.features.identity.settings import IdentitySettings, identity_secrets_safe
+from gorbusha.core.config.gate import UnsafeConfigurationError, enforce_production_gate
+from gorbusha.core.config.loading import ConfigurationError, load_settings
+from gorbusha.features.identity.settings import IdentitySettings, identity_secrets_safe
 from tests.core.config.sample_environ import local_environ, production_environ
 
 LONG = "s" * 40

@@ -5,21 +5,21 @@ import uuid
 from datetime import UTC, datetime
 from uuid import UUID
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.meetings.domain.invites import new_invite_token
-from shosai.features.meetings.domain.rooms import new_livekit_name
-from shosai.features.meetings.infrastructure.call_records import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.meetings.domain.invites import new_invite_token
+from gorbusha.features.meetings.domain.rooms import new_livekit_name
+from gorbusha.features.meetings.infrastructure.call_records import (
     RoomChatMessageRecord,
     RoomRecordingRecord,
     RoomWhiteboardRecord,
 )
-from shosai.features.meetings.infrastructure.room_records import (
+from gorbusha.features.meetings.infrastructure.room_records import (
     RoomBanRecord,
     RoomCallRecord,
     RoomRecord,
 )
-from shosai.features.meetings.infrastructure.stream_records import (
+from gorbusha.features.meetings.infrastructure.stream_records import (
     StreamBanRecord,
     StreamChatMessageRecord,
     StreamMemberRecord,

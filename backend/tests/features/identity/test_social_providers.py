@@ -10,11 +10,11 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from pydantic import SecretStr
 
-from shosai.features.identity.infrastructure.social.base import SocialProviderFailedError
-from shosai.features.identity.infrastructure.social.github import GitHub
-from shosai.features.identity.infrastructure.social.google import Google
-from shosai.features.identity.infrastructure.social.vk import Vk
-from shosai.features.identity.infrastructure.social.yandex import Yandex
+from gorbusha.features.identity.infrastructure.social.base import SocialProviderFailedError
+from gorbusha.features.identity.infrastructure.social.github import GitHub
+from gorbusha.features.identity.infrastructure.social.google import Google
+from gorbusha.features.identity.infrastructure.social.vk import Vk
+from gorbusha.features.identity.infrastructure.social.yandex import Yandex
 
 SECRET = SecretStr("client-secret")
 REDIRECT = "https://shosai.example/v1/auth/social/x/callback"

@@ -14,21 +14,21 @@ import pytest_asyncio
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.identity.contracts import ACCOUNT_PROFILE_READER, AUTHENTICATOR
-from shosai.features.notes.application.share_links import ShareLinks
-from shosai.features.notes.application.shared_links import SharedLinks
-from shosai.features.notes.application.shared_pages import SharedPages
-from shosai.features.notes.channels.http.share_links import build_share_links_router
-from shosai.features.notes.channels.http.shared import build_shared_router
-from shosai.features.notes.infrastructure.meeting_records import ParticipantRecord
-from shosai.features.workspaces.application.access_policy import WorkspaceAccessPolicy
-from shosai.features.workspaces.contracts import ACCESS_POLICY
-from shosai.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AUTHENTICATOR
+from gorbusha.features.notes.application.share_links import ShareLinks
+from gorbusha.features.notes.application.shared_links import SharedLinks
+from gorbusha.features.notes.application.shared_pages import SharedPages
+from gorbusha.features.notes.channels.http.share_links import build_share_links_router
+from gorbusha.features.notes.channels.http.shared import build_shared_router
+from gorbusha.features.notes.infrastructure.meeting_records import ParticipantRecord
+from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.contracts import ACCESS_POLICY
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.entitlement_bench import Clock
 from tests.features.billing.people_bench import BearerOfTheTest

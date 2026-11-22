@@ -12,23 +12,23 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from prometheus_client import CollectorRegistry
 
-from shosai.core.agent_tools.spec import Reversibility
-from shosai.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
-from shosai.core.ai.decisions import Answer, Decision, DecisionRequest, NoulAnswer, ScoreAnswer
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.results import Usage
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.decisions.application.asking import Asker
-from shosai.features.decisions.application.engine import DecisionEngine
-from shosai.features.decisions.application.in_force import PoliciesInForce, StoredPolicy
-from shosai.features.decisions.application.recording import Recorder
-from shosai.features.decisions.contracts import CardFacts, CardFriction, DecisionCall
-from shosai.features.decisions.domain.outcomes import Subject, SubjectKind
-from shosai.features.decisions.domain.policies import policies_by_key
-from shosai.features.decisions.domain.policy import Policy
-from shosai.features.decisions.domain.verdicts import Cut
-from shosai.features.decisions.infrastructure.metrics import DecisionMetrics
+from gorbusha.core.agent_tools.spec import Reversibility
+from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.decisions import Answer, Decision, DecisionRequest, NoulAnswer, ScoreAnswer
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.results import Usage
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.decisions.application.asking import Asker
+from gorbusha.features.decisions.application.engine import DecisionEngine
+from gorbusha.features.decisions.application.in_force import PoliciesInForce, StoredPolicy
+from gorbusha.features.decisions.application.recording import Recorder
+from gorbusha.features.decisions.contracts import CardFacts, CardFriction, DecisionCall
+from gorbusha.features.decisions.domain.outcomes import Subject, SubjectKind
+from gorbusha.features.decisions.domain.policies import policies_by_key
+from gorbusha.features.decisions.domain.policy import Policy
+from gorbusha.features.decisions.domain.verdicts import Cut
+from gorbusha.features.decisions.infrastructure.metrics import DecisionMetrics
 
 JEV = ModelRef(Provider.OPENROUTER, "typesafe/jev-1.13")
 NOW = datetime(2026, 10, 27, 9, tzinfo=UTC)

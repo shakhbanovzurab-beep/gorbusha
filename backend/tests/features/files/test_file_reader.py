@@ -8,10 +8,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from shosai.core.kernel.homes import Home
-from shosai.features.files.contracts import FileUnreadableError
-from shosai.features.identity.contracts import AccountDeletionScheduled, Principal
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.files.contracts import FileUnreadableError
+from gorbusha.features.identity.contracts import AccountDeletionScheduled, Principal
+from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.files.file_bench import FileBench
 from tests.features.files.test_account_window import deliver, shared_file
 from tests.features.files.upload_bench import person

@@ -15,24 +15,24 @@ import httpx
 import pytest_asyncio
 from prometheus_client import CollectorRegistry
 
-from shosai.core.agent_tools.catalog import AgentToolCatalog
-from shosai.core.config.roles import ProcessRole
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.application.action_cards import ActionCards
-from shosai.features.agent.application.departures import Departures
-from shosai.features.agent.application.history import History
-from shosai.features.agent.application.threads import Threads
-from shosai.features.agent.channels.http.callers import person_mount
-from shosai.features.agent.channels.http.threads import build_threads_router
-from shosai.features.agent.infrastructure.thread_records import AgentMessageRecord
-from shosai.features.identity.contracts import AUTHENTICATOR
-from shosai.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
-from shosai.features.workspaces.contracts import MEMBERSHIP_READER
-from shosai.features.workspaces.infrastructure.membership_reader import MembershipDirectory
+from gorbusha.core.agent_tools.catalog import AgentToolCatalog
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.action_cards import ActionCards
+from gorbusha.features.agent.application.departures import Departures
+from gorbusha.features.agent.application.history import History
+from gorbusha.features.agent.application.threads import Threads
+from gorbusha.features.agent.channels.http.callers import person_mount
+from gorbusha.features.agent.channels.http.threads import build_threads_router
+from gorbusha.features.agent.infrastructure.thread_records import AgentMessageRecord
+from gorbusha.features.identity.contracts import AUTHENTICATOR
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
+from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER
+from gorbusha.features.workspaces.infrastructure.membership_reader import MembershipDirectory
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest, bearer
 from tests.harness.connections import Connection

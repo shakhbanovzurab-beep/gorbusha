@@ -15,17 +15,17 @@ from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.billing.application.minutes import MinutesMeter
-from shosai.features.billing.application.people_views import PeopleViews
-from shosai.features.billing.application.sales import SalesInquiries
-from shosai.features.billing.channels.http.plans import build_plans_router
-from shosai.features.billing.channels.http.usage import build_usage_router
-from shosai.features.identity.contracts import (
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.billing.application.minutes import MinutesMeter
+from gorbusha.features.billing.application.people_views import PeopleViews
+from gorbusha.features.billing.application.sales import SalesInquiries
+from gorbusha.features.billing.channels.http.plans import build_plans_router
+from gorbusha.features.billing.channels.http.usage import build_usage_router
+from gorbusha.features.identity.contracts import (
     ACCOUNT_PROFILE_READER,
     AUTHENTICATOR,
     AccountProfile,

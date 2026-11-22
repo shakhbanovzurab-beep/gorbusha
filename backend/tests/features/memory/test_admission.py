@@ -8,7 +8,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.memory.domain.admission import (
+from gorbusha.features.memory.domain.admission import (
     CANDIDATES_PER_DAY,
     PROBE_EVERY,
     SAME_SUBJECT,
@@ -24,7 +24,7 @@ from shosai.features.memory.domain.admission import (
     same_words,
     subject_fact,
 )
-from shosai.features.memory.domain.facts import (
+from gorbusha.features.memory.domain.facts import (
     SPOKEN_SOURCES,
     EndReason,
     FactKind,

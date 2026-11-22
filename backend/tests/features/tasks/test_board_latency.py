@@ -18,8 +18,8 @@ from typing import Final
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from shosai.core.kernel.homes import Home
-from shosai.core.runtime.heap import freeze_startup_heap
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.runtime.heap import freeze_startup_heap
 from tests.features.tasks.board_helpers import board, code_of, column_ids, made
 from tests.features.tasks.task_bench import TaskBench, bearer
 from tests.harness.connections import Connection

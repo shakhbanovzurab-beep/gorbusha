@@ -6,9 +6,9 @@ from base64 import urlsafe_b64encode
 
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
-from shosai.features.identity.infrastructure.desktop_codes import DesktopCodes, DesktopGrant
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.features.identity.infrastructure.desktop_codes import DesktopCodes, DesktopGrant
 from tests.features.identity.registration_bench import RegistrationBench, registration_bench
 from tests.features.identity.test_sign_in import account, login
 from tests.harness.database_access import DatabaseAccess

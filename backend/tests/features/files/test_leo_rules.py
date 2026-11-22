@@ -8,14 +8,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.files.domain.kinds import LEO_EXTENSIONS, LEO_MAX_FILE_BYTES, leo_readable
-from shosai.features.files.domain.leo import (
+from gorbusha.features.files.domain.kinds import LEO_EXTENSIONS, LEO_MAX_FILE_BYTES, leo_readable
+from gorbusha.features.files.domain.leo import (
     KnowledgeLimitError,
     LeoCandidate,
     LeoShift,
     bytes_in_use,
 )
-from shosai.features.files.infrastructure.leo_lock import person_key
+from gorbusha.features.files.infrastructure.leo_lock import person_key
 
 file_names = st.one_of(
     st.sampled_from(LEO_EXTENSIONS).map(lambda ext: f"File{ext}"),

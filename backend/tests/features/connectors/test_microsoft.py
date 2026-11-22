@@ -10,24 +10,24 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from sqlalchemy import select
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.connectors.application.authorize import ConnectRequest
-from shosai.features.connectors.application.calendars import ConnectorCalendars
-from shosai.features.connectors.application.callback import ProviderAnswer
-from shosai.features.connectors.contracts.calendar_errors import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.connectors.application.authorize import ConnectRequest
+from gorbusha.features.connectors.application.calendars import ConnectorCalendars
+from gorbusha.features.connectors.application.callback import ProviderAnswer
+from gorbusha.features.connectors.contracts.calendar_errors import (
     CalendarCursorExpiredError,
 )
-from shosai.features.connectors.contracts.calendars import (
+from gorbusha.features.connectors.contracts.calendars import (
     AttendeeResponse,
     ChangesQuery,
     WatchChannel,
     WatchRequest,
 )
-from shosai.features.connectors.domain.catalogue import App, Provider
-from shosai.features.connectors.domain.flows import ReturnKind, ReturnTarget
-from shosai.features.connectors.infrastructure.providers.outlook_calendar import OutlookCalendar
-from shosai.features.connectors.infrastructure.store.records import ConnectionRecord, GrantRecord
+from gorbusha.features.connectors.domain.catalogue import App, Provider
+from gorbusha.features.connectors.domain.flows import ReturnKind, ReturnTarget
+from gorbusha.features.connectors.infrastructure.providers.outlook_calendar import OutlookCalendar
+from gorbusha.features.connectors.infrastructure.store.records import ConnectionRecord, GrantRecord
 from tests.features.connectors.microsoft_bench import DELTA, MicrosoftBench, microsoft
 
 __all__ = ["microsoft"]
@@ -118,7 +118,7 @@ async def test_a_delta_link_survives_a_restart_and_a_forgotten_one_resyncs(
 
 async def test_a_reauthorization_event_renews_the_subscription(microsoft: MicrosoftBench) -> None:
     scope, connection_id = await connected(microsoft)
-    hook = "https://shosai.test/v1/integrations/microsoft/notifications"
+    hook = "https://gorbusha.test/v1/integrations/microsoft/notifications"
     until = datetime(2026, 11, 30, tzinfo=UTC)
 
     channel = await microsoft.calendars.watch(

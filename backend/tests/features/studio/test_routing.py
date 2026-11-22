@@ -4,16 +4,16 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.studio.domain.catalogue import CatalogueModel
-from shosai.features.studio.domain.defaults import RoleDefault
-from shosai.features.studio.domain.roles import (
+from gorbusha.features.studio.domain.catalogue import CatalogueModel
+from gorbusha.features.studio.domain.defaults import RoleDefault
+from gorbusha.features.studio.domain.roles import (
     REQUIRED,
     TEXT_AND_VISION,
     ModelCapability,
     ModelRole,
     Tier,
 )
-from shosai.features.studio.domain.routing import (
+from gorbusha.features.studio.domain.routing import (
     RoleUnservedError,
     Substitution,
     allowance_used,

@@ -7,16 +7,16 @@ from cryptography.fernet import Fernet
 from prometheus_client import CollectorRegistry
 from pydantic import HttpUrl, SecretStr
 
-from shosai.core.config.sections import EmailSettings, SmtpSecurity
-from shosai.core.crypto.key_ring import FernetKeyRing
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.email.check import MAIL_CHECK
-from shosai.core.email.delivery import MailDelivery
-from shosai.core.email.links import UnsubscribeLinks
-from shosai.core.email.messages import EmailKind
-from shosai.core.email.port import EmailMetrics, EmailPort
-from shosai.core.email.smtp import SmtpSender
-from shosai.core.email.templates import EmailRenderer, EmailTemplate, EmailTemplates
+from gorbusha.core.config.sections import EmailSettings, SmtpSecurity
+from gorbusha.core.crypto.key_ring import FernetKeyRing
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.email.check import MAIL_CHECK
+from gorbusha.core.email.delivery import MailDelivery
+from gorbusha.core.email.links import UnsubscribeLinks
+from gorbusha.core.email.messages import EmailKind
+from gorbusha.core.email.port import EmailMetrics, EmailPort
+from gorbusha.core.email.smtp import SmtpSender
+from gorbusha.core.email.templates import EmailRenderer, EmailTemplate, EmailTemplates
 
 MAIL_KEY = SecretStr(Fernet.generate_key().decode())
 LINK_SECRET = SecretStr("test-link-secret-of-at-least-32-chars")
@@ -59,7 +59,7 @@ def mail_settings(smtp_port: int) -> EmailSettings:
         smtp_account_user=ACCOUNT_MAILBOX, smtp_notifications_user=NOTIFICATIONS_MAILBOX,
         smtp_account_password=None, smtp_notifications_password=None,
         public_base_url=HttpUrl("https://shosai.example"), support_email="support@shosai.example",
-        email_sender_name="Shosai", email_link_secret=LINK_SECRET,
+        email_sender_name="Gorbusha", email_link_secret=LINK_SECRET,
         draft_unsubscribe_secret=DRAFT_SECRET,
     )  # fmt: skip
 

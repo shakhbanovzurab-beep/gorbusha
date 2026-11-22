@@ -7,23 +7,23 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.config.gate import UnsafeConfigurationError, enforce_production_gate
-from shosai.core.config.loading import load_settings
-from shosai.features.notes.application.found_items import (
+from gorbusha.core.config.gate import UnsafeConfigurationError, enforce_production_gate
+from gorbusha.core.config.loading import load_settings
+from gorbusha.features.notes.application.found_items import (
     kept_by_merge,
     owner_of,
     raw_findings,
     without_repeats,
 )
-from shosai.features.notes.application.notes_model import json_object_of
-from shosai.features.notes.domain.findings import Evidence, Finding, FindingKind
-from shosai.features.notes.domain.templates import (
+from gorbusha.features.notes.application.notes_model import json_object_of
+from gorbusha.features.notes.domain.findings import Evidence, Finding, FindingKind
+from gorbusha.features.notes.domain.templates import (
     LEO_LAYOUT,
     SectionKind,
     TemplateSection,
     builtin,
 )
-from shosai.features.notes.domain.transcript_text import (
+from gorbusha.features.notes.domain.transcript_text import (
     OVERLAP_LINES,
     SpokenLine,
     clock,
@@ -33,7 +33,7 @@ from shosai.features.notes.domain.transcript_text import (
     tail,
     windows,
 )
-from shosai.features.notes.domain.write_up import (
+from gorbusha.features.notes.domain.write_up import (
     ListedFinding,
     SectionPlan,
     builtin_layout,
@@ -42,8 +42,8 @@ from shosai.features.notes.domain.write_up import (
     own_layout,
     written_sections,
 )
-from shosai.features.notes.infrastructure.prompts import FindingsAnswer, FoundItem
-from shosai.features.notes.settings import NotesSettings, notes_model_set
+from gorbusha.features.notes.infrastructure.prompts import FindingsAnswer, FoundItem
+from gorbusha.features.notes.settings import NotesSettings, notes_model_set
 from tests.core.config.sample_environ import local_environ, production_environ
 
 texts = st.text(alphabet="абвгд efgh.,?", min_size=1, max_size=120)

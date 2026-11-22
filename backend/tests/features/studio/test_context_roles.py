@@ -3,8 +3,8 @@ also takes a role added later, or the roles named; Leo always takes them."""
 
 import pytest
 
-from shosai.features.studio.domain.context_roles import ContextRoles
-from shosai.features.studio.domain.roles import PromptRole
+from gorbusha.features.studio.domain.context_roles import ContextRoles
+from gorbusha.features.studio.domain.roles import PromptRole
 
 
 def test_every_role_takes_the_words_and_leo_always_does() -> None:

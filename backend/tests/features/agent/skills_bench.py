@@ -17,20 +17,20 @@ import pytest_asyncio
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.cache.metrics import CacheMetrics
-from shosai.core.cache.redis_cache import RedisCache
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.application.skill_store import SkillStore
-from shosai.features.agent.channels.http.skills import build_skills_router
-from shosai.features.agent.contracts.events import SkillRemoved
-from shosai.features.agent.infrastructure.github_skills import GitHubSkills
-from shosai.features.agent.infrastructure.skill_metrics import SkillMetrics
-from shosai.features.agent.infrastructure.skills_directory import SkillsDirectory
-from shosai.features.identity.contracts import AUTHENTICATOR
+from gorbusha.core.cache.metrics import CacheMetrics
+from gorbusha.core.cache.redis_cache import RedisCache
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.skill_store import SkillStore
+from gorbusha.features.agent.channels.http.skills import build_skills_router
+from gorbusha.features.agent.contracts.events import SkillRemoved
+from gorbusha.features.agent.infrastructure.github_skills import GitHubSkills
+from gorbusha.features.agent.infrastructure.skill_metrics import SkillMetrics
+from gorbusha.features.agent.infrastructure.skills_directory import SkillsDirectory
+from gorbusha.features.identity.contracts import AUTHENTICATOR
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
 from tests.harness.database_access import DatabaseAccess

@@ -11,13 +11,13 @@ from hypothesis import strategies as st
 from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.results import ToolErrorCode
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.application.result_pages import PAGE_BYTES, ResultPage, ResultPages
-from shosai.features.agent.domain.digests import compact, digest, fits
-from shosai.features.workspaces.contracts import (
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.results import ToolErrorCode
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.result_pages import PAGE_BYTES, ResultPage, ResultPages
+from gorbusha.features.agent.domain.digests import compact, digest, fits
+from gorbusha.features.workspaces.contracts import (
     MEMBERSHIP_READER,
     ActiveMembership,
     WorkspaceRole,

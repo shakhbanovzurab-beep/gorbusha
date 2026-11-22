@@ -4,7 +4,7 @@ most; the temperature and the output bound held to the proxy's range."""
 
 import base64
 
-from shosai.features.agent.domain.proxy_input import (
+from gorbusha.features.agent.domain.proxy_input import (
     ANSWER_TOKENS,
     CONVERSATION_CHARS,
     FRAME_BYTES,

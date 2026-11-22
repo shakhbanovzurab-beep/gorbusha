@@ -7,14 +7,14 @@ import pytest_asyncio
 import sqlalchemy as sa
 from prometheus_client import CollectorRegistry
 
-from shosai.core.access.shareable import ShareableResource
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.homes import Home
-from shosai.features.workspaces.application.admission import Joining
-from shosai.features.workspaces.application.invariant_checks import PolicySelfTest, SeatCheck
-from shosai.features.workspaces.contracts import Viewer
-from shosai.features.workspaces.contracts.events import JoinChannel
-from shosai.features.workspaces.domain.roles import WorkspaceRole
+from gorbusha.core.access.shareable import ShareableResource
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.workspaces.application.admission import Joining
+from gorbusha.features.workspaces.application.invariant_checks import PolicySelfTest, SeatCheck
+from gorbusha.features.workspaces.contracts import Viewer
+from gorbusha.features.workspaces.contracts.events import JoinChannel
+from gorbusha.features.workspaces.domain.roles import WorkspaceRole
 from tests.features.workspaces.probe_resources import FILES, NOTES
 from tests.features.workspaces.services import FixedSeats, created, ports_with, services
 from tests.features.workspaces.test_access_policy import policy

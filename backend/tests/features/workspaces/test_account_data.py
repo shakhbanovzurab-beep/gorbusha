@@ -5,18 +5,18 @@ import uuid
 
 import pytest
 
-from shosai.core.account_data.handlers import AccountRef
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.workspaces.application.account_data import (
+from gorbusha.core.account_data.handlers import AccountRef
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.workspaces.application.account_data import (
     MembershipBlocksTransferError,
     WorkspacesAccountData,
 )
-from shosai.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
-from shosai.features.workspaces.infrastructure.membership_reader import MembershipDirectory
-from shosai.features.workspaces.module import WORKSPACES
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.features.workspaces.infrastructure.membership_reader import MembershipDirectory
+from gorbusha.features.workspaces.module import WORKSPACES
 from tests.features.workspaces.rls_world import add_member, add_workspace, build_world
 from tests.harness.connections import Connection, fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess

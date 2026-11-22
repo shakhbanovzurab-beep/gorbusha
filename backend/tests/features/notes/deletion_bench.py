@@ -15,42 +15,42 @@ import httpx
 import pytest_asyncio
 from sqlalchemy import select
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.events.records import OutboxMessage
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.storage.port import ObjectStorage
-from shosai.features.billing.application.minutes import MinutesMeter
-from shosai.features.billing.contracts import USAGE_TOMBSTONES
-from shosai.features.identity.application.operator_journal import OperatorJournal
-from shosai.features.identity.channels.subscriptions import audit_operator_action
-from shosai.features.identity.contracts import (
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.storage.port import ObjectStorage
+from gorbusha.features.billing.application.minutes import MinutesMeter
+from gorbusha.features.billing.contracts import USAGE_TOMBSTONES
+from gorbusha.features.identity.application.operator_journal import OperatorJournal
+from gorbusha.features.identity.channels.subscriptions import audit_operator_action
+from gorbusha.features.identity.contracts import (
     ADMIN_COOKIE,
     ADMIN_GATE,
     AUTHENTICATOR,
     OPERATOR_AUDIT,
     OperatorActed,
 )
-from shosai.features.identity.module import IDENTITY
-from shosai.features.notes.application.deletion import MeetingDeletion
-from shosai.features.notes.application.hidden_meetings import HiddenMeetings
-from shosai.features.notes.application.library import MeetingLibrary
-from shosai.features.notes.application.support_meetings import SupportMeetings
-from shosai.features.notes.channels.http.admin_meetings import build_admin_meetings_router
-from shosai.features.notes.channels.http.meetings import build_meetings_router
-from shosai.features.notes.channels.http.native_me_sessions import (
+from gorbusha.features.identity.module import IDENTITY
+from gorbusha.features.notes.application.deletion import MeetingDeletion
+from gorbusha.features.notes.application.hidden_meetings import HiddenMeetings
+from gorbusha.features.notes.application.library import MeetingLibrary
+from gorbusha.features.notes.application.support_meetings import SupportMeetings
+from gorbusha.features.notes.channels.http.admin_meetings import build_admin_meetings_router
+from gorbusha.features.notes.channels.http.meetings import build_meetings_router
+from gorbusha.features.notes.channels.http.native_me_sessions import (
     build_native_me_sessions_router,
 )
-from shosai.features.notes.infrastructure.run_objects import RunObjects
-from shosai.features.notes.module import NOTES
-from shosai.features.workspaces.application.access_policy import WorkspaceAccessPolicy
-from shosai.features.workspaces.contracts import ACCESS_POLICY
-from shosai.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
-from shosai.features.workspaces.module import WORKSPACES
+from gorbusha.features.notes.infrastructure.run_objects import RunObjects
+from gorbusha.features.notes.module import NOTES
+from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.contracts import ACCESS_POLICY
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.features.workspaces.module import WORKSPACES
 from tests.core.storage.adapters import slot_storage
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.doubles.business_calendar import MOSCOW

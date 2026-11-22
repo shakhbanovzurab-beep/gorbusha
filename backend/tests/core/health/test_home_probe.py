@@ -2,11 +2,11 @@
 
 import pytest
 
-from shosai.core.db.home_checks import HomeMisconfiguredError
-from shosai.core.db.migrations import MigrationHistory
-from shosai.core.health.dependencies import home_probe
-from shosai.core.health.probes import probe_dependencies
-from shosai.core.kernel.homes import Home
+from gorbusha.core.db.home_checks import HomeMisconfiguredError
+from gorbusha.core.db.migrations import MigrationHistory
+from gorbusha.core.health.dependencies import home_probe
+from gorbusha.core.health.probes import probe_dependencies
+from gorbusha.core.kernel.homes import Home
 from tests.core.db.tcp_proxy import CountingProxy, through
 from tests.harness.database_access import (
     DatabaseAccess,

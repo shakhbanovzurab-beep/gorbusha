@@ -2,19 +2,19 @@
 
 import pytest
 
-from shosai.composition.email import require_every_language
-from shosai.core.email.check import MAIL_CHECK
-from shosai.core.email.layout_texts import LAYOUT_TEXTS
-from shosai.core.email.messages import EmailKind, EmailParam
-from shosai.core.email.page_texts import PAGE_TEXTS
-from shosai.core.email.templates import EmailRenderer, EmailTemplate, EmailTemplates
-from shosai.core.i18n.locales import SUPPORTED_LANGUAGES
-from shosai.features.identity.emails.deletion_scheduled import DELETION_SCHEDULED
-from shosai.features.identity.emails.export_ready import EXPORT_READY
-from shosai.features.identity.emails.password_reset import RESET_LINK_MAIL
-from shosai.features.identity.emails.registration_attempt import REGISTRATION_ATTEMPT
-from shosai.features.identity.emails.registration_code import REGISTRATION_CODE
-from shosai.features.identity.emails.sign_in_code import SIGN_IN_CODE
+from gorbusha.composition.email import require_every_language
+from gorbusha.core.email.check import MAIL_CHECK
+from gorbusha.core.email.layout_texts import LAYOUT_TEXTS
+from gorbusha.core.email.messages import EmailKind, EmailParam
+from gorbusha.core.email.page_texts import PAGE_TEXTS
+from gorbusha.core.email.templates import EmailRenderer, EmailTemplate, EmailTemplates
+from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
+from gorbusha.features.identity.emails.deletion_scheduled import DELETION_SCHEDULED
+from gorbusha.features.identity.emails.export_ready import EXPORT_READY
+from gorbusha.features.identity.emails.password_reset import RESET_LINK_MAIL
+from gorbusha.features.identity.emails.registration_attempt import REGISTRATION_ATTEMPT
+from gorbusha.features.identity.emails.registration_code import REGISTRATION_CODE
+from gorbusha.features.identity.emails.sign_in_code import SIGN_IN_CODE
 
 TEMPLATES = (
     MAIL_CHECK, REGISTRATION_CODE, REGISTRATION_ATTEMPT, RESET_LINK_MAIL, DELETION_SCHEDULED,

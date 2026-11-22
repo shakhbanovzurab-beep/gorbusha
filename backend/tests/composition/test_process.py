@@ -5,22 +5,22 @@ from datetime import timedelta
 
 import pytest
 
-from shosai.composition.features import check_features, feature_checks
-from shosai.composition.process import (
+from gorbusha.composition.features import check_features, feature_checks
+from gorbusha.composition.process import (
     EXIT_FAILED,
     EXIT_OK,
     OPS_DRAIN,
     STOP_GRACE_PERIOD,
     serve_until_stopped,
 )
-from shosai.composition.roles import PUBLIC_DRAIN
-from shosai.composition.startup import StartFailedError, start_step
-from shosai.core.config.gate import GateViolation
-from shosai.core.config.loading import Settings
-from shosai.core.features import FeatureModule
-from shosai.core.health.readiness import ProcessPhase, Readiness
-from shosai.core.observability.tracing import SHUTDOWN_BUDGET_SECONDS
-from shosai.core.tasks.queues import QUEUE_PROFILES, TaskQueue
+from gorbusha.composition.roles import PUBLIC_DRAIN
+from gorbusha.composition.startup import StartFailedError, start_step
+from gorbusha.core.config.gate import GateViolation
+from gorbusha.core.config.loading import Settings
+from gorbusha.core.features import FeatureModule
+from gorbusha.core.health.readiness import ProcessPhase, Readiness
+from gorbusha.core.observability.tracing import SHUTDOWN_BUDGET_SECONDS
+from gorbusha.core.tasks.queues import QUEUE_PROFILES, TaskQueue
 
 
 async def runs_until_cancelled() -> None:

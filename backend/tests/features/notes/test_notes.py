@@ -4,11 +4,11 @@ import uuid
 from datetime import date, timedelta
 from http import HTTPStatus
 
-from shosai.core.kernel.homes import Home
-from shosai.features.notes.application.pipeline import StageWork
-from shosai.features.notes.domain.runs import RunSource, RunState, Stage
-from shosai.features.notes.domain.transcript_text import numbered, rendered
-from shosai.features.notes.infrastructure.prompts import ASK_AGAIN
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.notes.application.pipeline import StageWork
+from gorbusha.features.notes.domain.runs import RunSource, RunState, Stage
+from gorbusha.features.notes.domain.transcript_text import numbered, rendered
+from gorbusha.features.notes.infrastructure.prompts import ASK_AGAIN
 from tests.features.notes.meeting_bench import bearer
 from tests.features.notes.notes_bench import Meeting, NotesBench, recorded, spoken_lines
 

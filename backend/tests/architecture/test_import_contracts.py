@@ -27,29 +27,29 @@ LIGHT_CONTRACTS = "Light slice contracts"
 LANGGRAPH = "LangGraph only in the agent's turn frame"
 CONTRACT_COUNT = 9
 BASE_TREE = {
-    "shosai.core.kernel.homes": "",
+    "gorbusha.core.kernel.homes": "",
     # Порт ИИ: типы-значения лёгкие, SDK провайдера — в его адаптере, и это законно.
-    "shosai.core.ai.calls": "import shosai.core.kernel.homes\n",
-    "shosai.core.ai.requests": "",
-    "shosai.core.ai.results": "import shosai.core.ai.calls\n",
-    "shosai.core.ai.decisions": "import shosai.core.ai.results\n",
-    "shosai.core.ai.documents": "import shosai.core.ai.results\n",
-    "shosai.core.ai.adapters.live": "import websockets\nimport shosai.core.ai.results\n",
+    "gorbusha.core.ai.calls": "import gorbusha.core.kernel.homes\n",
+    "gorbusha.core.ai.requests": "",
+    "gorbusha.core.ai.results": "import gorbusha.core.ai.calls\n",
+    "gorbusha.core.ai.decisions": "import gorbusha.core.ai.results\n",
+    "gorbusha.core.ai.documents": "import gorbusha.core.ai.results\n",
+    "gorbusha.core.ai.adapters.live": "import websockets\nimport gorbusha.core.ai.results\n",
     # Контракт инструментов агента: pydantic и ядро без фреймворков — законно.
-    "shosai.core.agent_tools.spec": "import pydantic\nimport shosai.core.kernel.homes\n",
+    "gorbusha.core.agent_tools.spec": "import pydantic\nimport gorbusha.core.kernel.homes\n",
     # Порты и реестр данных человека — значения без фреймворков (ADR 0045).
-    "shosai.core.ports.keys": "",
-    "shosai.core.account_data.spec": "",
+    "gorbusha.core.ports.keys": "",
+    "gorbusha.core.account_data.spec": "",
     # Домен опирается на ядро без фреймворков и на pydantic; адаптер среза — на домен.
-    "shosai.features.alpha.domain.rules": "import pydantic\nimport shosai.core.kernel.homes\n",
-    "shosai.features.alpha.service": (
-        "import sqlalchemy\nimport shosai.features.alpha.domain.rules\n"
+    "gorbusha.features.alpha.domain.rules": "import pydantic\nimport gorbusha.core.kernel.homes\n",
+    "gorbusha.features.alpha.service": (
+        "import sqlalchemy\nimport gorbusha.features.alpha.domain.rules\n"
     ),
     # Контракт фичи вправе опираться на её внутренности: цепочка через контракт законна.
-    "shosai.features.alpha.contracts": "import shosai.features.alpha.service\n",
-    "shosai.features.beta.service": "import shosai.features.alpha.contracts\n",
-    "shosai.composition.roles": "import shosai.features.beta.service\n",
-    "shosai.entrypoints.cli": "import shosai.composition.roles\n",
+    "gorbusha.features.alpha.contracts": "import gorbusha.features.alpha.service\n",
+    "gorbusha.features.beta.service": "import gorbusha.features.alpha.contracts\n",
+    "gorbusha.composition.roles": "import gorbusha.features.beta.service\n",
+    "gorbusha.entrypoints.cli": "import gorbusha.composition.roles\n",
 }
 
 
@@ -92,39 +92,39 @@ def test_the_layered_tree_keeps_every_contract(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("module", "source", "broken"),
     [
-        ("shosai.features.beta.audit", "import shosai.features.alpha.service\n", FEATURES),
-        ("shosai.features.alpha.listener", "import shosai.features.beta.service\n", FEATURES),
-        ("shosai.core.kernel.clock", "import shosai.features.alpha.contracts\n", LAYERS),
-        ("shosai.features.beta.cli", "import shosai.entrypoints.cli\n", LAYERS),
-        ("shosai.shared.helpers", "", LAYERS),
-        ("shosai.core.kernel.clock", "import sqlalchemy\n", PURE_KERNEL),
-        ("shosai.core.kernel.clock", "from fastapi import FastAPI\n", PURE_KERNEL),
-        ("shosai.features.beta.domain.sessions", "import sqlalchemy\n", PURE_DOMAIN),
-        ("shosai.features.beta.domain", "from langgraph.graph import StateGraph\n", PURE_DOMAIN),
+        ("gorbusha.features.beta.audit", "import gorbusha.features.alpha.service\n", FEATURES),
+        ("gorbusha.features.alpha.listener", "import gorbusha.features.beta.service\n", FEATURES),
+        ("gorbusha.core.kernel.clock", "import gorbusha.features.alpha.contracts\n", LAYERS),
+        ("gorbusha.features.beta.cli", "import gorbusha.entrypoints.cli\n", LAYERS),
+        ("gorbusha.shared.helpers", "", LAYERS),
+        ("gorbusha.core.kernel.clock", "import sqlalchemy\n", PURE_KERNEL),
+        ("gorbusha.core.kernel.clock", "from fastapi import FastAPI\n", PURE_KERNEL),
+        ("gorbusha.features.beta.domain.sessions", "import sqlalchemy\n", PURE_DOMAIN),
+        ("gorbusha.features.beta.domain", "from langgraph.graph import StateGraph\n", PURE_DOMAIN),
         # Косвенный путь тоже ломает контракт: домен → адаптер среза → SQLAlchemy.
         (
-            "shosai.features.alpha.domain.plans",
-            "import shosai.features.alpha.service\n",
+            "gorbusha.features.alpha.domain.plans",
+            "import gorbusha.features.alpha.service\n",
             PURE_DOMAIN,
         ),
-        ("shosai.features.beta.domain.tokens", "import jwt\n", PURE_DOMAIN),
-        ("shosai.features.beta.domain.passwords", "import bcrypt\n", PURE_DOMAIN),
-        ("shosai.features.beta.speech", "import openai\n", PROVIDER_SDKS),
-        ("shosai.composition.voice", "from google import genai\n", PROVIDER_SDKS),
-        ("shosai.core.ai.requests", "import sqlalchemy\n", LIGHT_AI),
-        ("shosai.core.ai.calls", "import httpx\n", LIGHT_AI),
-        ("shosai.core.agent_tools.spec", "import sqlalchemy\n", LIGHT_TOOLS),
-        ("shosai.core.agent_tools.context", "from fastapi import Depends\n", LIGHT_TOOLS),
-        ("shosai.core.agent_tools.catalog", "import redis\n", LIGHT_TOOLS),
+        ("gorbusha.features.beta.domain.tokens", "import jwt\n", PURE_DOMAIN),
+        ("gorbusha.features.beta.domain.passwords", "import bcrypt\n", PURE_DOMAIN),
+        ("gorbusha.features.beta.speech", "import openai\n", PROVIDER_SDKS),
+        ("gorbusha.composition.voice", "from google import genai\n", PROVIDER_SDKS),
+        ("gorbusha.core.ai.requests", "import sqlalchemy\n", LIGHT_AI),
+        ("gorbusha.core.ai.calls", "import httpx\n", LIGHT_AI),
+        ("gorbusha.core.agent_tools.spec", "import sqlalchemy\n", LIGHT_TOOLS),
+        ("gorbusha.core.agent_tools.context", "from fastapi import Depends\n", LIGHT_TOOLS),
+        ("gorbusha.core.agent_tools.catalog", "import redis\n", LIGHT_TOOLS),
         (
-            "shosai.core.agent_tools.bindings",
+            "gorbusha.core.agent_tools.bindings",
             "from langgraph.graph import StateGraph\n",
             LIGHT_TOOLS,
         ),
-        ("shosai.features.beta.service", "from langgraph.graph import StateGraph\n", LANGGRAPH),
-        ("shosai.composition.voice", "import langchain_core\n", LANGGRAPH),
-        ("shosai.core.ports.directory", "import sqlalchemy\n", LIGHT_CONTRACTS),
-        ("shosai.core.account_data.spec", "from fastapi import Depends\n", LIGHT_CONTRACTS),
+        ("gorbusha.features.beta.service", "from langgraph.graph import StateGraph\n", LANGGRAPH),
+        ("gorbusha.composition.voice", "import langchain_core\n", LANGGRAPH),
+        ("gorbusha.core.ports.directory", "import sqlalchemy\n", LIGHT_CONTRACTS),
+        ("gorbusha.core.account_data.spec", "from fastapi import Depends\n", LIGHT_CONTRACTS),
     ],
 )
 def test_a_boundary_violation_breaks_its_contract(
@@ -142,12 +142,12 @@ def test_a_contracts_package_is_public_with_its_submodules(tmp_path: Path) -> No
     tree = {
         name: source
         for name, source in BASE_TREE.items()
-        if name != "shosai.features.alpha.contracts"
+        if name != "gorbusha.features.alpha.contracts"
     }
     tree |= {
-        "shosai.features.alpha.contracts.__init__": "import shosai.features.alpha.service\n",
-        "shosai.features.alpha.contracts.events": "import shosai.features.alpha.domain.rules\n",
-        "shosai.features.beta.listener": "import shosai.features.alpha.contracts.events\n",
+        "gorbusha.features.alpha.contracts.__init__": "import gorbusha.features.alpha.service\n",
+        "gorbusha.features.alpha.contracts.events": "import gorbusha.features.alpha.domain.rules\n",
+        "gorbusha.features.beta.listener": "import gorbusha.features.alpha.contracts.events\n",
     }
     build_tree(tmp_path, tree)
 
@@ -159,8 +159,8 @@ def test_a_contracts_package_is_public_with_its_submodules(tmp_path: Path) -> No
 def test_a_slice_package_named_like_contracts_elsewhere_stays_private(tmp_path: Path) -> None:
     tree = {
         **BASE_TREE,
-        "shosai.features.alpha.service.contracts": "",
-        "shosai.features.beta.peek": "import shosai.features.alpha.service.contracts\n",
+        "gorbusha.features.alpha.service.contracts": "",
+        "gorbusha.features.beta.peek": "import gorbusha.features.alpha.service.contracts\n",
     }
     build_tree(tmp_path, tree)
 

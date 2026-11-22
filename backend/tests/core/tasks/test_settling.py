@@ -6,9 +6,9 @@ import pytest
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.kv.connection import connect_redis
-from shosai.core.tasks.dead_letter import unparseable_entry
-from shosai.core.tasks.deliveries import (
+from gorbusha.core.kv.connection import connect_redis
+from gorbusha.core.tasks.dead_letter import unparseable_entry
+from gorbusha.core.tasks.deliveries import (
     Acknowledge,
     Delivery,
     LeavePending,
@@ -16,10 +16,10 @@ from shosai.core.tasks.deliveries import (
     RetryLater,
     Settlement,
 )
-from shosai.core.tasks.metrics import TaskMetrics
-from shosai.core.tasks.queues import TaskQueue
-from shosai.core.tasks.settling import DeliverySettler, QueueFailures
-from shosai.core.tasks.stream import TaskStream
+from gorbusha.core.tasks.metrics import TaskMetrics
+from gorbusha.core.tasks.queues import TaskQueue
+from gorbusha.core.tasks.settling import DeliverySettler, QueueFailures
+from gorbusha.core.tasks.stream import TaskStream
 from tests.core.kv.outages import closed_port, redis_url
 from tests.core.observability.capture import captured_logs
 from tests.core.tasks.workbench import FAST, declare

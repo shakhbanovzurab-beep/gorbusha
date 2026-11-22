@@ -2,8 +2,8 @@
 
 from collections.abc import Mapping
 
-from shosai.core.health.probes import probe_dependencies
-from shosai.core.kernel.homes import Home
+from gorbusha.core.health.probes import probe_dependencies
+from gorbusha.core.kernel.homes import Home
 from tests.composition.platform_bench import platform_over_slot
 from tests.core.kv.outages import closed_port
 from tests.harness.run_slot import RunSlot

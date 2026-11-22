@@ -7,37 +7,37 @@ from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
 from redis.asyncio import Redis
 
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.email.port import EmailPort
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.features.identity.application.email_sign_in import EmailSignIn, EmailSignInServices
-from shosai.features.identity.application.sessions import Sessions
-from shosai.features.identity.application.social import SocialServices, SocialSignIn
-from shosai.features.identity.application.social_accounts import (
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.email.port import EmailPort
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.features.identity.application.email_sign_in import EmailSignIn, EmailSignInServices
+from gorbusha.features.identity.application.sessions import Sessions
+from gorbusha.features.identity.application.social import SocialServices, SocialSignIn
+from gorbusha.features.identity.application.social_accounts import (
     SocialAccounts,
     SocialAccountServices,
 )
-from shosai.features.identity.channels.http.cookies import CookiePolicy
-from shosai.features.identity.channels.http.email_sign_in import build_email_sign_in_router
-from shosai.features.identity.channels.http.social import build_social_router
-from shosai.features.identity.channels.http.social_finish import build_social_finish_router
-from shosai.features.identity.channels.http.social_widgets import build_social_widgets_router
-from shosai.features.identity.contracts import IDENTITY_EVENTS
-from shosai.features.identity.domain.social import Provider
-from shosai.features.identity.infrastructure.captcha import Captcha
-from shosai.features.identity.infrastructure.directory import Directory
-from shosai.features.identity.infrastructure.email_challenges import (
+from gorbusha.features.identity.channels.http.cookies import CookiePolicy
+from gorbusha.features.identity.channels.http.email_sign_in import build_email_sign_in_router
+from gorbusha.features.identity.channels.http.social import build_social_router
+from gorbusha.features.identity.channels.http.social_finish import build_social_finish_router
+from gorbusha.features.identity.channels.http.social_widgets import build_social_widgets_router
+from gorbusha.features.identity.contracts import IDENTITY_EVENTS
+from gorbusha.features.identity.domain.social import Provider
+from gorbusha.features.identity.infrastructure.captcha import Captcha
+from gorbusha.features.identity.infrastructure.directory import Directory
+from gorbusha.features.identity.infrastructure.email_challenges import (
     ChallengeSeals,
     ChallengeStates,
 )
-from shosai.features.identity.infrastructure.sign_in_failures import SignInFailures
-from shosai.features.identity.infrastructure.social.base import SocialProvider
-from shosai.features.identity.infrastructure.social.consent_tickets import ConsentTickets
-from shosai.features.identity.infrastructure.social.flows import SocialStates
-from shosai.features.identity.settings import TokenKey
+from gorbusha.features.identity.infrastructure.sign_in_failures import SignInFailures
+from gorbusha.features.identity.infrastructure.social.base import SocialProvider
+from gorbusha.features.identity.infrastructure.social.consent_tickets import ConsentTickets
+from gorbusha.features.identity.infrastructure.social.flows import SocialStates
+from gorbusha.features.identity.settings import TokenKey
 
 DIRECTORY_KEY = b"directory-key-of-the-tests-32-bytes!"
 SIGNING_KEYS = (TokenKey("k1", SecretStr("signing-key-of-the-identity-tests-32b")),)

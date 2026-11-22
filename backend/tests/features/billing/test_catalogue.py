@@ -4,9 +4,9 @@ from uuid import UUID, uuid4
 
 import httpx
 
-from shosai.core.kernel.homes import Home
-from shosai.features.billing.application.catalogue import CATALOGUE_SCOPE
-from shosai.features.billing.domain.plans import FREE_PLAN_ID
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.billing.application.catalogue import CATALOGUE_SCOPE
+from gorbusha.features.billing.domain.plans import FREE_PLAN_ID
 from tests.features.billing.catalogue_bench import (
     CatalogueBench,
     created,

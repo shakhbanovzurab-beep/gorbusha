@@ -8,18 +8,18 @@ from typing import Final
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.agent.domain.endings import (
+from gorbusha.features.agent.domain.endings import (
     answered,
     cancelled,
     failed,
     recorded,
     stopped,
 )
-from shosai.features.agent.domain.runs import RunFailure, RunStatus
-from shosai.features.agent.domain.stream import EventKind
-from shosai.features.agent.domain.threads import AnswerStatus
+from gorbusha.features.agent.domain.runs import RunFailure, RunStatus
+from gorbusha.features.agent.domain.stream import EventKind
+from gorbusha.features.agent.domain.threads import AnswerStatus
 
-SOURCE: Final = Path(__file__).parents[3] / "src" / "shosai"
+SOURCE: Final = Path(__file__).parents[3] / "src" / "gorbusha"
 FRAME: Final = SOURCE / "features" / "agent" / "infrastructure"
 # Публичные части LangGraph, из которых собраны каркас хода и наш сохранитель (AG-D14): граф,
 # рантайм, прерывание, интерфейс сохранителя и тип его настроек; готовые агенты, ToolNode,

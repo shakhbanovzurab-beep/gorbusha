@@ -7,17 +7,17 @@ import uuid
 
 from sqlalchemy import update
 
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.previews import render_preview
-from shosai.core.agent_tools.provenance import Provenance
-from shosai.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
-from shosai.core.agent_tools.sources import SourceKind
-from shosai.core.kernel.homes import Home
-from shosai.features.identity.contracts import Principal
-from shosai.features.memory.application.switch import MemorySwitch
-from shosai.features.memory.channels.agent_previews import FORGET
-from shosai.features.memory.channels.agent_tools import ForgetMemory, RecallMemory
-from shosai.features.memory.infrastructure.records import MemoryFactRecord
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.previews import render_preview
+from gorbusha.core.agent_tools.provenance import Provenance
+from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
+from gorbusha.core.agent_tools.sources import SourceKind
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.memory.application.switch import MemorySwitch
+from gorbusha.features.memory.channels.agent_previews import FORGET
+from gorbusha.features.memory.channels.agent_tools import ForgetMemory, RecallMemory
+from gorbusha.features.memory.infrastructure.records import MemoryFactRecord
 from tests.features.memory.recall_bench import axis
 from tests.features.memory.tools_bench import ToolsBench
 

@@ -6,20 +6,20 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.kernel.homes import Home
-from shosai.features.identity.domain.accounts import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.identity.domain.accounts import (
     AccountState,
     SignInRefusal,
     sign_in_refusal,
 )
-from shosai.features.identity.domain.directory import email_hmac
-from shosai.features.identity.domain.emails import InvalidEmailError, normalize_email
-from shosai.features.identity.domain.homes import (
+from gorbusha.features.identity.domain.directory import email_hmac
+from gorbusha.features.identity.domain.emails import InvalidEmailError, normalize_email
+from gorbusha.features.identity.domain.homes import (
     CountryCode,
     InvalidCountryError,
     home_for_country,
 )
-from shosai.features.identity.domain.passwords import (
+from gorbusha.features.identity.domain.passwords import (
     PasswordProblem,
     bcrypt_input,
     new_password_problem,

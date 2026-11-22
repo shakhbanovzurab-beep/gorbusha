@@ -11,20 +11,20 @@ from prometheus_client import CollectorRegistry
 from pydantic import SecretStr, ValidationError
 from redis.asyncio import Redis
 
-from shosai.core.config.sections import CryptoSettings
-from shosai.core.kernel.homes import Home
-from shosai.core.tasks.payloads import HomeTaskPayload
-from shosai.features.decisions.application.in_force import (
+from gorbusha.core.config.sections import CryptoSettings
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.features.decisions.application.in_force import (
     PoliciesInForce,
     PoliciesUnreadableError,
     StoredPolicy,
 )
-from shosai.features.decisions.channels.tasks import zero_retention_check
-from shosai.features.decisions.domain.policies import policies_by_key
-from shosai.features.decisions.domain.policies.action_friction import ACTION_FRICTION
-from shosai.features.decisions.infrastructure.provider_terms import ProviderTerms, status_key
-from shosai.features.decisions.infrastructure.state_key import state_hash_key
-from shosai.features.decisions.settings import DecisionsSettings
+from gorbusha.features.decisions.channels.tasks import zero_retention_check
+from gorbusha.features.decisions.domain.policies import policies_by_key
+from gorbusha.features.decisions.domain.policies.action_friction import ACTION_FRICTION
+from gorbusha.features.decisions.infrastructure.provider_terms import ProviderTerms, status_key
+from gorbusha.features.decisions.infrastructure.state_key import state_hash_key
+from gorbusha.features.decisions.settings import DecisionsSettings
 from tests.features.decisions.engine_bench import FRICTION_CUTS, stored
 
 FERNET = "kTzAkBJRvNWYrS3RMbQ2-K5pL2dFvAo9ZtmYQpOn5wQ="

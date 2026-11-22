@@ -7,14 +7,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.decisions.domain.calibration import (
+from gorbusha.features.decisions.domain.calibration import (
     CutAim,
     accuracy,
     expected_calibration_error,
     fit_cut,
 )
-from shosai.features.decisions.domain.records import effect_key, state_hash
-from shosai.features.decisions.domain.verdicts import Cut, Verdict
+from gorbusha.features.decisions.domain.records import effect_key, state_hash
+from gorbusha.features.decisions.domain.verdicts import Cut, Verdict
 
 GOLDEN = 0.6180339887498949
 SILVER = 0.4142135623730951

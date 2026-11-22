@@ -17,12 +17,12 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import InvalidStatus
 from websockets.typing import Origin
 
-from shosai.composition.roles import api_role, scheduler_role, workers_role, ws_role
-from shosai.composition.telemetry import ProcessTelemetry
-from shosai.core.config.roles import ProcessRole
-from shosai.core.config.values import normalize_origin
-from shosai.core.features import CoreServices, FeatureModule, FeatureParts, QueueCompanion
-from shosai.core.tasks.queues import TaskQueue
+from gorbusha.composition.roles import api_role, scheduler_role, workers_role, ws_role
+from gorbusha.composition.telemetry import ProcessTelemetry
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.config.values import normalize_origin
+from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts, QueueCompanion
+from gorbusha.core.tasks.queues import TaskQueue
 from tests.composition.fixture_features import (
     DIGEST_ROUTE,
     DIGEST_SOCKET,

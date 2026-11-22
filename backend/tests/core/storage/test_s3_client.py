@@ -12,17 +12,17 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import SpanKind, StatusCode
 from prometheus_client import CollectorRegistry
 
-from shosai.core.config.sections import StorageSettings
-from shosai.core.kernel.homes import Home
-from shosai.core.storage.errors import (
+from gorbusha.core.config.sections import StorageSettings
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.storage.errors import (
     ObjectNotFoundError,
     ObjectsNotDeletedError,
     StorageRejectedError,
     StorageUnavailableError,
 )
-from shosai.core.storage.metrics import StorageMetrics
-from shosai.core.storage.s3_client import MAX_ATTEMPTS, S3Calls, open_s3_client, translate
-from shosai.core.storage.s3_objects import S3ObjectStorage
+from gorbusha.core.storage.metrics import StorageMetrics
+from gorbusha.core.storage.s3_client import MAX_ATTEMPTS, S3Calls, open_s3_client, translate
+from gorbusha.core.storage.s3_objects import S3ObjectStorage
 from tests.core.db.tcp_proxy import LOOPBACK
 from tests.core.storage.adapters import slot_storage
 from tests.harness.settings import HarnessSettings

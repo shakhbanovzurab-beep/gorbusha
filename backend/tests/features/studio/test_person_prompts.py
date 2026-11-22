@@ -7,8 +7,8 @@ import uuid
 
 import httpx
 
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.studio.infrastructure.person_records import PromptRecord
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.studio.infrastructure.person_records import PromptRecord
 from tests.features.billing.people_bench import bearer
 from tests.features.studio.person_bench import PersonBench, someone
 

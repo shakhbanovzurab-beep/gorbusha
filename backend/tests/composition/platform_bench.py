@@ -7,12 +7,12 @@ from dataclasses import dataclass
 from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 
-from shosai.composition.features import feature_settings_sections
-from shosai.composition.platform import Platform, open_platform
-from shosai.composition.telemetry import ProcessTelemetry
-from shosai.core.config.loading import Settings, load_settings
-from shosai.core.config.roles import ProcessRole
-from shosai.core.features import FeatureModule
+from gorbusha.composition.features import feature_settings_sections
+from gorbusha.composition.platform import Platform, open_platform
+from gorbusha.composition.telemetry import ProcessTelemetry
+from gorbusha.core.config.loading import Settings, load_settings
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.features import FeatureModule
 from tests.harness.process_environ import slot_environ
 from tests.harness.run_slot import RunSlot
 from tests.harness.settings import HarnessSettings

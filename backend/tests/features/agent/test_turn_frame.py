@@ -13,17 +13,17 @@ from uuid import UUID
 
 from redis.asyncio import Redis
 
-from shosai.core.ai.requests import ToolCall
-from shosai.features.agent.infrastructure.run_keys import checkpoint_key
-from shosai.features.agent.infrastructure.turn_frame_fields import as_bytes
-from shosai.features.agent.infrastructure.turn_graph import (
+from gorbusha.core.ai.requests import ToolCall
+from gorbusha.features.agent.infrastructure.run_keys import checkpoint_key
+from gorbusha.features.agent.infrastructure.turn_frame_fields import as_bytes
+from gorbusha.features.agent.infrastructure.turn_graph import (
     ModelAnswer,
     paused_terms,
     resume_turn,
     run_turn,
     turn_graph,
 )
-from shosai.features.agent.infrastructure.turn_saver import TurnSaver
+from gorbusha.features.agent.infrastructure.turn_saver import TurnSaver
 
 CALL: Final = ToolCall("call-1", "tasks__create", "{}")
 TERMS: Final = {"run_id": "terms of the turn", "language": "en"}

@@ -17,42 +17,46 @@ from prometheus_client import CollectorRegistry
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.events.records import OutboxMessage
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.billing.contracts import ENTITLEMENTS
-from shosai.features.files.contracts.held_objects import HELD_OBJECTS
-from shosai.features.identity.contracts import ACCOUNT_PROFILE_READER, AUTHENTICATOR, AccountProfile
-from shosai.features.notes.application.meeting_reader import MeetingsFindings, MeetingsReader
-from shosai.features.notes.contracts import MEETING_FINDINGS, MEETING_READER
-from shosai.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
-from shosai.features.notes.module import NOTES
-from shosai.features.tasks.application.placements import CardSpot, place
-from shosai.features.tasks.infrastructure.board_records import (
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.billing.contracts import ENTITLEMENTS
+from gorbusha.features.files.contracts.held_objects import HELD_OBJECTS
+from gorbusha.features.identity.contracts import (
+    ACCOUNT_PROFILE_READER,
+    AUTHENTICATOR,
+    AccountProfile,
+)
+from gorbusha.features.notes.application.meeting_reader import MeetingsFindings, MeetingsReader
+from gorbusha.features.notes.contracts import MEETING_FINDINGS, MEETING_READER
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
+from gorbusha.features.notes.module import NOTES
+from gorbusha.features.tasks.application.placements import CardSpot, place
+from gorbusha.features.tasks.infrastructure.board_records import (
     BoardColumnRecord,
     BoardRecord,
     TaskPlacementRecord,
 )
-from shosai.features.tasks.infrastructure.task_records import TASK_RESOURCE, TaskRecord
-from shosai.features.tasks.module import TASKS
-from shosai.features.workspaces.application.access_policy import WorkspaceAccessPolicy
-from shosai.features.workspaces.contracts import (
+from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE, TaskRecord
+from gorbusha.features.tasks.module import TASKS
+from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.contracts import (
     ACCESS_POLICY,
     MEMBERSHIP_READER,
     WORKSPACE_READER,
 )
-from shosai.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
-from shosai.features.workspaces.infrastructure.membership_reader import (
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.features.workspaces.infrastructure.membership_reader import (
     MembershipDirectory,
     WorkspaceDirectory,
 )
-from shosai.features.workspaces.module import WORKSPACES
+from gorbusha.features.workspaces.module import WORKSPACES
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
 from tests.features.files.upload_bench import UploadBench

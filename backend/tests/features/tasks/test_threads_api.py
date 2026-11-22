@@ -5,11 +5,11 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.tasks.domain.ranks import spaced_ranks
-from shosai.features.tasks.domain.recurrence import Every, Recurrence, recurrence_json
-from shosai.features.tasks.infrastructure.thread_records import TaskSubtaskRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.tasks.domain.ranks import spaced_ranks
+from gorbusha.features.tasks.domain.recurrence import Every, Recurrence, recurrence_json
+from gorbusha.features.tasks.infrastructure.thread_records import TaskSubtaskRecord
 from tests.features.tasks.task_bench import TaskBench
 
 

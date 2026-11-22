@@ -6,8 +6,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.ai.decisions import ChoiceAnswer, NoulAnswer, ScoreAnswer
-from shosai.features.decisions.domain.state import (
+from gorbusha.core.ai.decisions import ChoiceAnswer, NoulAnswer, ScoreAnswer
+from gorbusha.features.decisions.domain.state import (
     BYTES_PER_TOKEN,
     TextField,
     build_state,
@@ -16,7 +16,7 @@ from shosai.features.decisions.domain.state import (
     state_json,
     state_tokens,
 )
-from shosai.features.decisions.domain.verdicts import Cut, Signal, Verdict, probability, read
+from gorbusha.features.decisions.domain.verdicts import Cut, Signal, Verdict, probability, read
 
 ORDER = {Verdict.NO: 0, Verdict.UNSURE: 1, Verdict.YES: 2}
 chances = st.floats(min_value=0, max_value=1)

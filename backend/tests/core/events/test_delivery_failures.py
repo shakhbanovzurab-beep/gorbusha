@@ -7,11 +7,11 @@ from datetime import UTC, datetime
 import pytest
 from redis.asyncio import Redis
 
-from shosai.core.events.delivery import EventDeliveryPayload, received_event
-from shosai.core.events.relay import OutboxRelay
-from shosai.core.kernel.homes import Home
-from shosai.core.tasks.errors import InvalidTaskPayloadError
-from shosai.core.tasks.queues import TaskQueue
+from gorbusha.core.events.delivery import EventDeliveryPayload, received_event
+from gorbusha.core.events.relay import OutboxRelay
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.tasks.errors import InvalidTaskPayloadError
+from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.events.bench import Applied, event_bench, insert_raw_event, recording, runs
 from tests.core.tasks.workbench import counted, eventually, running
 from tests.harness.connections import fetch_value
@@ -56,7 +56,7 @@ async def test_an_event_its_consumer_cannot_read_is_dead_lettered_without_runnin
 
     [entry] = await bench.tasks.dead_letters()
     assert entry["reason"] == "failed"
-    assert entry["error_type"] == "shosai.core.tasks.errors.InvalidTaskPayloadError"
+    assert entry["error_type"] == "gorbusha.core.tasks.errors.InvalidTaskPayloadError"
     assert "event.record_id: missing" in entry["error"]
     assert applied.events == []
     assert await fetch_value(connection, "SELECT count(*) FROM processed_events") == 0

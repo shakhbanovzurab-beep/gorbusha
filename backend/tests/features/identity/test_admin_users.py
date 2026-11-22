@@ -1,17 +1,22 @@
 """The admin's search, the card and the account actions (identity steps 8b and 12a, ADR 0049)."""
 
 from datetime import UTC, datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 from redis.asyncio import Redis
 
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.identity.channels.subscriptions import audit_operator_action
-from shosai.features.identity.contracts import OperatorActed, OperatorAction
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.channels.subscriptions import audit_operator_action
+from gorbusha.features.identity.contracts import OperatorActed, OperatorAction
+from gorbusha.features.workspaces.infrastructure.organization_records import (
+    Membership,
+    Organization,
+    SupplierProfile,
+)
 from tests.features.identity.admin_bench import sign_in_admin
 from tests.features.identity.registration_bench import RegistrationBench, registration_bench
 from tests.features.identity.test_deletion import events
@@ -51,16 +56,21 @@ async def test_search_by_email_reaches_its_home_and_by_name_merges_both(
         by_email = (await search(email=EUROPEAN.upper())).json()
         first = (await search(name="IVAN", limit=1)).json()
         second = (await search(name="ivan", limit=1, cursor=first["next_cursor"])).json()
+        directory = (await search(limit=10)).json()
         unknown = (await search(email="nobody@example.com")).json()
         wildcard = (await search(name="%_")).json()
-        refused = [await search(), await search(email=RUSSIAN, name="ivan")]
+        refused = await search(email=RUSSIAN, name="ivan")
 
     assert [(item["id"], item["home"]) for item in by_email["items"]] == [(str(european), "eu")]
     assert [item["id"] for item in first["items"]] == [str(european)]
     assert [item["id"] for item in second["items"]] == [str(russian)]
     assert second["next_cursor"] is None
+    assert {item["id"] for item in directory["items"]} == {str(russian), str(european)}
     assert (unknown["items"], wildcard["items"]) == ([], [])
-    assert {answer.json()["error"]["code"] for answer in refused} == {"search_needs_email_or_name"}
+    assert (refused.status_code, refused.json()["error"]["code"]) == (
+        422,
+        "search_filters_conflict",
+    )
 
 
 async def test_block_and_unblock_end_sessions_at_once_and_leave_one_audit_event_each(
@@ -134,3 +144,50 @@ async def test_the_directory_follows_a_block_and_the_audit_names_no_operator(
     [entry] = await fetch_rows(eu, "SELECT state FROM directory_entries")
     [audit] = await fetch_rows(eu, "SELECT operator_id FROM operator_audit_events")
     assert (entry["state"], audit["operator_id"]) == ("frozen", None)
+
+
+async def test_the_admin_row_and_card_name_the_persons_primary_account(
+    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+) -> None:
+    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+        target = await account(bench, run_slot, email=RUSSIAN)
+        org = uuid4()
+        async with homes.transactions.begin(TenancyScope(Home.RU, target, org)) as session:
+            session.add(
+                Organization(
+                    id=org,
+                    slug=f"romashka-{org.hex[:8]}",
+                    name="Romashka",
+                    legal_name="Romashka LLC",
+                    city="Москва",
+                    kind="supplier",
+                    created_by=target,
+                )
+            )
+            await session.flush()
+            session.add(
+                Membership(
+                    id=uuid4(),
+                    org_id=org,
+                    user_id=target,
+                    role="owner",
+                    job_title="head",
+                )
+            )
+            session.add(SupplierProfile(org_id=org, specialization="Электроника"))
+        await sign_in_admin(bench.http)
+
+        row = (await bench.http.get("/v1/admin/users", params={"email": RUSSIAN})).json()["items"][
+            0
+        ]
+        card = (await bench.http.get(f"/v1/admin/users/{target}")).json()
+
+    assert (row["account_kind"], row["account_status"]) == ("supplier", "active")
+    assert (row["company"], row["company_id"], row["city"]) == (
+        "Romashka",
+        str(org),
+        "Москва",
+    )
+    assert row["account_detail"] == "Электроника"
+    assert card["user"]["company_id"] == str(org)
+    assert card["user"]["account_detail"] == "Электроника"

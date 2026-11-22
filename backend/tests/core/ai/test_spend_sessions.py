@@ -6,11 +6,11 @@ from decimal import Decimal
 
 from redis.asyncio import Redis
 
-from shosai.core.ai.calls import CallClass, SpendLimit, SpendPeriod
-from shosai.core.ai.errors import AiFailure
-from shosai.core.ai.recording import MeteredCall
-from shosai.core.ai.results import LiveEnd, LiveEvent, LiveToolCall, LiveUsage, Unit, Usage
-from shosai.core.ai.sessions.live import LiveSessions
+from gorbusha.core.ai.calls import CallClass, SpendLimit, SpendPeriod
+from gorbusha.core.ai.errors import AiFailure
+from gorbusha.core.ai.recording import MeteredCall
+from gorbusha.core.ai.results import LiveEnd, LiveEvent, LiveToolCall, LiveUsage, Unit, Usage
+from gorbusha.core.ai.sessions.live import LiveSessions
 from tests.core.ai.bench import OPEN_CEILINGS, ai_bench
 from tests.core.ai.test_spend import CHEAP, call, guard_over
 from tests.harness.database_access import DatabaseAccess

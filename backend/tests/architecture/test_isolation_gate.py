@@ -11,9 +11,9 @@ from pathlib import Path
 
 import sqlalchemy as sa
 
-from shosai.composition.features import FEATURES
-from shosai.core.access.shareable import ShareableResource
-from shosai.core.features import FeatureModule
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.access.shareable import ShareableResource
+from gorbusha.core.features import FeatureModule
 
 TESTS = Path(__file__).resolve().parents[1]
 MARK = re.compile(r"""pytest\.mark\.isolation\(\s*resource\s*=\s*["']([a-z][a-z0-9_]*)["']\s*\)""")

@@ -37,13 +37,13 @@ from shosai_contracts import (
 )
 from shosai_contracts.jsonvalue import Json
 
-from shosai.composition.features import FEATURES, feature_settings_sections
-from shosai.composition.platform import open_platform
-from shosai.composition.roles import public_app
-from shosai.composition.telemetry import ProcessTelemetry
-from shosai.core.config.loading import load_settings
-from shosai.core.config.roles import ProcessRole
-from shosai.core.features import FeatureModule
+from gorbusha.composition.features import FEATURES, feature_settings_sections
+from gorbusha.composition.platform import open_platform
+from gorbusha.composition.roles import public_app
+from gorbusha.composition.telemetry import ProcessTelemetry
+from gorbusha.core.config.loading import load_settings
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.features import FeatureModule
 from tests.composition.fixture_features import NATIVE_ROUTE, native_breaking_feature
 from tests.composition.public_routes import route_snapshot
 from tests.harness.process_environ import slot_environ
@@ -191,8 +191,8 @@ def test_every_schema_keeps_its_own_name_in_the_openapi_document(
     # Два одноимённых вида billing существовали до этого теста; новые совпадения запрещены:
     # FastAPI переименовывает их по модулю и ломает сгенерированные типы кабинета.
     known = {
-        "shosai__features__billing__channels__http__admin_plans__PlansView",
-        "shosai__features__billing__channels__http__plans__PlansView",
+        "gorbusha__features__billing__channels__http__admin_plans__PlansView",
+        "gorbusha__features__billing__channels__http__plans__PlansView",
     }
 
     assert {name for name in schemas if "__" in name} == known

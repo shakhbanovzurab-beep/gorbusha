@@ -4,21 +4,21 @@ other way is the rule's and pages (ADR 0069, Leo §8.4)."""
 
 import uuid
 
-from shosai.core.ai.decisions import NoulAnswer
-from shosai.core.ai.errors import AiFailure
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.contracts.voice import VoiceApprovalFacts
-from shosai.features.decisions.application.engine import within_bounds
-from shosai.features.decisions.channels.agent_ports import AgentVoiceApprovalJudge
-from shosai.features.decisions.contracts import (
+from gorbusha.core.ai.decisions import NoulAnswer
+from gorbusha.core.ai.errors import AiFailure
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.contracts.voice import VoiceApprovalFacts
+from gorbusha.features.decisions.application.engine import within_bounds
+from gorbusha.features.decisions.channels.agent_ports import AgentVoiceApprovalJudge
+from gorbusha.features.decisions.contracts import (
     DecisionReason,
     DecisionSource,
     Outcome,
     VoiceConsent,
 )
-from shosai.features.decisions.domain.policies.voice_approval import VOICE_APPROVAL as POLICY
-from shosai.features.decisions.domain.verdicts import Cut
+from gorbusha.features.decisions.domain.policies.voice_approval import VOICE_APPROVAL as POLICY
+from gorbusha.features.decisions.domain.verdicts import Cut
 from tests.features.decisions.engine_bench import Bench, bench, stored
 
 CUTS = {"approves": Cut(lower=0.9, upper=0.95)}

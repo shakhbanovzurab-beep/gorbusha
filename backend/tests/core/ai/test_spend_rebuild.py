@@ -7,12 +7,12 @@ import pytest
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.ai.costs.entries import CostEntry
-from shosai.core.ai.spend.counters import REBUILD_MARK, REBUILD_PENDING
-from shosai.core.ai.spend.guard import SpendGuard, SpendMetrics
-from shosai.core.ai.spend.kill_switch import KillSwitch
-from shosai.core.ai.spend.rebuild import CounterRebuild, RebuildBusyError, rebuild_spend_counters
-from shosai.core.kernel.homes import Home
+from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.spend.counters import REBUILD_MARK, REBUILD_PENDING
+from gorbusha.core.ai.spend.guard import SpendGuard, SpendMetrics
+from gorbusha.core.ai.spend.kill_switch import KillSwitch
+from gorbusha.core.ai.spend.rebuild import CounterRebuild, RebuildBusyError, rebuild_spend_counters
+from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import OPEN_CEILINGS, Doubles, ai_bench
 from tests.core.ai.test_spend_reports import row
 from tests.doubles.business_calendar import MOSCOW

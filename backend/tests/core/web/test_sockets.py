@@ -14,9 +14,9 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 from websockets.typing import Origin
 
-from shosai.core.config.loading import load_settings
-from shosai.core.runtime.servers import HttpServer, server_config
-from shosai.core.web.sockets import (
+from gorbusha.core.config.loading import load_settings
+from gorbusha.core.runtime.servers import HttpServer, server_config
+from gorbusha.core.web.sockets import (
     GatewaySocket,
     SocketClose,
     SocketGateway,

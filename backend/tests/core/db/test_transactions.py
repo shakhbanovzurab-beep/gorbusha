@@ -6,10 +6,10 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy import exc
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.db import transactions
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.db import transactions
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,

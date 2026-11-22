@@ -13,9 +13,9 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from shosai.core.ai.requests import ReasoningEffort
-from shosai.features.agent.application.effort_judging import EFFORT_WAIT
-from shosai.features.agent.contracts.effort import EffortJudge, EffortRequest
+from gorbusha.core.ai.requests import ReasoningEffort
+from gorbusha.features.agent.application.effort_judging import EFFORT_WAIT
+from gorbusha.features.agent.contracts.effort import EffortJudge, EffortRequest
 from tests.features.agent.tool_doubles import saying
 from tests.features.agent.turn_bench import TurnBench
 

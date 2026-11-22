@@ -15,13 +15,13 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.db.engines import DatabaseProfile, HomeDatabases
-from shosai.core.db.home_checks import HomeGate
-from shosai.core.db.metrics import DatabaseMetrics
-from shosai.core.db.migrations import MigrationHistory
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.kernel.homes import Home
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.db.engines import DatabaseProfile, HomeDatabases
+from gorbusha.core.db.home_checks import HomeGate
+from gorbusha.core.db.metrics import DatabaseMetrics
+from gorbusha.core.db.migrations import MigrationHistory
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.homes import Home
 from tests.harness.migrations import clear_homes
 from tests.harness.run_slot import RunSlot
 

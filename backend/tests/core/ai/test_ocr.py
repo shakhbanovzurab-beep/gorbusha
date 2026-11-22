@@ -7,11 +7,11 @@ from decimal import Decimal
 import httpx
 import pytest
 
-from shosai.core.ai.adapters.mistral_ocr import MISTRAL_API
-from shosai.core.ai.calls import ModelRef, ModelRoute, Provider
-from shosai.core.ai.documents import OcrRequest
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.kernel.homes import Home
+from gorbusha.core.ai.adapters.mistral_ocr import MISTRAL_API
+from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.documents import OcrRequest
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import AiBench, Doubles, ai_bench, context, set_prices
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess

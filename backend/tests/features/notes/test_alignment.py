@@ -3,9 +3,9 @@
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.notes.domain.alignment import VoiceIndex, aligned, covered, talk_times
-from shosai.features.notes.domain.lines import Line
-from shosai.features.notes.domain.voices import HeardPart, Segment, shared_ms
+from gorbusha.features.notes.domain.alignment import VoiceIndex, aligned, covered, talk_times
+from gorbusha.features.notes.domain.lines import Line
+from gorbusha.features.notes.domain.voices import HeardPart, Segment, shared_ms
 
 
 def whole(*segments: Segment, end_ms: int = 600_000) -> list[HeardPart]:

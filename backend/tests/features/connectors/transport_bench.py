@@ -23,19 +23,19 @@ from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
 from redis.asyncio import Redis
 
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.features.connectors.application.grant_tokens import GrantTokens, TokenTools
-from shosai.features.connectors.application.provider_access import ConnectorProviderAccess
-from shosai.features.connectors.domain.descriptors import LimitSubject, ProviderLimit
-from shosai.features.connectors.infrastructure.metrics import ConnectorsMetrics
-from shosai.features.connectors.infrastructure.oauth.tokens import ClientCredentials
-from shosai.features.connectors.infrastructure.providers.base import (
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.features.connectors.application.grant_tokens import GrantTokens, TokenTools
+from gorbusha.features.connectors.application.provider_access import ConnectorProviderAccess
+from gorbusha.features.connectors.domain.descriptors import LimitSubject, ProviderLimit
+from gorbusha.features.connectors.infrastructure.metrics import ConnectorsMetrics
+from gorbusha.features.connectors.infrastructure.oauth.tokens import ClientCredentials
+from gorbusha.features.connectors.infrastructure.providers.base import (
     ConfiguredClient,
     ProviderRegistry,
 )
-from shosai.features.connectors.infrastructure.transport.guards import ProviderGuards
-from shosai.features.connectors.infrastructure.transport.session import SessionParts
+from gorbusha.features.connectors.infrastructure.transport.guards import ProviderGuards
+from gorbusha.features.connectors.infrastructure.transport.session import SessionParts
 from tests.features.connectors.connect_bench import GOOGLE, ConnectBench, DoubleAdapter
 from tests.features.connectors.lifecycle_bench import LifecycleBench
 

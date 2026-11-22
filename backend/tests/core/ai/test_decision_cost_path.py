@@ -4,8 +4,8 @@ one 30 to 45 ms from the plane on the real link."""
 
 import httpx
 
-from shosai.core.ai.calls import ModelRoute
-from shosai.core.kernel.homes import Home
+from gorbusha.core.ai.calls import ModelRoute
+from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import ai_bench, context, set_prices
 from tests.core.ai.test_decisions import JEV, SOON, TICKET, recorded
 from tests.core.db.tcp_proxy import CountingProxy, Upstream, through

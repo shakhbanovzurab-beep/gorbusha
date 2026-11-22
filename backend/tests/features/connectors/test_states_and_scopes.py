@@ -4,15 +4,15 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.connectors.domain.catalogue import CATALOGUE, App, Owner, spec_of
-from shosai.features.connectors.domain.scopes import (
+from gorbusha.features.connectors.domain.catalogue import CATALOGUE, App, Owner, spec_of
+from gorbusha.features.connectors.domain.scopes import (
     covers,
     merged_scopes,
     missing_scopes,
     parse_scope,
     requested_scopes,
 )
-from shosai.features.connectors.domain.states import (
+from gorbusha.features.connectors.domain.states import (
     ACTIVE_CONNECTION,
     ACTIVE_GRANT,
     CONNECTION_PROBLEMS,

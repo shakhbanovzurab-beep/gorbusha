@@ -6,12 +6,12 @@ from decimal import Decimal
 import pytest
 from google.genai import errors
 
-from shosai.core.ai.adapters.gemini_live import failure_of, live_config
-from shosai.core.ai.adapters.openai_realtime import event_of, realtime_usage, session_update
-from shosai.core.ai.errors import AiFailure
-from shosai.core.ai.requests import LiveTranscriptionSetup, NativeTranslationSetup, VoiceSetup
-from shosai.core.ai.results import Unit, Usage
-from shosai.core.ai.sessions.live import shortfall
+from gorbusha.core.ai.adapters.gemini_live import failure_of, live_config
+from gorbusha.core.ai.adapters.openai_realtime import event_of, realtime_usage, session_update
+from gorbusha.core.ai.errors import AiFailure
+from gorbusha.core.ai.requests import LiveTranscriptionSetup, NativeTranslationSetup, VoiceSetup
+from gorbusha.core.ai.results import Unit, Usage
+from gorbusha.core.ai.sessions.live import shortfall
 
 
 @pytest.mark.parametrize(

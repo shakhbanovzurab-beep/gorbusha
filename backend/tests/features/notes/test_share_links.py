@@ -8,11 +8,11 @@ from typing import Any
 import httpx
 from sqlalchemy import func, select
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.infrastructure.meeting_records import MeetingRecord
-from shosai.features.notes.infrastructure.notes_records import SettingsRecord
-from shosai.features.notes.infrastructure.share_records import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
+from gorbusha.features.notes.infrastructure.notes_records import SettingsRecord
+from gorbusha.features.notes.infrastructure.share_records import (
     ShareCommentRecord,
     ShareLinkRecord,
 )

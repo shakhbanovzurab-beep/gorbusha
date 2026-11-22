@@ -5,10 +5,10 @@ import time
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.kv.connection import connect_redis
-from shosai.core.tasks.metrics import TaskMetrics
-from shosai.core.tasks.monitor import QueueMonitor
-from shosai.core.tasks.queues import TaskQueue, dead_letter_key
+from gorbusha.core.kv.connection import connect_redis
+from gorbusha.core.tasks.metrics import TaskMetrics
+from gorbusha.core.tasks.monitor import QueueMonitor
+from gorbusha.core.tasks.queues import TaskQueue, dead_letter_key
 from tests.core.kv.outages import closed_port, redis_url
 from tests.core.tasks.workbench import Probe, Runs, declare, workbench
 

@@ -5,11 +5,11 @@ from decimal import Decimal
 
 import pytest
 
-from shosai.core.ai.costs.entries import CostEntry
-from shosai.core.ai.costs.writer import RECORD_COST, record_cost_handler
-from shosai.core.db.errors import HomeUnavailableError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
+from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.costs.writer import RECORD_COST, record_cost_handler
+from gorbusha.core.db.errors import HomeUnavailableError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
 from tests.core.ai.bench import ORG_ID, USER_ID, ai_bench
 from tests.core.db.tcp_proxy import through
 from tests.core.kv.outages import closed_port

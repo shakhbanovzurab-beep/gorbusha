@@ -7,8 +7,8 @@ from uuid import UUID, uuid4
 
 from hypothesis import strategies as st
 
-from shosai.core.agent_tools.context import Taint
-from shosai.features.memory.domain.facts import (
+from gorbusha.core.agent_tools.context import Taint
+from gorbusha.features.memory.domain.facts import (
     EndReason,
     Fact,
     FactKind,

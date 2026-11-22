@@ -6,8 +6,8 @@ from dataclasses import replace
 
 import pytest
 
-from shosai.core.observability.dashboards import journey_dashboards
-from shosai.core.observability.objectives import (
+from gorbusha.core.observability.dashboards import journey_dashboards
+from gorbusha.core.observability.objectives import (
     AlertClass,
     EventRatio,
     InvariantMonitor,
@@ -18,7 +18,7 @@ from shosai.core.observability.objectives import (
     StaysAtMost,
     TrackedLatency,
 )
-from shosai.core.observability.rule_files import OwnerRules, render
+from gorbusha.core.observability.rule_files import OwnerRules, render
 
 LATENCY = LatencyRatio("http_server_request_duration_seconds", 'home="eu"', "0.3")
 ERRORS = EventRatio(total='requests_total{route="/x"}', bad='requests_total{route="/x",code="500"}')

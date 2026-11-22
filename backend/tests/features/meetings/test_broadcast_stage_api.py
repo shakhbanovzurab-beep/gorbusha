@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from shosai.features.meetings.domain.broadcasts import AUDIENCE, OFF_AIR, ON_STAGE
+from gorbusha.features.meetings.domain.broadcasts import AUDIENCE, OFF_AIR, ON_STAGE
 from tests.features.meetings.broadcast_bench import BroadcastBench
 from tests.features.meetings.test_chat_api import code_of
 

@@ -1,0 +1,189 @@
+"""The current account and its team (G0.5).
+
+The frontend names its panel by the portal role; `X-Portal-Role` lets a person with both
+a supplier and a store account choose the one the screen works in. Without it the primary
+account is used, supplier first. Reads show the account and its active members; writes
+require the `team` permission and go through the existing membership rules.
+"""
+
+from dataclasses import dataclass
+from http import HTTPStatus
+from uuid import UUID
+
+from sqlalchemy import select
+
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts import (
+    ACCOUNT_PROFILE_READER,
+    AccountProfile,
+    Principal,
+)
+from gorbusha.features.workspaces.application.members import Members
+from gorbusha.features.workspaces.contracts import (
+    ACCOUNT_READER,
+    AccountFacts,
+    AccountMembership,
+)
+from gorbusha.features.workspaces.domain.accounts import (
+    POSITION_ACCESS,
+    AccountKind,
+    AccountStatus,
+    JobTitle,
+    Permission,
+)
+from gorbusha.features.workspaces.domain.memberships import MembershipState
+from gorbusha.features.workspaces.infrastructure.organization_records import Membership
+
+PRIORITY = (AccountKind.SUPPLIER, AccountKind.STORE)
+
+
+@dataclass(frozen=True, slots=True)
+class MemberFacts:
+    """One active member of the account as the team screen shows them."""
+
+    membership_id: UUID
+    user_id: UUID
+    full_name: str
+    email: str | None
+    job_title: JobTitle
+    is_owner: bool
+    is_you: bool
+
+
+@dataclass(frozen=True, slots=True)
+class TeamFacts:
+    """The account and its active team, with the position matrix."""
+
+    account: AccountFacts
+    members: tuple[MemberFacts, ...]
+    positions: tuple[tuple[JobTitle, frozenset[Permission]], ...]
+
+
+class Team:
+    """Reads the current account and changes its team under the membership rules."""
+
+    def __init__(
+        self, transactions: HomeTransactions, ports: PortDirectory, members: Members
+    ) -> None:
+        self._transactions = transactions
+        self._ports = ports
+        self._members = members
+
+    async def current(self, principal: Principal, role_hint: str | None) -> AccountMembership:
+        """The active membership the screen works in; 403 without an account of that kind."""
+        async with self._transactions.begin(
+            TenancyScope(principal.home, principal.user_id), read_only=True
+        ) as session:
+            memberships = await self._ports.get(ACCOUNT_READER).memberships(
+                session, principal.user_id
+            )
+        wanted = None
+        if role_hint is not None:
+            if role_hint not in {kind.value for kind in AccountKind}:
+                raise AppError("portal_role_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+            wanted = AccountKind(role_hint)
+        allowed = [item for item in memberships if wanted is None or item.kind is wanted]
+        if not allowed:
+            raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
+        usable = [item for item in allowed if item.status is AccountStatus.ACTIVE]
+        if not usable:
+            raise AppError("account_blocked", HTTPStatus.FORBIDDEN)
+        return min(usable, key=lambda item: PRIORITY.index(item.kind))
+
+    async def require(
+        self, principal: Principal, role_hint: str | None, permission: Permission
+    ) -> AccountMembership:
+        """The current membership, admitted only when its job title carries `permission`."""
+        membership = await self.current(principal, role_hint)
+        _require(membership, permission)
+        return membership
+
+    async def read(self, principal: Principal, role_hint: str | None) -> TeamFacts:
+        """The account and its active members."""
+        membership = await self.current(principal, role_hint)
+        accounts = self._ports.get(ACCOUNT_READER)
+        profiles = self._ports.get(ACCOUNT_PROFILE_READER)
+        async with self._transactions.begin(
+            TenancyScope(principal.home, principal.user_id, membership.org_id), read_only=True
+        ) as session:
+            account = await accounts.account(session, membership.org_id)
+            if account is None:
+                raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
+            rows = (
+                await session.execute(
+                    select(
+                        Membership.id,
+                        Membership.user_id,
+                        Membership.job_title,
+                        Membership.is_owner,
+                    )
+                    .where(
+                        Membership.org_id == membership.org_id,
+                        Membership.state == MembershipState.ACTIVE,
+                    )
+                    .order_by(Membership.joined_at)
+                )
+            ).all()
+            items = []
+            for row in rows:
+                profile = await profiles.profile(session, row.user_id)
+                items.append(
+                    MemberFacts(
+                        membership_id=row.id,
+                        user_id=row.user_id,
+                        full_name=_name(profile),
+                        email=profile.email if profile is not None else None,
+                        job_title=JobTitle(row.job_title),
+                        is_owner=row.is_owner,
+                        is_you=row.user_id == principal.user_id,
+                    )
+                )
+        return TeamFacts(
+            account=account,
+            members=tuple(items),
+            positions=tuple((title, POSITION_ACCESS[title]) for title in JobTitle),
+        )
+
+    async def change_title(
+        self, principal: Principal, role_hint: str | None, target_id: UUID, job_title: JobTitle
+    ) -> None:
+        """The head changes a member's job title."""
+        membership = await self.current(principal, role_hint)
+        _require(membership, Permission.TEAM)
+        await self._members.change_job_title(
+            TenancyScope(principal.home, principal.user_id, membership.org_id),
+            target_id,
+            job_title,
+        )
+
+    async def remove(self, principal: Principal, role_hint: str | None, target_id: UUID) -> None:
+        """The head removes a member; the owner and themselves stay."""
+        membership = await self.current(principal, role_hint)
+        _require(membership, Permission.TEAM)
+        await self._members.remove(
+            TenancyScope(principal.home, principal.user_id, membership.org_id), target_id
+        )
+
+    async def transfer_ownership(
+        self, principal: Principal, role_hint: str | None, target_id: UUID
+    ) -> None:
+        """The owner hands the account to an active member."""
+        membership = await self.current(principal, role_hint)
+        _require(membership, Permission.TEAM)
+        if not membership.is_owner:
+            raise AppError("forbidden", HTTPStatus.FORBIDDEN)
+        await self._members.transfer_ownership(
+            TenancyScope(principal.home, principal.user_id, membership.org_id), target_id
+        )
+
+
+def _require(membership: AccountMembership, permission: Permission) -> None:
+    if permission not in membership.permissions:
+        raise AppError("forbidden", HTTPStatus.FORBIDDEN)
+
+
+def _name(profile: AccountProfile | None) -> str:
+    return profile.display_name if profile is not None else "—"

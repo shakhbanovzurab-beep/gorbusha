@@ -12,30 +12,36 @@ from typing import Any, cast
 import pytest
 from pydantic import JsonValue
 
-from shosai.core.agent_tools.bindings import ReadTool
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.results import ToolErrorCode
-from shosai.core.agent_tools.sources import SourceKind
-from shosai.core.ai.spend.operator import SpendOperator
-from shosai.core.ai.spend.reports import DailyRow, Forecast, ReportPeriod, SummaryGroup, SummaryRow
-from shosai.core.ai.spend.standing import Credits
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.application.platform_images import PlatformImages
-from shosai.features.agent.application.platform_ratings import PlatformRatings
-from shosai.features.agent.channels.platform_reads import PlatformReads
-from shosai.features.agent.channels.platform_specs import DaysIn, NothingIn, SpendSummaryIn
-from shosai.features.agent.channels.platform_tools import platform_tools
-from shosai.features.agent.domain.charts import Series, Shape, chart
-from shosai.features.agent.domain.operator import operator_scope
-from shosai.features.agent.domain.spaces import space_of
-from shosai.features.agent.infrastructure.person_records import AgentFeedbackRecord
-from shosai.features.agent.infrastructure.run_records import AgentRunRecord
-from shosai.features.agent.infrastructure.thread_records import AgentThreadRecord
-from shosai.features.billing.contracts import COMMERCE_FACTS, PlanSummary, PromoSummary
-from shosai.features.identity.contracts.accounts import ACCOUNT_COUNTS, HomeAccounts
+from gorbusha.core.agent_tools.bindings import ReadTool
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.results import ToolErrorCode
+from gorbusha.core.agent_tools.sources import SourceKind
+from gorbusha.core.ai.spend.operator import SpendOperator
+from gorbusha.core.ai.spend.reports import (
+    DailyRow,
+    Forecast,
+    ReportPeriod,
+    SummaryGroup,
+    SummaryRow,
+)
+from gorbusha.core.ai.spend.standing import Credits
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.platform_images import PlatformImages
+from gorbusha.features.agent.application.platform_ratings import PlatformRatings
+from gorbusha.features.agent.channels.platform_reads import PlatformReads
+from gorbusha.features.agent.channels.platform_specs import DaysIn, NothingIn, SpendSummaryIn
+from gorbusha.features.agent.channels.platform_tools import platform_tools
+from gorbusha.features.agent.domain.charts import Series, Shape, chart
+from gorbusha.features.agent.domain.operator import operator_scope
+from gorbusha.features.agent.domain.spaces import space_of
+from gorbusha.features.agent.infrastructure.person_records import AgentFeedbackRecord
+from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord
+from gorbusha.features.agent.infrastructure.thread_records import AgentThreadRecord
+from gorbusha.features.billing.contracts import COMMERCE_FACTS, PlanSummary, PromoSummary
+from gorbusha.features.identity.contracts.accounts import ACCOUNT_COUNTS, HomeAccounts
 from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,

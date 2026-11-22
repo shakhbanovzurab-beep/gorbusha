@@ -6,8 +6,8 @@ from uuid import UUID
 from psycopg import sql
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
-from shosai.features.identity.domain.registration import MAX_CODE_ATTEMPTS
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.identity.domain.registration import MAX_CODE_ATTEMPTS
 from tests.features.identity.registration_bench import (
     BenchOptions,
     eu_unreachable,

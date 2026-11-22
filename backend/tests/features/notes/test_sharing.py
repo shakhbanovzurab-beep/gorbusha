@@ -6,14 +6,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.notes.domain.redaction import (
+from gorbusha.features.notes.domain.redaction import (
     Person,
     first_appearance,
     owner_view,
     people_view,
     speaker_views,
 )
-from shosai.features.notes.domain.sharing import (
+from gorbusha.features.notes.domain.sharing import (
     COMMENT_AUTHOR_MAX,
     CommentRuleError,
     LinkState,

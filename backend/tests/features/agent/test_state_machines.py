@@ -6,8 +6,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.agent.domain import actions, runs
-from shosai.features.agent.domain.actions import (
+from gorbusha.features.agent.domain import actions, runs
+from gorbusha.features.agent.domain.actions import (
     ActionEvent,
     ActionStatus,
     ActionTransitionError,
@@ -21,7 +21,7 @@ from shosai.features.agent.domain.actions import (
     public_status,
     transition,
 )
-from shosai.features.agent.domain.runs import RunEvent, RunStatus, RunTransitionError, next_status
+from gorbusha.features.agent.domain.runs import RunEvent, RunStatus, RunTransitionError, next_status
 
 NOW = datetime(2026, 10, 23, 12, tzinfo=UTC)
 

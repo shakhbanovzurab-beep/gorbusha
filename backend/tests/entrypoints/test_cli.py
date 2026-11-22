@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from shosai.core.tasks.queues import TaskQueue
-from shosai.entrypoints.cli import agent_cases_command, agent_eval_command, build_parser, command
-from shosai.features.agent.domain.feedback import Rating
+from gorbusha.core.tasks.queues import TaskQueue
+from gorbusha.entrypoints.cli import agent_cases_command, agent_eval_command, build_parser, command
+from gorbusha.features.agent.domain.feedback import Rating
 
 USAGE_ERROR = 2
 

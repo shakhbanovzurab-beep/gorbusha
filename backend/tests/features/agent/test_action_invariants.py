@@ -10,13 +10,13 @@ next card waits for that card.
 import uuid
 from typing import Final
 
-from shosai.features.agent.application.action_invariants import ActionInvariants
-from shosai.features.agent.infrastructure.action_metrics import (
+from gorbusha.features.agent.application.action_invariants import ActionInvariants
+from gorbusha.features.agent.infrastructure.action_metrics import (
     APPROVED_ACTIONS,
     EXECUTED_TWICE,
     EXECUTED_UNAPPROVED,
 )
-from shosai.features.agent.infrastructure.run_keys import checkpoint_key
+from gorbusha.features.agent.infrastructure.run_keys import checkpoint_key
 from tests.features.agent.action_bench import WRITE, ActionBench
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import HOME

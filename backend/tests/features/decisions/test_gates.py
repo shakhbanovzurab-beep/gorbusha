@@ -2,10 +2,10 @@
 
 from dataclasses import replace
 
-from shosai.core.ai.decisions import NoulAnswer
-from shosai.core.i18n.locales import SUPPORTED_LANGUAGES
-from shosai.features.decisions.domain.gates import Answered, calibrated
-from shosai.features.decisions.domain.policies.action_friction import ACTION_FRICTION
+from gorbusha.core.ai.decisions import NoulAnswer
+from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
+from gorbusha.features.decisions.domain.gates import Answered, calibrated
+from gorbusha.features.decisions.domain.policies.action_friction import ACTION_FRICTION
 from tests.features.decisions.sets_bench import friction_sets
 
 

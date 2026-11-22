@@ -17,19 +17,19 @@ from livekit.api.twirp_client import ServerError
 from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
 
-from shosai.features.meetings.application.video_server import (
+from gorbusha.features.meetings.application.video_server import (
     PassRequest,
     RoomSpec,
     VideoUnavailableError,
     WebhookKind,
     WebhookRejectedError,
 )
-from shosai.features.meetings.domain.broadcasts import AUDIENCE
-from shosai.features.meetings.domain.joining import IN_CALL
-from shosai.features.meetings.infrastructure.livekit_metrics import LiveKitMetrics
-from shosai.features.meetings.infrastructure.livekit_server import LiveKitServer
-from shosai.features.meetings.infrastructure.unconfigured_server import UnconfiguredVideoServer
-from shosai.features.meetings.settings import LiveKitSettings
+from gorbusha.features.meetings.domain.broadcasts import AUDIENCE
+from gorbusha.features.meetings.domain.joining import IN_CALL
+from gorbusha.features.meetings.infrastructure.livekit_metrics import LiveKitMetrics
+from gorbusha.features.meetings.infrastructure.livekit_server import LiveKitServer
+from gorbusha.features.meetings.infrastructure.unconfigured_server import UnconfiguredVideoServer
+from gorbusha.features.meetings.settings import LiveKitSettings
 
 KEY = "APItest"
 SECRET = "test-secret-of-at-least-thirty-two-characters"

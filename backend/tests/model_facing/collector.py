@@ -9,7 +9,7 @@ from enum import Enum
 
 from pydantic import BaseModel
 
-from shosai.core.kernel.latin_script import non_latin_letters
+from gorbusha.core.kernel.latin_script import non_latin_letters
 from tests.model_facing.registry import ModelFacingSource
 
 EXCERPT_LENGTH = 80

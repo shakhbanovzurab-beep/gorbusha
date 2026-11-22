@@ -6,8 +6,8 @@ from datetime import timedelta
 import pytest
 from taskiq import TaskiqMessage
 
-from shosai.core.tasks.declaration import RETRY_TRANSIENT, TaskDeclaration, TaskKind
-from shosai.core.tasks.deliveries import (
+from gorbusha.core.tasks.declaration import RETRY_TRANSIENT, TaskDeclaration, TaskKind
+from gorbusha.core.tasks.deliveries import (
     Acknowledge,
     Delivery,
     HeldDeliveries,
@@ -16,7 +16,7 @@ from shosai.core.tasks.deliveries import (
     RetryLater,
     decide,
 )
-from shosai.core.tasks.timing import Backoff
+from gorbusha.core.tasks.timing import Backoff
 from tests.core.tasks.workbench import Probe, declare
 
 RETRIED = declare("probe.retried", retry=RETRY_TRANSIENT)

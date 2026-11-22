@@ -11,9 +11,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.kernel.latin_script import non_latin_letters
-from shosai.features.studio.domain.errors import StudioRule, StudioRuleError
-from shosai.features.studio.domain.platform_layer import (
+from gorbusha.core.kernel.latin_script import non_latin_letters
+from gorbusha.features.studio.domain.errors import StudioRule, StudioRuleError
+from gorbusha.features.studio.domain.platform_layer import (
     BUILT_IN,
     LAYER_TOKENS,
     RULES_HEADING,
@@ -26,7 +26,7 @@ from shosai.features.studio.domain.platform_layer import (
     feature_text,
     layer_text,
 )
-from shosai.features.studio.domain.versions import (
+from gorbusha.features.studio.domain.versions import (
     Version,
     next_number,
     publication,

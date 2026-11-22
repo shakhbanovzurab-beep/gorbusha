@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, timedelta, timezone
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.notes.domain.transcript_archive import (
+from gorbusha.features.notes.domain.transcript_archive import (
     ArchivedLine,
     archive_due,
     archive_key,

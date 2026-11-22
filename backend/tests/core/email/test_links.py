@@ -10,9 +10,9 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import SecretStr
 
-from shosai.core.email.links import UnsubscribeLinks, Unsubscription
-from shosai.core.email.messages import EmailKind
-from shosai.core.kernel.homes import Home
+from gorbusha.core.email.links import UnsubscribeLinks, Unsubscription
+from gorbusha.core.email.messages import EmailKind
+from gorbusha.core.kernel.homes import Home
 from tests.core.email.bench import DRAFT_SECRET, LINK_SECRET, USER_ID, mail_links
 
 

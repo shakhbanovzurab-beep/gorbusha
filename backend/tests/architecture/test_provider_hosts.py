@@ -7,7 +7,7 @@ allowed to import; the provider's host name in the source can.
 from pathlib import Path
 from typing import Final
 
-SOURCE: Final = Path(__file__).resolve().parents[2] / "src" / "shosai"
+SOURCE: Final = Path(__file__).resolve().parents[2] / "src" / "gorbusha"
 PORT: Final = Path("core") / "ai"
 PROVIDER_HOSTS: Final = (
     "openrouter.ai",

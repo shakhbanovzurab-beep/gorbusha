@@ -9,17 +9,17 @@ import httpx
 import pytest_asyncio
 from prometheus_client import CollectorRegistry
 
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.identity.contracts import ADMIN_COOKIE, ADMIN_GATE
-from shosai.features.studio.application.platform_prompts import PlatformPrompts
-from shosai.features.studio.application.platform_reader import PlatformPromptReader
-from shosai.features.studio.channels.http.admin_platform_prompts import (
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts import ADMIN_COOKIE, ADMIN_GATE
+from gorbusha.features.studio.application.platform_prompts import PlatformPrompts
+from gorbusha.features.studio.application.platform_reader import PlatformPromptReader
+from gorbusha.features.studio.channels.http.admin_platform_prompts import (
     build_admin_platform_prompts_router,
 )
-from shosai.features.studio.domain.platform_layer import PlatformFeature
-from shosai.features.studio.infrastructure.platform_snapshot import PlatformSnapshot
+from gorbusha.features.studio.domain.platform_layer import PlatformFeature
+from gorbusha.features.studio.infrastructure.platform_snapshot import PlatformSnapshot
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.catalogue_bench import ADMIN_SESSION, BenchGate
 from tests.harness.database_access import DatabaseAccess

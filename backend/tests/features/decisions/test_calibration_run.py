@@ -6,12 +6,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from shosai.core.ai.calls import CallContext, CallOrigin, ModelRoute, PlatformAccount
-from shosai.core.ai.decisions import Decision, DecisionRequest
-from shosai.core.ai.results import Usage
-from shosai.features.decisions.application.calibration import Calibration
-from shosai.features.decisions.domain.policies.action_friction import ACTION_FRICTION
-from shosai.features.decisions.infrastructure.datasets import (
+from gorbusha.core.ai.calls import CallContext, CallOrigin, ModelRoute, PlatformAccount
+from gorbusha.core.ai.decisions import Decision, DecisionRequest
+from gorbusha.core.ai.results import Usage
+from gorbusha.features.decisions.application.calibration import Calibration
+from gorbusha.features.decisions.domain.policies.action_friction import ACTION_FRICTION
+from gorbusha.features.decisions.infrastructure.datasets import (
     RECORDED,
     read_recorded,
     read_report,

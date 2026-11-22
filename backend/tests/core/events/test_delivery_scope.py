@@ -13,11 +13,11 @@ import sqlalchemy as sa
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.events.relay import OutboxRelay
-from shosai.core.events.subscriptions import EventSubscription, ReceivedEvent
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.tasks.queues import TaskQueue
+from gorbusha.core.events.relay import OutboxRelay
+from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.events.bench import NoteState, NoteWritten, event_bench, runs
 from tests.core.events.test_delivery import write_note_with_effect
 from tests.core.tasks.workbench import eventually, running

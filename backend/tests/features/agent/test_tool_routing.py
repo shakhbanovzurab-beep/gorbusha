@@ -9,23 +9,23 @@ from typing import Final
 
 from pydantic import JsonValue
 
-from shosai.composition.features import FEATURES
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.application.page_toolsets import surface_toolsets
-from shosai.features.agent.application.surface_digest import SubjectKind
-from shosai.features.agent.application.tool_registry import (
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.application.page_toolsets import surface_toolsets
+from gorbusha.features.agent.application.surface_digest import SubjectKind
+from gorbusha.features.agent.application.tool_registry import (
     OFFERED_EFFECTS,
     TOOLS_PER_TOOLSET,
     Gates,
     wire_name,
 )
-from shosai.features.agent.application.turn_task import TurnPayload
-from shosai.features.agent.domain.budgets import SEGMENT_CAPS, Segment, estimate_tokens
-from shosai.features.agent.domain.digests import compact
-from shosai.features.agent.domain.preferences import ResponseLength
-from shosai.features.agent.domain.routing import CORE, RouteFacts, ToolsetFacts, route
-from shosai.features.agent.infrastructure.person_records import AgentSettingsRecord
-from shosai.features.agent.infrastructure.prompts import LOADABLE
+from gorbusha.features.agent.application.turn_task import TurnPayload
+from gorbusha.features.agent.domain.budgets import SEGMENT_CAPS, Segment, estimate_tokens
+from gorbusha.features.agent.domain.digests import compact
+from gorbusha.features.agent.domain.preferences import ResponseLength
+from gorbusha.features.agent.domain.routing import CORE, RouteFacts, ToolsetFacts, route
+from gorbusha.features.agent.infrastructure.person_records import AgentSettingsRecord
+from gorbusha.features.agent.infrastructure.prompts import LOADABLE
 from tests.features.agent.test_thread_care import sample
 from tests.features.agent.tool_doubles import FILES_SEARCH, NOTES_SEARCH, calling, saying
 from tests.features.agent.turn_bench import HOME, TurnBench

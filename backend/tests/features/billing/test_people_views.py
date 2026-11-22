@@ -5,10 +5,10 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import select
 
-from shosai.core.events.records import OutboxMessage
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.billing.infrastructure.sales_records import SalesInquiryRecord
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.billing.infrastructure.sales_records import SalesInquiryRecord
 from tests.doubles.business_calendar import MOSCOW
 from tests.features.billing.catalogue_bench import created, plan_draft
 from tests.features.billing.people_bench import PeopleBench, bearer

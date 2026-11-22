@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.notes.domain.lines import (
+from gorbusha.features.notes.domain.lines import (
     LINE_MAX_MS,
     MERGE_GAP_MS,
     TARGET_MS,
@@ -14,7 +14,7 @@ from shosai.features.notes.domain.lines import (
     Piece,
     shape_lines,
 )
-from shosai.features.notes.domain.transcript import (
+from gorbusha.features.notes.domain.transcript import (
     LINE_TEXT_MAX,
     fitted_text,
     fresh_seqs,

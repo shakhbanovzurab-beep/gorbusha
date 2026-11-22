@@ -9,10 +9,10 @@ import pytest_asyncio
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.features.connectors.channels.http.connect_routes import build_connect_router
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.features.connectors.channels.http.connect_routes import build_connect_router
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import bearer
 from tests.features.connectors.connect_bench import ConnectBench, connect_bench
@@ -22,13 +22,13 @@ __all__ = ["connect_bench"]
 
 @pytest_asyncio.fixture
 async def http(connect_bench: ConnectBench, valkey: Redis) -> AsyncIterator[httpx.AsyncClient]:
-    """The connect routes in the real shell, at Shosai's public address."""
+    """The connect routes in the real shell, at Gorbusha's public address."""
     limiter = RateLimiter(valkey, KeyValueMetrics(CollectorRegistry()))
     router = build_connect_router(
         (connect_bench.authorizer, connect_bench.completer), connect_bench.ports, limiter
     )
     app = build_probe_app(extra=(router,)).app
-    async with client_of(app, base_url="https://shosai.test") as client:
+    async with client_of(app, base_url="https://gorbusha.test") as client:
         yield client
 
 

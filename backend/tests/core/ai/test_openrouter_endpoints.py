@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from shosai.core.ai.adapters.openrouter_endpoints import (
+from gorbusha.core.ai.adapters.openrouter_endpoints import (
     keeps_nothing,
     listed_endpoints,
     model_tags,

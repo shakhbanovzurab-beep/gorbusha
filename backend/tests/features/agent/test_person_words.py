@@ -2,9 +2,9 @@
 
 import uuid
 
-from shosai.core.agent_tools.context import Taint
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.application.person_words import AgentPersonWords
+from gorbusha.core.agent_tools.context import Taint
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.application.person_words import AgentPersonWords
 from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
 
 

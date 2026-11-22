@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.workspaces.domain.roles import (
+from gorbusha.features.workspaces.domain.roles import (
     Actor,
     TeamChange,
     WorkspaceAction,

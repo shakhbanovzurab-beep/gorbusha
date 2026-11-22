@@ -5,9 +5,9 @@ person's skills read by id for studio, and nobody else's."""
 
 import uuid
 
-from shosai.core.kernel.homes import Home
-from shosai.features.agent.application.installed_skills import InstalledSkills
-from shosai.features.identity.contracts import Principal
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.agent.application.installed_skills import InstalledSkills
+from gorbusha.features.identity.contracts import Principal
 from tests.features.agent.skills_bench import Repo, SkillsBench, skill_files
 from tests.features.billing.people_bench import bearer
 

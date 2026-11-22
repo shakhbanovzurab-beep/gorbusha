@@ -7,7 +7,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.notes.domain.runs import (
+from gorbusha.features.notes.domain.runs import (
     BACKOFF,
     MAX_ATTEMPTS,
     NEVER_RETRIED,

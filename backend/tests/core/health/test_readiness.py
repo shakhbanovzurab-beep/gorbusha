@@ -2,8 +2,8 @@
 
 import pytest
 
-from shosai.core.health.probes import DependencyProbe
-from shosai.core.health.readiness import ProcessPhase, Readiness
+from gorbusha.core.health.probes import DependencyProbe
+from gorbusha.core.health.readiness import ProcessPhase, Readiness
 
 
 class ProbeFailedError(Exception):

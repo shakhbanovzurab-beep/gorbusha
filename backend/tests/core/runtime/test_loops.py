@@ -8,7 +8,7 @@ from datetime import timedelta
 import pytest
 from prometheus_client import CollectorRegistry
 
-from shosai.core.runtime.loops import LoopMetrics, LoopRunner, ScheduledLoop
+from gorbusha.core.runtime.loops import LoopMetrics, LoopRunner, ScheduledLoop
 from tests.core.observability.capture import captured_logs
 
 QUICK = timedelta(milliseconds=30)

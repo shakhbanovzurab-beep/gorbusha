@@ -7,23 +7,23 @@ from http import HTTPStatus
 
 import pytest
 
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.workspaces.application.access_policy import WorkspaceAccessPolicy
-from shosai.features.workspaces.application.admission import Joining
-from shosai.features.workspaces.application.knowledge_transfer import (
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.admission import Joining
+from gorbusha.features.workspaces.application.knowledge_transfer import (
     TransferScopeMismatchError,
     WorkspaceKnowledgeTransfer,
 )
-from shosai.features.workspaces.application.teams import TeamDraft
-from shosai.features.workspaces.contracts import AccessLevel, TransferredFile, Viewer
-from shosai.features.workspaces.contracts.events import JoinChannel
-from shosai.features.workspaces.domain.roles import WorkspaceRole
-from shosai.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
-from shosai.features.workspaces.module import WORKSPACES
+from gorbusha.features.workspaces.application.teams import TeamDraft
+from gorbusha.features.workspaces.contracts import AccessLevel, TransferredFile, Viewer
+from gorbusha.features.workspaces.contracts.events import JoinChannel
+from gorbusha.features.workspaces.domain.roles import WorkspaceRole
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.features.workspaces.module import WORKSPACES
 from tests.features.workspaces.probe_resources import FILES
 from tests.features.workspaces.services import (
     FixedSeats,

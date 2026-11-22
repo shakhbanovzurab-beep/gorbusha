@@ -10,10 +10,10 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from shosai.core.agent_tools.context import Taint
-from shosai.core.agent_tools.spec import Reversibility
-from shosai.core.kernel.homes import Home
-from shosai.features.agent.contracts import CardEnd, Friction, FrictionFacts, FrictionJudge
+from gorbusha.core.agent_tools.context import Taint
+from gorbusha.core.agent_tools.spec import Reversibility
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.agent.contracts import CardEnd, Friction, FrictionFacts, FrictionJudge
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.turn_bench import HOME
 

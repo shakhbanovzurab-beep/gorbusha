@@ -4,8 +4,8 @@ import pytest
 from cryptography.fernet import Fernet
 from pydantic import SecretStr
 
-from shosai.core.config.sections import CryptoSettings
-from shosai.core.crypto.key_ring import (
+from gorbusha.core.config.sections import CryptoSettings
+from gorbusha.core.crypto.key_ring import (
     EncryptionKeyMissingError,
     FernetKeyRing,
     UndecryptableCiphertextError,

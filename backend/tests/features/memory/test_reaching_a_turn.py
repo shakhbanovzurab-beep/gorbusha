@@ -6,11 +6,11 @@ from uuid import UUID
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.agent_tools.context import Taint
-from shosai.core.agent_tools.provenance import Provenance
-from shosai.features.memory.domain.decay import EXPIRY_RETENTION, faded, half_life, retention
-from shosai.features.memory.domain.facts import Fact, FactKind, FactStatus, MemorySource
-from shosai.features.memory.domain.packing import (
+from gorbusha.core.agent_tools.context import Taint
+from gorbusha.core.agent_tools.provenance import Provenance
+from gorbusha.features.memory.domain.decay import EXPIRY_RETENTION, faded, half_life, retention
+from gorbusha.features.memory.domain.facts import Fact, FactKind, FactStatus, MemorySource
+from gorbusha.features.memory.domain.packing import (
     PROFILE_TOKENS,
     RECALL_FACTS,
     Near,
@@ -19,7 +19,7 @@ from shosai.features.memory.domain.packing import (
     profile,
     recalled,
 )
-from shosai.features.memory.domain.trust import label_of, taint_of
+from gorbusha.features.memory.domain.trust import label_of, taint_of
 from tests.features.memory.facts_kit import NOW, fact, kinds, sources
 
 ages = st.integers(min_value=0, max_value=3_000).map(lambda days: timedelta(days=days))

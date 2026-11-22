@@ -6,18 +6,18 @@ from datetime import UTC, datetime, timedelta
 
 import structlog
 
-from shosai.core.config.values import LogLevel
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.observability.debug_logs import OWN_LOGGERS, DebugScope, DebugSwitch
-from shosai.core.observability.log_context import late_log_fields, log_context
+from gorbusha.core.config.values import LogLevel
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.observability.debug_logs import OWN_LOGGERS, DebugScope, DebugSwitch
+from gorbusha.core.observability.log_context import late_log_fields, log_context
 from tests.core.observability.capture import captured_logs
 from tests.harness.database_access import DatabaseAccess
 
 SWITCHED = uuid.UUID("0190f0f0-0000-7000-8000-0000000000d1")
 OTHER = uuid.UUID("0190f0f0-0000-7000-8000-0000000000d2")
 COMPANY = uuid.UUID("0190f0f0-0000-7000-8000-0000000000d3")
-log = structlog.stdlib.get_logger("shosai.tests.debug")
+log = structlog.stdlib.get_logger("gorbusha.tests.debug")
 
 
 def switch(scope: DebugScope, target: uuid.UUID, minutes: float = 10) -> DebugSwitch:

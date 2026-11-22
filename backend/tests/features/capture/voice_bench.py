@@ -13,22 +13,22 @@ from prometheus_client import CollectorRegistry
 from sqlalchemy.ext.asyncio import AsyncSession
 from websockets.typing import Origin
 
-from shosai.core.ai.adapters.gemini_live import GeminiLive, gemini_client
-from shosai.core.ai.calls import ModelRef, Provider
-from shosai.core.kernel.homes import Home
-from shosai.core.kv.locks import DistributedLocks
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.runtime.servers import HttpServer, server_config
-from shosai.core.web.sockets import SocketGateway, SocketMetrics
-from shosai.features.agent.contracts.voice import VOICE_TURNS
-from shosai.features.billing.contracts import MINUTES_ALLOWANCE, MinutesExhaustedError
-from shosai.features.billing.domain.meters import MinutesLeft
-from shosai.features.capture.application.voice_minutes import VoiceMinutesCount
-from shosai.features.capture.channels.voice_session import ROUTE, VoiceParts, VoiceSessions
-from shosai.features.capture.channels.ws import build_voice_router
-from shosai.features.capture.infrastructure.voice_metrics import VoiceMetrics
-from shosai.features.identity.contracts import AUTHENTICATOR
+from gorbusha.core.ai.adapters.gemini_live import GeminiLive, gemini_client
+from gorbusha.core.ai.calls import ModelRef, Provider
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kv.locks import DistributedLocks
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.runtime.servers import HttpServer, server_config
+from gorbusha.core.web.sockets import SocketGateway, SocketMetrics
+from gorbusha.features.agent.contracts.voice import VOICE_TURNS
+from gorbusha.features.billing.contracts import MINUTES_ALLOWANCE, MinutesExhaustedError
+from gorbusha.features.billing.domain.meters import MinutesLeft
+from gorbusha.features.capture.application.voice_minutes import VoiceMinutesCount
+from gorbusha.features.capture.channels.voice_session import ROUTE, VoiceParts, VoiceSessions
+from gorbusha.features.capture.channels.ws import build_voice_router
+from gorbusha.features.capture.infrastructure.voice_metrics import VoiceMetrics
+from gorbusha.features.identity.contracts import AUTHENTICATOR
 from tests.core.ai.bench import Doubles, ai_bench, set_prices
 from tests.doubles.live_server import LiveServer, client_tls, live_server
 from tests.features.agent.action_bench import ActionBench

@@ -9,16 +9,16 @@ from opentelemetry.sdk.trace import TracerProvider
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.db.transactions import NotAHomeTransactionError, transaction_info
-from shosai.core.events.catalog import EventCatalog
-from shosai.core.events.outbox import (
+from gorbusha.core.db.transactions import NotAHomeTransactionError, transaction_info
+from gorbusha.core.events.catalog import EventCatalog
+from gorbusha.core.events.outbox import (
     EventOutbox,
     ReadOnlyEventTransactionError,
     UnlistedEventError,
 )
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.observability.log_context import log_context
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.observability.log_context import log_context
 from tests.core.events.bench import NoteArchived, NoteState, NoteWritten, event_bench
 from tests.harness.connections import fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess

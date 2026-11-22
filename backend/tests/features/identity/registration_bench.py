@@ -13,53 +13,56 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.cache.metrics import CacheMetrics
-from shosai.core.cache.redis_cache import RedisCache
-from shosai.core.config.sections import WebSettings
-from shosai.core.crypto.key_ring import FernetKeyRing
-from shosai.core.db.errors import HomeUnavailableError
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.storage.port import ObjectStorage
-from shosai.core.web.app import HttpTelemetry, build_http_app
-from shosai.features.identity.application.authentication import TokenAuthenticator
-from shosai.features.identity.application.deletion import Deletions, DeletionWindow
-from shosai.features.identity.application.desktop import DesktopSignIn
-from shosai.features.identity.application.devices import Devices
-from shosai.features.identity.application.exports import Exports
-from shosai.features.identity.application.native_me import NativeMe
-from shosai.features.identity.application.passwords import Passwords, PasswordServices
-from shosai.features.identity.application.profile import Profiles
-from shosai.features.identity.application.registration import Registration, RegistrationServices
-from shosai.features.identity.application.sessions import Sessions
-from shosai.features.identity.application.sign_in import SignIn, SignInServices
-from shosai.features.identity.application.verification import Verification
-from shosai.features.identity.channels.http.deletion import build_deletion_router
-from shosai.features.identity.channels.http.desktop import build_desktop_router
-from shosai.features.identity.channels.http.devices import build_devices_router
-from shosai.features.identity.channels.http.exports import build_export_router
-from shosai.features.identity.channels.http.me import build_me_router
-from shosai.features.identity.channels.http.passwords import build_password_router
-from shosai.features.identity.channels.http.registration import build_registration_router
-from shosai.features.identity.channels.http.sessions import SessionRoutes, build_session_router
-from shosai.features.identity.contracts import ADMIN_GATE, AUTHENTICATOR, IDENTITY_EVENTS
-from shosai.features.identity.domain.social import Provider
-from shosai.features.identity.infrastructure.account_markers import AccountMarkers
-from shosai.features.identity.infrastructure.captcha import Captcha, CaptchaOff
-from shosai.features.identity.infrastructure.consents import ConsentJournal
-from shosai.features.identity.infrastructure.desktop_codes import DesktopCodes
-from shosai.features.identity.infrastructure.directory import Directory
-from shosai.features.identity.infrastructure.password_hasher import PasswordHasher
-from shosai.features.identity.infrastructure.registration_routes import RegistrationRoutes
-from shosai.features.identity.infrastructure.sign_in_failures import SignInFailures
-from shosai.features.identity.infrastructure.social.base import SocialProvider
-from shosai.features.identity.infrastructure.token_codec import TokenCodec
+from gorbusha.core.cache.metrics import CacheMetrics
+from gorbusha.core.cache.redis_cache import RedisCache
+from gorbusha.core.config.sections import WebSettings
+from gorbusha.core.crypto.key_ring import FernetKeyRing
+from gorbusha.core.db.errors import HomeUnavailableError
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.storage.port import ObjectStorage
+from gorbusha.core.web.app import HttpTelemetry, build_http_app
+from gorbusha.features.identity.application.account_cards import AccountCards
+from gorbusha.features.identity.application.authentication import TokenAuthenticator
+from gorbusha.features.identity.application.deletion import Deletions, DeletionWindow
+from gorbusha.features.identity.application.desktop import DesktopSignIn
+from gorbusha.features.identity.application.devices import Devices
+from gorbusha.features.identity.application.exports import Exports
+from gorbusha.features.identity.application.native_me import NativeMe
+from gorbusha.features.identity.application.passwords import Passwords, PasswordServices
+from gorbusha.features.identity.application.profile import Profiles
+from gorbusha.features.identity.application.registration import Registration, RegistrationServices
+from gorbusha.features.identity.application.sessions import Sessions
+from gorbusha.features.identity.application.sign_in import SignIn, SignInServices
+from gorbusha.features.identity.application.verification import Verification
+from gorbusha.features.identity.channels.http.deletion import build_deletion_router
+from gorbusha.features.identity.channels.http.desktop import build_desktop_router
+from gorbusha.features.identity.channels.http.devices import build_devices_router
+from gorbusha.features.identity.channels.http.exports import build_export_router
+from gorbusha.features.identity.channels.http.me import build_me_router
+from gorbusha.features.identity.channels.http.passwords import build_password_router
+from gorbusha.features.identity.channels.http.registration import build_registration_router
+from gorbusha.features.identity.channels.http.sessions import SessionRoutes, build_session_router
+from gorbusha.features.identity.contracts import ADMIN_GATE, AUTHENTICATOR, IDENTITY_EVENTS
+from gorbusha.features.identity.domain.social import Provider
+from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
+from gorbusha.features.identity.infrastructure.captcha import Captcha, CaptchaOff
+from gorbusha.features.identity.infrastructure.consents import ConsentJournal
+from gorbusha.features.identity.infrastructure.desktop_codes import DesktopCodes
+from gorbusha.features.identity.infrastructure.directory import Directory
+from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
+from gorbusha.features.identity.infrastructure.registration_routes import RegistrationRoutes
+from gorbusha.features.identity.infrastructure.sign_in_failures import SignInFailures
+from gorbusha.features.identity.infrastructure.social.base import SocialProvider
+from gorbusha.features.identity.infrastructure.token_codec import TokenCodec
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER
+from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.core.email.bench import mail_bench
 from tests.features.identity.admin_bench import admin_access, admin_routers
 from tests.features.identity.passwordless_bench import (
@@ -163,6 +166,7 @@ async def registration_bench(
         [
             AUTHENTICATOR.bind(TokenAuthenticator(codec, services.directory, markers)),
             ADMIN_GATE.bind(admin),
+            ACCOUNT_READER.bind(AccountDirectory()),
         ]
     )
     sign_in = SignIn(
@@ -182,7 +186,7 @@ async def registration_bench(
     )  # fmt: skip
     profiles = Profiles(transactions, ConsentJournal(), chosen.objects, outbox)
     routers = [
-        build_me_router(profiles, ports),
+        build_me_router(profiles, AccountCards(transactions, ports), ports),
         build_registration_router(
             Registration(services), Verification(services, outbox, sessions), limiter, COOKIES
         ),

@@ -3,7 +3,7 @@
 import gc
 import time
 
-from shosai.core.runtime.heap import freeze_startup_heap
+from gorbusha.core.runtime.heap import freeze_startup_heap
 
 
 def full_pass_ms() -> float:

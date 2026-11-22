@@ -38,16 +38,16 @@ from prometheus_client import CollectorRegistry
 from psycopg.rows import DictRow
 from sqlalchemy import event
 
-from shosai.core.ai.requests import ChatRequest, Role
-from shosai.core.ai.results import ChatDelta, Usage
-from shosai.core.tasks.declaration import TaskHandler
-from shosai.core.tasks.queues import QUEUE_PROFILES, TaskQueue
-from shosai.core.tasks.system import StreamOptions, TaskSystem, build_task_system
-from shosai.features.agent.application.model_stream import DEFAULT_PACE
-from shosai.features.agent.application.run_engine import RunEngine
-from shosai.features.agent.application.turn_task import RUN_TURN
-from shosai.features.agent.domain.runs import STREAM_STALL
-from shosai.features.agent.infrastructure.run_keys import FLEET_RUNS, log_key
+from gorbusha.core.ai.requests import ChatRequest, Role
+from gorbusha.core.ai.results import ChatDelta, Usage
+from gorbusha.core.tasks.declaration import TaskHandler
+from gorbusha.core.tasks.queues import QUEUE_PROFILES, TaskQueue
+from gorbusha.core.tasks.system import StreamOptions, TaskSystem, build_task_system
+from gorbusha.features.agent.application.model_stream import DEFAULT_PACE
+from gorbusha.features.agent.application.run_engine import RunEngine
+from gorbusha.features.agent.application.turn_task import RUN_TURN
+from gorbusha.features.agent.domain.runs import STREAM_STALL
+from gorbusha.features.agent.infrastructure.run_keys import FLEET_RUNS, log_key
 from tests.core.tasks.workbench import eventually, running
 from tests.features.agent.tool_doubles import MODEL, calling
 from tests.features.agent.turn_bench import HOME, TurnBench

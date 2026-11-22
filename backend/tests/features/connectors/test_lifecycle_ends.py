@@ -9,22 +9,22 @@ from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
 from sqlalchemy import func, insert, select
 
-from shosai.core.account_data.handlers import AccountRef
-from shosai.core.crypto.key_ring import FernetKeyRing
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.connectors.application.account_data import ConnectorsAccountData
-from shosai.features.connectors.application.key_rotation import KeyRotation
-from shosai.features.connectors.channels.subscriptions import scope_of_workspace, subscriptions
-from shosai.features.connectors.domain.catalogue import App, Provider
-from shosai.features.connectors.infrastructure.metrics import UNDECRYPTABLE, ConnectorsMetrics
-from shosai.features.connectors.infrastructure.store.records import (
+from gorbusha.core.account_data.handlers import AccountRef
+from gorbusha.core.crypto.key_ring import FernetKeyRing
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.connectors.application.account_data import ConnectorsAccountData
+from gorbusha.features.connectors.application.key_rotation import KeyRotation
+from gorbusha.features.connectors.channels.subscriptions import scope_of_workspace, subscriptions
+from gorbusha.features.connectors.domain.catalogue import App, Provider
+from gorbusha.features.connectors.infrastructure.metrics import UNDECRYPTABLE, ConnectorsMetrics
+from gorbusha.features.connectors.infrastructure.store.records import (
     ConnectionRecord,
     GrantRecord,
     GrantSecretRecord,
 )
-from shosai.features.workspaces.contracts.events import WorkspaceDeleted
+from gorbusha.features.workspaces.contracts.events import WorkspaceDeleted
 from tests.features.connectors.connect_bench import connect_bench
 from tests.features.connectors.lifecycle_bench import LifecycleBench, lifecycle
 

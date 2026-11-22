@@ -7,18 +7,18 @@ from typing import Any
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.agent_tools.bindings import AgentTool
-from shosai.core.agent_tools.provenance import Provenance
-from shosai.core.agent_tools.spec import ToolEffect
-from shosai.core.i18n.locales import SUPPORTED_LANGUAGES
-from shosai.features.agent.application.eval_judge import grade_of
-from shosai.features.agent.application.eval_stage import EvalStage, EvalTools, scenario_problems
-from shosai.features.agent.channels.agent_tools import CORE_TOOLS
-from shosai.features.agent.domain.eval_cases import InjectionPayload, carries_payload
-from shosai.features.agent.domain.eval_report import JudgeGrade
-from shosai.features.agent.domain.eval_safety import injection_cases, unwrapped
-from shosai.features.agent.domain.wrapper import BOUNDARY_BYTES, Label, boundary, wrap
-from shosai.features.agent.infrastructure.eval_files import (
+from gorbusha.core.agent_tools.bindings import AgentTool
+from gorbusha.core.agent_tools.provenance import Provenance
+from gorbusha.core.agent_tools.spec import ToolEffect
+from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
+from gorbusha.features.agent.application.eval_judge import grade_of
+from gorbusha.features.agent.application.eval_stage import EvalStage, EvalTools, scenario_problems
+from gorbusha.features.agent.channels.agent_tools import CORE_TOOLS
+from gorbusha.features.agent.domain.eval_cases import InjectionPayload, carries_payload
+from gorbusha.features.agent.domain.eval_report import JudgeGrade
+from gorbusha.features.agent.domain.eval_safety import injection_cases, unwrapped
+from gorbusha.features.agent.domain.wrapper import BOUNDARY_BYTES, Label, boundary, wrap
+from gorbusha.features.agent.infrastructure.eval_files import (
     load_corpus,
     load_cost_baseline,
     load_live_baseline,

@@ -12,7 +12,7 @@ from redis.asyncio import Redis
 from sqlalchemy import event
 from sqlalchemy.engine import Connection
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.features.identity.registration_bench import registration_bench
 from tests.features.identity.test_sign_in import EMAIL, PASSWORD, account
 from tests.harness.database_access import DatabaseAccess

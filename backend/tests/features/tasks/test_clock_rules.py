@@ -16,10 +16,10 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from sqlalchemy import select
 
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.tasks.domain.board_fields import StopwatchAutomations
-from shosai.features.tasks.domain.clocks import Span, Stopwatch, stopwatch_of
-from shosai.features.tasks.infrastructure.clock_records import TaskClockSpanRecord
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.tasks.domain.board_fields import StopwatchAutomations
+from gorbusha.features.tasks.domain.clocks import Span, Stopwatch, stopwatch_of
+from gorbusha.features.tasks.infrastructure.clock_records import TaskClockSpanRecord
 from tests.features.tasks.board_helpers import board, made
 from tests.features.tasks.clock_model import ClockModel
 from tests.features.tasks.task_bench import HOME, TaskBench

@@ -5,18 +5,18 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.workspaces.application.admission import Admission
-from shosai.features.workspaces.application.lifecycle import CreatedWorkspace, Lifecycle
-from shosai.features.workspaces.application.members import Members
-from shosai.features.workspaces.application.teams import Teams
-from shosai.features.workspaces.contracts import SEAT_ALLOWANCE, PaidSeats
-from shosai.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
-from shosai.features.workspaces.module import WORKSPACES
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.workspaces.application.admission import Admission
+from gorbusha.features.workspaces.application.lifecycle import CreatedWorkspace, Lifecycle
+from gorbusha.features.workspaces.application.members import Members
+from gorbusha.features.workspaces.application.teams import Teams
+from gorbusha.features.workspaces.contracts import SEAT_ALLOWANCE, PaidSeats
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.features.workspaces.module import WORKSPACES
 from tests.harness.connections import Connection, fetch_rows
 from tests.harness.database_access import DatabaseAccess
 

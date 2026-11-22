@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from shosai.features.meetings.infrastructure.livekit_load import (
+from gorbusha.features.meetings.infrastructure.livekit_load import (
     ALL_PARTICIPANTS,
     CPU,
     MEMORY,

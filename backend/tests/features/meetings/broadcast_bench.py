@@ -10,24 +10,24 @@ import pytest_asyncio
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.billing.contracts import ENTITLEMENTS
-from shosai.features.identity.contracts import ACCOUNT_PROFILE_READER, AUTHENTICATOR
-from shosai.features.meetings.application.broadcast_chat import BroadcastChat
-from shosai.features.meetings.application.broadcast_entry import BroadcastDoor
-from shosai.features.meetings.application.broadcast_stage import BroadcastStage
-from shosai.features.meetings.application.broadcasts import Broadcasts
-from shosai.features.meetings.application.joining import JoinDesk
-from shosai.features.meetings.application.passes import PassCheck
-from shosai.features.meetings.channels.http.broadcasts import build_broadcasts_router
-from shosai.features.meetings.channels.http.joining import build_joining_router
-from shosai.features.meetings.channels.http.live import build_live_router, build_live_stage_router
-from shosai.features.meetings.infrastructure.broadcast_queues import BroadcastQueues
-from shosai.features.meetings.infrastructure.room_passes import RoomPasses
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.billing.contracts import ENTITLEMENTS
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AUTHENTICATOR
+from gorbusha.features.meetings.application.broadcast_chat import BroadcastChat
+from gorbusha.features.meetings.application.broadcast_entry import BroadcastDoor
+from gorbusha.features.meetings.application.broadcast_stage import BroadcastStage
+from gorbusha.features.meetings.application.broadcasts import Broadcasts
+from gorbusha.features.meetings.application.joining import JoinDesk
+from gorbusha.features.meetings.application.passes import PassCheck
+from gorbusha.features.meetings.channels.http.broadcasts import build_broadcasts_router
+from gorbusha.features.meetings.channels.http.joining import build_joining_router
+from gorbusha.features.meetings.channels.http.live import build_live_router, build_live_stage_router
+from gorbusha.features.meetings.infrastructure.broadcast_queues import BroadcastQueues
+from gorbusha.features.meetings.infrastructure.room_passes import RoomPasses
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
 from tests.features.meetings.room_bench import NOW, ORIGIN, PLATFORM_CEILING, People, SfuDouble

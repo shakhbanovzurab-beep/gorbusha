@@ -1,4 +1,4 @@
-"""The export archive of everything Shosai keeps about a person (identity step 7b)."""
+"""The export archive of everything Gorbusha keeps about a person (identity step 7b)."""
 
 import io
 import zipfile
@@ -8,28 +8,28 @@ from uuid import UUID
 import httpx
 from redis.asyncio import Redis
 
-from shosai.composition.features import FEATURES, account_data_specs
-from shosai.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
-from shosai.core.account_data.spec import Treatment
-from shosai.core.email.account_data import CoreAccountData
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.application.account_data import AgentAccountData
-from shosai.features.billing.application.account_data import BillingAccountData
-from shosai.features.capture.application.account_data import CaptureAccountData
-from shosai.features.connectors.application.account_data import ConnectorsAccountData
-from shosai.features.files.application.account_data import FilesAccountData
-from shosai.features.identity.application.account_data import IdentityAccountData
-from shosai.features.identity.application.export_runner import ExportRunner
-from shosai.features.meetings.application.account_data import MeetingsAccountData
-from shosai.features.memory.application.account_data import MemoryAccountData
-from shosai.features.notes.application.account_data import NotesAccountData
-from shosai.features.studio.application.account_data import StudioAccountData
-from shosai.features.tasks.application.account_data import TasksAccountData
-from shosai.features.workspaces.application.account_data import WorkspacesAccountData
-from shosai.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.composition.features import FEATURES, account_data_specs
+from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
+from gorbusha.core.account_data.spec import Treatment
+from gorbusha.core.email.account_data import CoreAccountData
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.account_data import AgentAccountData
+from gorbusha.features.billing.application.account_data import BillingAccountData
+from gorbusha.features.capture.application.account_data import CaptureAccountData
+from gorbusha.features.connectors.application.account_data import ConnectorsAccountData
+from gorbusha.features.files.application.account_data import FilesAccountData
+from gorbusha.features.identity.application.account_data import IdentityAccountData
+from gorbusha.features.identity.application.export_runner import ExportRunner
+from gorbusha.features.meetings.application.account_data import MeetingsAccountData
+from gorbusha.features.memory.application.account_data import MemoryAccountData
+from gorbusha.features.notes.application.account_data import NotesAccountData
+from gorbusha.features.studio.application.account_data import StudioAccountData
+from gorbusha.features.tasks.application.account_data import TasksAccountData
+from gorbusha.features.workspaces.application.account_data import WorkspacesAccountData
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.storage.adapters import slot_storage
 from tests.features.identity.registration_bench import (
     BenchOptions,

@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.meetings.domain.calls import (
+from gorbusha.features.meetings.domain.calls import (
     Call,
     CallState,
     finished,

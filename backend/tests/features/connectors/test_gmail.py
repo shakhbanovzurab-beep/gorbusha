@@ -8,18 +8,18 @@ import pytest
 from redis.asyncio import Redis
 from sqlalchemy import select
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.connectors.application.authorize import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.connectors.application.authorize import (
     Authorizer,
     AuthorizeTools,
     ConnectRequest,
     NotOfferedError,
 )
-from shosai.features.connectors.application.offers import GmailAccess, Offers
-from shosai.features.connectors.contracts import CONNECTOR_USES, ConnectorUses
-from shosai.features.connectors.contracts.mailboxes import (
+from gorbusha.features.connectors.application.offers import GmailAccess, Offers
+from gorbusha.features.connectors.contracts import CONNECTOR_USES, ConnectorUses
+from gorbusha.features.connectors.contracts.mailboxes import (
     FolderKind,
     MailAddress,
     MailboxCursorExpiredError,
@@ -27,14 +27,14 @@ from shosai.features.connectors.contracts.mailboxes import (
     MessageQuery,
     OutgoingMail,
 )
-from shosai.features.connectors.contracts.provider import (
+from gorbusha.features.connectors.contracts.provider import (
     ProviderBusyError,
     ProviderUnavailableError,
 )
-from shosai.features.connectors.domain.catalogue import App
-from shosai.features.connectors.domain.flows import ReturnKind, ReturnTarget
-from shosai.features.connectors.infrastructure.oauth.flow_store import FlowStore
-from shosai.features.connectors.infrastructure.store.records import ConnectionRecord
+from gorbusha.features.connectors.domain.catalogue import App
+from gorbusha.features.connectors.domain.flows import ReturnKind, ReturnTarget
+from gorbusha.features.connectors.infrastructure.oauth.flow_store import FlowStore
+from gorbusha.features.connectors.infrastructure.store.records import ConnectionRecord
 from tests.features.connectors.connect_bench import BASE_URL
 from tests.features.connectors.gmail_bench import GmailBench, gmail
 from tests.features.connectors.google_bench import google

@@ -7,22 +7,22 @@ import pytest
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.cache.metrics import CacheMetrics
-from shosai.core.cache.redis_cache import RedisCache
-from shosai.core.db.errors import HomeUnavailableError
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.identity.application.sweeps import purge_pending, settle_claims
-from shosai.features.identity.domain.registration import DirectoryState
-from shosai.features.identity.infrastructure import directory as directory_module
-from shosai.features.identity.infrastructure.directory import (
+from gorbusha.core.cache.metrics import CacheMetrics
+from gorbusha.core.cache.redis_cache import RedisCache
+from gorbusha.core.db.errors import HomeUnavailableError
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.application.sweeps import purge_pending, settle_claims
+from gorbusha.features.identity.domain.registration import DirectoryState
+from gorbusha.features.identity.infrastructure import directory as directory_module
+from gorbusha.features.identity.infrastructure.directory import (
     ClaimOutcome,
     Directory,
     DirectoryRecord,
 )
-from shosai.features.identity.infrastructure.records import (
+from gorbusha.features.identity.infrastructure.records import (
     DirectoryEntry,
     PendingRegistration,
     User,

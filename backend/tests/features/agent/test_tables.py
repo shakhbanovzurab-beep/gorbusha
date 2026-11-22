@@ -8,15 +8,15 @@ import pytest
 from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.infrastructure.person_records import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.infrastructure.person_records import (
     AgentEvalCaseRecord,
     AgentFeedbackRecord,
     AgentSettingsRecord,
 )
-from shosai.features.agent.infrastructure.run_records import AgentActionRecord, AgentAuditRecord
-from shosai.features.agent.infrastructure.thread_records import (
+from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord, AgentAuditRecord
+from gorbusha.features.agent.infrastructure.thread_records import (
     AgentMessageRecord,
     AgentThreadRecord,
 )

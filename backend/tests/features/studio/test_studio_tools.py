@@ -7,19 +7,19 @@ from datetime import UTC, datetime, timedelta
 
 from prometheus_client import CollectorRegistry
 
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.events import ActionItemExecuted
-from shosai.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
-from shosai.core.agent_tools.spec import Reversibility, ToolEffect
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.idempotency.action_items import ActionItems
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.studio.channels.agent_tool_handlers import StudioTools
-from shosai.features.studio.channels.agent_tools import (
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.events import ActionItemExecuted
+from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
+from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.idempotency.action_items import ActionItems
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.studio.channels.agent_tool_handlers import StudioTools
+from gorbusha.features.studio.channels.agent_tools import (
     READ_CONTEXT,
     STUDIO_TOOLS,
     UPDATE_CONTEXT,

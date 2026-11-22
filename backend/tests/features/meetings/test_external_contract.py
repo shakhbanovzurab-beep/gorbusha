@@ -25,10 +25,10 @@ from shosai_contracts import (
 from shosai_contracts.inputs import BaselineOperation
 from shosai_contracts.jsonvalue import Json
 
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.meetings.application.recording import Recordings
-from shosai.features.meetings.channels.http.webhook import build_webhook_router
-from shosai.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.meetings.application.recording import Recordings
+from gorbusha.features.meetings.channels.http.webhook import build_webhook_router
+from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
 from tests.composition.public_routes import route_snapshot
 from tests.core.web.probe_app import build_probe_app
 from tests.features.meetings.room_bench import SfuDouble
@@ -38,7 +38,7 @@ from tests.harness.database_access import DatabaseAccess
 ROOMS_SLICE: Final = "S06"
 EXTERNAL: Final = Scope(slices=frozenset({ROOMS_SLICE}), classes=frozenset({CompatClass.EXTERNAL}))
 EDGE: Final = (
-    Path(__file__).parents[4] / "deploy/staging/nginx/templates/conf.d/shosai.conf.template"
+    Path(__file__).parents[4] / "deploy/staging/nginx/templates/conf.d/gorbusha.conf.template"
 )
 REDIRECT: Final = re.compile(r'location ~ "([^"]+)" \{(?:[^{}]*?)return 302 (\S+);', re.DOTALL)
 TOKEN: Final = "AbCdEf123456_-xy"

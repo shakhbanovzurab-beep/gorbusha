@@ -12,38 +12,38 @@ from prometheus_client import CollectorRegistry
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.agent_tools.events import ActionItemExecuted
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.events.records import OutboxMessage
-from shosai.core.idempotency.action_items import ActionItems
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.billing.contracts import ENTITLEMENTS
-from shosai.features.files.application.downloads import Downloads
-from shosai.features.files.application.file_edits import FileEdits
-from shosai.features.files.application.file_manager import FileManager
-from shosai.features.files.application.file_reader import FilesReader
-from shosai.features.files.application.file_transfer import FileTransfers
-from shosai.features.files.application.file_views import FileView
-from shosai.features.files.application.folders import Folders
-from shosai.features.files.application.hidden_files import HiddenFiles
-from shosai.features.files.application.leo_use import LeoUse
-from shosai.features.files.application.leo_watch import LeoWatch
-from shosai.features.files.application.quota_watch import QuotaWatch
-from shosai.features.files.application.support_files import SupportFiles
-from shosai.features.files.application.upload_rules import UploadRequest
-from shosai.features.files.channels.agent_tool_reads import FileReads
-from shosai.features.files.channels.agent_tool_writes import FileWrites
-from shosai.features.files.domain.purposes import UploadPurpose
-from shosai.features.files.infrastructure.quota_metrics import QuotaMetrics
-from shosai.features.files.infrastructure.upload_records import StorageUsageRecord
-from shosai.features.files.module import FILES
-from shosai.features.identity.application.operator_journal import OperatorJournal
-from shosai.features.identity.contracts import (
+from gorbusha.core.agent_tools.events import ActionItemExecuted
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.idempotency.action_items import ActionItems
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.billing.contracts import ENTITLEMENTS
+from gorbusha.features.files.application.downloads import Downloads
+from gorbusha.features.files.application.file_edits import FileEdits
+from gorbusha.features.files.application.file_manager import FileManager
+from gorbusha.features.files.application.file_reader import FilesReader
+from gorbusha.features.files.application.file_transfer import FileTransfers
+from gorbusha.features.files.application.file_views import FileView
+from gorbusha.features.files.application.folders import Folders
+from gorbusha.features.files.application.hidden_files import HiddenFiles
+from gorbusha.features.files.application.leo_use import LeoUse
+from gorbusha.features.files.application.leo_watch import LeoWatch
+from gorbusha.features.files.application.quota_watch import QuotaWatch
+from gorbusha.features.files.application.support_files import SupportFiles
+from gorbusha.features.files.application.upload_rules import UploadRequest
+from gorbusha.features.files.channels.agent_tool_reads import FileReads
+from gorbusha.features.files.channels.agent_tool_writes import FileWrites
+from gorbusha.features.files.domain.purposes import UploadPurpose
+from gorbusha.features.files.infrastructure.quota_metrics import QuotaMetrics
+from gorbusha.features.files.infrastructure.upload_records import StorageUsageRecord
+from gorbusha.features.files.module import FILES
+from gorbusha.features.identity.application.operator_journal import OperatorJournal
+from gorbusha.features.identity.contracts import (
     ACCOUNT_PROFILE_READER,
     ADMIN_GATE,
     AUTHENTICATOR,
@@ -52,11 +52,11 @@ from shosai.features.identity.contracts import (
     AccountProfile,
     Principal,
 )
-from shosai.features.workspaces.application.access_policy import WorkspaceAccessPolicy
-from shosai.features.workspaces.application.knowledge_transfer import WorkspaceKnowledgeTransfer
-from shosai.features.workspaces.contracts import ACCESS_POLICY, KNOWLEDGE_TRANSFER
-from shosai.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
-from shosai.features.workspaces.module import WORKSPACES
+from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.knowledge_transfer import WorkspaceKnowledgeTransfer
+from gorbusha.features.workspaces.contracts import ACCESS_POLICY, KNOWLEDGE_TRANSFER
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.features.workspaces.module import WORKSPACES
 from tests.core.email.bench import mail_bench
 from tests.features.billing.catalogue_bench import BenchGate
 from tests.features.billing.people_bench import BearerOfTheTest

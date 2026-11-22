@@ -18,11 +18,11 @@ import uuid
 from datetime import timedelta
 from typing import Final
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.db.engines import DATABASE_PROFILES
-from shosai.core.kernel.homes import Home
-from shosai.features.memory.domain.packing import RECALL_FACTS
-from shosai.features.memory.infrastructure.records import EMBEDDING_DIMENSIONS
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.db.engines import DATABASE_PROFILES
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.memory.domain.packing import RECALL_FACTS
+from gorbusha.features.memory.infrastructure.records import EMBEDDING_DIMENSIONS
 from tests.features.memory.recall_bench import MODEL, RecallBench, axis
 from tests.harness.run_slot import RunSlot
 

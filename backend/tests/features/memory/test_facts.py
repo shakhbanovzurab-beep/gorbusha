@@ -8,7 +8,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.memory.domain.facts import (
+from gorbusha.features.memory.domain.facts import (
     EndReason,
     FactStatus,
     MemoryRule,

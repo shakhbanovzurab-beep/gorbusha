@@ -8,17 +8,17 @@ from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
 from redis.asyncio import Redis
 
-from shosai.core.cache.metrics import CacheMetrics
-from shosai.core.cache.redis_cache import RedisCache
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
-from shosai.features.identity.application.authentication import TokenAuthenticator
-from shosai.features.identity.domain.tokens import AccessClaims
-from shosai.features.identity.infrastructure.account_markers import AccountMarkers
-from shosai.features.identity.infrastructure.directory import Directory
-from shosai.features.identity.infrastructure.token_codec import TokenCodec
-from shosai.features.identity.settings import TokenKey
+from gorbusha.core.cache.metrics import CacheMetrics
+from gorbusha.core.cache.redis_cache import RedisCache
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.features.identity.application.authentication import TokenAuthenticator
+from gorbusha.features.identity.domain.tokens import AccessClaims
+from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
+from gorbusha.features.identity.infrastructure.directory import Directory
+from gorbusha.features.identity.infrastructure.token_codec import TokenCodec
+from gorbusha.features.identity.settings import TokenKey
 from tests.features.identity.registration_bench import (
     BenchOptions,
     RegistrationBench,

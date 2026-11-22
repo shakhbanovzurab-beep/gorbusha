@@ -14,24 +14,24 @@ from redis.asyncio import Redis
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.agent_tools.context import Taint
-from shosai.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
-from shosai.core.ai.errors import AiCallError
-from shosai.core.ai.requests import ChatRequest
-from shosai.core.ai.results import ChatResult, Usage
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.contracts.memory import PERSON_WORDS, TurnWords
-from shosai.features.identity.contracts import CONSENT_READER
-from shosai.features.memory.application.turn_admission import TurnAdmission
-from shosai.features.memory.infrastructure.embeddings import Embedder
-from shosai.features.memory.infrastructure.extractor import Extractor
-from shosai.features.memory.infrastructure.metrics import MemoryMetrics
-from shosai.features.memory.infrastructure.records import MemoryFactRecord
-from shosai.features.workspaces.contracts import MEMBERSHIP_READER
+from gorbusha.core.agent_tools.context import Taint
+from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.errors import AiCallError
+from gorbusha.core.ai.requests import ChatRequest
+from gorbusha.core.ai.results import ChatResult, Usage
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.contracts.memory import PERSON_WORDS, TurnWords
+from gorbusha.features.identity.contracts import CONSENT_READER
+from gorbusha.features.memory.application.turn_admission import TurnAdmission
+from gorbusha.features.memory.infrastructure.embeddings import Embedder
+from gorbusha.features.memory.infrastructure.extractor import Extractor
+from gorbusha.features.memory.infrastructure.metrics import MemoryMetrics
+from gorbusha.features.memory.infrastructure.records import MemoryFactRecord
+from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER
 from tests.features.memory.facts_api_bench import Spaces
 from tests.features.memory.recall_bench import ROUTE, Consents, VectorModel
 from tests.harness.database_access import DatabaseAccess

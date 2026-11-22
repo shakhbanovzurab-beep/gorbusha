@@ -11,27 +11,27 @@ import pytest
 from prometheus_client import CollectorRegistry
 from sqlalchemy import select, update
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.config.sections import StorageSettings
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.billing.contracts import ENTITLEMENTS
-from shosai.features.files.application.written_files import WrittenFilesService
-from shosai.features.files.contracts.events import FileUploaded
-from shosai.features.files.contracts.written_files import WRITTEN_FILES
-from shosai.features.files.infrastructure.file_records import StorageFileRecord
-from shosai.features.identity.contracts import Principal as Person
-from shosai.features.meetings.application.joining import FoundRoom
-from shosai.features.meetings.application.recording import Recordings
-from shosai.features.meetings.application.recording_rules import RecordingLimits
-from shosai.features.meetings.application.video_server import EgressReport, RoomSpec
-from shosai.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
-from shosai.features.meetings.infrastructure.call_records import RoomRecordingRecord
-from shosai.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.config.sections import StorageSettings
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.billing.contracts import ENTITLEMENTS
+from gorbusha.features.files.application.written_files import WrittenFilesService
+from gorbusha.features.files.contracts.events import FileUploaded
+from gorbusha.features.files.contracts.written_files import WRITTEN_FILES
+from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
+from gorbusha.features.identity.contracts import Principal as Person
+from gorbusha.features.meetings.application.joining import FoundRoom
+from gorbusha.features.meetings.application.recording import Recordings
+from gorbusha.features.meetings.application.recording_rules import RecordingLimits
+from gorbusha.features.meetings.application.video_server import EgressReport, RoomSpec
+from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
+from gorbusha.features.meetings.infrastructure.call_records import RoomRecordingRecord
+from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
 from tests.features.meetings.room_bench import NOW, People, SfuDouble
 from tests.features.meetings.room_kit import add_room, room_row
 from tests.harness.database_access import (

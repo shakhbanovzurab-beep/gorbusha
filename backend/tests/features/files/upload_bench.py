@@ -12,12 +12,12 @@ from uuid import UUID
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.storage.errors import ObjectsNotDeletedError
-from shosai.core.storage.port import (
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.storage.errors import ObjectsNotDeletedError
+from gorbusha.core.storage.port import (
     Disposition,
     MultipartUpload,
     MultipartUploads,
@@ -27,7 +27,7 @@ from shosai.core.storage.port import (
     PresignedRequest,
     UploadedPart,
 )
-from shosai.features.billing.contracts import (
+from gorbusha.features.billing.contracts import (
     ENTITLEMENTS,
     Audience,
     EntitlementSnapshot,
@@ -35,12 +35,12 @@ from shosai.features.billing.contracts import (
     EntitlementsUnavailableError,
     PlanLimits,
 )
-from shosai.features.files.application.upload_claims import UploadClaims
-from shosai.features.files.application.upload_links import StorageOfHomes
-from shosai.features.files.application.upload_sweep import UploadSweep
-from shosai.features.files.application.uploads import UploadService
-from shosai.features.files.infrastructure.object_deleter import ObjectDeleter
-from shosai.features.identity.contracts import Principal
+from gorbusha.features.files.application.upload_claims import UploadClaims
+from gorbusha.features.files.application.upload_links import StorageOfHomes
+from gorbusha.features.files.application.upload_sweep import UploadSweep
+from gorbusha.features.files.application.uploads import UploadService
+from gorbusha.features.files.infrastructure.object_deleter import ObjectDeleter
+from gorbusha.features.identity.contracts import Principal
 from tests.core.storage.adapters import slot_storage
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.shared_services import SlotBucket

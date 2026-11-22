@@ -5,8 +5,8 @@ import json
 import httpx
 from redis.asyncio import Redis
 
-from shosai.core.crypto.key_ring import FernetKeyRing
-from shosai.core.kernel.homes import Home
+from gorbusha.core.crypto.key_ring import FernetKeyRing
+from gorbusha.core.kernel.homes import Home
 from tests.features.identity.registration_bench import registration_bench
 from tests.features.identity.test_sign_in import EMAIL, account
 from tests.harness.connections import fetch_rows

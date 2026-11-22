@@ -15,17 +15,17 @@ from typing import Final
 import pytest
 from pydantic import JsonValue, create_model
 
-from shosai.composition.features import FEATURES
-from shosai.core.agent_tools.bindings import AgentTool, ReadTool
-from shosai.core.agent_tools.spec import ToolEffect
-from shosai.core.kernel.homes import Home
-from shosai.features.agent.application.route_ranking import ONE_MS, ROUTE_WAIT
-from shosai.features.agent.application.tool_registry import OFFERED_EFFECTS, wire_name
-from shosai.features.agent.contracts import RouteRequest, TurnRouter
-from shosai.features.agent.domain.budgets import estimate_tokens
-from shosai.features.agent.domain.digests import compact
-from shosai.features.agent.domain.operator import offered_to
-from shosai.features.agent.domain.routing import RouteFacts, ToolsetFacts, candidates, route
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool
+from gorbusha.core.agent_tools.spec import ToolEffect
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.agent.application.route_ranking import ONE_MS, ROUTE_WAIT
+from gorbusha.features.agent.application.tool_registry import OFFERED_EFFECTS, wire_name
+from gorbusha.features.agent.contracts import RouteRequest, TurnRouter
+from gorbusha.features.agent.domain.budgets import estimate_tokens
+from gorbusha.features.agent.domain.digests import compact
+from gorbusha.features.agent.domain.operator import offered_to
+from gorbusha.features.agent.domain.routing import RouteFacts, ToolsetFacts, candidates, route
 from tests.features.agent.tool_doubles import (
     WIDE_FIELDS,
     Gates,

@@ -9,12 +9,12 @@ import pytest
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.exc import DBAPIError
 
-from shosai.core.account_data.handlers import AccountRef
-from shosai.core.db.model_base import ModelBase
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.connectors.application.account_data import ConnectorsAccountData
-from shosai.features.connectors.infrastructure.store.records import (
+from gorbusha.core.account_data.handlers import AccountRef
+from gorbusha.core.db.model_base import ModelBase
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.connectors.application.account_data import ConnectorsAccountData
+from gorbusha.features.connectors.infrastructure.store.records import (
     ConnectionRecord,
     GrantRecord,
     GrantSecretRecord,

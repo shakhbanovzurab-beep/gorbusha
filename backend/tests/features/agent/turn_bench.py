@@ -23,67 +23,67 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.agent_tools.catalog import AgentToolCatalog
-from shosai.core.ai.calls import ModelRef, ModelRoute, Provider
-from shosai.core.config.roles import ProcessRole
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.documents.extraction import DocumentReader
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimit, RateLimiter
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.application.action_cards import ActionCards
-from shosai.features.agent.application.action_proposal import ActionProposer
-from shosai.features.agent.application.friction_judging import FrictionJudging
-from shosai.features.agent.application.history import History
-from shosai.features.agent.application.model_stream import Pace
-from shosai.features.agent.application.result_pages import ResultPages
-from shosai.features.agent.application.run_attachments import AttachmentReader
-from shosai.features.agent.application.run_context import ContextBuilder
-from shosai.features.agent.application.run_engine import RunEngine
-from shosai.features.agent.application.run_engine_parts import EngineParts
-from shosai.features.agent.application.run_registry import RunRegistry
-from shosai.features.agent.application.run_sources import RunSources
-from shosai.features.agent.application.run_streams import RunStreams
-from shosai.features.agent.application.run_telemetry import RunTelemetry
-from shosai.features.agent.application.threads import Threads
-from shosai.features.agent.application.tool_offer import TurnRouting
-from shosai.features.agent.application.tool_registry import ToolRegistry
-from shosai.features.agent.application.tool_round import ToolParts
-from shosai.features.agent.application.turn_commit import TurnParts
-from shosai.features.agent.application.turn_start import TurnStarter
-from shosai.features.agent.channels.agent_tools import core_tools
-from shosai.features.agent.channels.http.callers import operator_mount, person_mount
-from shosai.features.agent.channels.http.threads import build_threads_router
-from shosai.features.agent.channels.http.turns import build_turns_router
-from shosai.features.agent.contracts import FRICTION_JUDGE, INJECTION_JUDGE, TURN_ROUTER
-from shosai.features.agent.contracts.effort import TURN_EFFORT_JUDGE
-from shosai.features.agent.infrastructure.fleet import Fleet
-from shosai.features.agent.infrastructure.log_tail import LogTail
-from shosai.features.agent.infrastructure.run_log import RunLog
-from shosai.features.agent.infrastructure.run_metrics import RunMetrics
-from shosai.features.agent.infrastructure.thread_lease import ThreadLeases
-from shosai.features.agent.infrastructure.tool_metrics import ToolMetrics
-from shosai.features.agent.infrastructure.turn_graph import turn_graph
-from shosai.features.agent.infrastructure.turn_saver import TurnSaver
-from shosai.features.agent.module import AGENT
-from shosai.features.billing.contracts import TOKEN_ALLOWANCE
-from shosai.features.files.application.upload_rules import UploadRequest
-from shosai.features.files.contracts import UPLOADS, UploadPurpose
-from shosai.features.identity.contracts import (
+from gorbusha.core.agent_tools.catalog import AgentToolCatalog
+from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.documents.extraction import DocumentReader
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.action_cards import ActionCards
+from gorbusha.features.agent.application.action_proposal import ActionProposer
+from gorbusha.features.agent.application.friction_judging import FrictionJudging
+from gorbusha.features.agent.application.history import History
+from gorbusha.features.agent.application.model_stream import Pace
+from gorbusha.features.agent.application.result_pages import ResultPages
+from gorbusha.features.agent.application.run_attachments import AttachmentReader
+from gorbusha.features.agent.application.run_context import ContextBuilder
+from gorbusha.features.agent.application.run_engine import RunEngine
+from gorbusha.features.agent.application.run_engine_parts import EngineParts
+from gorbusha.features.agent.application.run_registry import RunRegistry
+from gorbusha.features.agent.application.run_sources import RunSources
+from gorbusha.features.agent.application.run_streams import RunStreams
+from gorbusha.features.agent.application.run_telemetry import RunTelemetry
+from gorbusha.features.agent.application.threads import Threads
+from gorbusha.features.agent.application.tool_offer import TurnRouting
+from gorbusha.features.agent.application.tool_registry import ToolRegistry
+from gorbusha.features.agent.application.tool_round import ToolParts
+from gorbusha.features.agent.application.turn_commit import TurnParts
+from gorbusha.features.agent.application.turn_start import TurnStarter
+from gorbusha.features.agent.channels.agent_tools import core_tools
+from gorbusha.features.agent.channels.http.callers import operator_mount, person_mount
+from gorbusha.features.agent.channels.http.threads import build_threads_router
+from gorbusha.features.agent.channels.http.turns import build_turns_router
+from gorbusha.features.agent.contracts import FRICTION_JUDGE, INJECTION_JUDGE, TURN_ROUTER
+from gorbusha.features.agent.contracts.effort import TURN_EFFORT_JUDGE
+from gorbusha.features.agent.infrastructure.fleet import Fleet
+from gorbusha.features.agent.infrastructure.log_tail import LogTail
+from gorbusha.features.agent.infrastructure.run_log import RunLog
+from gorbusha.features.agent.infrastructure.run_metrics import RunMetrics
+from gorbusha.features.agent.infrastructure.thread_lease import ThreadLeases
+from gorbusha.features.agent.infrastructure.tool_metrics import ToolMetrics
+from gorbusha.features.agent.infrastructure.turn_graph import turn_graph
+from gorbusha.features.agent.infrastructure.turn_saver import TurnSaver
+from gorbusha.features.agent.module import AGENT
+from gorbusha.features.billing.contracts import TOKEN_ALLOWANCE
+from gorbusha.features.files.application.upload_rules import UploadRequest
+from gorbusha.features.files.contracts import UPLOADS, UploadPurpose
+from gorbusha.features.identity.contracts import (
     ACCOUNT_PROFILE_READER,
     ADMIN_GATE,
     AUTHENTICATOR,
     CONSENT_READER,
     Principal,
 )
-from shosai.features.notes.contracts import MEETING_READER
-from shosai.features.workspaces.contracts import MEMBERSHIP_READER, WORKSPACE_READER
-from shosai.features.workspaces.infrastructure.membership_reader import (
+from gorbusha.features.notes.contracts import MEETING_READER
+from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER, WORKSPACE_READER
+from gorbusha.features.workspaces.infrastructure.membership_reader import (
     MembershipDirectory,
     WorkspaceDirectory,
 )
@@ -179,7 +179,7 @@ class TurnBench:
         self,
         person: uuid.UUID,
         thread: str,
-        text: str = "What is Shosai?",
+        text: str = "What is Gorbusha?",
         *,
         key: str | None = None,
         home: Home = HOME,
@@ -245,7 +245,7 @@ async def turn_bench(
     metrics, spans = RunMetrics(registry), InMemorySpanExporter()
     tracing = TracerProvider(shutdown_on_exit=False)
     tracing.add_span_processor(SimpleSpanProcessor(spans))
-    tracer = tracing.get_tracer("shosai.agent")
+    tracer = tracing.get_tracer("gorbusha.agent")
     telemetry = RunTelemetry(metrics, tracer)
     pages, tools = ResultPages(homes.transactions, ports), bench_doubles.tools
     catalog = AgentToolCatalog()

@@ -7,15 +7,15 @@ from uuid import UUID
 
 from prometheus_client import CollectorRegistry
 
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.application.action_cards import ActionCards
-from shosai.features.agent.application.action_decisions import ActionDecisions
-from shosai.features.agent.application.threads import Threads
-from shosai.features.agent.application.voice_approval import VoiceApproval
-from shosai.features.agent.application.voice_turns import AgentVoiceTurns, VoiceParts
-from shosai.features.agent.contracts.voice import VOICE_APPROVAL_JUDGE, VoiceApprovalFacts
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.action_cards import ActionCards
+from gorbusha.features.agent.application.action_decisions import ActionDecisions
+from gorbusha.features.agent.application.threads import Threads
+from gorbusha.features.agent.application.voice_approval import VoiceApproval
+from gorbusha.features.agent.application.voice_turns import AgentVoiceTurns, VoiceParts
+from gorbusha.features.agent.contracts.voice import VOICE_APPROVAL_JUDGE, VoiceApprovalFacts
 from tests.features.agent.action_bench import ActionBench
 
 WAIT: Final = timedelta(seconds=3)

@@ -6,10 +6,10 @@ from datetime import UTC, datetime
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.ai.requests import ChatRequest, Role, TextPart
-from shosai.features.agent.domain.budgets import estimate_tokens
-from shosai.features.agent.domain.context import CABINET_PATH, clean_name, clean_path, clip
-from shosai.features.notes.contracts import MeetingFacts, MeetingStatus
+from gorbusha.core.ai.requests import ChatRequest, Role, TextPart
+from gorbusha.features.agent.domain.budgets import estimate_tokens
+from gorbusha.features.agent.domain.context import CABINET_PATH, clean_name, clean_path, clip
+from gorbusha.features.notes.contracts import MeetingFacts, MeetingStatus
 from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
 
 SEGMENT_RECENT = 5_000
@@ -61,7 +61,7 @@ async def test_the_head_is_the_same_on_every_turn_and_the_rest_follows_it(
     assert "You are talking with Anna Petrova." in text_of(first, 0)
     assert "Their time zone is Europe/Berlin." in text_of(first, 0)
     assert "Now:" not in text_of(first, 0)
-    assert "The person is on the page /app/notes of Shosai." in text_of(first, -1)
+    assert "The person is on the page /app/notes of Gorbusha." in text_of(first, -1)
     assert text_of(first, -1).endswith("The person's message:\nFirst question")
     assert [text_of(second, index) for index in (1, 2)] == ["First question", "Hello, world."]
 

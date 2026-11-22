@@ -10,18 +10,18 @@ import httpx
 import pytest
 from sqlalchemy import select, update
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.files.application.file_edits import FileChanges
-from shosai.features.files.application.hidden_files import HiddenFiles
-from shosai.features.files.infrastructure.file_records import StorageFileRecord
-from shosai.features.files.infrastructure.upload_records import (
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.files.application.file_edits import FileChanges
+from gorbusha.features.files.application.hidden_files import HiddenFiles
+from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
+from gorbusha.features.files.infrastructure.upload_records import (
     ObjectDeletionRecord,
     StorageUsageRecord,
 )
-from shosai.features.identity.contracts import Principal
+from gorbusha.features.identity.contracts import Principal
 from tests.features.files.file_bench import EDGE, FileBench
 from tests.features.files.upload_bench import GIB, person
 from tests.harness.database_access import ProcessShape, open_database_access, slot_urls

@@ -16,24 +16,24 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
 
-from shosai.composition.features import FEATURES
-from shosai.core.agent_tools.results import TOOL_ERROR_TEXTS, ToolErrorCode
-from shosai.core.agent_tools.spec import ToolSpec
-from shosai.core.ai.errors import MODEL_TEXTS
-from shosai.features.agent.application.surface_digest import SUBJECT_TEXTS
-from shosai.features.agent.domain.cabinet_pages import CABINET_PAGES
-from shosai.features.agent.domain.context import CONTEXT_TEXTS
-from shosai.features.agent.infrastructure.eval_prompts import JUDGE_TEXTS
-from shosai.features.agent.infrastructure.prompts import PROMPT_TEXTS as AGENT_PROMPTS
-from shosai.features.agent.infrastructure.voice_prompts import VOICE_PROMPT_TEXTS
-from shosai.features.capture.infrastructure.voice_texts import VOICE_TEXTS
-from shosai.features.decisions.domain.policies import policy_wording
-from shosai.features.decisions.infrastructure.generation_texts import generation_texts
-from shosai.features.memory.infrastructure.embeddings import EMBEDDING_TEXTS
-from shosai.features.memory.infrastructure.extraction_prompts import EXTRACTION_TEXTS
-from shosai.features.memory.infrastructure.summary_prompts import SUMMARY_TEXTS
-from shosai.features.notes.infrastructure.prompts import PROMPT_TEXTS as NOTES_PROMPTS
-from shosai.features.studio.domain.platform_layer import PLATFORM_TEXTS
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.agent_tools.results import TOOL_ERROR_TEXTS, ToolErrorCode
+from gorbusha.core.agent_tools.spec import ToolSpec
+from gorbusha.core.ai.errors import MODEL_TEXTS
+from gorbusha.features.agent.application.surface_digest import SUBJECT_TEXTS
+from gorbusha.features.agent.domain.cabinet_pages import CABINET_PAGES
+from gorbusha.features.agent.domain.context import CONTEXT_TEXTS
+from gorbusha.features.agent.infrastructure.eval_prompts import JUDGE_TEXTS
+from gorbusha.features.agent.infrastructure.prompts import PROMPT_TEXTS as AGENT_PROMPTS
+from gorbusha.features.agent.infrastructure.voice_prompts import VOICE_PROMPT_TEXTS
+from gorbusha.features.capture.infrastructure.voice_texts import VOICE_TEXTS
+from gorbusha.features.decisions.domain.policies import policy_wording
+from gorbusha.features.decisions.infrastructure.generation_texts import generation_texts
+from gorbusha.features.memory.infrastructure.embeddings import EMBEDDING_TEXTS
+from gorbusha.features.memory.infrastructure.extraction_prompts import EXTRACTION_TEXTS
+from gorbusha.features.memory.infrastructure.summary_prompts import SUMMARY_TEXTS
+from gorbusha.features.notes.infrastructure.prompts import PROMPT_TEXTS as NOTES_PROMPTS
+from gorbusha.features.studio.domain.platform_layer import PLATFORM_TEXTS
 
 
 @dataclass(frozen=True, slots=True)

@@ -8,12 +8,12 @@ import pytest
 from starlette.requests import Request
 from starlette.responses import Response
 
-from shosai.core.web.error_handlers import (
+from gorbusha.core.web.error_handlers import (
     render_app_error,
     render_http_exception,
     render_validation_error,
 )
-from shosai.core.web.request_ids import REQUEST_ID_HEADER
+from gorbusha.core.web.request_ids import REQUEST_ID_HEADER
 from tests.core.observability.capture import captured_logs
 from tests.core.web.probe_app import SECRET, build_probe_app, client_of
 

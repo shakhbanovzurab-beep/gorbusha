@@ -4,7 +4,7 @@ body cut at its cap; a repository's skills found in its tree."""
 
 import pytest
 
-from shosai.features.agent.domain.skill_sources import (
+from gorbusha.features.agent.domain.skill_sources import (
     BODY_CHARS,
     CUT_NOTE,
     SkillReference,
@@ -14,7 +14,7 @@ from shosai.features.agent.domain.skill_sources import (
     reference_of,
     repository_of,
 )
-from shosai.features.agent.domain.skill_tree import (
+from gorbusha.features.agent.domain.skill_tree import (
     TreeEntry,
     every_skill_folder,
     has_extra_files,

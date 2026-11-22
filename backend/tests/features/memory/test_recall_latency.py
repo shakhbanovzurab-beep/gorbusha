@@ -16,9 +16,9 @@ from typing import Final
 
 from sqlalchemy import select
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.memory.infrastructure.records import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.memory.infrastructure.records import (
     EMBEDDING_DIMENSIONS,
     MemoryFactRecord,
 )

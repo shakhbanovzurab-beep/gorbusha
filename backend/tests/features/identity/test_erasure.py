@@ -8,22 +8,22 @@ from prometheus_client import CollectorRegistry
 from psycopg import sql
 from redis.asyncio import Redis
 
-from shosai.core.account_data.handlers import (
+from gorbusha.core.account_data.handlers import (
     ACCOUNT_DATA_HANDLERS,
     AccountDataHandler,
     AccountRef,
     ExportFile,
 )
-from shosai.core.email.account_data import CoreAccountData
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.storage.port import ObjectStorage
-from shosai.features.identity.application.account_data import IdentityAccountData
-from shosai.features.identity.application.erasure import Erasure
-from shosai.features.identity.contracts import IDENTITY_EVENTS
-from shosai.features.identity.infrastructure.deletion_metrics import DeletionMetrics
+from gorbusha.core.email.account_data import CoreAccountData
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.storage.port import ObjectStorage
+from gorbusha.features.identity.application.account_data import IdentityAccountData
+from gorbusha.features.identity.application.erasure import Erasure
+from gorbusha.features.identity.contracts import IDENTITY_EVENTS
+from gorbusha.features.identity.infrastructure.deletion_metrics import DeletionMetrics
 from tests.core.storage.adapters import slot_storage
 from tests.features.identity.registration_bench import (
     BenchOptions,

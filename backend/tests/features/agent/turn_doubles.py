@@ -15,19 +15,19 @@ from typing import Final
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
-from shosai.core.ai.requests import ChatRequest
-from shosai.core.ai.results import ChatDelta, ChatResult, Usage
-from shosai.core.kernel.homes import Home
-from shosai.core.tasks.declaration import TaskDeclaration
-from shosai.core.tasks.sender import TaskSender
-from shosai.features.agent.application.after_turn import ThreadTask
-from shosai.features.agent.application.run_engine import RunEngine
-from shosai.features.agent.application.turn_task import TurnPayload
-from shosai.features.billing.contracts import ModelTier, TokenDecision, TokenRoute
-from shosai.features.identity.contracts import AccountProfile
-from shosai.features.notes.contracts import MeetingFacts, TranscriptPage
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.requests import ChatRequest
+from gorbusha.core.ai.results import ChatDelta, ChatResult, Usage
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.tasks.declaration import TaskDeclaration
+from gorbusha.core.tasks.sender import TaskSender
+from gorbusha.features.agent.application.after_turn import ThreadTask
+from gorbusha.features.agent.application.run_engine import RunEngine
+from gorbusha.features.agent.application.turn_task import TurnPayload
+from gorbusha.features.billing.contracts import ModelTier, TokenDecision, TokenRoute
+from gorbusha.features.identity.contracts import AccountProfile
+from gorbusha.features.notes.contracts import MeetingFacts, TranscriptPage
+from gorbusha.features.workspaces.contracts import Viewer
 
 WAIT: Final = 15.0
 type Script = list[ChatDelta] | Callable[[ChatRequest], list[ChatDelta]]

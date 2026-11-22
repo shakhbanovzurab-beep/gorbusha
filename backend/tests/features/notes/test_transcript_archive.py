@@ -13,31 +13,31 @@ from datetime import UTC, date, datetime, timedelta
 from alembic import op
 from prometheus_client import CollectorRegistry
 
-from shosai.core.account_data.handlers import AccountRef
-from shosai.core.config.roles import ProcessRole
-from shosai.core.db.migration_scope import MigrationScope
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.storage.port import ObjectStorage
-from shosai.features.notes.application.account_data import NotesAccountData
-from shosai.features.notes.application.live_transcript import LiveTranscript
-from shosai.features.notes.application.meeting_reader import MeetingsReader
-from shosai.features.notes.application.transcript_archiver import TranscriptArchiver
-from shosai.features.notes.contracts import LiveLine, Side
-from shosai.features.notes.domain.transcript_archive import archive_key
-from shosai.features.notes.infrastructure.archive_metrics import ArchiveMetrics
-from shosai.features.notes.infrastructure.meeting_records import (
+from gorbusha.core.account_data.handlers import AccountRef
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.db.migration_scope import MigrationScope
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.storage.port import ObjectStorage
+from gorbusha.features.notes.application.account_data import NotesAccountData
+from gorbusha.features.notes.application.live_transcript import LiveTranscript
+from gorbusha.features.notes.application.meeting_reader import MeetingsReader
+from gorbusha.features.notes.application.transcript_archiver import TranscriptArchiver
+from gorbusha.features.notes.contracts import LiveLine, Side
+from gorbusha.features.notes.domain.transcript_archive import archive_key
+from gorbusha.features.notes.infrastructure.archive_metrics import ArchiveMetrics
+from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
     TranscriptLineRecord,
 )
-from shosai.features.notes.infrastructure.transcript_archive import (
+from gorbusha.features.notes.infrastructure.transcript_archive import (
     PartitionDrop,
     TranscriptArchive,
     drop_archived_month,
 )
-from shosai.features.notes.infrastructure.transcript_metrics import TranscriptMetrics
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.features.notes.infrastructure.transcript_metrics import TranscriptMetrics
+from gorbusha.features.workspaces.contracts import Viewer
 from tests.core.db.operations import run_step
 from tests.core.storage.adapters import slot_storage
 from tests.features.notes.library_bench import library_ports

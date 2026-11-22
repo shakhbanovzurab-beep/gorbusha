@@ -7,7 +7,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.agent.domain.threads import (
+from gorbusha.features.agent.domain.threads import (
     ELLIPSIS,
     TITLE_MAX,
     Erasure,

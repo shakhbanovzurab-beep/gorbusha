@@ -18,17 +18,17 @@ from uuid import UUID
 from fastapi import APIRouter, WebSocket
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.access.shareable import ShareableResource
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.events.subscriptions import EventSubscription, ReceivedEvent
-from shosai.core.features import CoreServices, FeatureModule, FeatureParts
-from shosai.core.health.probes import DependencyProbe
-from shosai.core.ports.keys import PortKey
-from shosai.core.runtime.loops import ScheduledLoop
-from shosai.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler
-from shosai.core.tasks.payloads import TaskPayload
-from shosai.core.tasks.queues import TaskQueue
-from shosai.core.web.sockets import GatewaySocket
+from gorbusha.core.access.shareable import ShareableResource
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
+from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.health.probes import DependencyProbe
+from gorbusha.core.ports.keys import PortKey
+from gorbusha.core.runtime.loops import ScheduledLoop
+from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler
+from gorbusha.core.tasks.payloads import TaskPayload
+from gorbusha.core.tasks.queues import TaskQueue
+from gorbusha.core.web.sockets import GatewaySocket
 
 NOTES_ROUTE = "/v1/fixture-notes"
 # Нативный маршрут macOS и Windows 1.4.5 (contracts/draft/consumers.json).

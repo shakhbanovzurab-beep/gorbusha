@@ -3,9 +3,9 @@
 import json
 from pathlib import Path
 
-from shosai.core.i18n.locales import LOCALES
-from shosai.features.notes.channels.http.native_words import load_native_words
-from shosai.features.notes.domain.templates import BUILTIN_TEMPLATES, SectionKind
+from gorbusha.core.i18n.locales import LOCALES
+from gorbusha.features.notes.channels.http.native_words import load_native_words
+from gorbusha.features.notes.domain.templates import BUILTIN_TEMPLATES, SectionKind
 
 MESSAGES = Path(__file__).parents[4] / "frontend" / "src" / "i18n" / "messages"
 SECTION_KEYS = {

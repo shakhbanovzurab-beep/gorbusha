@@ -5,11 +5,11 @@ import uuid
 
 import pytest
 
-from shosai.composition.features import FEATURES
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.ports.keys import Cardinality, PortKey
-from shosai.features.connectors import contracts
-from shosai.features.connectors.contracts import (
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.ports.keys import Cardinality, PortKey
+from gorbusha.features.connectors import contracts
+from gorbusha.features.connectors.contracts import (
     ConnectorUses,
     FlowCookie,
     NeedsReconnectError,
@@ -18,10 +18,10 @@ from shosai.features.connectors.contracts import (
     ProviderResponse,
     events,
 )
-from shosai.features.connectors.contracts.events import ConnectionBroken, RevokeReason
-from shosai.features.connectors.domain.catalogue import App
-from shosai.features.connectors.domain.states import Problem
-from shosai.features.connectors.module import CONNECTORS
+from gorbusha.features.connectors.contracts.events import ConnectionBroken, RevokeReason
+from gorbusha.features.connectors.domain.catalogue import App
+from gorbusha.features.connectors.domain.states import Problem
+from gorbusha.features.connectors.module import CONNECTORS
 
 
 def test_the_published_events_are_registered_and_named_for_the_slice() -> None:

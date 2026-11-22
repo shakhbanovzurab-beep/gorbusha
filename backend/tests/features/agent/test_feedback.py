@@ -6,11 +6,11 @@ from typing import Any
 
 import httpx
 
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.application.case_care import consent_changed
-from shosai.features.agent.application.eval_cases import PROMPT_VERSION
-from shosai.features.agent.domain.feedback import Rating
-from shosai.features.identity.contracts import ConsentChanged
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.application.case_care import consent_changed
+from gorbusha.features.agent.application.eval_cases import PROMPT_VERSION
+from gorbusha.features.agent.domain.feedback import Rating
+from gorbusha.features.identity.contracts import ConsentChanged
 from tests.features.agent.feedback_bench import FeedbackBench, RunFacts
 from tests.features.agent.thread_bench import HOME
 from tests.harness.connections import fetch_rows

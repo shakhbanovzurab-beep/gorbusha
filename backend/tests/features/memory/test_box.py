@@ -8,9 +8,9 @@ from typing import Any
 
 import httpx
 
-from shosai.core.kernel.homes import Home
-from shosai.features.identity.contracts import Principal
-from shosai.features.memory.infrastructure.metrics import SummaryTrigger
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.memory.infrastructure.metrics import SummaryTrigger
 from tests.features.billing.people_bench import bearer
 from tests.features.memory.summary_bench import SummaryBench
 

@@ -3,9 +3,9 @@
 import pytest
 from sqlalchemy import Column, MetaData, Table, Text, Uuid
 
-from shosai.composition.features import check_features, shareable_resources
-from shosai.core.access.shareable import ShareableResource, ShareableResourceError
-from shosai.core.features import FeatureModule
+from gorbusha.composition.features import check_features, shareable_resources
+from gorbusha.core.access.shareable import ShareableResource, ShareableResourceError
+from gorbusha.core.features import FeatureModule
 
 METADATA = MetaData()
 NOTES = Table(

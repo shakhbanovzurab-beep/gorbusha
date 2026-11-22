@@ -1,0 +1,40 @@
+"""The cabinet's pages Leo may open (`core.navigate`), as the cabinet's router has them.
+
+On 2026-10-28 the model guessed `/app/tasks` for a backlog page that does not exist, and the
+web app opened its "not found" page (the owner's report). A path that is none of these pages
+is refused with the whole list, so the model corrects itself; the cabinet's test keeps the
+list equal to its router's pages, `:name` standing for an id.
+"""
+
+import re
+from collections.abc import Mapping
+from typing import Final
+
+# Страница → что на ней (английский: читает модель); шаблоны — как в маршрутах кабинета.
+CABINET_PAGES: Final[Mapping[str, str]] = {
+    "/app/inbox": "the inbox",
+    "/app/calendar": "the calendar",
+    "/app/kanban": "Kanban boards with all of the user's tasks",
+    "/app/dashboard": "an overview of orders, revenue and prices",
+    "/app/orders": "orders and their status",
+    "/app/messages": "messages with buyers",
+    "/app/stores": "shops registered on the platform, our clients",
+    "/app/products": "the catalogue of products, supplier offers and markups",
+    "/app/meetings": "video meetings",
+    "/app/file-manager": "files",
+    "/app/file-manager/folders/:folderId": "one folder of files",
+    "/app/mail": "mail",
+    "/app/support": "support",
+    "/app/upgrade": "plans and upgrades",
+}
+PAGE_LIST: Final = "; ".join(f"{path} ({about})" for path, about in CABINET_PAGES.items())
+_PATTERNS: Final = tuple(
+    re.compile("".join(r"[^/]+" if part.startswith(":") else re.escape(part)
+                       for part in re.split(r"(:[A-Za-z]+)", page)))
+    for page in CABINET_PAGES
+)  # fmt: skip
+
+
+def is_cabinet_page(path: str) -> bool:
+    """Whether the path is one of the cabinet's pages, ids filled in."""
+    return any(pattern.fullmatch(path) for pattern in _PATTERNS)

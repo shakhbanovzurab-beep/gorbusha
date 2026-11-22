@@ -6,10 +6,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.identity.contracts import Principal
-from shosai.features.notes.infrastructure.meeting_records import MeetingRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
 from tests.features.billing.people_bench import bearer
 from tests.features.notes.native_bench import NativeBench, Written, meeting
 

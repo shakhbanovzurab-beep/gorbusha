@@ -12,8 +12,8 @@ from starlette.types import ASGIApp
 from uvicorn._types import ASGI3Application
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-from shosai.core.config.sections import WebSettings
-from shosai.core.web.app import forwarded_allow_ips
+from gorbusha.core.config.sections import WebSettings
+from gorbusha.core.web.app import forwarded_allow_ips
 from tests.core.web.probe_app import build_probe_app
 
 EDGE = "10.20.0.7"

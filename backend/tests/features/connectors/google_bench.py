@@ -19,43 +19,43 @@ from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
 from redis.asyncio import Redis
 
-from shosai.core.crypto.key_ring import FernetKeyRing
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.connectors.application.authorize import (
+from gorbusha.core.crypto.key_ring import FernetKeyRing
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.connectors.application.authorize import (
     Authorizer,
     AuthorizeTools,
     ConnectRequest,
 )
-from shosai.features.connectors.application.cabinet_list import CabinetConnectors
-from shosai.features.connectors.application.callback import (
+from gorbusha.features.connectors.application.cabinet_list import CabinetConnectors
+from gorbusha.features.connectors.application.callback import (
     CallbackTools,
     Completer,
     ProviderAnswer,
 )
-from shosai.features.connectors.application.disconnect import Disconnector
-from shosai.features.connectors.application.installation_audit import InstallationAudit
-from shosai.features.connectors.application.offers import GmailAccess, Offers
-from shosai.features.connectors.application.revocation import GrantRevoker, RevokeTools
-from shosai.features.connectors.contracts import CONNECTOR_USES, ConnectorUses
-from shosai.features.connectors.contracts.events import CONNECTOR_EVENTS
-from shosai.features.connectors.domain.catalogue import App, Provider
-from shosai.features.connectors.domain.flows import ReturnKind, ReturnTarget
-from shosai.features.connectors.infrastructure.metrics import ConnectorsMetrics
-from shosai.features.connectors.infrastructure.oauth.flow_store import FlowStore
-from shosai.features.connectors.infrastructure.oauth.tokens import ClientCredentials
-from shosai.features.connectors.infrastructure.providers.base import (
+from gorbusha.features.connectors.application.disconnect import Disconnector
+from gorbusha.features.connectors.application.installation_audit import InstallationAudit
+from gorbusha.features.connectors.application.offers import GmailAccess, Offers
+from gorbusha.features.connectors.application.revocation import GrantRevoker, RevokeTools
+from gorbusha.features.connectors.contracts import CONNECTOR_USES, ConnectorUses
+from gorbusha.features.connectors.contracts.events import CONNECTOR_EVENTS
+from gorbusha.features.connectors.domain.catalogue import App, Provider
+from gorbusha.features.connectors.domain.flows import ReturnKind, ReturnTarget
+from gorbusha.features.connectors.infrastructure.metrics import ConnectorsMetrics
+from gorbusha.features.connectors.infrastructure.oauth.flow_store import FlowStore
+from gorbusha.features.connectors.infrastructure.oauth.tokens import ClientCredentials
+from gorbusha.features.connectors.infrastructure.providers.base import (
     ConfiguredClient,
     ProviderRegistry,
 )
-from shosai.features.connectors.infrastructure.providers.google import (
+from gorbusha.features.connectors.infrastructure.providers.google import (
     GOOGLE,
     GOOGLE_MAIL,
     GoogleAdapter,
 )
-from shosai.features.workspaces.contracts import AUDIT_LOG, MEMBERSHIP_READER
+from gorbusha.features.workspaces.contracts import AUDIT_LOG, MEMBERSHIP_READER
 from tests.features.connectors.connect_bench import BASE_URL, Workspaces
 from tests.harness.database_access import DatabaseAccess
 
@@ -147,7 +147,7 @@ class GoogleBench:
 
 @pytest_asyncio.fixture
 async def google(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[GoogleBench]:
-    """Calendar, Drive and Gmail offered; "Shosai Mail" in Testing."""
+    """Calendar, Drive and Gmail offered; "Gorbusha Mail" in Testing."""
     double, workspaces = GoogleDouble(), Workspaces()
     keys = FernetKeyRing(SecretStr(Fernet.generate_key().decode()))
     apps = frozenset({App.GOOGLE_CALENDAR, App.GOOGLE_DRIVE, App.GMAIL})

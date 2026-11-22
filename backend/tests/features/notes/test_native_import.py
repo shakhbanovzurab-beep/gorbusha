@@ -8,14 +8,14 @@ from typing import Any
 
 import httpx
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.channels.http.native_import_texts import FAILURE_TEXTS
-from shosai.features.notes.domain.native_import import IMPORT_MAX_BYTES
-from shosai.features.notes.domain.runs import STAGES, RunSource
-from shosai.features.notes.infrastructure.meeting_records import MeetingRecord
-from shosai.features.notes.infrastructure.notes_records import SettingsRecord
-from shosai.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.channels.http.native_import_texts import FAILURE_TEXTS
+from gorbusha.features.notes.domain.native_import import IMPORT_MAX_BYTES
+from gorbusha.features.notes.domain.runs import STAGES, RunSource
+from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
+from gorbusha.features.notes.infrastructure.notes_records import SettingsRecord
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from tests.features.billing.people_bench import bearer
 from tests.features.notes.recording_bench import RecordingBench
 from tests.features.notes.test_imports import TRANSCRIPTIONS, heard

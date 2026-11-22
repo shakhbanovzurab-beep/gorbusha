@@ -8,13 +8,13 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.studio.application.offers import CatalogueOffers
-from shosai.features.studio.domain.errors import StudioRule, StudioRuleError
-from shosai.features.studio.domain.roles import ModelCapability, ModelRole, Tier
-from shosai.features.studio.domain.routing import Substitution
-from shosai.features.studio.infrastructure.platform_records import CatalogueRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.studio.application.offers import CatalogueOffers
+from gorbusha.features.studio.domain.errors import StudioRule, StudioRuleError
+from gorbusha.features.studio.domain.roles import ModelCapability, ModelRole, Tier
+from gorbusha.features.studio.domain.routing import Substitution
+from gorbusha.features.studio.infrastructure.platform_records import CatalogueRecord
 from tests.features.studio.catalogue_bench import (
     CatalogueBench,
     catalogue_bench,

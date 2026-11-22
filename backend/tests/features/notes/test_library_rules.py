@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.notes.domain.library import (
+from gorbusha.features.notes.domain.library import (
     NATIVE_NOTES_MAX_BYTES,
     PARTICIPANTS_MAX,
     FolderColor,

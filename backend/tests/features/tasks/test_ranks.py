@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from shosai.features.tasks.domain.ranks import (
+from gorbusha.features.tasks.domain.ranks import (
     DIGITS,
     REBALANCE_LENGTH,
     ZERO,

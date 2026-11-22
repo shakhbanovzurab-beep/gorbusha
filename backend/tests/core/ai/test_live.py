@@ -5,17 +5,17 @@ from decimal import Decimal
 
 import pytest
 
-from shosai.core.ai.adapters.gemini_live import GeminiLive, gemini_client
-from shosai.core.ai.adapters.openai_realtime import OpenAiRealtime
-from shosai.core.ai.calls import ModelRef, Provider
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.requests import (
+from gorbusha.core.ai.adapters.gemini_live import GeminiLive, gemini_client
+from gorbusha.core.ai.adapters.openai_realtime import OpenAiRealtime
+from gorbusha.core.ai.calls import ModelRef, Provider
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.requests import (
     LiveTranscriptionSetup,
     NativeTranslationSetup,
     ToolSchema,
     VoiceSetup,
 )
-from shosai.core.ai.results import (
+from gorbusha.core.ai.results import (
     LiveAudio,
     LiveChannel,
     LiveEnd,
@@ -26,7 +26,7 @@ from shosai.core.ai.results import (
     LiveToolsCancelled,
     LiveTurnEnd,
 )
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import AiBench, Doubles, ai_bench, context, set_prices
 from tests.core.ai.live_scenarios import Reader, gemini_scenario, openai_scenario
 from tests.doubles.live_server import LiveServer, client_tls, live_server

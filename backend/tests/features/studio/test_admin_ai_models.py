@@ -10,15 +10,15 @@ import httpx
 import pytest_asyncio
 from pydantic import SecretStr
 
-from shosai.core.ai.costs.entries import CostEntry
-from shosai.core.ai.spend.reports import SpendReports
-from shosai.core.ai.spend.standing import OpenRouterCredits
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.identity.contracts import ADMIN_COOKIE, ADMIN_GATE
-from shosai.features.studio.application.ai_models_screen import AiModelsScreen
-from shosai.features.studio.channels.http.admin_ai_models import build_admin_ai_models_router
+from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.spend.reports import SpendReports
+from gorbusha.core.ai.spend.standing import OpenRouterCredits
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts import ADMIN_COOKIE, ADMIN_GATE
+from gorbusha.features.studio.application.ai_models_screen import AiModelsScreen
+from gorbusha.features.studio.channels.http.admin_ai_models import build_admin_ai_models_router
 from tests.core.ai.bench import USER_ID, ai_bench
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.doubles.business_calendar import MOSCOW

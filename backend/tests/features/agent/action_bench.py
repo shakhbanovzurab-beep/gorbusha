@@ -17,22 +17,22 @@ import httpx
 import pytest_asyncio
 from prometheus_client import CollectorRegistry
 
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.tasks.declaration import TaskDeclaration
-from shosai.features.agent.application.action_cards import ActionCards
-from shosai.features.agent.application.action_decisions import ActionDecisions, ActionPayload
-from shosai.features.agent.application.action_execution import ActionExecution
-from shosai.features.agent.application.action_inbox import ActionInbox
-from shosai.features.agent.application.action_sweeps import ActionSweeps
-from shosai.features.agent.application.egress_calls import EgressCalls
-from shosai.features.agent.application.friction_judging import FrictionJudging
-from shosai.features.agent.application.paused_runs import PausedRuns
-from shosai.features.agent.application.result_pages import ResultPages
-from shosai.features.agent.application.run_engine import RunEngine
-from shosai.features.agent.application.run_resumption import ResumePayload
-from shosai.features.agent.channels.http.actions import build_actions_router
-from shosai.features.agent.infrastructure.action_metrics import ActionMetrics
-from shosai.features.identity.contracts import AUTHENTICATOR
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.tasks.declaration import TaskDeclaration
+from gorbusha.features.agent.application.action_cards import ActionCards
+from gorbusha.features.agent.application.action_decisions import ActionDecisions, ActionPayload
+from gorbusha.features.agent.application.action_execution import ActionExecution
+from gorbusha.features.agent.application.action_inbox import ActionInbox
+from gorbusha.features.agent.application.action_sweeps import ActionSweeps
+from gorbusha.features.agent.application.egress_calls import EgressCalls
+from gorbusha.features.agent.application.friction_judging import FrictionJudging
+from gorbusha.features.agent.application.paused_runs import PausedRuns
+from gorbusha.features.agent.application.result_pages import ResultPages
+from gorbusha.features.agent.application.run_engine import RunEngine
+from gorbusha.features.agent.application.run_resumption import ResumePayload
+from gorbusha.features.agent.channels.http.actions import build_actions_router
+from gorbusha.features.agent.infrastructure.action_metrics import ActionMetrics
+from gorbusha.features.identity.contracts import AUTHENTICATOR
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import HOME, TurnBench, stream_of

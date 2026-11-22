@@ -9,7 +9,7 @@ import sqlalchemy as sa
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.idempotency.ledger import EffectScope
+from gorbusha.core.idempotency.ledger import EffectScope
 from tests.core.db.probe_table import probe_records
 
 NOTES = EffectScope("probe.write_note", timedelta(hours=24))

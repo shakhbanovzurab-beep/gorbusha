@@ -2,7 +2,7 @@
 
 from urllib.parse import unquote, urlsplit
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.harness.connections import fetch_value
 from tests.harness.migrations import clear_tables, cleared_tables
 from tests.harness.run_slot import RunSlot

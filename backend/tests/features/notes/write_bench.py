@@ -8,25 +8,25 @@ import pytest
 from prometheus_client import CollectorRegistry
 from sqlalchemy import func, select
 
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.events import ActionItemExecuted
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.events.records import OutboxMessage
-from shosai.core.idempotency.action_items import ActionItems
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.application.library import MeetingLibrary
-from shosai.features.notes.application.share_links import ShareLinks
-from shosai.features.notes.application.write_up_rewrites import WriteUpRewrites
-from shosai.features.notes.channels.agent_link_writes import LinkWrites
-from shosai.features.notes.channels.agent_tool_writes import NoteWrites, WriteSteps
-from shosai.features.notes.domain.runs import Stage
-from shosai.features.notes.infrastructure.notes_records import FolderRecord
-from shosai.features.notes.module import NOTES
-from shosai.features.workspaces.module import WORKSPACES
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.events import ActionItemExecuted
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.idempotency.action_items import ActionItems
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.application.library import MeetingLibrary
+from gorbusha.features.notes.application.share_links import ShareLinks
+from gorbusha.features.notes.application.write_up_rewrites import WriteUpRewrites
+from gorbusha.features.notes.channels.agent_link_writes import LinkWrites
+from gorbusha.features.notes.channels.agent_tool_writes import NoteWrites, WriteSteps
+from gorbusha.features.notes.domain.runs import Stage
+from gorbusha.features.notes.infrastructure.notes_records import FolderRecord
+from gorbusha.features.notes.module import NOTES
+from gorbusha.features.workspaces.module import WORKSPACES
 from tests.features.notes.library_bench import library_ports
 from tests.harness.database_access import DatabaseAccess
 

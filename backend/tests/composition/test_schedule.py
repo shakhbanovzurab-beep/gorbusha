@@ -7,12 +7,12 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.composition.schedule import CORE_JOBS, scheduled_jobs
-from shosai.core.features import FeatureParts
-from shosai.core.schedule.jobs import DueRowSource, PeriodicJob
-from shosai.core.tasks.declaration import TaskHandler
-from shosai.core.tasks.payloads import HomeTaskPayload
-from shosai.core.tasks.system import TaskSystem, build_task_system
+from gorbusha.composition.schedule import CORE_JOBS, scheduled_jobs
+from gorbusha.core.features import FeatureParts
+from gorbusha.core.schedule.jobs import DueRowSource, PeriodicJob
+from gorbusha.core.tasks.declaration import TaskHandler
+from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.system import TaskSystem, build_task_system
 from tests.core.schedule.jobs_bench import tick
 
 DIGEST = tick("probe.hourly_digest")

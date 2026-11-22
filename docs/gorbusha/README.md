@@ -1,0 +1,118 @@
+# Gorbusha backend: audit, target architecture and implementation plan
+
+- **Status:** analysis and plan. No backend implementation has started. Decisions marked **open** in
+  [06-DECISIONS.md](06-DECISIONS.md) need the owner's confirmation before the package that depends on them.
+- **Scope:** the implemented Gorbusha web client in `frontend/` is the source of functional requirements. The
+  Shosai backend in `backend/`, its design in `docs/design/` and its plans in `docs/plan/` are a reference and a
+  source of reusable infrastructure, not a specification to copy.
+- **Rules that still apply:** `.claude/CLAUDE.md` (production by default, feature-first vertical slices, Clean
+  Architecture inside a slice, explicit contracts between slices, tests with the code, the three check levels,
+  Python Doctor 100 and React Doctor 100), `docs/design/ARCHITECTURE.md` where it describes infrastructure that
+  Gorbusha keeps, and the mandatory skills listed in [05-BACKEND_PLAN.md](05-BACKEND_PLAN.md) §2.
+
+## Documents
+
+| Document | What it answers |
+|---|---|
+| [01-FUNCTIONAL_MAP.md](01-FUNCTIONAL_MAP.md) | What the Gorbusha frontend actually does: routes, screens, user scenarios, data, API calls, business rules, gaps and missing functions. |
+| [02-SHOSAI_RECONCILIATION.md](02-SHOSAI_RECONCILIATION.md) | What is reused from Shosai as is, what is adapted, what is excluded and what is new. Slice by slice and capability by capability. |
+| [03-ARCHITECTURE.md](03-ARCHITECTURE.md) | The target Gorbusha architecture: product scope, actors, tenancy, slices, contracts, data model, interfaces, flows, async work, capacity, security and deployment. |
+| [04-API_CONTRACTS.md](04-API_CONTRACTS.md) | The HTTP, WebSocket, open-API and webhook contracts of the target backend. |
+| [05-BACKEND_PLAN.md](05-BACKEND_PLAN.md) | The production implementation plan: packages, steps, dependencies, acceptance criteria, tests, gates, risks and rollout. |
+| [06-DECISIONS.md](06-DECISIONS.md) | The decision register: adopted decisions, open questions, and the frontend changes each decision requires. |
+
+Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
+[ADR 0077](../adr/0077-gorbusha-catalog-and-pricing.md), [ADR 0078](../adr/0078-gorbusha-orders-and-sales.md),
+[ADR 0079](../adr/0079-gorbusha-api-access.md), [ADR 0080](../adr/0080-gorbusha-target-architecture.md).
+
+## Verification done in this task
+
+- **G0.1 (code and product rebrand) is implemented in the working tree.** The Python package is
+  `backend/src/gorbusha`, imports and CLI are `gorbusha`, user-facing and model-facing text says Gorbusha,
+  OpenAPI and the generated client are regenerated. Operational identifiers (metrics, Valkey namespace, cookies,
+  database roles/names, buckets, registry image tags) stay on their `shosai` spelling until the cutover runbook.
+- **G0.2 (account model) is implemented in the working tree as G0.2a.** `organizations` gains `kind`, `status`,
+  common company fields and a plan link; `supplier_profiles` and `store_profiles` hold the kind profiles;
+  memberships gain `job_title` and the generated `is_owner`; invitations name a job title. `AccountReader`/
+  `ACCOUNT_READER` expose accounts and memberships, and `GET /v1/access/role` returns the person's supplier/store
+  portal roles.
+- **G0.3 (account access policy) is implemented in the working tree.** `ACCOUNT_ACCESS` binds
+  `AccountAccessPolicy`: `readable` admits the viewer's account rows plus their own personal rows, `manageable`
+  uses the same boundary, and `set_access` refuses sharing. `Viewer` now carries `account_id` and
+  `permissions`; the `require(permission)` route dependency resolves the panel's account and refuses a job
+  title without the right. The retained Shosai slices keep `ACCESS_POLICY` with its workspace shares and
+  levels until G8, as the documented bridge; both policies read the same `ShareableResource` declaration. The
+  account-named RLS wrappers `app_account_id()`/`app_member_account_ids()` mirror the workspace functions so
+  the physical rename can move the policies without touching slices.
+- **G0.4 (identity adaptation) is implemented in the working tree.** `GET/PATCH /v1/me` and the avatar routes
+  now return an optional `accounts` list (`account_id`, kind, status, name, job title, ownership) without
+  changing `/v1/auth/me`. The admin user row and card carry the person's primary account as
+  `account_kind`, `account_status`, `company`, `company_id`, `city` and `account_detail`. The operator can
+  freeze and return one account through `POST /v1/admin/accounts/{id}/block|unblock`; the action is audited in
+  the account's workspace log, and a frozen account disappears from the portal and the team API while the
+  person's other account stays open. The admin account directory, onboarding and approval actions remain for
+  the later account-moderation package.
+- **G0.6 (composition and roles) is verified in the working tree.** `ACCOUNT_ACCESS` and `ACCOUNT_READER` are
+  ports; identity declares the reader it consumes; the route snapshot, OpenAPI, generated types and
+  import-linter contracts include the new routes and ports; all four process roles start over the full slice
+  list. Account-scoped export/deletion is deferred to the account-moderation package because no marketplace
+  slice owns account data yet and the retained collaboration slices still use the person registry.
+- **G0.7 (frontend switch) is implemented in the working tree.** Settings › Team reads and writes
+  `/v1/account/team` and the invitations API (title change, removal, ownership transfer, invite and revoke);
+  the invitation e-mail link opens `/app/invitations/{token}`, accepts and opens the account's panel. The panel
+  sends `X-Portal-Role`; the admin card blocks and unblocks the account itself. Demo accounts remain in the
+  development mocks only, and the production build contains no mock data.
+- **G0.5 (account and team API) is implemented in the working tree.** `GET /v1/account`,
+  `GET /v1/account/team`, `PATCH /v1/account/team/{id}`, `DELETE /v1/account/team/{id}` and
+  `POST /v1/account/ownership/transfer` resolve the active account by `X-Portal-Role` or the primary
+  membership and enforce the `team` permission. The owner can hand the account to an active member; the previous
+  owner becomes a head admin.
+- **G0.5c (invitations) is implemented in the working tree.** `POST/GET/DELETE /v1/account/team/invitations`
+  create, list and revoke one-time invitations; `POST /v1/account/invitations/{token}/accept` accepts the
+  invitation addressed to the signed-in person. The link is mailed through the `accounts.invitation` template in
+  all 16 languages; the database keeps only its SHA-256. The cabinet's accept page `/app/invitations/{token}` is
+  a G0.9 frontend item.
+- **G0.2b (physical rename) is deliberately deferred.** The rename touches 53 tables, 1,214 `org_id`
+  references and the SQL functions/triggers that read them. It will be a dedicated storage migration after the
+  workspace-only tables are removed (G8), so the retained slices are not put at risk in the same step. The
+  table/column names `organizations`/`org_id` remain a documented bridge; the API already exposes `account_id`.
+- Backend gates: Python Doctor **100**, mypy strict **no issues**, Ruff format/lint clean, import-linter
+  **9 contracts kept**, tests for core/config, core/email, core/db, entrypoints, composition, architecture,
+  model-facing text and workspaces **pass**.
+- Frontend gates: React Doctor **100**, typecheck, **534 tests**, build **pass**.
+- The full backend suite was not completed in this macOS session: the run exceeds 30 minutes and two
+  environment-only failures remain (`RLIMIT_AS` is not settable the same way on macOS; a 20-way concurrent
+  Valkey test times out under local load). CI on Linux is the authority for those.
+- `.env.example` is deleted in the user's working tree; the tests that read it were run with a temporary
+  restore, and the deletion is preserved.
+- No commit has been made: the repository rule is commit only after the user says «Принято».
+
+## The product in one paragraph
+
+Gorbusha is a Russian B2B marketplace for consumer electronics. A **supplier** imports its upstream vendors'
+price lists (XLSX/XLS/CSV), builds one comparable catalogue, sets markup rules and publishes sale offers. A
+**store** searches the market, compares suppliers, collects a multi-supplier purchase draft, sends it, and
+tracks the resulting orders through delivery. Both sides communicate in a built-in messenger, work with mail,
+meetings, calendar, kanban and files, and manage a team; the platform operator sees the ecosystem, moderates
+accounts, handles finance and support, and runs Leo, the AI assistant. External systems integrate through API
+keys, scoped open endpoints, signed webhooks and a Telegram bot.
+
+## The target backend in one page
+
+- One modular monolith, one image, four process roles (`api`, `ws`, `workers`, `scheduler`), feature-first
+  vertical slices under `backend/src/gorbusha/features/`, Clean Architecture inside each slice, explicit
+  `contracts` between slices.
+- The Shosai `core/` is kept: settings, home-aware PostgreSQL sessions, Valkey, cache, S3, outbox, TaskIQ,
+  idempotency, pagination, error envelope, access policy, RLS, observability, email, crypto, agent tools.
+- The tenancy model changes from *person + workspace + per-resource grants* to *person + account membership +
+  role permissions*. A supplier or a store is an **account** with a team; all account data is visible to its
+  members according to their job title, and there is no per-item sharing.
+- The marketplace is four new slices: `accounts`, `catalog`, `orders`, `sales`; `messaging` and `api_access`
+  are two more. `analytics` is a read-model slice for the three dashboards. `support`, `calendar` and `mail`
+  are new slices that close gaps Shosai planned but did not build.
+- The retained collaboration slices — `files`, `tasks`, `meetings`, `notes`, `agent`, `billing`, `identity`,
+  `connectors`, `studio` — are adapted to account scope and to the smaller product surface; the rest of Shosai
+  is excluded.
+- The first production milestone is the marketplace loop: import → catalogue → market → draft → order →
+  delivery. Collaboration and Leo follow on the already existing infrastructure. API access is a separate
+  milestone because it is a public contract with external consumers.

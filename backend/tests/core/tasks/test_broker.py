@@ -8,12 +8,12 @@ import pytest
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.kv.connection import connect_redis
-from shosai.core.tasks.broker import ValkeyStreamBroker, new_consumer_name
-from shosai.core.tasks.deliveries import Delivery
-from shosai.core.tasks.metrics import TaskMetrics
-from shosai.core.tasks.queues import TaskQueue
-from shosai.core.tasks.stream import TaskStream
+from gorbusha.core.kv.connection import connect_redis
+from gorbusha.core.tasks.broker import ValkeyStreamBroker, new_consumer_name
+from gorbusha.core.tasks.deliveries import Delivery
+from gorbusha.core.tasks.metrics import TaskMetrics
+from gorbusha.core.tasks.queues import TaskQueue
+from gorbusha.core.tasks.stream import TaskStream
 from tests.core.kv.outages import closed_port, redis_url
 from tests.core.observability.capture import captured_logs
 from tests.core.tasks.workbench import FAST, Probe, Runs, declare, eventually, workbench

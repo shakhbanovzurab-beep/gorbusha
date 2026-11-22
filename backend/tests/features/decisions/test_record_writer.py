@@ -8,13 +8,13 @@ from datetime import UTC, datetime, timedelta
 from prometheus_client import CollectorRegistry
 from sqlalchemy import insert
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.decisions.domain.policies.action_friction import ACTION_FRICTION
-from shosai.features.decisions.infrastructure.metrics import DecisionMetrics
-from shosai.features.decisions.infrastructure.policy_store import PolicyStore, cuts_json
-from shosai.features.decisions.infrastructure.record_writer import RecordWriter
-from shosai.features.decisions.infrastructure.records import PolicyStateRow, ThresholdRevisionRow
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.decisions.domain.policies.action_friction import ACTION_FRICTION
+from gorbusha.features.decisions.infrastructure.metrics import DecisionMetrics
+from gorbusha.features.decisions.infrastructure.policy_store import PolicyStore, cuts_json
+from gorbusha.features.decisions.infrastructure.record_writer import RecordWriter
+from gorbusha.features.decisions.infrastructure.records import PolicyStateRow, ThresholdRevisionRow
 from tests.features.decisions.engine_bench import FRICTION_CUTS
 from tests.harness.connections import fetch_value
 from tests.harness.database_access import DatabaseAccess

@@ -1,4 +1,4 @@
-"""`shosai ai kill-switch`: the operator engages, reads and releases the kill switch (F6-D5)."""
+"""`gorbusha ai kill-switch`: the operator engages, reads and releases the kill switch (F6-D5)."""
 
 import json
 from datetime import UTC, datetime
@@ -7,10 +7,10 @@ from pathlib import Path
 
 from redis.asyncio import Redis
 
-from shosai.core.ai.costs.entries import CostEntry
-from shosai.core.ai.spend.kill_switch import KILL_SWITCH_KEY
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
+from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.spend.kill_switch import KILL_SWITCH_KEY
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
 from tests.composition.role_process import run_command
 from tests.core.ai.bench import ORG_ID, USER_ID, ai_bench
 from tests.doubles.business_calendar import MOSCOW

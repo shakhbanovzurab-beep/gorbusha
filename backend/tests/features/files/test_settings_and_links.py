@@ -2,12 +2,12 @@
 
 import pytest
 
-from shosai.core.config.gate import UnsafeConfigurationError, enforce_production_gate
-from shosai.core.config.loading import load_settings
-from shosai.core.kernel.homes import Home
-from shosai.features.files.domain.names import NAME_MAX, copy_name
-from shosai.features.files.infrastructure.download_links import edge_link
-from shosai.features.files.settings import FilesSettings, downloads_through_edge
+from gorbusha.core.config.gate import UnsafeConfigurationError, enforce_production_gate
+from gorbusha.core.config.loading import load_settings
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.files.domain.names import NAME_MAX, copy_name
+from gorbusha.features.files.infrastructure.download_links import edge_link
+from gorbusha.features.files.settings import FilesSettings, downloads_through_edge
 from tests.core.config.sample_environ import local_environ, production_environ
 
 SIGNED = "https://s3.example/bucket/u/1/f/2?X-Amz-Signature=abc&response-content-type=text%2Fplain"

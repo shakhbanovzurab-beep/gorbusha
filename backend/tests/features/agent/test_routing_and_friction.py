@@ -3,15 +3,15 @@
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.agent_tools.context import Taint
-from shosai.core.agent_tools.spec import Reversibility
-from shosai.features.agent.domain.friction import (
+from gorbusha.core.agent_tools.context import Taint
+from gorbusha.core.agent_tools.spec import Reversibility
+from gorbusha.features.agent.domain.friction import (
     Friction,
     combine,
     friction_rule,
     screen_only,
 )
-from shosai.features.agent.domain.routing import (
+from gorbusha.features.agent.domain.routing import (
     CORE,
     RouteFacts,
     ToolsetFacts,

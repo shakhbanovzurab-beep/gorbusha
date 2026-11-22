@@ -2,7 +2,7 @@
 
 import pytest
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.harness.catalog import CatalogFingerprint, restore_prepared_state
 from tests.harness.connections import Connection
 from tests.harness.run_slot import RunSlot, prepare_run_slot

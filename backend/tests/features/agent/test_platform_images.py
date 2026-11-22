@@ -13,32 +13,32 @@ import httpx
 from PIL import Image
 from prometheus_client import CollectorRegistry
 
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.results import ToolErrorCode
-from shosai.core.agent_tools.sources import ArtifactKind, ArtifactRef
-from shosai.core.ai.calls import CallContext, ModelRef, ModelRoute, PlatformAccount, Provider
-from shosai.core.ai.requests import ImageRequest
-from shosai.core.ai.results import GeneratedImage, Usage
-from shosai.core.config.roles import ProcessRole
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.core.storage.port import ObjectStorage
-from shosai.features.agent.application.platform_images import DrawImageIn, PlatformImages
-from shosai.features.agent.application.threads import Threads
-from shosai.features.agent.application.tool_round import artifact_of
-from shosai.features.agent.channels.http.callers import operator_mount
-from shosai.features.agent.channels.http.images import build_images_router
-from shosai.features.agent.channels.http.threads import ARTIFACTS, ImageArtifactOut
-from shosai.features.agent.channels.platform_tools import operator_only
-from shosai.features.agent.domain.operator import OPERATOR_ID, operator_scope
-from shosai.features.agent.domain.threads import ScopeKind, ThreadScope
-from shosai.features.agent.infrastructure.run_records import AgentRunRecord
-from shosai.features.identity.contracts import ADMIN_GATE, Principal
-from shosai.features.workspaces.contracts import MEMBERSHIP_READER
-from shosai.features.workspaces.infrastructure.membership_reader import MembershipDirectory
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.results import ToolErrorCode
+from gorbusha.core.agent_tools.sources import ArtifactKind, ArtifactRef
+from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute, PlatformAccount, Provider
+from gorbusha.core.ai.requests import ImageRequest
+from gorbusha.core.ai.results import GeneratedImage, Usage
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.storage.port import ObjectStorage
+from gorbusha.features.agent.application.platform_images import DrawImageIn, PlatformImages
+from gorbusha.features.agent.application.threads import Threads
+from gorbusha.features.agent.application.tool_round import artifact_of
+from gorbusha.features.agent.channels.http.callers import operator_mount
+from gorbusha.features.agent.channels.http.images import build_images_router
+from gorbusha.features.agent.channels.http.threads import ARTIFACTS, ImageArtifactOut
+from gorbusha.features.agent.channels.platform_tools import operator_only
+from gorbusha.features.agent.domain.operator import OPERATOR_ID, operator_scope
+from gorbusha.features.agent.domain.threads import ScopeKind, ThreadScope
+from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord
+from gorbusha.features.identity.contracts import ADMIN_GATE, Principal
+from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER
+from gorbusha.features.workspaces.infrastructure.membership_reader import MembershipDirectory
 from tests.core.storage.adapters import slot_storage
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.agent.turn_doubles import ADMIN_SESSION, AdminSession

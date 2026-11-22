@@ -6,14 +6,14 @@ from uuid import UUID
 
 import pytest
 
-from shosai.core.ai.calls import ModelRef, Provider
-from shosai.core.ai.costs.entries import CostEntry
-from shosai.core.ai.costs.writer import RECORD_COST
-from shosai.core.ai.recording import MeteredCall
-from shosai.core.ai.results import Unit, Usage
-from shosai.core.ai.sessions.minutes import SessionMeter
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
+from gorbusha.core.ai.calls import ModelRef, Provider
+from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.costs.writer import RECORD_COST
+from gorbusha.core.ai.recording import MeteredCall
+from gorbusha.core.ai.results import Unit, Usage
+from gorbusha.core.ai.sessions.minutes import SessionMeter
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
 from tests.core.ai.bench import ORG_ID, USER_ID, AiBench, ai_bench, context, set_prices
 from tests.core.db.tcp_proxy import through
 from tests.core.kv.outages import closed_port

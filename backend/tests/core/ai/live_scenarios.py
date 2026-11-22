@@ -9,8 +9,8 @@ from dataclasses import dataclass, field
 from websockets.asyncio.server import ServerConnection
 from websockets.exceptions import ConnectionClosed
 
-from shosai.core.ai.results import LiveEvent
-from shosai.core.ai.sessions.live import LiveSession
+from gorbusha.core.ai.results import LiveEvent
+from gorbusha.core.ai.sessions.live import LiveSession
 from tests.doubles.live_server import Json, LiveServer, Scenario
 
 SPOKEN = base64.b64encode(b"\x01\x00" * 8).decode("ascii")

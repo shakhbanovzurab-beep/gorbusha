@@ -17,10 +17,10 @@ from pathlib import Path
 import pytest
 from redis.asyncio import Redis
 
-from shosai.composition.dashboards import rendered_dashboards
-from shosai.composition.features import FEATURES
-from shosai.composition.objectives import declared_rules
-from shosai.core.observability.rule_files import render
+from gorbusha.composition.dashboards import rendered_dashboards
+from gorbusha.composition.features import FEATURES
+from gorbusha.composition.objectives import declared_rules
+from gorbusha.core.observability.rule_files import render
 from tests.composition.role_process import role_process
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.process_environ import slot_environ

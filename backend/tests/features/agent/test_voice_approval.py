@@ -12,15 +12,15 @@ import json
 import uuid
 from typing import Any
 
-from shosai.features.agent.contracts.voice import VoiceStart
-from shosai.features.agent.infrastructure.voice_prompts import (
+from gorbusha.features.agent.contracts.voice import VoiceStart
+from gorbusha.features.agent.infrastructure.voice_prompts import (
     CARD_BY_VOICE,
     CARD_ON_SCREEN,
     NOT_APPROVED,
     SCREEN_ONLY,
     STILL_UNCLEAR,
 )
-from shosai.features.identity.contracts import Principal
+from gorbusha.features.identity.contracts import Principal
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.turn_bench import HOME
 from tests.features.agent.voice_doubles import ApprovalJudge, Heard, agent_voices

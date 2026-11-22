@@ -4,9 +4,9 @@ prices per currency and its subscribers, every promo code with its status on the
 from datetime import date
 from uuid import UUID
 
-from shosai.features.billing.application.catalogue import Catalogue
-from shosai.features.billing.application.commerce_facts import CommerceFactsReader
-from shosai.features.billing.application.promo_codes import PromoCodes
+from gorbusha.features.billing.application.catalogue import Catalogue
+from gorbusha.features.billing.application.commerce_facts import CommerceFactsReader
+from gorbusha.features.billing.application.promo_codes import PromoCodes
 from tests.doubles.business_calendar import MOSCOW
 from tests.features.billing.catalogue_bench import (
     TODAY,

@@ -7,11 +7,11 @@ import pytest
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.ai.costs.billing import BillingMarks, hour_of
-from shosai.core.ai.costs.reconciliation import RECONCILE_LAG, CostReconciliation
-from shosai.core.ai.errors import AiCallError
-from shosai.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
-from shosai.core.kernel.homes import Home
+from gorbusha.core.ai.costs.billing import BillingMarks, hour_of
+from gorbusha.core.ai.costs.reconciliation import RECONCILE_LAG, CostReconciliation
+from gorbusha.core.ai.errors import AiCallError
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
+from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import (
     CHAT_MODEL,
     ROUTE,

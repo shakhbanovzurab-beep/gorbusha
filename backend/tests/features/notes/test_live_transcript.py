@@ -6,12 +6,12 @@ from datetime import datetime, timedelta
 import pytest
 import sqlalchemy as sa
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.contracts import LiveLine, MeetingNotFoundError, Side
-from shosai.features.notes.domain.meetings import MAX_LENGTH, EndCause
-from shosai.features.notes.infrastructure.meeting_records import MeetingRecord
-from shosai.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.contracts import LiveLine, MeetingNotFoundError, Side
+from gorbusha.features.notes.domain.meetings import MAX_LENGTH, EndCause
+from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from tests.features.notes.meeting_bench import MeetingBench
 
 

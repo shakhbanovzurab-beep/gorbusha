@@ -4,13 +4,13 @@ from collections.abc import Iterator
 
 import pytest
 
-from shosai.core.config.gate import (
+from gorbusha.core.config.gate import (
     GateViolation,
     UnsafeConfigurationError,
     enforce_production_gate,
 )
-from shosai.core.config.loading import ConfigurationError, Settings, load_settings
-from shosai.core.kernel.homes import Home
+from gorbusha.core.config.loading import ConfigurationError, Settings, load_settings
+from gorbusha.core.kernel.homes import Home
 from tests.core.config.sample_environ import (
     SAMPLE_SECRET,
     local_environ,

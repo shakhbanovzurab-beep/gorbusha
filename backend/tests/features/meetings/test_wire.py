@@ -5,7 +5,7 @@ import uuid
 
 import pytest
 
-from shosai.features.meetings.domain.wire import (
+from gorbusha.features.meetings.domain.wire import (
     ATTRIBUTE_MAX,
     RoomMarks,
     device_attributes,

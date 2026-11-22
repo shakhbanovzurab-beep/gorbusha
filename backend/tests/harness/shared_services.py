@@ -17,9 +17,9 @@ import pytest
 import pytest_asyncio
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kv.connection import connect_redis
-from shosai.core.storage.s3_client import open_s3_client
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kv.connection import connect_redis
+from gorbusha.core.storage.s3_client import open_s3_client
 from tests.harness.run_slot import RunSlot
 from tests.harness.service_settings import RedisTarget
 from tests.harness.settings import HarnessSettings

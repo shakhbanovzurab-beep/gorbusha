@@ -6,7 +6,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import JsonValue
 
-from shosai.features.tasks.domain.jira import (
+from gorbusha.features.tasks.domain.jira import (
     PRIORITY_OF_ID,
     UNMAPPED,
     StatusCategory,
@@ -20,7 +20,7 @@ from shosai.features.tasks.domain.jira import (
     text_of_document,
     title_of,
 )
-from shosai.features.tasks.domain.tasks import TITLE_MAX, Priority, TaskStatus
+from gorbusha.features.tasks.domain.tasks import TITLE_MAX, Priority, TaskStatus
 
 priorities = st.none() | st.sampled_from(list(Priority))
 

@@ -5,18 +5,18 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from shosai.core.agent_tools.bindings import ReadTool, WriteTool
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.results import (
+from gorbusha.core.agent_tools.bindings import ReadTool, WriteTool
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.results import (
     PlannedEffect,
     Preview,
     ToolError,
     ToolErrorCode,
     ToolResult,
 )
-from shosai.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 
 USER_ID = UUID("0190f0f0-0000-7000-8000-0000000000d1")
 

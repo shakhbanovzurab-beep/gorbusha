@@ -6,11 +6,11 @@ from typing import Any
 
 from sqlalchemy import select
 
-from shosai.core.events.records import OutboxMessage
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.connectors.domain.catalogue import App
-from shosai.features.connectors.infrastructure.store.records import GrantSecretRecord
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.connectors.domain.catalogue import App
+from gorbusha.features.connectors.infrastructure.store.records import GrantSecretRecord
 from tests.features.billing.people_bench import bearer
 from tests.features.connectors.cabinet_bench import GOOD_KEY, CabinetBench, cabinet
 from tests.features.connectors.connect_bench import connect_bench

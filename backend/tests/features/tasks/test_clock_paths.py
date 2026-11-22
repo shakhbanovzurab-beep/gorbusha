@@ -13,11 +13,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import text
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.tasks.domain.recurrence import Every, Recurrence, recurrence_json
-from shosai.features.tasks.infrastructure.task_records import TASK_RESOURCE
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.tasks.domain.recurrence import Every, Recurrence, recurrence_json
+from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE
+from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.tasks.board_helpers import board, column_ids, made
 from tests.features.tasks.task_bench import HOME, PARENTS, TaskBench, task_columns
 from tests.harness.connections import Connection

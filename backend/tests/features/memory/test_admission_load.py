@@ -19,11 +19,11 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.kernel.homes import Home
-from shosai.core.tasks.queues import QUEUE_PROFILES, TaskQueue
-from shosai.core.tasks.system import StreamOptions, build_task_system
-from shosai.features.memory.channels.tasks import ADMIT_TURN, TurnTask, turn_admission
-from shosai.features.memory.infrastructure.metrics import ADMISSION_LAG
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.tasks.queues import QUEUE_PROFILES, TaskQueue
+from gorbusha.core.tasks.system import StreamOptions, build_task_system
+from gorbusha.features.memory.channels.tasks import ADMIT_TURN, TurnTask, turn_admission
+from gorbusha.features.memory.infrastructure.metrics import ADMISSION_LAG
 from tests.core.tasks.workbench import eventually, running
 from tests.features.memory.admission_bench import AdmissionBench, said
 from tests.features.memory.recall_bench import axis

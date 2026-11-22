@@ -10,12 +10,12 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from shosai.core.agent_tools.spec import Reversibility
-from shosai.core.ai.decisions import Answer, NoulAnswer, ScoreAnswer
-from shosai.core.i18n.locales import SUPPORTED_LANGUAGES
-from shosai.features.decisions.domain.examples import Case, Label
-from shosai.features.decisions.domain.gates import Answered
-from shosai.features.decisions.domain.policies.action_friction import CardFacts
+from gorbusha.core.agent_tools.spec import Reversibility
+from gorbusha.core.ai.decisions import Answer, NoulAnswer, ScoreAnswer
+from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
+from gorbusha.features.decisions.domain.examples import Case, Label
+from gorbusha.features.decisions.domain.gates import Answered
+from gorbusha.features.decisions.domain.policies.action_friction import CardFacts
 
 FACTS = CardFacts(
     tool="tasks.create", toolset="tasks", reversibility=Reversibility.REVERSIBLE, items=2,

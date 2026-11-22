@@ -11,29 +11,29 @@ from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.billing.contracts import (
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.billing.contracts import (
     ENTITLEMENTS,
     EntitlementSnapshot,
     EntitlementSource,
 )
-from shosai.features.billing.domain.plans import Audience, PlanLimits
-from shosai.features.identity.contracts import (
+from gorbusha.features.billing.domain.plans import Audience, PlanLimits
+from gorbusha.features.identity.contracts import (
     ACCOUNT_PROFILE_READER,
     AUTHENTICATOR,
     AccountProfile,
 )
-from shosai.features.meetings.application.chat import Chat
-from shosai.features.meetings.application.joining import JoinDesk
-from shosai.features.meetings.application.passes import PassCheck
-from shosai.features.meetings.application.removals import Removals
-from shosai.features.meetings.application.rooms import RoomBook
-from shosai.features.meetings.application.video_server import (
+from gorbusha.features.meetings.application.chat import Chat
+from gorbusha.features.meetings.application.joining import JoinDesk
+from gorbusha.features.meetings.application.passes import PassCheck
+from gorbusha.features.meetings.application.removals import Removals
+from gorbusha.features.meetings.application.rooms import RoomBook
+from gorbusha.features.meetings.application.video_server import (
     BucketTarget,
     EgressReport,
     PassRequest,
@@ -45,12 +45,12 @@ from shosai.features.meetings.application.video_server import (
     VideoUnavailableError,
     WebhookRejectedError,
 )
-from shosai.features.meetings.channels.http.chat import build_chat_router
-from shosai.features.meetings.channels.http.joining import build_joining_router
-from shosai.features.meetings.channels.http.rooms import build_rooms_router
-from shosai.features.meetings.domain.joining import Grants
-from shosai.features.meetings.infrastructure.room_passes import RoomPasses
-from shosai.features.workspaces.contracts import MEMBERSHIP_READER
+from gorbusha.features.meetings.channels.http.chat import build_chat_router
+from gorbusha.features.meetings.channels.http.joining import build_joining_router
+from gorbusha.features.meetings.channels.http.rooms import build_rooms_router
+from gorbusha.features.meetings.domain.joining import Grants
+from gorbusha.features.meetings.infrastructure.room_passes import RoomPasses
+from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
 from tests.features.memory.facts_api_bench import Spaces

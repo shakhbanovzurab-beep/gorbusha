@@ -11,30 +11,30 @@ from typing import cast
 import pytest
 from prometheus_client import CollectorRegistry
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.tasks.declaration import TaskDeclaration
-from shosai.features.notes.application.pipeline import (
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.tasks.declaration import TaskDeclaration
+from gorbusha.features.notes.application.pipeline import (
     PipelineEngine,
     StageFailedError,
     StageHandler,
     StageWork,
 )
-from shosai.features.notes.application.run_recovery import RunRecovery
-from shosai.features.notes.application.run_rows import progress_of, stage_state
-from shosai.features.notes.application.stage_task import RUN_STAGE, StagePayload, StageRetryError
-from shosai.features.notes.domain.runs import (
+from gorbusha.features.notes.application.run_recovery import RunRecovery
+from gorbusha.features.notes.application.run_rows import progress_of, stage_state
+from gorbusha.features.notes.application.stage_task import RUN_STAGE, StagePayload, StageRetryError
+from gorbusha.features.notes.domain.runs import (
     RunSource,
     RunState,
     Stage,
     StageStatus,
     initial_progress,
 )
-from shosai.features.notes.infrastructure.meeting_records import MeetingRecord
-from shosai.features.notes.infrastructure.pipeline_metrics import PipelineMetrics
-from shosai.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
+from gorbusha.features.notes.infrastructure.pipeline_metrics import PipelineMetrics
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from tests.features.billing.entitlement_bench import Clock
 from tests.features.files.upload_bench import Guard, GuardedTransactions
 from tests.harness.database_access import (

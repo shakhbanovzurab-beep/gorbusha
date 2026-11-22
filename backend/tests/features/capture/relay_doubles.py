@@ -8,9 +8,9 @@ from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final
 
-from shosai.core.ai.requests import ToolSchema
-from shosai.core.ai.results import LiveEnd, LiveEvent, LiveToolCall
-from shosai.features.agent.contracts.voice import VoiceEvents, VoiceExchange
+from gorbusha.core.ai.requests import ToolSchema
+from gorbusha.core.ai.results import LiveEnd, LiveEvent, LiveToolCall
+from gorbusha.features.agent.contracts.voice import VoiceEvents, VoiceExchange
 
 CARD: Final = uuid.uuid4()
 FOUND: Final = json.dumps({"result": "Budget review: travel cut by 20%"})

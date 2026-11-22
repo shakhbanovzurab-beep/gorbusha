@@ -8,14 +8,14 @@ from fastapi import FastAPI
 from prometheus_client import CollectorRegistry
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from shosai.core.web.boundary import RequestBoundary
-from shosai.core.web.http_metrics import HttpMetrics
-from shosai.core.web.request_ids import (
+from gorbusha.core.web.boundary import RequestBoundary
+from gorbusha.core.web.http_metrics import HttpMetrics
+from gorbusha.core.web.request_ids import (
     REQUEST_ID_HEADER,
     RequestIdMissingError,
     request_id_of,
 )
-from shosai.core.web.route_templates import RouteTemplates
+from gorbusha.core.web.route_templates import RouteTemplates
 from tests.core.observability.capture import captured_logs
 from tests.core.web.probe_app import ITEM_ROUTE, build_probe_app, client_of
 

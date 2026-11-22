@@ -8,14 +8,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.i18n.locales import SUPPORTED_LANGUAGES
-from shosai.features.agent.domain.feedback import (
+from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
+from gorbusha.features.agent.domain.feedback import (
     NAME_MASK,
     case_allowed,
     case_expired,
     mask_names,
 )
-from shosai.features.agent.domain.preferences import (
+from gorbusha.features.agent.domain.preferences import (
     PreferenceRule,
     PreferenceRuleError,
     Preferences,

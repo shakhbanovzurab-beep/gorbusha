@@ -12,12 +12,12 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.contracts.voice import VoiceExchange, VoiceStart
-from shosai.features.agent.infrastructure.person_records import AgentSettingsRecord
-from shosai.features.identity.contracts import Principal
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.contracts.voice import VoiceExchange, VoiceStart
+from gorbusha.features.agent.infrastructure.person_records import AgentSettingsRecord
+from gorbusha.features.identity.contracts import Principal
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.turn_bench import HOME, TurnBench
 from tests.features.agent.voice_doubles import Heard, agent_voices

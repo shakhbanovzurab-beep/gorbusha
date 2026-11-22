@@ -12,8 +12,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from shosai.core.kernel.homes import Home
-from shosai.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
 from tests.features.notes.library_bench import LibraryBench, bearer
 from tests.harness.run_slot import RunSlot
 from tests.support.access_model import manageable, readable

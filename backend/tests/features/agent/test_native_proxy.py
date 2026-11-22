@@ -8,15 +8,15 @@ import base64
 import json
 import uuid
 
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.requests import ImagePart, Role, TextPart
-from shosai.core.ai.results import ChatDelta
-from shosai.core.kernel.homes import Home
-from shosai.features.agent.application.proxy_requests import ChatAsk
-from shosai.features.agent.domain.proxy_input import Said
-from shosai.features.agent.infrastructure.prompts import PROXY_RESPONSES, VISION_TASK
-from shosai.features.billing.contracts import TokenRoute
-from shosai.features.identity.contracts import Principal
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.requests import ImagePart, Role, TextPart
+from gorbusha.core.ai.results import ChatDelta
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.agent.application.proxy_requests import ChatAsk
+from gorbusha.features.agent.domain.proxy_input import Said
+from gorbusha.features.agent.infrastructure.prompts import PROXY_RESPONSES, VISION_TASK
+from gorbusha.features.billing.contracts import TokenRoute
+from gorbusha.features.identity.contracts import Principal
 from tests.features.agent.proxy_bench import (
     CHAT,
     MACOS,

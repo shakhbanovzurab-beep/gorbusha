@@ -9,7 +9,7 @@ import pytest_asyncio
 import sqlalchemy as sa
 from alembic import op
 
-from shosai.core.db.migration_scope import (
+from gorbusha.core.db.migration_scope import (
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,

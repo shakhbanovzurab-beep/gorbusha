@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.storage.keys import check_object_key, check_prefix, check_root
+from gorbusha.core.storage.keys import check_object_key, check_prefix, check_root
 
 SEGMENTS = st.text(st.characters(codec="utf-8", exclude_categories=("Cs", "Cc")), min_size=1)
 

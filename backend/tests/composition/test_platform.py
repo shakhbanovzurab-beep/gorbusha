@@ -5,12 +5,12 @@ import uuid
 import pytest
 from sqlalchemy import func, select
 
-from shosai.composition.startup import StartFailedError
-from shosai.core.events.records import OutboxMessage
-from shosai.core.health.probes import probe_dependencies
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.tasks.queues import TaskQueue
+from gorbusha.composition.startup import StartFailedError
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.health.probes import probe_dependencies
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.tasks.queues import TaskQueue
 from tests.composition.fixture_features import (
     CLOCK,
     TIDY_NOTES,

@@ -10,14 +10,17 @@ import pytest
 from pydantic import SecretStr
 from sqlalchemy import func, select, update
 
-from shosai.core.events.records import OutboxMessage
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.connectors.contracts import NeedsReconnectError
-from shosai.features.connectors.contracts.provider import ProviderUnavailableError
-from shosai.features.connectors.domain.catalogue import App
-from shosai.features.connectors.infrastructure.metrics import CLIENT_MISCONFIGURED, REVOKE_FAILURES
-from shosai.features.connectors.infrastructure.store.records import (
+from gorbusha.core.events.records import OutboxMessage
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.connectors.contracts import NeedsReconnectError
+from gorbusha.features.connectors.contracts.provider import ProviderUnavailableError
+from gorbusha.features.connectors.domain.catalogue import App
+from gorbusha.features.connectors.infrastructure.metrics import (
+    CLIENT_MISCONFIGURED,
+    REVOKE_FAILURES,
+)
+from gorbusha.features.connectors.infrastructure.store.records import (
     ConnectionRecord,
     GrantRecord,
     GrantSecretRecord,

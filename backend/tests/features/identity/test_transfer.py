@@ -7,21 +7,21 @@ import pytest
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.account_data.handlers import ACCOUNT_DATA_HANDLERS, AccountRef
-from shosai.core.email.account_data import CoreAccountData
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.identity.application.account_data import IdentityAccountData
-from shosai.features.identity.application.transfer_saga import SagaServices, TransferSaga
-from shosai.features.identity.application.transfers import Transfers
-from shosai.features.identity.contracts import IDENTITY_EVENTS
-from shosai.features.identity.domain.transfer import FINISHED, TransferStep
-from shosai.features.identity.infrastructure.transfer_metrics import TransferMetrics
-from shosai.features.workspaces.contracts import MEMBERSHIP_READER
-from shosai.features.workspaces.infrastructure.membership_reader import MembershipDirectory
+from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS, AccountRef
+from gorbusha.core.email.account_data import CoreAccountData
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.application.account_data import IdentityAccountData
+from gorbusha.features.identity.application.transfer_saga import SagaServices, TransferSaga
+from gorbusha.features.identity.application.transfers import Transfers
+from gorbusha.features.identity.contracts import IDENTITY_EVENTS
+from gorbusha.features.identity.domain.transfer import FINISHED, TransferStep
+from gorbusha.features.identity.infrastructure.transfer_metrics import TransferMetrics
+from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER
+from gorbusha.features.workspaces.infrastructure.membership_reader import MembershipDirectory
 from tests.core.storage.adapters import slot_storage
 from tests.features.identity.admin_bench import sign_in_admin
 from tests.features.identity.registration_bench import (

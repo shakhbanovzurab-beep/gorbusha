@@ -17,8 +17,8 @@ from collections.abc import Awaitable, Callable, Mapping
 
 from psycopg import sql
 
-from shosai.core.access.shareable import ShareableResource
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.core.access.shareable import ShareableResource
+from gorbusha.features.workspaces.contracts import Viewer
 from tests.harness.connections import Connection
 from tests.support.access_model import ResourceRow, ShareRow, World, readable
 from tests.support.isolation_world import Canon, canonical_world

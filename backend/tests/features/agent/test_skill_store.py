@@ -8,9 +8,9 @@ import asyncio
 import uuid
 from datetime import UTC, datetime
 
-from shosai.core.kernel.homes import Home
-from shosai.features.agent.infrastructure.person_records import AgentSkillRecord
-from shosai.features.identity.contracts import Principal
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.agent.infrastructure.person_records import AgentSkillRecord
+from gorbusha.features.identity.contracts import Principal
 from tests.features.agent.skills_bench import Repo, SkillsBench, skill_files
 from tests.features.billing.people_bench import bearer
 from tests.harness.connections import fetch_rows

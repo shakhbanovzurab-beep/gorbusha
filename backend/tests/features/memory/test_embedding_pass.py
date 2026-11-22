@@ -6,10 +6,10 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select, update
 
-from shosai.core.ai.errors import AiFailure
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.memory.infrastructure.records import MemoryFactRecord
+from gorbusha.core.ai.errors import AiFailure
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.memory.infrastructure.records import MemoryFactRecord
 from tests.features.memory.recall_bench import MODEL, RecallBench, axis
 
 

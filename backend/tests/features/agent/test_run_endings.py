@@ -4,11 +4,11 @@ import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.kernel.homes import Home
-from shosai.features.agent.application.lost_runs import LostRuns
-from shosai.features.agent.infrastructure.run_keys import FLEET_WORKERS, lease_key, log_key
-from shosai.features.billing.contracts import TokenRoute
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.agent.application.lost_runs import LostRuns
+from gorbusha.features.agent.infrastructure.run_keys import FLEET_WORKERS, lease_key, log_key
+from gorbusha.features.billing.contracts import TokenRoute
 from tests.features.agent.test_turns_api import started_run
 from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.harness.connections import fetch_rows

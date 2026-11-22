@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from shosai.features.meetings.domain.broadcasts import (
+from gorbusha.features.meetings.domain.broadcasts import (
     AUDIENCE,
     OFF_AIR,
     ON_STAGE,

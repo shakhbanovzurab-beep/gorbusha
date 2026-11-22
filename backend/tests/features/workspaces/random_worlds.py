@@ -8,7 +8,7 @@ import uuid
 
 from hypothesis import strategies as st
 
-from shosai.features.workspaces.infrastructure.share_records import SHARE_RECORDS
+from gorbusha.features.workspaces.infrastructure.share_records import SHARE_RECORDS
 from tests.support.access_model import (
     GrantRow,
     MemberRow,

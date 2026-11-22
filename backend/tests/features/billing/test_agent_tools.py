@@ -3,24 +3,24 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from shosai.core.agent_tools.bindings import ReadTool
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.results import ToolErrorCode
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.billing.application.minutes import MinutesMeter
-from shosai.features.billing.application.people_views import PeopleViews
-from shosai.features.billing.application.tokens import TokenStanding
-from shosai.features.billing.channels.agent_tools import (
+from gorbusha.core.agent_tools.bindings import ReadTool
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.results import ToolErrorCode
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.billing.application.minutes import MinutesMeter
+from gorbusha.features.billing.application.people_views import PeopleViews
+from gorbusha.features.billing.application.tokens import TokenStanding
+from gorbusha.features.billing.channels.agent_tools import (
     NoArguments,
     PlanOutput,
     UsageOutput,
     billing_tools,
 )
-from shosai.features.billing.domain.meters import TokenLimit, TokenRoute
-from shosai.features.billing.domain.plans import ModelTier
-from shosai.features.identity.contracts import ACCOUNT_PROFILE_READER
+from gorbusha.features.billing.domain.meters import TokenLimit, TokenRoute
+from gorbusha.features.billing.domain.plans import ModelTier
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from tests.doubles.business_calendar import MOSCOW
 from tests.features.billing.catalogue_bench import created, plan_draft
 from tests.features.billing.entitlement_bench import EntitlementBench

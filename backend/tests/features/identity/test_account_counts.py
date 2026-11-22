@@ -4,11 +4,11 @@ state, and those registered in the last days; counts only, read as the admin's s
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.identity.application.account_counts import AccountCountsReader
-from shosai.features.identity.contracts.accounts import HomeAccounts
-from shosai.features.identity.infrastructure.records import User
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.application.account_counts import AccountCountsReader
+from gorbusha.features.identity.contracts.accounts import HomeAccounts
+from gorbusha.features.identity.infrastructure.records import User
 from tests.harness.database_access import DatabaseAccess
 
 

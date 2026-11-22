@@ -7,14 +7,14 @@ from typing import Any
 
 import pytest
 
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.provenance import Provenance
-from shosai.core.agent_tools.results import ToolErrorCode
-from shosai.core.ai.spend.estimates import tokens_of
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.channels.agent_tool_reads import MeetingReads
-from shosai.features.notes.channels.agent_tools import (
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.provenance import Provenance
+from gorbusha.core.agent_tools.results import ToolErrorCode
+from gorbusha.core.ai.spend.estimates import tokens_of
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.channels.agent_tool_reads import MeetingReads
+from gorbusha.features.notes.channels.agent_tools import (
     READ_TOOLS,
     TRANSCRIPT_BUDGET,
     ListFindings,
@@ -22,8 +22,8 @@ from shosai.features.notes.channels.agent_tools import (
     ReadTranscript,
     SearchMeetings,
 )
-from shosai.features.notes.domain.findings import FindingKind
-from shosai.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
+from gorbusha.features.notes.domain.findings import FindingKind
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
 from tests.features.notes.library_bench import library_ports
 from tests.features.notes.native_bench import Written, meeting
 from tests.features.notes.no_archive import NO_ARCHIVE

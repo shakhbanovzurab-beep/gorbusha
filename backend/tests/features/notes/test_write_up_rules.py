@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.notes.domain.findings import (
+from gorbusha.features.notes.domain.findings import (
     Evidence,
     Finding,
     FindingKind,
@@ -14,13 +14,13 @@ from shosai.features.notes.domain.findings import (
     checked_due,
     checked_finding,
 )
-from shosai.features.notes.domain.mind_map import (
+from gorbusha.features.notes.domain.mind_map import (
     CHILDREN_MAX,
     CHILDREN_MIN,
     TOPICS_MAX,
     project_map,
 )
-from shosai.features.notes.domain.templates import (
+from gorbusha.features.notes.domain.templates import (
     BUILTIN_TEMPLATES,
     ENHANCED,
     SECTION_ORDER,

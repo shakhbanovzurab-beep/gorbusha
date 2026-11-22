@@ -1,7 +1,7 @@
 [project]
-name = "shosai"
+name = "gorbusha"
 version = "2.0.0"
-description = "Shosai backend: one modular monolith with the api, ws, workers and scheduler roles"
+description = "Gorbusha backend: one modular monolith with the api, ws, workers and scheduler roles"
 readme = "README.md"
 requires-python = ">=3.14"
 # Коммерческая лицензия проекта; канонический текст — LICENSE в корне репозитория,
@@ -59,7 +59,7 @@ dependencies = [
 
 # Одна консольная команда образа: роль процесса — подкоманда (README, «Process roles»).
 [project.scripts]
-shosai = "shosai.entrypoints.cli:main"
+gorbusha = "gorbusha.entrypoints.cli:main"
 
 [dependency-groups]
 dev = [
@@ -103,7 +103,7 @@ ignore = ["PLR2004", "RUF001", "RUF003"]
 "tests/architecture/**" = ["S603"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["shosai", "tests"]
+known-first-party = ["gorbusha", "tests"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
@@ -154,7 +154,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["shosai"]
+source = ["gorbusha"]
 branch = true
 
 [tool.coverage.report]
@@ -164,14 +164,14 @@ exclude_also = ["if TYPE_CHECKING:"]
 
 # Границы архитектуры (target architecture §5, §14 правило 12); проверка — `uv run lint-imports`.
 [tool.importlinter]
-root_package = "shosai"
+root_package = "gorbusha"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
 id = "layers"
 name = "Layers: entrypoints -> composition -> features -> core"
 type = "layers"
-containers = ["shosai"]
+containers = ["gorbusha"]
 layers = ["entrypoints", "composition", "features", "core"]
 exhaustive = true
 
@@ -179,11 +179,11 @@ exhaustive = true
 id = "features-meet-through-contracts"
 name = "Features meet through contracts"
 type = "independence"
-modules = ["shosai.features.*"]
+modules = ["gorbusha.features.*"]
 # Контракт среза — модуль contracts.py или пакет contracts/ с подмодулями (события отдельно).
 ignore_imports = [
-    "shosai.features.** -> shosai.features.*.contracts",
-    "shosai.features.** -> shosai.features.*.contracts.**",
+    "gorbusha.features.** -> gorbusha.features.*.contracts",
+    "gorbusha.features.** -> gorbusha.features.*.contracts.**",
 ]
 # Пакет contracts/ есть не у каждого среза: несовпавший шаблон — не ошибка.
 unmatched_ignore_imports_alerting = "none"
@@ -193,7 +193,7 @@ broken_contract_guidance = "A slice imports another slice only through its contr
 id = "pure-kernel"
 name = "Pure kernel"
 type = "forbidden"
-source_modules = ["shosai.core.kernel"]
+source_modules = ["gorbusha.core.kernel"]
 forbidden_modules = [
     "aioboto3", "aiobotocore", "alembic", "botocore", "fastapi", "httpx", "opentelemetry",
     "prometheus_client", "psycopg", "redis", "sqlalchemy", "starlette", "structlog", "taskiq",
@@ -208,7 +208,7 @@ broken_contract_guidance = "core.kernel stays framework-free; move the adapter t
 id = "pure-slice-domain"
 name = "Pure slice domain"
 type = "forbidden"
-source_modules = ["shosai.features.*.domain"]
+source_modules = ["gorbusha.features.*.domain"]
 forbidden_modules = [
     "aioboto3", "aiobotocore", "alembic", "bcrypt", "botocore", "fastapi", "google", "httpx",
     "jwt", "langchain_core", "langgraph", "livekit", "openai", "opentelemetry",
@@ -223,13 +223,13 @@ broken_contract_guidance = "A slice's domain is pure; put the adapter in its inf
 id = "provider-sdks-in-the-port"
 name = "Provider SDKs only in core.ai"
 type = "forbidden"
-source_modules = ["shosai"]
+source_modules = ["gorbusha"]
 forbidden_modules = ["google", "openai", "mistralai", "websockets"]
 ignore_imports = [
-    "shosai.core.ai.** -> google",
-    "shosai.core.ai.** -> openai",
-    "shosai.core.ai.** -> mistralai",
-    "shosai.core.ai.** -> websockets",
+    "gorbusha.core.ai.** -> google",
+    "gorbusha.core.ai.** -> openai",
+    "gorbusha.core.ai.** -> mistralai",
+    "gorbusha.core.ai.** -> websockets",
 ]
 allow_indirect_imports = true
 unmatched_ignore_imports_alerting = "none"
@@ -241,8 +241,8 @@ id = "light-ai-values"
 name = "Light AI value types"
 type = "forbidden"
 source_modules = [
-    "shosai.core.ai.calls", "shosai.core.ai.decisions", "shosai.core.ai.documents",
-    "shosai.core.ai.requests", "shosai.core.ai.results",
+    "gorbusha.core.ai.calls", "gorbusha.core.ai.decisions", "gorbusha.core.ai.documents",
+    "gorbusha.core.ai.requests", "gorbusha.core.ai.results",
 ]
 forbidden_modules = [
     "aiobotocore", "fastapi", "google", "httpx", "openai", "psycopg", "redis", "sqlalchemy",
@@ -258,12 +258,12 @@ broken_contract_guidance = "core.ai value types stay framework-free; move the co
 id = "langgraph-frames-turns-only"
 name = "LangGraph only in the agent's turn frame"
 type = "forbidden"
-source_modules = ["shosai"]
+source_modules = ["gorbusha"]
 forbidden_modules = ["langgraph", "langchain_core", "langsmith"]
 ignore_imports = [
-    "shosai.features.agent.infrastructure.turn_graph -> langgraph",
-    "shosai.features.agent.infrastructure.turn_saver -> langgraph",
-    "shosai.features.agent.infrastructure.turn_saver -> langchain_core",
+    "gorbusha.features.agent.infrastructure.turn_graph -> langgraph",
+    "gorbusha.features.agent.infrastructure.turn_saver -> langgraph",
+    "gorbusha.features.agent.infrastructure.turn_saver -> langchain_core",
 ]
 allow_indirect_imports = true
 unmatched_ignore_imports_alerting = "none"
@@ -275,7 +275,7 @@ broken_contract_guidance = "LangGraph frames Leo's turn in agent.infrastructure.
 id = "light-agent-tools"
 name = "Light agent tool contract"
 type = "forbidden"
-source_modules = ["shosai.core.agent_tools"]
+source_modules = ["gorbusha.core.agent_tools"]
 forbidden_modules = [
     "aiobotocore", "alembic", "fastapi", "google", "httpx", "langchain_core", "langgraph",
     "openai", "opentelemetry", "prometheus_client", "psycopg", "redis", "sqlalchemy",
@@ -289,7 +289,7 @@ broken_contract_guidance = "core.agent_tools stays framework-free; bind handlers
 id = "light-slice-contracts"
 name = "Light slice contracts"
 type = "forbidden"
-source_modules = ["shosai.core.ports", "shosai.core.account_data"]
+source_modules = ["gorbusha.core.ports", "gorbusha.core.account_data"]
 forbidden_modules = [
     "aiobotocore", "alembic", "fastapi", "google", "httpx", "openai", "opentelemetry",
     "prometheus_client", "psycopg", "redis", "sqlalchemy", "starlette", "structlog", "taskiq",
@@ -298,9 +298,9 @@ forbidden_modules = [
 broken_contract_guidance = "core.ports and core.account_data hold values only; implement in the slice."
 
 # Только для `uv run alembic revision -m "…"`: новая ревизия по шаблону с applies_to.
-# Применяет миграции не CLI Alembic, а раннер shosai.core.db.migrations (ADR 0010).
+# Применяет миграции не CLI Alembic, а раннер gorbusha.core.db.migrations (ADR 0010).
 [tool.alembic]
-script_location = "%(here)s/src/shosai/migrations"
+script_location = "%(here)s/src/gorbusha/migrations"
 file_template = "%%(year)d_%%(month).2d_%%(day).2d_%%(rev)s_%%(slug)s"
 
 [tool.uv.sources]

@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from shosai.features.meetings.domain.board import (
+from gorbusha.features.meetings.domain.board import (
     ELEMENTS_BYTES,
     ELEMENTS_MAX,
     FILES_BYTES,

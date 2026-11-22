@@ -1,1 +1,1 @@
-"""Tests of the Shosai backend."""
+"""Tests of the Gorbusha backend."""

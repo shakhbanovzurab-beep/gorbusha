@@ -4,12 +4,12 @@ import json
 import uuid
 from typing import Any, cast
 
-from shosai.core.agent_tools.sources import SourceKind, SourceRef
-from shosai.core.ai.requests import ChatMessage
-from shosai.core.i18n.locales import LOCALES
-from shosai.features.agent.application.run_context import text_of
-from shosai.features.agent.domain.spaces import PERSONAL_SPACE, personal_space
-from shosai.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
+from gorbusha.core.agent_tools.sources import SourceKind, SourceRef
+from gorbusha.core.ai.requests import ChatMessage
+from gorbusha.core.i18n.locales import LOCALES
+from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.domain.spaces import PERSONAL_SPACE, personal_space
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
 from tests.features.agent.test_tool_loop import unwrapped
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
@@ -92,7 +92,7 @@ async def test_an_answer_cites_the_sources_its_tools_named_in_their_spaces(
     assert [listed(source) for source in kept] == [listed(source) for source in expected]
     assert history.json()["items"][0]["sources"] == expected
     assert replayed.endswith(
-        "<<Shosai's note, not part of the answer above: its numbers stood for "
+        "<<Gorbusha's note, not part of the answer above: its numbers stood for "
         "[1] meeting m1; [2] task t1.>>"
     )
     assert "Someone else" not in json.dumps(read)

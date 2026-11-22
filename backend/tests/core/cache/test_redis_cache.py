@@ -9,10 +9,10 @@ from hypothesis import strategies as st
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.cache.metrics import CacheMetrics
-from shosai.core.cache.port import Cache, CacheKey
-from shosai.core.cache.redis_cache import RedisCache, jittered_milliseconds
-from shosai.core.kv.connection import connect_redis
+from gorbusha.core.cache.metrics import CacheMetrics
+from gorbusha.core.cache.port import Cache, CacheKey
+from gorbusha.core.cache.redis_cache import RedisCache, jittered_milliseconds
+from gorbusha.core.kv.connection import connect_redis
 from tests.core.kv.outages import closed_port, redis_url, silent_server
 
 MINUTE = timedelta(minutes=1)

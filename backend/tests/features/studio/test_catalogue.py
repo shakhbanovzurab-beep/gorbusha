@@ -8,7 +8,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.studio.domain.catalogue import (
+from gorbusha.features.studio.domain.catalogue import (
     SLUG_MAX,
     Listing,
     capabilities_of,
@@ -19,9 +19,9 @@ from shosai.features.studio.domain.catalogue import (
     proposed,
     slug_of,
 )
-from shosai.features.studio.domain.defaults import RoleDefault, checked_default, held_by
-from shosai.features.studio.domain.errors import StudioRule, StudioRuleError
-from shosai.features.studio.domain.roles import TEXT, TEXT_AND_VISION, ModelRole, Tier
+from gorbusha.features.studio.domain.defaults import RoleDefault, checked_default, held_by
+from gorbusha.features.studio.domain.errors import StudioRule, StudioRuleError
+from gorbusha.features.studio.domain.roles import TEXT, TEXT_AND_VISION, ModelRole, Tier
 from tests.features.studio.catalogue_kit import model
 
 LINE = Decimal(6)

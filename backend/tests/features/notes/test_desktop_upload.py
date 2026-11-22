@@ -5,14 +5,14 @@ import uuid
 
 from sqlalchemy import update
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.application.run_rows import ensure_run
-from shosai.features.notes.domain.recording_upload import PART_SIZE
-from shosai.features.notes.domain.runs import RunSource, Stage, idempotency_key
-from shosai.features.notes.domain.transcript_archive import archive_key
-from shosai.features.notes.infrastructure.meeting_records import MeetingRecord
-from shosai.features.notes.infrastructure.run_records import RunRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.application.run_rows import ensure_run
+from gorbusha.features.notes.domain.recording_upload import PART_SIZE
+from gorbusha.features.notes.domain.runs import RunSource, Stage, idempotency_key
+from gorbusha.features.notes.domain.transcript_archive import archive_key
+from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
+from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from tests.features.notes.desktop_upload import (
     MIB,
     audio,

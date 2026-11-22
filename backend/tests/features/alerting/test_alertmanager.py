@@ -9,17 +9,17 @@ import httpx
 import pytest
 from prometheus_client import CollectorRegistry
 
-from shosai.core.config.values import Environment
-from shosai.core.kernel.homes import Home
-from shosai.features.alerting.channels.tasks import AlertPayload, posted_alert
-from shosai.features.alerting.domain.alerts import spend_exceeded
-from shosai.features.alerting.infrastructure.alertmanager import (
+from gorbusha.core.config.values import Environment
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.alerting.channels.tasks import AlertPayload, posted_alert
+from gorbusha.features.alerting.domain.alerts import spend_exceeded
+from gorbusha.features.alerting.infrastructure.alertmanager import (
     ALERT_LIFETIME,
     Alertmanager,
     AlertmanagerUnavailableError,
     AlertRejectedError,
 )
-from shosai.features.alerting.infrastructure.metrics import AlertingMetrics
+from gorbusha.features.alerting.infrastructure.metrics import AlertingMetrics
 
 USER_ID = uuid.UUID("0190f0f0-0000-7000-8000-0000000000a1")
 EVENT_ID = uuid.UUID("0190f0f0-0000-7000-8000-0000000000e1")

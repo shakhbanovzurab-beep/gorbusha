@@ -9,9 +9,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.studio.domain.errors import StudioRule, StudioRuleError
-from shosai.features.studio.domain.model_settings import call_settings, checked_settings
-from shosai.features.studio.domain.prompts import (
+from gorbusha.features.studio.domain.errors import StudioRule, StudioRuleError
+from gorbusha.features.studio.domain.model_settings import call_settings, checked_settings
+from gorbusha.features.studio.domain.prompts import (
     CONTEXT_MAX,
     NAME_MAX,
     ROLE_PROMPT_TOKENS,
@@ -24,7 +24,7 @@ from shosai.features.studio.domain.prompts import (
     fitting_skills,
     prompt_tokens,
 )
-from shosai.features.studio.domain.roles import (
+from gorbusha.features.studio.domain.roles import (
     TEXT_AND_VISION,
     PromptRole,
     RoleSettings,

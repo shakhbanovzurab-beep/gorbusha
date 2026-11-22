@@ -13,11 +13,11 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy import exc
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.db.engines import DatabaseProfile
-from shosai.core.db.transactions import SweepNotAllowedError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.db.engines import DatabaseProfile
+from gorbusha.core.db.transactions import SweepNotAllowedError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.features.workspaces.rls_world import World, build_world, slug_of
 from tests.harness.connections import fetch_value
 from tests.harness.database_access import (
@@ -255,3 +255,24 @@ async def test_the_membership_list_is_computed_once_per_statement(
     # Некоррелированный подзапрос политики — InitPlan: один вызов на оператор, не на строку.
     assert "InitPlan" in rendered
     assert "app_member_org_ids" in rendered
+
+
+async def test_account_functions_mirror_the_workspace_functions(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    world = await world_in(run_slot, Home.RU)
+    scope = TenancyScope(Home.RU, world.person, world.org_a)
+
+    async with homes.transactions.begin(scope, read_only=True) as session:
+        account, org, member_accounts, member_orgs = (
+            await session.execute(
+                sa.text(
+                    "SELECT app_account_id(), app_org_id(), "
+                    "app_member_account_ids(), app_member_org_ids()"
+                )
+            )
+        ).one()
+
+    assert account == org == world.org_a
+    assert member_accounts == member_orgs
+    assert world.org_a in member_accounts

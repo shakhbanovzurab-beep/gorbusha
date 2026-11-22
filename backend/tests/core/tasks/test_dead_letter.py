@@ -6,7 +6,7 @@ from typing import Any
 from pydantic import SecretStr
 from taskiq import TaskiqMessage
 
-from shosai.core.tasks.dead_letter import (
+from gorbusha.core.tasks.dead_letter import (
     ENTRY_LIMIT_BYTES,
     ERROR_TEXT_LIMIT,
     DeadLetterReason,
@@ -14,10 +14,10 @@ from shosai.core.tasks.dead_letter import (
     unknown_entry,
     unparseable_entry,
 )
-from shosai.core.tasks.declaration import NO_RETRY, TaskDeclaration
-from shosai.core.tasks.messages import REQUEST_ID_LABEL, TRACEPARENT_LABEL
-from shosai.core.tasks.payloads import TaskPayload
-from shosai.core.tasks.queues import TaskQueue
+from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration
+from gorbusha.core.tasks.messages import REQUEST_ID_LABEL, TRACEPARENT_LABEL
+from gorbusha.core.tasks.payloads import TaskPayload
+from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.tasks.workbench import Probe, declare
 
 TASK = declare("probe.dead_letter")

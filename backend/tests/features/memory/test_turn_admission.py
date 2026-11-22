@@ -9,13 +9,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from shosai.core.agent_tools.context import Taint
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.kernel.homes import Home
-from shosai.features.identity.contracts import Principal
-from shosai.features.memory.application.switch import MemorySwitch
-from shosai.features.memory.domain.admission import Admission
-from shosai.features.memory.infrastructure.metrics import ADMISSION_LAG, EXTRACTIONS
+from gorbusha.core.agent_tools.context import Taint
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.memory.application.switch import MemorySwitch
+from gorbusha.features.memory.domain.admission import Admission
+from gorbusha.features.memory.infrastructure.metrics import ADMISSION_LAG, EXTRACTIONS
 from tests.features.memory.admission_bench import AdmissionBench, said
 from tests.features.memory.recall_bench import axis
 

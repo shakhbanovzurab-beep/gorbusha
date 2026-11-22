@@ -7,12 +7,12 @@ names; the purge and the erasure run as the workers run them.
 import uuid
 from datetime import datetime, timedelta
 
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.agent.application.after_turn import AfterTurn
-from shosai.features.agent.application.departures import Departures, scope_of_departure
-from shosai.features.agent.channels.subscriptions import subscriptions
-from shosai.features.workspaces.contracts.events import MemberRemoved
-from shosai.features.workspaces.domain.memberships import RemovalReason
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.application.after_turn import AfterTurn
+from gorbusha.features.agent.application.departures import Departures, scope_of_departure
+from gorbusha.features.agent.channels.subscriptions import subscriptions
+from gorbusha.features.workspaces.contracts.events import MemberRemoved
+from gorbusha.features.workspaces.domain.memberships import RemovalReason
 from tests.features.agent.thread_bench import HOME, ThreadBench
 from tests.features.agent.turn_doubles import SentTasks
 from tests.harness.connections import fetch_value

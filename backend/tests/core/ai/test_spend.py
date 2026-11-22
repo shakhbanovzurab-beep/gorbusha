@@ -10,7 +10,7 @@ import pytest
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.ai.calls import (
+from gorbusha.core.ai.calls import (
     CallClass,
     CallContext,
     CallOrigin,
@@ -21,15 +21,15 @@ from shosai.core.ai.calls import (
     SpendLimit,
     SpendPeriod,
 )
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.recording import MeteredCall
-from shosai.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
-from shosai.core.ai.results import Unit, Usage
-from shosai.core.ai.spend.counters import Payer, counters_of
-from shosai.core.ai.spend.guard import Ceilings, SpendGuard, SpendMetrics
-from shosai.core.ai.spend.kill_switch import KillSwitch
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.recording import MeteredCall
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
+from gorbusha.core.ai.results import Unit, Usage
+from gorbusha.core.ai.spend.counters import Payer, counters_of
+from gorbusha.core.ai.spend.guard import Ceilings, SpendGuard, SpendMetrics
+from gorbusha.core.ai.spend.kill_switch import KillSwitch
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.ai.bench import (
     OPEN_CEILINGS,
     ORG_ID,

@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.harness.guards import (
     UnsafeTestTargetError,
     ensure_prepared_test_database,
@@ -86,6 +86,6 @@ def test_accepts_only_a_database_prepared_for_tests() -> None:
     target = HarnessSettings.from_environ(sample_environ()).homes[Home.RU].migration.for_slot(1)
 
     ensure_prepared_test_database(target, "Prepared test database 1 of the Russian home (local)")
-    for comment in (None, "Shosai Russian home (local)", ""):
+    for comment in (None, "Gorbusha Russian home (local)", ""):
         with pytest.raises(UnsafeTestTargetError, match="shosai_test_1"):
             ensure_prepared_test_database(target, comment)

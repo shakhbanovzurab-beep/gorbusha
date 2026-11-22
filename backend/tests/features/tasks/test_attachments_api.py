@@ -6,9 +6,9 @@ from io import BytesIO
 import httpx
 from PIL import Image
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.tasks.infrastructure.attachment_records import TaskAttachmentRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.tasks.infrastructure.attachment_records import TaskAttachmentRecord
 from tests.features.tasks.holding_bench import EDGE
 from tests.features.tasks.task_bench import TaskBench
 

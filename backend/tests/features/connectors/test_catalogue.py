@@ -5,7 +5,7 @@ from datetime import timedelta
 
 import pytest
 
-from shosai.features.connectors.domain.catalogue import (
+from gorbusha.features.connectors.domain.catalogue import (
     CATALOGUE,
     App,
     AppSpec,
@@ -17,7 +17,7 @@ from shosai.features.connectors.domain.catalogue import (
     apps_of,
     spec_of,
 )
-from shosai.features.connectors.domain.descriptors import (
+from gorbusha.features.connectors.domain.descriptors import (
     LimitSubject,
     ProviderDescriptor,
     ProviderLimit,

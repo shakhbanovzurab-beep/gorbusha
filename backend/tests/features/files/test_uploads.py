@@ -7,17 +7,17 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.storage.port import MultipartUpload
-from shosai.features.files.application.upload_links import UploadView
-from shosai.features.files.application.upload_rules import UploadRequest
-from shosai.features.files.contracts import UploadNotClaimableError
-from shosai.features.files.domain.purposes import UploadPurpose
-from shosai.features.files.domain.uploads import UploadState
-from shosai.features.files.infrastructure.upload_records import (
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.storage.port import MultipartUpload
+from gorbusha.features.files.application.upload_links import UploadView
+from gorbusha.features.files.application.upload_rules import UploadRequest
+from gorbusha.features.files.contracts import UploadNotClaimableError
+from gorbusha.features.files.domain.purposes import UploadPurpose
+from gorbusha.features.files.domain.uploads import UploadState
+from gorbusha.features.files.infrastructure.upload_records import (
     ObjectDeletionRecord,
     StorageUsageRecord,
     UploadRecord,

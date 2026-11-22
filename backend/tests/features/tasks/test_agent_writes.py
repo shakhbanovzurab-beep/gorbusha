@@ -9,32 +9,32 @@ from prometheus_client import CollectorRegistry
 from pydantic import ValidationError
 from sqlalchemy import select
 
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.events import ActionItemExecuted
-from shosai.core.agent_tools.results import PlannedEffect, ToolErrorCode
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.idempotency.action_items import ActionItems
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.notes.module import NOTES
-from shosai.features.tasks.application.task_edits import TaskEdits
-from shosai.features.tasks.application.task_writes import TaskWrites
-from shosai.features.tasks.channels.agent_task_changes import TaskChanges
-from shosai.features.tasks.channels.agent_task_creates import TaskCreates
-from shosai.features.tasks.channels.agent_write_tools import (
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.events import ActionItemExecuted
+from gorbusha.core.agent_tools.results import PlannedEffect, ToolErrorCode
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.idempotency.action_items import ActionItems
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notes.module import NOTES
+from gorbusha.features.tasks.application.task_edits import TaskEdits
+from gorbusha.features.tasks.application.task_writes import TaskWrites
+from gorbusha.features.tasks.channels.agent_task_changes import TaskChanges
+from gorbusha.features.tasks.channels.agent_task_creates import TaskCreates
+from gorbusha.features.tasks.channels.agent_write_tools import (
     WRITE_TOOLS,
     CompleteTask,
     CreateTasks,
     MoveTask,
     UpdateTask,
 )
-from shosai.features.tasks.contracts import ChatOrigin, Messenger
-from shosai.features.tasks.domain.tasks import Priority
-from shosai.features.tasks.infrastructure.task_records import TaskRecord
-from shosai.features.tasks.module import TASKS
-from shosai.features.workspaces.module import WORKSPACES
+from gorbusha.features.tasks.contracts import ChatOrigin, Messenger
+from gorbusha.features.tasks.domain.tasks import Priority
+from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
+from gorbusha.features.tasks.module import TASKS
+from gorbusha.features.workspaces.module import WORKSPACES
 from tests.features.tasks.board_helpers import board, cards_of, column_ids, made
 from tests.features.tasks.task_bench import HOME, TaskBench
 

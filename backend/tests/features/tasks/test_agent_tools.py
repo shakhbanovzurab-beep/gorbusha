@@ -5,22 +5,22 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.provenance import Provenance
-from shosai.core.agent_tools.results import ToolErrorCode
-from shosai.core.ai.spend.estimates import tokens_of
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.tasks.application.leo_reads import LeoReads
-from shosai.features.tasks.channels.agent_tool_models import ListBoard, SearchTasks
-from shosai.features.tasks.channels.agent_tool_reads import TaskToolReads
-from shosai.features.tasks.channels.agent_tools import (
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.provenance import Provenance
+from gorbusha.core.agent_tools.results import ToolErrorCode
+from gorbusha.core.ai.spend.estimates import tokens_of
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.tasks.application.leo_reads import LeoReads
+from gorbusha.features.tasks.channels.agent_tool_models import ListBoard, SearchTasks
+from gorbusha.features.tasks.channels.agent_tool_reads import TaskToolReads
+from gorbusha.features.tasks.channels.agent_tools import (
     BOARD_BUDGET,
     READ_TOOLS,
     SEARCH_BUDGET,
 )
-from shosai.features.tasks.infrastructure.task_records import TASK_RESOURCE
-from shosai.features.workspaces.contracts import Viewer
+from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE
+from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.tasks.board_helpers import board, column_ids, made
 from tests.features.tasks.task_bench import HOME, PARENTS, TaskBench
 from tests.harness.run_slot import RunSlot

@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import httpx
 
-from shosai.features.tasks.domain.recurrence import Every, Recurrence, next_due, recurrence_json
+from gorbusha.features.tasks.domain.recurrence import Every, Recurrence, next_due, recurrence_json
 from tests.features.tasks.task_bench import TaskBench
 
 # Поля задачи ровно как у `TaskDetail` кабинета (`domain/tasks-contract.ts`, `time-contract.ts`).

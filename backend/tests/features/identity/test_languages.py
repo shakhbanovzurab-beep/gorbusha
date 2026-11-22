@@ -4,10 +4,10 @@ import pytest
 from redis.asyncio import Redis
 from sqlalchemy.exc import IntegrityError
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.identity.infrastructure.records import User
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.infrastructure.records import User
 from tests.features.identity.registration_bench import registration_bench
 from tests.features.identity.test_profile import signed_in
 from tests.harness.database_access import DatabaseAccess

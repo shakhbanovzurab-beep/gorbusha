@@ -8,18 +8,18 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from redis.asyncio import Redis
 
-from shosai.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRoute
-from shosai.core.ai.costs.entries import CostEntry
-from shosai.core.ai.decisions import DecisionRequest, NoulQuestion
-from shosai.core.ai.errors import AiCallError, AiFailure
-from shosai.core.ai.events import UserSpendExceeded
-from shosai.core.ai.requests import ChatMessage, ChatRequest, ImagePart, Role, TextPart
-from shosai.core.ai.resilience.streams import StreamCap
-from shosai.core.ai.spend.alert import SpendAlert
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.kv.keys import build_key
+from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRoute
+from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.decisions import DecisionRequest, NoulQuestion
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.events import UserSpendExceeded
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ImagePart, Role, TextPart
+from gorbusha.core.ai.resilience.streams import StreamCap
+from gorbusha.core.ai.spend.alert import SpendAlert
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kv.keys import build_key
 from tests.core.ai.bench import (
     CHAT_MODEL,
     COUNTING_DEADLINE,

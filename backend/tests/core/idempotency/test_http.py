@@ -8,11 +8,11 @@ from fastapi import APIRouter
 from prometheus_client import CollectorRegistry
 from pydantic import BaseModel, Field
 
-from shosai.core.idempotency.http import IDEMPOTENCY_KEY_HEADER, IdempotencyKeyHeader
-from shosai.core.idempotency.ledger import EffectKey, EffectLedger, account_key, fingerprint_of
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.idempotency.http import IDEMPOTENCY_KEY_HEADER, IdempotencyKeyHeader
+from gorbusha.core.idempotency.ledger import EffectKey, EffectLedger, account_key, fingerprint_of
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.idempotency.ledger_bench import NOTES, NoteWriter, NoteWritten
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.harness.connections import fetch_value

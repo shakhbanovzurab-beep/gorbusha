@@ -19,16 +19,16 @@ from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.events.catalog import EventCatalog
-from shosai.core.events.domain_event import DomainEvent, EventCode
-from shosai.core.events.metrics import EventMetrics
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.events.relay_limits import RelayLimits
-from shosai.core.events.resources import EventResources
-from shosai.core.events.subscriptions import EventSubscription, ReceivedEvent
-from shosai.core.events.system import event_task_handlers
-from shosai.core.kernel.homes import Home
-from shosai.core.tasks.queues import TaskQueue
+from gorbusha.core.events.catalog import EventCatalog
+from gorbusha.core.events.domain_event import DomainEvent, EventCode
+from gorbusha.core.events.metrics import EventMetrics
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.events.relay_limits import RelayLimits
+from gorbusha.core.events.resources import EventResources
+from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
+from gorbusha.core.events.system import event_task_handlers
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.db.probe_table import probe_records
 from tests.core.tasks.workbench import Check, Workbench, bound_workbench
 from tests.harness.connections import Connection, fetch_rows

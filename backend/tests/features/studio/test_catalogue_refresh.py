@@ -6,12 +6,12 @@ import httpx
 from prometheus_client import CollectorRegistry
 from sqlalchemy import select
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.studio.application.catalogue_refresh import CatalogueRefresh
-from shosai.features.studio.domain.roles import ModelRole
-from shosai.features.studio.infrastructure.metrics import RefreshOutcome, StudioMetrics
-from shosai.features.studio.infrastructure.platform_records import CatalogueRecord
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.studio.application.catalogue_refresh import CatalogueRefresh
+from gorbusha.features.studio.domain.roles import ModelRole
+from gorbusha.features.studio.infrastructure.metrics import RefreshOutcome, StudioMetrics
+from gorbusha.features.studio.infrastructure.platform_records import CatalogueRecord
 from tests.features.studio.catalogue_bench import (
     LINE,
     CatalogueBench,

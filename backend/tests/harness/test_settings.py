@@ -2,7 +2,7 @@
 
 import pytest
 
-from shosai.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home
 from tests.harness.sample_environ import SAMPLE_PASSWORD, sample_environ, sample_url
 from tests.harness.settings import (
     DatabaseTarget,

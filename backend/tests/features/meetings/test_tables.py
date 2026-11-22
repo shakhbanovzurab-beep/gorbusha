@@ -7,15 +7,15 @@ import pytest
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.meetings.infrastructure.call_records import (
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.meetings.infrastructure.call_records import (
     RoomChatMessageRecord,
     RoomRecordingRecord,
     RoomWhiteboardRecord,
 )
-from shosai.features.meetings.infrastructure.room_records import (
+from gorbusha.features.meetings.infrastructure.room_records import (
     RoomBanRecord,
     RoomCallRecord,
     RoomRecord,

@@ -7,8 +7,8 @@ from datetime import timedelta
 import pytest
 from redis.asyncio import Redis
 
-from shosai.core.tasks.queues import CONSUMER_GROUP, TaskQueue, dead_letter_key, stream_key
-from shosai.core.tasks.stream import (
+from gorbusha.core.tasks.queues import CONSUMER_GROUP, TaskQueue, dead_letter_key, stream_key
+from gorbusha.core.tasks.stream import (
     ConsumerGroupMissingError,
     QueueFullError,
     StreamEntry,

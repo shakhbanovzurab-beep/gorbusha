@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.notes.domain.meetings import (
+from gorbusha.features.notes.domain.meetings import (
     MAX_LENGTH,
     SILENCE_AFTER,
     EndCause,
@@ -21,7 +21,7 @@ from shosai.features.notes.domain.meetings import (
     sweep_end,
     warn_at,
 )
-from shosai.features.notes.domain.minutes import (
+from gorbusha.features.notes.domain.minutes import (
     MAX_SECONDS,
     added_by_recording,
     meeting_seconds,

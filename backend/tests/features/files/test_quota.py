@@ -9,19 +9,19 @@ from datetime import timedelta
 
 from sqlalchemy.dialects.postgresql import insert
 
-from shosai.core.config.roles import ProcessRole
-from shosai.core.kernel.errors import AppError
-from shosai.core.kernel.homes import Home
-from shosai.features.files.application.quota_sweep import QuotaSweep
-from shosai.features.files.application.upload_links import StorageOfHomes
-from shosai.features.files.application.upload_rules import UploadRequest
-from shosai.features.files.application.uploads import UploadService
-from shosai.features.files.domain.purposes import UploadPurpose
-from shosai.features.files.domain.quota import QuotaAction
-from shosai.features.files.infrastructure.file_records import StorageFileRecord
-from shosai.features.files.infrastructure.object_deleter import ObjectDeleter
-from shosai.features.files.infrastructure.upload_records import StorageUsageRecord
-from shosai.features.identity.contracts import Principal
+from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.features.files.application.quota_sweep import QuotaSweep
+from gorbusha.features.files.application.upload_links import StorageOfHomes
+from gorbusha.features.files.application.upload_rules import UploadRequest
+from gorbusha.features.files.application.uploads import UploadService
+from gorbusha.features.files.domain.purposes import UploadPurpose
+from gorbusha.features.files.domain.quota import QuotaAction
+from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
+from gorbusha.features.files.infrastructure.object_deleter import ObjectDeleter
+from gorbusha.features.files.infrastructure.upload_records import StorageUsageRecord
+from gorbusha.features.identity.contracts import Principal
 from tests.core.storage.adapters import slot_storage
 from tests.features.files.file_bench import FileBench
 from tests.features.files.upload_bench import GIB, person

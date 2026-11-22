@@ -9,18 +9,18 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.tasks.application.workspace_lifecycle import (
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.tasks.application.workspace_lifecycle import (
     clear_project,
     follow_departure,
     scope_of_departure,
     scope_of_workspace,
 )
-from shosai.features.tasks.channels.subscriptions import subscriptions
-from shosai.features.tasks.infrastructure.task_records import TaskRecord
-from shosai.features.tasks.infrastructure.thread_records import TaskSubtaskRecord
-from shosai.features.workspaces.contracts.events import MemberRemoved, ProjectDeleted
-from shosai.features.workspaces.domain.memberships import RemovalReason
+from gorbusha.features.tasks.channels.subscriptions import subscriptions
+from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
+from gorbusha.features.tasks.infrastructure.thread_records import TaskSubtaskRecord
+from gorbusha.features.workspaces.contracts.events import MemberRemoved, ProjectDeleted
+from gorbusha.features.workspaces.domain.memberships import RemovalReason
 from tests.features.tasks.board_helpers import board, cards_of, column_ids, made
 from tests.features.tasks.task_bench import HOME, TaskBench
 

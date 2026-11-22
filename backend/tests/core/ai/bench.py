@@ -14,12 +14,12 @@ from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shosai.core.ai.adapters.gemini_live import GeminiLive
-from shosai.core.ai.adapters.mistral_ocr import MistralOcr
-from shosai.core.ai.adapters.openai_realtime import OpenAiRealtime
-from shosai.core.ai.adapters.openrouter import OpenRouter
-from shosai.core.ai.admission import Admission, AiClients
-from shosai.core.ai.calls import (
+from gorbusha.core.ai.adapters.gemini_live import GeminiLive
+from gorbusha.core.ai.adapters.mistral_ocr import MistralOcr
+from gorbusha.core.ai.adapters.openai_realtime import OpenAiRealtime
+from gorbusha.core.ai.adapters.openrouter import OpenRouter
+from gorbusha.core.ai.admission import Admission, AiClients
+from gorbusha.core.ai.calls import (
     CallClass,
     CallContext,
     CallOrigin,
@@ -28,39 +28,39 @@ from shosai.core.ai.calls import (
     PlatformAccount,
     Provider,
 )
-from shosai.core.ai.costs.billing import BillingMarks
-from shosai.core.ai.costs.settlement import CostSettlements, SettledCost
-from shosai.core.ai.costs.writer import CostWriter
-from shosai.core.ai.limits import MEGABYTE, InputCaps
-from shosai.core.ai.metrics import AiMetrics
-from shosai.core.ai.port import AiProviders, UserGuards
-from shosai.core.ai.pricing.prices import PriceBook
-from shosai.core.ai.pricing.records import ProviderPrice
-from shosai.core.ai.recording import CallRecorder
-from shosai.core.ai.resilience.breakers import Breakers
-from shosai.core.ai.resilience.metrics import ResilienceMetrics
-from shosai.core.ai.resilience.operations import Resilience
-from shosai.core.ai.resilience.retries import RetryBudget
-from shosai.core.ai.resilience.routing import RouteRunner
-from shosai.core.ai.resilience.slots import ProviderSlots
-from shosai.core.ai.resilience.streams import StreamCap
-from shosai.core.ai.results import Unit
-from shosai.core.ai.sessions.live import LiveSessions
-from shosai.core.ai.sessions.minutes import MinuteRows
-from shosai.core.ai.spend.guard import Ceilings, SpendGuard, SpendMetrics
-from shosai.core.ai.spend.kill_switch import KillSwitch
-from shosai.core.ai.telemetry import CallTelemetry
-from shosai.core.db.transactions import HomeTransactions
-from shosai.core.exchange_rates.rates import ExchangeRates
-from shosai.core.exchange_rates.records import ExchangeRate
-from shosai.core.idempotency.batch import EffectBatch
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.tasks.declaration import TaskDeclaration
-from shosai.core.tasks.errors import TaskQueueUnavailableError
-from shosai.core.tasks.payloads import TaskPayload
+from gorbusha.core.ai.costs.billing import BillingMarks
+from gorbusha.core.ai.costs.settlement import CostSettlements, SettledCost
+from gorbusha.core.ai.costs.writer import CostWriter
+from gorbusha.core.ai.limits import MEGABYTE, InputCaps
+from gorbusha.core.ai.metrics import AiMetrics
+from gorbusha.core.ai.port import AiProviders, UserGuards
+from gorbusha.core.ai.pricing.prices import PriceBook
+from gorbusha.core.ai.pricing.records import ProviderPrice
+from gorbusha.core.ai.recording import CallRecorder
+from gorbusha.core.ai.resilience.breakers import Breakers
+from gorbusha.core.ai.resilience.metrics import ResilienceMetrics
+from gorbusha.core.ai.resilience.operations import Resilience
+from gorbusha.core.ai.resilience.retries import RetryBudget
+from gorbusha.core.ai.resilience.routing import RouteRunner
+from gorbusha.core.ai.resilience.slots import ProviderSlots
+from gorbusha.core.ai.resilience.streams import StreamCap
+from gorbusha.core.ai.results import Unit
+from gorbusha.core.ai.sessions.live import LiveSessions
+from gorbusha.core.ai.sessions.minutes import MinuteRows
+from gorbusha.core.ai.spend.guard import Ceilings, SpendGuard, SpendMetrics
+from gorbusha.core.ai.spend.kill_switch import KillSwitch
+from gorbusha.core.ai.telemetry import CallTelemetry
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.exchange_rates.rates import ExchangeRates
+from gorbusha.core.exchange_rates.records import ExchangeRate
+from gorbusha.core.idempotency.batch import EffectBatch
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.tasks.declaration import TaskDeclaration
+from gorbusha.core.tasks.errors import TaskQueueUnavailableError
+from gorbusha.core.tasks.payloads import TaskPayload
 from tests.core.kv.outages import closed_port, redis_url
 from tests.doubles.business_calendar import MOSCOW
 from tests.doubles.openrouter import ScriptedOpenRouter

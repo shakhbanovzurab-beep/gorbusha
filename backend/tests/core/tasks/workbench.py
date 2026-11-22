@@ -20,21 +20,21 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.tasks.broker import ValkeyStreamBroker
-from shosai.core.tasks.declaration import (
+from gorbusha.core.tasks.broker import ValkeyStreamBroker
+from gorbusha.core.tasks.declaration import (
     NO_RETRY,
     RetryPolicy,
     TaskDeclaration,
     TaskHandler,
     TaskKind,
 )
-from shosai.core.tasks.payloads import HomeTaskPayload, TaskPayload, TaskSecret
-from shosai.core.tasks.queues import STREAM_CAPACITY, TaskQueue, dead_letter_key, stream_key
-from shosai.core.tasks.sender import TaskSender
-from shosai.core.tasks.stream import as_text
-from shosai.core.tasks.system import StreamOptions, TaskSystem, build_task_system
-from shosai.core.tasks.timing import Backoff, StreamTiming
-from shosai.core.tasks.worker import consume_queue
+from gorbusha.core.tasks.payloads import HomeTaskPayload, TaskPayload, TaskSecret
+from gorbusha.core.tasks.queues import STREAM_CAPACITY, TaskQueue, dead_letter_key, stream_key
+from gorbusha.core.tasks.sender import TaskSender
+from gorbusha.core.tasks.stream import as_text
+from gorbusha.core.tasks.system import StreamOptions, TaskSystem, build_task_system
+from gorbusha.core.tasks.timing import Backoff, StreamTiming
+from gorbusha.core.tasks.worker import consume_queue
 
 WAIT_SECONDS = 10.0
 POLL_SECONDS = 0.02

@@ -4,9 +4,9 @@ from collections.abc import Mapping
 
 import pytest
 
-from shosai.composition.features import FEATURES, feature_settings_sections
-from shosai.core.config.loading import load_settings
-from shosai.features.meetings.settings import LiveKitSettings, livekit_settings_safe
+from gorbusha.composition.features import FEATURES, feature_settings_sections
+from gorbusha.core.config.loading import load_settings
+from gorbusha.features.meetings.settings import LiveKitSettings, livekit_settings_safe
 from tests.core.config.sample_environ import production_environ
 
 SECRET = "s" * 32

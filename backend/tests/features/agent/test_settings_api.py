@@ -7,11 +7,11 @@ from dataclasses import dataclass
 import httpx
 import pytest_asyncio
 
-from shosai.core.kernel.homes import Home
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.application.preferences import AgentPreferences
-from shosai.features.agent.channels.http.settings import build_settings_router
-from shosai.features.identity.contracts import AUTHENTICATOR, Principal
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.preferences import AgentPreferences
+from gorbusha.features.agent.channels.http.settings import build_settings_router
+from gorbusha.features.identity.contracts import AUTHENTICATOR, Principal
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest, bearer
 from tests.harness.database_access import DatabaseAccess

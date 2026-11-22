@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from shosai.core.ai.adapters.openrouter_wire import (
+from gorbusha.core.ai.adapters.openrouter_wire import (
     StreamedToolCalls,
     citations_of,
     image_of,
@@ -16,12 +16,12 @@ from shosai.core.ai.adapters.openrouter_wire import (
     stream_chunk,
     usage_of,
 )
-from shosai.core.ai.calls import CallClass, CallContext, CallOrigin, PlatformAccount
-from shosai.core.ai.errors import AiCallError
-from shosai.core.ai.requests import ChatMessage, Role, TextPart, ToolCall
-from shosai.core.ai.results import Citation, Unit
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, PlatformAccount
+from gorbusha.core.ai.errors import AiCallError
+from gorbusha.core.ai.requests import ChatMessage, Role, TextPart, ToolCall
+from gorbusha.core.ai.results import Citation, Unit
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.ai.bench import USER_ID
 
 

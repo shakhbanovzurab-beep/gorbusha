@@ -5,13 +5,13 @@ from uuid import UUID
 
 from redis.asyncio import Redis
 
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.events.subscriptions import ReceivedEvent
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.ids import new_id
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.identity.channels.subscriptions import hide_in_directory, show_in_directory
-from shosai.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.events.subscriptions import ReceivedEvent
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.channels.subscriptions import hide_in_directory, show_in_directory
+from gorbusha.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled
 from tests.features.identity.registration_bench import RegistrationBench, registration_bench
 from tests.features.identity.test_profile import bearer
 from tests.features.identity.test_sign_in import EMAIL, account, login, refresh_with

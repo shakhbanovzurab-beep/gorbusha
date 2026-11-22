@@ -4,7 +4,7 @@ import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from shosai.features.tasks.domain.recurrence import Every, Recurrence, recurrence_json
+from gorbusha.features.tasks.domain.recurrence import Every, Recurrence, recurrence_json
 from tests.features.tasks.board_helpers import board, cards_of, code_of, column_ids, made
 from tests.features.tasks.task_bench import TaskBench
 

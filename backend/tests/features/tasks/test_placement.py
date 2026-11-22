@@ -8,7 +8,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.tasks.domain.placement import (
+from gorbusha.features.tasks.domain.placement import (
     BoardColumn,
     IncomingFacts,
     comes_to,
@@ -17,7 +17,7 @@ from shosai.features.tasks.domain.placement import (
     spot_for,
     status_after_move,
 )
-from shosai.features.tasks.domain.tasks import TaskSource, TaskStatus
+from gorbusha.features.tasks.domain.tasks import TaskSource, TaskStatus
 
 NOW = datetime(2026, 10, 22, 9, tzinfo=UTC)
 statuses = st.sampled_from(list(TaskStatus))

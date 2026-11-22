@@ -11,24 +11,24 @@ from pydantic_core import to_json
 from redis.asyncio import Redis
 from sqlalchemy import select
 
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.kernel.homes import Home
-from shosai.core.kv.metrics import KeyValueMetrics
-from shosai.core.kv.rate_limits import RateLimiter
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.billing.contracts import ENTITLEMENTS
-from shosai.features.files.application.written_files import WrittenFilesService
-from shosai.features.files.contracts.events import FileUploaded
-from shosai.features.files.contracts.written_files import WRITTEN_FILES
-from shosai.features.files.infrastructure.file_records import StorageFileRecord
-from shosai.features.meetings.application.board import Boards, scope_of
-from shosai.features.meetings.application.handover import CallTask
-from shosai.features.meetings.application.passes import PassCheck
-from shosai.features.meetings.channels.http.board import build_board_router
-from shosai.features.meetings.domain.board import ELEMENTS_BYTES, ELEMENTS_MAX, FILES_BYTES
-from shosai.features.meetings.infrastructure.room_passes import RoomPasses
-from shosai.features.meetings.infrastructure.room_records import RoomCallRecord
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.billing.contracts import ENTITLEMENTS
+from gorbusha.features.files.application.written_files import WrittenFilesService
+from gorbusha.features.files.contracts.events import FileUploaded
+from gorbusha.features.files.contracts.written_files import WRITTEN_FILES
+from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
+from gorbusha.features.meetings.application.board import Boards, scope_of
+from gorbusha.features.meetings.application.handover import CallTask
+from gorbusha.features.meetings.application.passes import PassCheck
+from gorbusha.features.meetings.channels.http.board import build_board_router
+from gorbusha.features.meetings.domain.board import ELEMENTS_BYTES, ELEMENTS_MAX, FILES_BYTES
+from gorbusha.features.meetings.infrastructure.room_passes import RoomPasses
+from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord
 from tests.core.storage.adapters import slot_storage
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.meetings.room_bench import NOW, RoomsBench

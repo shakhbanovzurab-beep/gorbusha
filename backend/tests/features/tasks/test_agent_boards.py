@@ -6,18 +6,18 @@ from datetime import UTC, datetime, timedelta
 from prometheus_client import CollectorRegistry
 from sqlalchemy import select
 
-from shosai.core.agent_tools.context import ToolContext
-from shosai.core.agent_tools.events import ActionItemExecuted
-from shosai.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
-from shosai.core.events.catalog import EventTypes
-from shosai.core.events.outbox import EventOutbox
-from shosai.core.idempotency.action_items import ActionItems
-from shosai.core.idempotency.ledger import EffectLedger
-from shosai.core.idempotency.metrics import EffectKeyMetrics
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.tasks.application.attachment_releases import AttachmentReleases
-from shosai.features.tasks.application.board_reads import BoardReads
-from shosai.features.tasks.channels.agent_board_specs import (
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.events import ActionItemExecuted
+from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.idempotency.action_items import ActionItems
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.tasks.application.attachment_releases import AttachmentReleases
+from gorbusha.features.tasks.application.board_reads import BoardReads
+from gorbusha.features.tasks.channels.agent_board_specs import (
     BOARD_TOOLS,
     AddColumn,
     BoardRef,
@@ -28,13 +28,13 @@ from shosai.features.tasks.channels.agent_board_specs import (
     UpdateBoard,
     UpdateColumn,
 )
-from shosai.features.tasks.channels.agent_board_tools import BoardTools
-from shosai.features.tasks.channels.agent_board_work import BoardWork
-from shosai.features.tasks.channels.agent_column_tools import ColumnTools
-from shosai.features.tasks.domain.board_fields import Color
-from shosai.features.tasks.domain.tasks import TaskStatus
-from shosai.features.tasks.infrastructure.task_records import TaskRecord
-from shosai.features.tasks.module import TASKS
+from gorbusha.features.tasks.channels.agent_board_tools import BoardTools
+from gorbusha.features.tasks.channels.agent_board_work import BoardWork
+from gorbusha.features.tasks.channels.agent_column_tools import ColumnTools
+from gorbusha.features.tasks.domain.board_fields import Color
+from gorbusha.features.tasks.domain.tasks import TaskStatus
+from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
+from gorbusha.features.tasks.module import TASKS
 from tests.features.tasks.board_helpers import board, cards_of, column_ids, made
 from tests.features.tasks.task_bench import HOME, TaskBench
 

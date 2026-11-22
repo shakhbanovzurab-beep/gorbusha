@@ -8,12 +8,12 @@ MM-D4)."""
 import uuid
 from datetime import timedelta
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.features.identity.contracts import Principal
-from shosai.features.memory.application.switch import MemorySwitch
-from shosai.features.memory.application.upkeep import cursor_key
-from shosai.features.memory.infrastructure.metrics import CANDIDATES, SummaryTrigger
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.memory.application.switch import MemorySwitch
+from gorbusha.features.memory.application.upkeep import cursor_key
+from gorbusha.features.memory.infrastructure.metrics import CANDIDATES, SummaryTrigger
 from tests.features.memory.recall_bench import MODEL, axis
 from tests.features.memory.upkeep_bench import NOW, UpkeepBench
 

@@ -9,25 +9,30 @@ from uuid import UUID
 
 from prometheus_client import CollectorRegistry
 
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.ports.directory import PortDirectory
-from shosai.features.agent.application.installed_skills import InstalledSkills
-from shosai.features.agent.contracts import SKILL_READER
-from shosai.features.agent.infrastructure.person_records import AgentSkillRecord
-from shosai.features.billing.contracts import TOKEN_ALLOWANCE, ModelTier, TokenDecision, TokenRoute
-from shosai.features.studio.application.model_routes import StudioModelRoutes
-from shosai.features.studio.application.platform_reader import PlatformPromptReader
-from shosai.features.studio.application.prompt_resolver import StudioPromptResolver
-from shosai.features.studio.contracts import RoutePerson
-from shosai.features.studio.domain.roles import ModelRole, Tier
-from shosai.features.studio.infrastructure.person_records import (
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.installed_skills import InstalledSkills
+from gorbusha.features.agent.contracts import SKILL_READER
+from gorbusha.features.agent.infrastructure.person_records import AgentSkillRecord
+from gorbusha.features.billing.contracts import (
+    TOKEN_ALLOWANCE,
+    ModelTier,
+    TokenDecision,
+    TokenRoute,
+)
+from gorbusha.features.studio.application.model_routes import StudioModelRoutes
+from gorbusha.features.studio.application.platform_reader import PlatformPromptReader
+from gorbusha.features.studio.application.prompt_resolver import StudioPromptResolver
+from gorbusha.features.studio.contracts import RoutePerson
+from gorbusha.features.studio.domain.roles import ModelRole, Tier
+from gorbusha.features.studio.infrastructure.person_records import (
     PromptRecord,
     PromptSkillRecord,
     RoleModelRecord,
     RolePromptRecord,
 )
-from shosai.features.studio.infrastructure.route_metrics import RouteMetrics
+from gorbusha.features.studio.infrastructure.route_metrics import RouteMetrics
 from tests.features.studio.catalogue_bench import CatalogueBench, entry, openrouter_list
 
 FLASH, MINI = "google/gemini-3.8-flash", "google/gemini-3.8-mini"

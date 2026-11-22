@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 
-from shosai.features.notes.application.meeting_content import FINDINGS_CURSOR, FindingPosition
+from gorbusha.features.notes.application.meeting_content import FINDINGS_CURSOR, FindingPosition
 from tests.features.notes.library_bench import LibraryBench, MeetingSeed, Notes, bearer
 
 NOW = datetime.now(UTC)

@@ -6,7 +6,7 @@ from datetime import date
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shosai.features.tasks.domain.action_items import (
+from gorbusha.features.tasks.domain.action_items import (
     ActionItem,
     MeetingSpace,
     ProjectedTask,
@@ -15,8 +15,8 @@ from shosai.features.tasks.domain.action_items import (
     projected_tasks,
     projection_for,
 )
-from shosai.features.tasks.domain.members import MemberName, match_member, name_key
-from shosai.features.tasks.domain.tasks import TITLE_MAX, Assignee
+from gorbusha.features.tasks.domain.members import MemberName, match_member, name_key
+from gorbusha.features.tasks.domain.tasks import TITLE_MAX, Assignee
 
 OWNER = uuid.uuid4()
 

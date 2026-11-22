@@ -11,16 +11,16 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from shosai.core.db.errors import HomeUnavailableError
-from shosai.core.events.metrics import EventMetrics
-from shosai.core.events.relay import OutboxRelay, RelayPass
-from shosai.core.events.relay_limits import RelayLimits
-from shosai.core.events.resources import EventResources
-from shosai.core.events.system import RELAY_OUTBOX
-from shosai.core.kernel.homes import Home
-from shosai.core.kernel.tenancy import TenancyScope
-from shosai.core.tasks.errors import TaskQueueUnavailableError
-from shosai.core.tasks.queues import TaskQueue
+from gorbusha.core.db.errors import HomeUnavailableError
+from gorbusha.core.events.metrics import EventMetrics
+from gorbusha.core.events.relay import OutboxRelay, RelayPass
+from gorbusha.core.events.relay_limits import RelayLimits
+from gorbusha.core.events.resources import EventResources
+from gorbusha.core.events.system import RELAY_OUTBOX
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.tasks.errors import TaskQueueUnavailableError
+from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.db.tcp_proxy import through
 from tests.core.events.bench import (
     Applied,

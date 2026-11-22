@@ -2,12 +2,12 @@
 
 import inspect
 
-from shosai.composition.features import FEATURES
-from shosai.core.events.domain_event import DomainEvent
-from shosai.core.ports.keys import Cardinality, PortKey
-from shosai.features.meetings import contracts
-from shosai.features.meetings.contracts import events
-from shosai.features.meetings.module import MEETINGS
+from gorbusha.composition.features import FEATURES
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.ports.keys import Cardinality, PortKey
+from gorbusha.features.meetings import contracts
+from gorbusha.features.meetings.contracts import events
+from gorbusha.features.meetings.module import MEETINGS
 
 
 def test_every_published_event_is_registered_and_named_for_the_slice() -> None:
