@@ -23,12 +23,11 @@ Tests: `backend/tests/features/catalog/test_domain.py` and `test_tables.py`.
 
 ## Next
 
-- G1.5 — market listings and reads;
 - G1.6–G1.7 — views, SQL, exports, automation;
 - G1.8 — the price-list and catalogue screens on the API.
 
-G1.1–G1.4 are in place: tables, import, supplier catalogue reads, markup rules and overrides with the
-`catalog.recompute_listings` task.
+G1.1–G1.5 are in place: tables, import, supplier catalogue reads, markup with recompute, and the store market
+through the safe `market_catalog`/`market_offers` views.
 
 The package plan is [docs/gorbusha/07-G1-CATALOG.md](../../../../../docs/gorbusha/07-G1-CATALOG.md).
 

@@ -34,11 +34,27 @@ class AccountAccess:
     viewer: Viewer
 
 
-PricesDependency = Callable[..., Awaitable[AccountAccess]]
+AccountDependency = Callable[..., Awaitable[AccountAccess]]
+PricesDependency = AccountDependency
 
 
-def require_prices(transactions: HomeTransactions, ports: PortDirectory) -> PricesDependency:
-    """A dependency that resolves the panel's account and admits the `prices` right."""
+def require_prices(transactions: HomeTransactions, ports: PortDirectory) -> AccountDependency:
+    """A dependency that resolves the supplier panel and admits the `prices` right."""
+    return _require(transactions, ports, AccountKind.SUPPLIER, Permission.PRICES, "supplier_only")
+
+
+def require_store(transactions: HomeTransactions, ports: PortDirectory) -> AccountDependency:
+    """A dependency that resolves the store panel and admits the `cabinet` right."""
+    return _require(transactions, ports, AccountKind.STORE, Permission.CABINET, "store_only")
+
+
+def _require(
+    transactions: HomeTransactions,
+    ports: PortDirectory,
+    kind: AccountKind,
+    permission: Permission,
+    refused: str,
+) -> AccountDependency:
     person_dependency = bearer_principal(ports)
     portal_role_header = Annotated[str | None, Header(alias="X-Portal-Role")]
 
@@ -50,9 +66,9 @@ def require_prices(transactions: HomeTransactions, ports: PortDirectory) -> Pric
             TenancyScope(person.home, person.user_id), read_only=True
         ) as session:
             memberships = await ports.get(ACCOUNT_READER).memberships(session, person.user_id)
-        membership = choose_account(memberships, portal_role, Permission.PRICES)
-        if membership.kind is not AccountKind.SUPPLIER:
-            raise AppError("supplier_only", HTTPStatus.FORBIDDEN)
+        membership = choose_account(memberships, portal_role, permission)
+        if membership.kind is not kind:
+            raise AppError(refused, HTTPStatus.FORBIDDEN)
         return AccountAccess(
             home=person.home,
             account_id=membership.org_id,

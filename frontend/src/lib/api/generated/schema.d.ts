@@ -1152,6 +1152,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/market": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Market
+         * @description Supplier offers with sale prices only, filtered and keyset-paged.
+         */
+        get: operations["list_market_v1_catalog_market_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/market/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Market Facets
+         * @description The filter values and price bounds of the filtered market.
+         */
+        get: operations["market_facets_v1_catalog_market_facets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/market/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Market Product
+         * @description One supplier's product with every offer, never the purchase price.
+         */
+        get: operations["read_market_product_v1_catalog_market__product_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/catalog/vendors": {
         parameters: {
             query?: never;
@@ -8443,6 +8503,175 @@ export interface components {
             label: string;
         };
         /**
+         * MarketCategoryFacetOut
+         * @description A category and its market rows.
+         */
+        MarketCategoryFacetOut: {
+            /** Value */
+            value: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * MarketDetailOut
+         * @description One supplier's product with every offer.
+         */
+        MarketDetailOut: {
+            product: components["schemas"]["MarketProductOut"];
+            /** Price */
+            price: string;
+            /** Stock */
+            stock: number | null;
+            /** Currency */
+            currency: string;
+            /** Offers */
+            offers: components["schemas"]["MarketOfferOut"][];
+            supplier: components["schemas"]["SupplierOut"];
+        };
+        /**
+         * MarketFacetsOut
+         * @description The market's filter values and price bounds.
+         */
+        MarketFacetsOut: {
+            /** Categories */
+            categories: components["schemas"]["MarketCategoryFacetOut"][];
+            /** Suppliers */
+            suppliers: components["schemas"]["MarketSupplierFacetOut"][];
+            /** Min Price */
+            min_price: string | null;
+            /** Max Price */
+            max_price: string | null;
+        };
+        /**
+         * MarketOfferOut
+         * @description One of a supplier's prices.
+         */
+        MarketOfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Price */
+            price: string;
+            /** Stock */
+            stock: number | null;
+            /** Sku */
+            sku: string | null;
+            /** Country */
+            country: string | null;
+            /** Category Emoji */
+            category_emoji: string | null;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /**
+         * MarketPageOut
+         * @description One page of the market.
+         */
+        MarketPageOut: {
+            /** Items */
+            items: components["schemas"]["MarketRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            totals: components["schemas"]["MarketTotalsOut"];
+            facets: components["schemas"]["MarketFacetsOut"];
+        };
+        /**
+         * MarketProductOut
+         * @description The product identity a store sees.
+         */
+        MarketProductOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Brand */
+            brand: string;
+            /** Storage */
+            storage: string | null;
+            /** Category */
+            category: string;
+        };
+        /**
+         * MarketRowOut
+         * @description One supplier's offer in the market.
+         */
+        MarketRowOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Brand */
+            brand: string;
+            /** Storage */
+            storage: string | null;
+            /** Category */
+            category: string;
+            /** Price */
+            price: string;
+            /** Stock */
+            stock: number | null;
+            supplier: components["schemas"]["SupplierOut"];
+            /** Offers Count */
+            offers_count: number;
+            /** Supplier Count */
+            supplier_count: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * MarketSort
+         * @description The order of the store market.
+         * @enum {string}
+         */
+        MarketSort: "name" | "price-asc" | "price-desc" | "offers-desc" | "stock-desc" | "updated-desc";
+        /**
+         * MarketSupplierFacetOut
+         * @description A supplier and its market rows.
+         */
+        MarketSupplierFacetOut: {
+            /**
+             * Value
+             * Format: uuid
+             */
+            value: string;
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * MarketTotalsOut
+         * @description Counts and price bounds over the filtered market.
+         */
+        MarketTotalsOut: {
+            /** Products */
+            products: number;
+            /** Suppliers */
+            suppliers: number;
+            /** Min Price */
+            min_price: string | null;
+            /** Max Price */
+            max_price: string | null;
+        };
+        /**
          * MarkupKind
          * @description A share of the purchase price or a fixed sum in roubles.
          * @enum {string}
@@ -11816,6 +12045,29 @@ export interface components {
             /** Position */
             position?: number | null;
         };
+        /**
+         * SupplierOut
+         * @description The supplier profile a store sees.
+         */
+        SupplierOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Rating */
+            rating: string | null;
+            /** Delivery Days */
+            delivery_days: number | null;
+            /** Min Order */
+            min_order: number | null;
+            /** Status */
+            status: string;
+        };
         /** SupplierView */
         SupplierView: {
             /** Specialization */
@@ -15103,6 +15355,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CatalogRowOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_market_v1_catalog_market_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                suppliers?: string[];
+                categories?: string[];
+                stock?: components["schemas"]["StockFilter"];
+                min_price?: number | string | null;
+                max_price?: number | string | null;
+                sort?: components["schemas"]["MarketSort"];
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketPageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_facets_v1_catalog_market_facets_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                suppliers?: string[];
+                categories?: string[];
+                stock?: components["schemas"]["StockFilter"];
+                min_price?: number | string | null;
+                max_price?: number | string | null;
+                sort?: components["schemas"]["MarketSort"];
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketFacetsOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_market_product_v1_catalog_market__product_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketDetailOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

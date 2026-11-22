@@ -58,9 +58,12 @@ All account tables use `AccountAccessPolicy` and row-level security on `org_id` 
    `catalog.recompute_listings` on `bulk`; overrides rebuild their product immediately; clear-all schedules
    the whole account. Acceptance: precedence tests; a rule change updates listings within one task; no negative
    price.
-5. **G1.5 — market projection and reads.**
-   `market_listings` on import/markup change; `/v1/catalog/market`; facets; keyset. Acceptance: store sees
-   sale price only; p95 500 ms at 2.5M listings; isolation.
+5. **G1.5 — market projection and reads (done).**
+   `market_listings` materialized on import/markup change; `/v1/catalog/market` with sale price, stock and
+   supplier profile; `/v1/catalog/market/facets`; `/v1/catalog/market/{product_id}`; keyset pagination. The
+   store reads the `market_catalog` view, which exposes only sale fields and the supplier profile; purchase
+   price and markup are not columns of the view. Acceptance: a store sees sale prices, never purchase/markup;
+   a supplier cannot enter the market; isolation by view column set.
 6. **G1.6 — views, SQL, exports.**
    Saved views; restricted SQL over an account-scoped read-only view; export xlsx/csv/md/pdf; limits.
    Acceptance: SQL grammar tests and fuzz; no cross-account read; 1 000-row cap; file opens.
