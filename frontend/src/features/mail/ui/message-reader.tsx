@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Paperclip, Reply, Star, Trash2 } from "lucide-react";
+import { Archive, Download, Paperclip, Reply, Star, Trash2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -11,14 +11,16 @@ export function MessageReader({
   message,
   onReply,
   onStar,
-  onDelete,
   onDownload,
+  onArchive,
+  onTrash,
 }: {
   message: MailDetail;
   onReply: (message: MailDetail) => void;
   onStar: (message: MailDetail) => void;
-  onDelete: (message: MailDetail) => void;
   onDownload: (attachmentId: string) => void;
+  onArchive: (message: MailDetail) => void;
+  onTrash: (message: MailDetail) => void;
 }) {
   const t = useTranslations("mail");
   return (
@@ -40,7 +42,10 @@ export function MessageReader({
           <Button variant="ghost" size="icon-sm" onClick={() => onStar(message)} aria-label={t("menu.pin")}>
             <Star className={message.starred ? "fill-current" : undefined} />
           </Button>
-          <Button variant="ghost" size="icon-sm" onClick={() => onDelete(message)} aria-label={t("menu.trash")}>
+          <Button variant="ghost" size="icon-sm" onClick={() => onArchive(message)} aria-label={t("menu.archive")}>
+            <Archive />
+          </Button>
+          <Button variant="ghost" size="icon-sm" onClick={() => onTrash(message)} aria-label={t("menu.trash")}>
             <Trash2 />
           </Button>
         </div>

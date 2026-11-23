@@ -38,6 +38,14 @@ export const mailApi = {
         params: { path: { attachment_id: id } },
       }),
     ),
+  move: (id: string, folderId: string): Promise<MailMessage> =>
+    dataOf(
+      apiClient.POST("/v1/mail/messages/{message_id}/move", {
+        headers: panel(),
+        ...message(id),
+        body: { folder_id: folderId },
+      }),
+    ),
   send: (body: SendMail): Promise<{ status: string }> =>
     dataOf(apiClient.POST("/v1/mail/send", { headers: panel(), body: body })),
 };

@@ -16,6 +16,7 @@ import {
   useMailFolders,
   useMailMessage,
   useMailMessages,
+  useMoveMail,
   useSendMail,
   useSyncMail,
 } from "../model/use-mail";
@@ -36,6 +37,7 @@ export function MailScreen() {
   const messages = useMailMessages(folder, query);
   const detail = useMailMessage(chosen);
   const flags = useMailFlags();
+  const move = useMoveMail();
   const send = useSendMail();
   const synced = useRef(false);
 
@@ -119,9 +121,19 @@ export function MailScreen() {
               message={detail.data}
               onReply={reply}
               onStar={(message) => flags.mutate({ id: message.id, flags: { starred: !message.starred } })}
-              onDelete={(message) => {
-                flags.mutate({ id: message.id, flags: { deleted: true } });
-                setChosen(null);
+              onArchive={(message) => {
+                const target = folders.data?.find((item) => item.role === "archive");
+                if (target) {
+                  move.mutate({ id: message.id, folderId: target.id });
+                  setChosen(null);
+                }
+              }}
+              onTrash={(message) => {
+                const target = folders.data?.find((item) => item.role === "trash");
+                if (target) {
+                  move.mutate({ id: message.id, folderId: target.id });
+                  setChosen(null);
+                }
               }}
               onDownload={(id) => void downloadAttachment(id)}
             />

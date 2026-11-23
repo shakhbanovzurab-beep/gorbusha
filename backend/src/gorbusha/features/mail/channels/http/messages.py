@@ -101,6 +101,12 @@ class MailAttachmentLinkOut(BaseModel):
     content_type: str
 
 
+class MoveBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    folder_id: UUID
+
+
 class MailSendAnswer(BaseModel):
     """The message was handed to the mail server."""
 
@@ -200,6 +206,12 @@ def build_mail_router(
             FlagChange(seen=body.seen, starred=body.starred, deleted=body.deleted),
         )
         return message_out(facts)
+
+    @router.post("/messages/{message_id}/move")
+    async def move_message(
+        who: Annotated[MailAccess, Depends(access)], message_id: UUID, body: MoveBody
+    ) -> MailMessageOut:
+        return message_out(await mail.move(who.home, who.account_id, message_id, body.folder_id))
 
     @router.get("/attachments/{attachment_id}")
     async def download_attachment(

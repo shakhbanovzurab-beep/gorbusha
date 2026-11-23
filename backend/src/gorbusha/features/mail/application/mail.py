@@ -215,6 +215,30 @@ class Mail:
             ),
         )
 
+    async def move(
+        self, home: Home, org_id: UUID, message_id: UUID, folder_id: UUID
+    ) -> MessageFacts:
+        """Move a message to another folder and tell IMAP."""
+        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            row = await session.scalar(
+                select(Message).where(Message.id == message_id, Message.org_id == org_id)
+            )
+            target = await session.scalar(
+                select(Folder).where(Folder.id == folder_id, Folder.org_id == org_id)
+            )
+            if row is None:
+                raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
+            if target is None:
+                raise AppError("folder_not_found", HTTPStatus.NOT_FOUND)
+            source = await session.scalar(select(Folder).where(Folder.id == row.folder_id))
+            row.folder_id = folder_id
+            row.updated_at = self._clock()
+            facts = _summary(row)
+            source_name = None if source is None else source.name
+        if source_name is not None:
+            await self._remote_move(home, org_id, source_name, target.name, row.uid)
+        return facts
+
     async def attachment(
         self, home: Home, org_id: UUID, attachment_id: UUID
     ) -> tuple[str, str, str, str]:
@@ -471,6 +495,17 @@ class Mail:
         if row is None:
             raise AppError("folder_not_found", HTTPStatus.NOT_FOUND)
         return row
+
+    async def _remote_move(
+        self, home: Home, org_id: UUID, source: str, target: str, uid: int
+    ) -> None:
+        with suppress(Exception):
+            async with self._transactions.begin(
+                TenancyScope(home, org_id=org_id), read_only=True
+            ) as session:
+                mailbox = await session.scalar(select(Mailbox).where(Mailbox.org_id == org_id))
+            if mailbox is not None:
+                await self._client(mailbox).move(source, uid, target)
 
     async def _mailbox(self, home: Home, org_id: UUID) -> Mailbox:
         async with self._transactions.begin(

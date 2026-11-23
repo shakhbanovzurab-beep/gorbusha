@@ -63,6 +63,10 @@ class ImapClient:
     async def flags(self, folder: str, uid: int, name: str, *, on: bool) -> None:
         await asyncio.to_thread(self._flags, folder, uid, name, on=on)
 
+    async def move(self, folder: str, uid: int, target: str) -> None:
+        """Copy a message into the target folder and mark the source deleted."""
+        await asyncio.to_thread(self._move, folder, uid, target)
+
     async def append_sent(self, folder: str, raw: bytes) -> None:
         await asyncio.to_thread(self._append, folder, raw)
 
@@ -116,6 +120,12 @@ class ImapClient:
         with self._connect() as client:
             client.select(_quote(folder))
             client.uid("STORE", str(uid), "+FLAGS" if on else "-FLAGS", f"({name})")
+
+    def _move(self, folder: str, uid: int, target: str) -> None:
+        with self._connect() as client:
+            client.select(_quote(folder))
+            client.uid("COPY", str(uid), _quote(target))
+            client.uid("STORE", str(uid), "+FLAGS", "(\\Deleted)")
 
     def _append(self, folder: str, raw: bytes) -> None:
         with self._connect() as client:

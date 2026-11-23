@@ -1165,6 +1165,23 @@ export interface paths {
         patch: operations["change_message_v1_mail_messages__message_id__patch"];
         trace?: never;
     };
+    "/v1/mail/messages/{message_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Message */
+        post: operations["move_message_v1_mail_messages__message_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/mail/attachments/{attachment_id}": {
         parameters: {
             query?: never;
@@ -12195,6 +12212,14 @@ export interface components {
             /** Day */
             day: number;
         };
+        /** MoveBody */
+        MoveBody: {
+            /**
+             * Folder Id
+             * Format: uuid
+             */
+            folder_id: string;
+        };
         /**
          * MyNotesIn
          * @description The notes' new text; it replaces the old one.
@@ -19456,6 +19481,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MailFlagsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailMessageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    move_message_v1_mail_messages__message_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveBody"];
             };
         };
         responses: {

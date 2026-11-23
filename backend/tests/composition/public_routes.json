@@ -353,6 +353,7 @@
     "POST /v1/files/{file_id}/transfer",
     "POST /v1/livekit/webhook",
     "POST /v1/mail/mailbox/retry",
+    "POST /v1/mail/messages/{message_id}/move",
     "POST /v1/mail/send",
     "POST /v1/mail/sync",
     "POST /v1/me/deletion",

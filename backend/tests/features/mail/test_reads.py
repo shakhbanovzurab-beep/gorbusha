@@ -99,3 +99,9 @@ async def test_a_folder_lists_its_messages_and_reading_marks_one_seen(
     ]
     assert detail.body_text == "Привет"
     assert (changed.seen, changed.starred) == (True, True)
+
+    archive_id = uuid.uuid4()
+    async with homes.transactions.begin(TenancyScope(Home.RU, org_id=store)) as session:
+        session.add(Folder(id=archive_id, org_id=store, name="Archive", role="archive"))
+    moved = await mail.move(Home.RU, store, message_id, archive_id)
+    assert moved.folder_id == archive_id

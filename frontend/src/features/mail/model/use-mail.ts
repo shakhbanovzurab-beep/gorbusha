@@ -45,6 +45,16 @@ export function useSyncMail() {
   });
 }
 
+export function useMoveMail() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, folderId }: { id: string; folderId: string }) => mailApi.move(id, folderId),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["mail"] });
+    },
+  });
+}
+
 export function useMailFlags() {
   const client = useQueryClient();
   return useMutation({
