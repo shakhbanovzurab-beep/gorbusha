@@ -7,6 +7,8 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 
@@ -112,6 +114,18 @@ class OpenCatalog(Protocol):
         self, home: Home, supplier_id: UUID, skus: tuple[str, ...]
     ) -> Mapping[str, OpenSku]:
         """The supplier's listings by SKU, for an open order's lines."""
+        ...
+
+    async def sku_of(self, session: AsyncSession, org_id: UUID, product_id: UUID) -> str | None:
+        """The SKU of a product in this home, for an event payload."""
+        ...
+
+    async def set_price(self, home: Home, org_id: UUID, sku: str, price: Decimal) -> OpenPrice:
+        """Change a supplier's purchase price for the SKU and rebuild the listing."""
+        ...
+
+    async def set_stock(self, home: Home, org_id: UUID, sku: str, stock: int) -> OpenStock:
+        """Change a supplier's stock for the SKU and rebuild the listing."""
         ...
 
 

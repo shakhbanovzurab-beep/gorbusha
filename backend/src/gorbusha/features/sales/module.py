@@ -29,7 +29,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 services.ports,
             ),
         ),
-        provides=(OPEN_SALES.bind(OpenSaleService(services.transactions)),),
+        provides=(OPEN_SALES.bind(OpenSaleService(services.transactions, services.outbox)),),
     )
 
 

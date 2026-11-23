@@ -15,6 +15,11 @@ from gorbusha.features.api_access.channels.http.open_reads import (
     build_open_sales_router,
     build_open_stores_router,
 )
+from gorbusha.features.api_access.channels.http.open_writes import (
+    build_open_order_writes,
+    build_open_price_writes,
+    build_open_sale_writes,
+)
 from gorbusha.features.api_access.infrastructure.records import API_ACCESS_MODELS
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS
@@ -35,6 +40,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_open_stores_router(authenticator, services.ports),
             build_open_orders_router(authenticator, services.ports),
             build_open_sales_router(authenticator, services.ports),
+            build_open_price_writes(authenticator, services.ports),
+            build_open_order_writes(authenticator, services.ports, services.transactions),
+            build_open_sale_writes(authenticator, services.ports),
         ),
     )
 

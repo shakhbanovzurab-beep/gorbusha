@@ -15,3 +15,9 @@ prices, the supplier directory, one side's orders, the supplier's client stores 
 sales. Each route checks the key's scope; a store and a supplier see different projections.
 The open catalogue reads the same safe market views as the cabinet, so markup and internal
 ids never leave the platform.
+
+G5.3 adds the writes: a supplier updates a purchase price or stock by SKU, a store creates a
+real order from SKUs and either side moves it through the order state machine, and a store
+records a sale. `Idempotency-Key` replays the first answer from `api_idempotency`; the sale
+path also keeps the key on the sale itself. Each write emits the same outbox event as the
+cabinet, ready for webhooks.

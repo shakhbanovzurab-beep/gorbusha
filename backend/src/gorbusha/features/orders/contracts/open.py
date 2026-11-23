@@ -49,6 +49,7 @@ class OpenOrderDraft:
     supplier_id: UUID
     lines: tuple[OpenOrderLine, ...]
     comment: str = ""
+    delivery: str = "courier"
 
 
 @dataclass(frozen=True, slots=True)

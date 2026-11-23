@@ -8,6 +8,7 @@ from uuid import UUID
 
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
+from gorbusha.features.sales.domain.sales import SaleDraft
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +41,12 @@ class OpenSales(Protocol):
         cursor: str | None = None,
     ) -> OpenSalePage:
         """The store's sales, newest first, keyset paged."""
+        ...
+
+    async def record(
+        self, home: Home, org_id: UUID, draft: SaleDraft, idempotency_key: str
+    ) -> OpenSale:
+        """Record one sale from the store's channel; a retry is the same sale."""
         ...
 
 

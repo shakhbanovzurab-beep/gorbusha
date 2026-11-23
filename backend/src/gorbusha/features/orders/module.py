@@ -47,7 +47,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         periodic_jobs=PERIODIC_JOBS,
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(OrdersAccountData(services.transactions)),
-            OPEN_ORDERS.bind(OpenOrderService(services.transactions)),
+            OPEN_ORDERS.bind(
+                OpenOrderService(services.transactions, services.ports, services.outbox)
+            ),
         ),
     )
 

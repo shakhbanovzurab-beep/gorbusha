@@ -18,6 +18,16 @@ class PriceListUpdated(DomainEvent):
     items_count: int
 
 
+class StockChanged(DomainEvent):
+    """A supplier's stock for one SKU changed through the open API."""
+
+    event_type: ClassVar[str] = "catalog.stock.changed"
+    version: ClassVar[int] = 1
+    org_id: UUID
+    product_id: UUID
+    stock: int | None
+
+
 class PriceChanged(DomainEvent):
     """A product's purchase or sale price changed during a rebuild."""
 
@@ -31,4 +41,8 @@ class PriceChanged(DomainEvent):
     new_sale: Decimal
 
 
-CATALOG_EVENTS: tuple[type[DomainEvent], ...] = (PriceListUpdated, PriceChanged)
+CATALOG_EVENTS: tuple[type[DomainEvent], ...] = (
+    PriceListUpdated,
+    PriceChanged,
+    StockChanged,
+)

@@ -84,20 +84,6 @@ def build_ingest_router(
     router = APIRouter(prefix="/v1/open", tags=["sales"])
     dependency = require_store(transactions, ports)
 
-    @router.post("/sales")
-    async def record_sale(
-        body: OpenSaleIn,
-        idempotency_key: Annotated[
-            str, Header(alias="Idempotency-Key", min_length=1, max_length=128)
-        ],
-        access: Annotated[SalesAccess, Depends(dependency)],
-    ) -> SaleOut:
-        """Record a sale; the same key and payload returns the same row."""
-        found = await ingest.record(
-            access.home, access.account_id, draft_of(body, body.channel), idempotency_key
-        )
-        return sale_out(found.sale)
-
     @router.post("/sales/telegram")
     async def record_telegram_sale(
         body: TelegramSaleIn,

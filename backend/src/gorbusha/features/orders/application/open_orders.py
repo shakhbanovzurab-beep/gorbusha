@@ -11,8 +11,14 @@ import sqlalchemy as sa
 from sqlalchemy import Row, func, select
 
 from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.orders.application.drafts import AddLine, DraftPatch, Drafts
+from gorbusha.features.orders.application.facts import OrderFacts
+from gorbusha.features.orders.application.orders import ActorContext, OrdersView
+from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.contracts.open import (
     OpenOrder,
     OpenOrderChange,
@@ -22,6 +28,7 @@ from gorbusha.features.orders.contracts.open import (
     OpenStore,
 )
 from gorbusha.features.orders.infrastructure.records import Order, OrderItem
+from gorbusha.features.workspaces.contracts import AccountKind
 
 MAX_LIMIT = 200
 
@@ -29,8 +36,15 @@ MAX_LIMIT = 200
 class OpenOrderService:
     """Reads one side's orders and the supplier's client stores."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(
+        self,
+        transactions: HomeTransactions,
+        ports: PortDirectory | None = None,
+        outbox: EventOutbox | None = None,
+    ) -> None:
         self._transactions = transactions
+        self._ports = ports
+        self._outbox = outbox
 
     async def list(
         self,
@@ -136,12 +150,52 @@ class OpenOrderService:
         user_id: UUID,
         change: OpenOrderChange,
     ) -> OpenOrder:
-        del home, org_id, kind, user_id, change
-        raise NotImplementedError
+        if self._ports is None or self._outbox is None:
+            raise NotImplementedError
+        actor = ActorContext(home, org_id, user_id, AccountKind(kind))
+        facts = await OrdersView(self._transactions, self._ports, self._outbox).transition(
+            actor, change.order_id, change.status
+        )
+        return _facts(facts)
 
     async def create(self, home: Home, org_id: UUID, draft: OpenOrderDraft) -> OpenOrder:
-        del home, org_id, draft
-        raise NotImplementedError
+        if self._ports is None or self._outbox is None:
+            raise NotImplementedError
+        drafts = Drafts(self._transactions, self._ports)
+        created = await drafts.create(home, org_id, draft.user_id)
+        if draft.comment or draft.delivery:
+            await drafts.patch(
+                home,
+                org_id,
+                created.id,
+                DraftPatch(delivery=draft.delivery, comment=draft.comment),
+            )
+        added = await drafts.add_items(
+            home,
+            org_id,
+            created.id,
+            [AddLine(draft.supplier_id, line.product_id, line.quantity) for line in draft.lines],
+        )
+        orders = await DraftSender(self._transactions, self._ports, self._outbox).send(
+            home, org_id, draft.user_id, added.id
+        )
+        if not orders:
+            raise NotImplementedError
+        return _facts(orders[0])
+
+
+def _facts(facts: OrderFacts) -> OpenOrder:
+    return OpenOrder(
+        facts.id,
+        facts.number,
+        facts.store_id,
+        facts.supplier_id,
+        facts.status,
+        facts.total,
+        "RUB",
+        facts.created_at,
+        facts.updated_at,
+    )
 
 
 def _order(row: Order, total: Decimal) -> OpenOrder:

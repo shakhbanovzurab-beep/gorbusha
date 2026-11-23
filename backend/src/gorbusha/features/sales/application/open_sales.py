@@ -8,9 +8,12 @@ from uuid import UUID
 import sqlalchemy as sa
 
 from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.sales.application.ingest import SalesIngest
 from gorbusha.features.sales.contracts.open import OpenSale, OpenSalePage
+from gorbusha.features.sales.domain.sales import SaleDraft
 from gorbusha.features.sales.infrastructure.records import Sale
 
 MAX_LIMIT = 200
@@ -19,8 +22,9 @@ MAX_LIMIT = 200
 class OpenSaleService:
     """Reads a store's sales by its external cursor."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: HomeTransactions, outbox: EventOutbox | None = None) -> None:
         self._transactions = transactions
+        self._outbox = outbox
 
     async def list(
         self,
@@ -70,6 +74,26 @@ class OpenSaleService:
             for row in rows
         )
         return OpenSalePage(items, _encode(rows[-1]) if extra and rows else None)
+
+    async def record(
+        self, home: Home, org_id: UUID, draft: SaleDraft, idempotency_key: str
+    ) -> OpenSale:
+        """Record the sale through the same service as the cabinet's ingestion."""
+        if self._outbox is None:
+            raise NotImplementedError
+        result = await SalesIngest(self._transactions, self._outbox).record(
+            home, org_id, draft, idempotency_key
+        )
+        sale = result.sale
+        return OpenSale(
+            sale.id,
+            sale.number,
+            org_id,
+            sale.channel,
+            sale.status,
+            sale.total,
+            sale.occurred_at,
+        )
 
 
 def _encode(row: Sale) -> str:

@@ -2,16 +2,24 @@
 
 import base64
 import binascii
+from datetime import UTC, datetime
+from decimal import Decimal
+from http import HTTPStatus
 from typing import Any
 from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy import Row, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.catalog.application.importer import recompute_listings
 from gorbusha.features.catalog.application.market_query import MARKET, MARKET_OFFER
+from gorbusha.features.catalog.contracts.events import StockChanged
 from gorbusha.features.catalog.contracts.open import (
     OpenPrice,
     OpenProduct,
@@ -24,6 +32,7 @@ from gorbusha.features.catalog.contracts.open import (
 from gorbusha.features.catalog.infrastructure.records import (
     CatalogProduct,
     MarketListing,
+    ProductOffer,
 )
 
 MAX_LIMIT = 200
@@ -32,8 +41,9 @@ MAX_LIMIT = 200
 class OpenCatalogService:
     """Reads the market for a store and the supplier's own rows for a supplier."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: HomeTransactions, outbox: EventOutbox | None = None) -> None:
         self._transactions = transactions
+        self._outbox = outbox
 
     async def products(
         self,
@@ -249,6 +259,84 @@ class OpenCatalogService:
             for row in rows
             if row.sku is not None
         }
+
+    async def sku_of(self, session: AsyncSession, org_id: UUID, product_id: UUID) -> str | None:
+        return await session.scalar(
+            select(MarketListing.sku).where(
+                MarketListing.org_id == org_id, MarketListing.product_id == product_id
+            )
+        )
+
+    async def set_price(self, home: Home, org_id: UUID, sku: str, price: Decimal) -> OpenPrice:
+        """Update the SKU's purchase prices and rebuild its listing."""
+        if price <= 0:
+            raise AppError("price_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+        now = datetime.now(UTC)
+        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            offers = list(
+                await session.scalars(
+                    select(ProductOffer).where(
+                        ProductOffer.org_id == org_id, ProductOffer.sku == sku
+                    )
+                )
+            )
+            if not offers:
+                raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
+            products = {offer.product_id for offer in offers}
+            for offer in offers:
+                offer.price = price
+            await session.flush()
+            await recompute_listings(session, org_id, products, now, self._outbox)
+            session.expire_all()
+            listing = await session.scalar(
+                select(MarketListing).where(
+                    MarketListing.org_id == org_id, MarketListing.sku == sku
+                )
+            )
+            if listing is None:
+                raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
+            return OpenPrice(sku, listing.purchase_price, org_id, listing.updated_at)
+
+    async def set_stock(self, home: Home, org_id: UUID, sku: str, stock: int) -> OpenStock:
+        """Update the SKU's stock and rebuild its listing."""
+        if stock < 0:
+            raise AppError("stock_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+        now = datetime.now(UTC)
+        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            offers = list(
+                await session.scalars(
+                    select(ProductOffer).where(
+                        ProductOffer.org_id == org_id, ProductOffer.sku == sku
+                    )
+                )
+            )
+            if offers:
+                products = {offer.product_id for offer in offers}
+                for offer in offers:
+                    offer.stock = stock
+                await session.flush()
+                await recompute_listings(session, org_id, products, now, self._outbox)
+            session.expire_all()
+            listing = await session.scalar(
+                select(MarketListing).where(
+                    MarketListing.org_id == org_id, MarketListing.sku == sku
+                )
+            )
+            if listing is None:
+                raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
+            if not offers:
+                listing.stock = stock
+                listing.updated_at = now
+            if self._outbox is not None:
+                await self._outbox.add(
+                    session,
+                    StockChanged(
+                        org_id=org_id,
+                        product_id=listing.product_id,
+                        stock=listing.stock,
+                    ),
+                )
+            return OpenStock(sku, listing.stock, listing.updated_at)
 
 
 def _product(row: Row[tuple[object, ...]]) -> OpenProduct:

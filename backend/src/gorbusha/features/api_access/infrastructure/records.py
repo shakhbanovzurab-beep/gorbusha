@@ -24,7 +24,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase
@@ -75,6 +75,23 @@ class ApiKeyRecord(ModelBase):
     expires_at: Mapped[datetime | None] = moment(nullable=True)
     rate_limit_per_minute: Mapped[int] = mapped_column(Integer, server_default=text("60"))
     request_count: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+
+
+class ApiIdempotencyRecord(ModelBase):
+    """The answer of one open write, replayed for the same account and key."""
+
+    __tablename__ = "api_idempotency"
+    __table_args__ = (
+        CheckConstraint("length(key) BETWEEN 1 AND 128", name="key_length"),
+        CheckConstraint("length(path) BETWEEN 1 AND 512", name="path_length"),
+    )
+
+    account_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    key: Mapped[str] = mapped_column(Text, primary_key=True)
+    path: Mapped[str] = mapped_column(Text)
+    status: Mapped[int] = mapped_column(Integer)
+    body: Mapped[dict[str, object]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = moment(default_now=True)
 
 
 class ApiRequestLogRecord(ModelBase):
@@ -200,6 +217,7 @@ class TelegramConnectionRecord(ModelBase):
 
 API_ACCESS_MODELS = (
     ApiKeyRecord,
+    ApiIdempotencyRecord,
     ApiRequestLogRecord,
     WebhookEndpointRecord,
     WebhookDeliveryRecord,

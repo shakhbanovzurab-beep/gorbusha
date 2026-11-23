@@ -1728,27 +1728,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/open/sales": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Sales */
-        get: operations["list_sales_v1_open_sales_get"];
-        put?: never;
-        /**
-         * Record Sale
-         * @description Record a sale; the same key and payload returns the same row.
-         */
-        post: operations["record_sale_v1_open_sales_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/open/sales/telegram": {
         parameters: {
             query?: never;
@@ -1932,11 +1911,81 @@ export interface paths {
         /** List Orders */
         get: operations["list_orders_v1_open_orders_get"];
         put?: never;
+        /** Create Order */
+        post: operations["create_order_v1_open_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/open/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sales */
+        get: operations["list_sales_v1_open_sales_get"];
+        put?: never;
+        /** Record Sale */
+        post: operations["record_sale_v1_open_sales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/open/prices/{sku}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Price */
+        put: operations["set_price_v1_open_prices__sku__put"];
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/open/stock/{sku}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Stock */
+        put: operations["set_stock_v1_open_stock__sku__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/open/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Order */
+        patch: operations["change_order_v1_open_orders__order_id__patch"];
         trace?: never;
     };
     "/v1/ws/tickets": {
@@ -11035,28 +11084,24 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
-        /**
-         * OpenSaleIn
-         * @description A sale from a store's external channel.
-         */
-        OpenSaleIn: {
-            /** External Id */
-            external_id: string;
-            channel: components["schemas"]["SaleChannel"];
-            status: components["schemas"]["SaleStatus"];
+        /** OpenSaleLineIn */
+        OpenSaleLineIn: {
             /**
-             * Customer
+             * Sku
              * @default
              */
-            customer: string;
-            /** Bot Username */
-            bot_username?: string | null;
-            /** Manager */
-            manager?: string | null;
-            /** Occurred At */
-            occurred_at?: string | null;
-            /** Items */
-            items: components["schemas"]["SaleLineIn"][];
+            sku: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Price */
+            price: number | string;
+            /**
+             * Cost
+             * @default 0
+             */
+            cost: number | string;
         };
         /** OpenSaleOut */
         OpenSaleOut: {
@@ -11090,6 +11135,27 @@ export interface components {
             items: components["schemas"]["OpenSaleOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** OrderCreateIn */
+        OrderCreateIn: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Items */
+            items: components["schemas"]["OrderLineIn"][];
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /**
+             * Delivery Kind
+             * @default courier
+             * @enum {string}
+             */
+            delivery_kind: "pickup" | "courier" | "transport";
         };
         /**
          * OrderEventOut
@@ -11142,6 +11208,13 @@ export interface components {
             price: string;
             /** Currency */
             currency: string;
+        };
+        /** OrderLineIn */
+        OrderLineIn: {
+            /** Sku */
+            sku: string;
+            /** Quantity */
+            quantity: number;
         };
         /**
          * OrderList
@@ -11741,6 +11814,11 @@ export interface components {
              * @description A text the change sends or writes, shown as is.
              */
             body: string | null;
+        };
+        /** PriceIn */
+        PriceIn: {
+            /** Price */
+            price: number | string;
         };
         /**
          * PriceListDetailOut
@@ -12571,6 +12649,24 @@ export interface components {
          * @enum {string}
          */
         SaleChannel: "telegram" | "site" | "retail" | "api";
+        /** SaleCreateIn */
+        SaleCreateIn: {
+            /** External Id */
+            external_id: string;
+            /** At */
+            at?: string | null;
+            /** @default api */
+            channel: components["schemas"]["SaleChannel"];
+            /**
+             * Customer
+             * @default
+             */
+            customer: string;
+            /** Items */
+            items: components["schemas"]["OpenSaleLineIn"][];
+            /** @default paid */
+            status: components["schemas"]["SaleStatus"];
+        };
         /** SaleItemOut */
         SaleItemOut: {
             /** Sku */
@@ -13557,6 +13653,11 @@ export interface components {
          * @enum {string}
          */
         StatusFilter: "open" | "done" | "todo" | "in_progress";
+        /** StatusIn */
+        StatusIn: {
+            /** Status */
+            status: string;
+        };
         /**
          * StepOut
          * @description A step of an answer: the tool's name or a reasoning code, the argument it showed, how it
@@ -13655,6 +13756,11 @@ export interface components {
          * @enum {string}
          */
         StockFilter: "all" | "in" | "out";
+        /** StockIn */
+        StockIn: {
+            /** Stock */
+            stock: number;
+        };
         /** StockOut */
         StockOut: {
             /** Sku */
@@ -18687,78 +18793,6 @@ export interface operations {
             };
         };
     };
-    list_sales_v1_open_sales_get: {
-        parameters: {
-            query?: {
-                since?: string | null;
-                limit?: number;
-                cursor?: string | null;
-            };
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OpenSalePageOut"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    record_sale_v1_open_sales_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-                "X-Portal-Role"?: string | null;
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OpenSaleIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SaleOut"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     record_telegram_sale_v1_open_sales_telegram_post: {
         parameters: {
             query?: never;
@@ -19170,6 +19204,226 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpenOrderPageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_order_v1_open_orders_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A key unique to one logical operation, repeated on each retry of it: a retry returns the first outcome and applies nothing again. */
+                "Idempotency-Key": string;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenOrderOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sales_v1_open_sales_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenSalePageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_sale_v1_open_sales_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A key unique to one logical operation, repeated on each retry of it: a retry returns the first outcome and applies nothing again. */
+                "Idempotency-Key": string;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenSaleOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_price_v1_open_prices__sku__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_stock_v1_open_stock__sku__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_order_v1_open_orders__order_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenOrderOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
