@@ -83,5 +83,15 @@
     "replySent": "Balasan terkirim ke {name}",
     "archived": "{count, plural, other {# email diarsipkan}}",
     "moved": "{folder, select, inbox {“{subject}” dipindahkan ke Kotak masuk} drafts {“{subject}” dipindahkan ke Draf} sent {“{subject}” dipindahkan ke Terkirim} archive {“{subject}” dipindahkan ke Arsip} trash {“{subject}” dipindahkan ke Sampah} other {“{subject}” dipindahkan}}"
+  },
+  "compose": {
+    "title": "Email baru",
+    "to": "Kepada",
+    "cc": "Cc",
+    "subject": "Subjek",
+    "body": "Tulis pesan…",
+    "send": "Kirim",
+    "sent": "Email terkirim",
+    "failed": "Isi penerima, subjek, dan pesan"
   }
 }

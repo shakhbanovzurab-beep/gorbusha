@@ -83,5 +83,15 @@
     "replySent": "{name}에게 답장을 보냈어요",
     "archived": "{count, plural, other {메일 #개를 보관했어요}}",
     "moved": "{folder, select, inbox {“{subject}”을(를) 받은편지함으로 옮겼어요} drafts {“{subject}”을(를) 임시보관함으로 옮겼어요} sent {“{subject}”을(를) 보낸편지함으로 옮겼어요} archive {“{subject}”을(를) 보관함으로 옮겼어요} trash {“{subject}”을(를) 휴지통으로 옮겼어요} other {“{subject}”을(를) 옮겼어요}}"
+  },
+  "compose": {
+    "title": "새 메일",
+    "to": "받는 사람",
+    "cc": "참조",
+    "subject": "제목",
+    "body": "메시지를 작성하세요…",
+    "send": "보내기",
+    "sent": "메일을 보냈습니다",
+    "failed": "받는 사람, 제목, 본문을 입력하세요"
   }
 }

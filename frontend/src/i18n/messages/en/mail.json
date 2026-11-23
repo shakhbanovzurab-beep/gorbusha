@@ -83,5 +83,15 @@
     "replySent": "Reply sent to {name}",
     "archived": "{count, plural, one {Archived # email} other {Archived # emails}}",
     "moved": "{folder, select, inbox {Moved “{subject}” to Inbox} drafts {Moved “{subject}” to Drafts} sent {Moved “{subject}” to Sent} archive {Moved “{subject}” to Archive} trash {Moved “{subject}” to Trash} other {Moved “{subject}”}}"
+  },
+  "compose": {
+    "title": "New email",
+    "to": "To",
+    "cc": "Cc",
+    "subject": "Subject",
+    "body": "Write a message…",
+    "send": "Send",
+    "sent": "Email sent",
+    "failed": "Enter a recipient, a subject and a message"
   }
 }

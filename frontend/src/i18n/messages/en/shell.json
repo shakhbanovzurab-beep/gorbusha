@@ -23,7 +23,8 @@
     "knowledge": "Knowledge",
     "downloadApp": "Download the app",
     "appGroup": "App",
-    "workspacesGroup": "Workspaces"
+    "workspacesGroup": "Workspaces",
+    "mail": "Mail"
   },
   "workspaceNav": {
     "home": "Home",

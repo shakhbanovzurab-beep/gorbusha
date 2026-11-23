@@ -19,16 +19,15 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<LoginEntr
   const entry = socialReturnOf(params);
   if (entry.kind === "session") {
     const outcome = await finishSocialSignIn(entry.ticket);
-    if (outcome.kind === "refused")
-      throw redirect(socialRefusalPath("/app/login", outcome.problem, safeNext(next)));
+    if (outcome.kind === "refused") throw redirect(socialRefusalPath("/app/login", outcome.problem, safeNext(next)));
     const access = await loadPortalAccess(true);
-    throw redirect(portalHomeOf(access?.roles ?? ["supplier"], next));
+    throw redirect(access === null ? "/app/start" : portalHomeOf(access.roles, next));
   }
   if (entry.kind === "consent") return entry;
   const me = await startSession();
   if (me !== null) {
     const access = await loadPortalAccess(true);
-    throw redirect(portalHomeOf(access?.roles ?? ["supplier"], next));
+    throw redirect(access === null ? "/app/start" : portalHomeOf(access.roles, next));
   }
   return { ...entry, next: next ?? undefined };
 }

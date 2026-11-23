@@ -83,5 +83,15 @@
     "replySent": "Yanıt gönderildi: {name}",
     "archived": "{count, plural, one {# e-posta arşivlendi} other {# e-posta arşivlendi}}",
     "moved": "{folder, select, inbox {“{subject}” Gelen kutusuna taşındı} drafts {“{subject}” Taslaklara taşındı} sent {“{subject}” Gönderilenlere taşındı} archive {“{subject}” arşivlendi} trash {“{subject}” Çöp kutusuna taşındı} other {“{subject}” taşındı}}"
+  },
+  "compose": {
+    "title": "Yeni e-posta",
+    "to": "Kime",
+    "cc": "Cc",
+    "subject": "Konu",
+    "body": "Bir mesaj yazın…",
+    "send": "Gönder",
+    "sent": "E-posta gönderildi",
+    "failed": "Alıcı, konu ve mesaj girin"
   }
 }

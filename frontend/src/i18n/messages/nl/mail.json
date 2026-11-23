@@ -83,5 +83,15 @@
     "replySent": "Antwoord verstuurd naar {name}",
     "archived": "{count, plural, one {# e-mail gearchiveerd} other {# e-mails gearchiveerd}}",
     "moved": "{folder, select, inbox {‘{subject}’ verplaatst naar Inbox} drafts {‘{subject}’ verplaatst naar Concepten} sent {‘{subject}’ verplaatst naar Verzonden} archive {‘{subject}’ verplaatst naar Archief} trash {‘{subject}’ verplaatst naar Prullenbak} other {‘{subject}’ verplaatst}}"
+  },
+  "compose": {
+    "title": "Nieuwe e-mail",
+    "to": "Aan",
+    "cc": "Cc",
+    "subject": "Onderwerp",
+    "body": "Schrijf een bericht…",
+    "send": "Verzenden",
+    "sent": "E-mail verzonden",
+    "failed": "Vul ontvanger, onderwerp en bericht in"
   }
 }

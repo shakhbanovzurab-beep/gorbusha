@@ -17,6 +17,7 @@ CABINET_PAGES: Final[Mapping[str, str]] = {
     "/app/dashboard": "an overview of orders, revenue and prices",
     "/app/orders": "orders and their status",
     "/app/messages": "messages with buyers",
+    "/app/mail": "the account mailbox",
     "/app/stores": "shops registered on the platform, our clients",
     "/app/products": "the catalogue of products, supplier offers and markups",
     "/app/meetings": "video meetings",

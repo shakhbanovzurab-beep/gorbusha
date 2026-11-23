@@ -31,6 +31,7 @@ export const userPanelRoutes: RouteObject[] = [
         ),
       },
       { path: "messages", ...page(() => import("../pages/user/messages")) },
+      { path: "mail", ...page(() => import("../pages/user/mail")) },
       { path: "orders", ...page(() => import("../pages/user/orders")) },
       { path: "stores", ...page(() => import("../pages/user/stores")) },
       { path: "products", ...page(() => import("../pages/user/products")) },

@@ -83,5 +83,15 @@
     "replySent": "Réponse envoyée à {name}",
     "archived": "{count, plural, one {# e-mail archivé} many {# d’e-mails archivés} other {# e-mails archivés}}",
     "moved": "{folder, select, inbox {« {subject} » déplacé dans la boîte de réception} drafts {« {subject} » déplacé dans Brouillons} sent {« {subject} » déplacé dans Envoyés} archive {« {subject} » déplacé dans Archives} trash {« {subject} » déplacé dans la corbeille} other {« {subject} » déplacé}}"
+  },
+  "compose": {
+    "title": "Nouvel e-mail",
+    "to": "À",
+    "cc": "Cc",
+    "subject": "Objet",
+    "body": "Écrivez un message…",
+    "send": "Envoyer",
+    "sent": "E-mail envoyé",
+    "failed": "Indiquez un destinataire, un objet et un message"
   }
 }

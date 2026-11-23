@@ -5,6 +5,7 @@ import {
   Kanban,
   LayoutDashboard,
   type LucideIcon,
+  Mail,
   MessageSquare,
   Store,
   TrendingUp,
@@ -76,6 +77,7 @@ export function userPanelItems(t: ShellT): NavGroup[] {
       label: t("nav.communicationsGroup"),
       items: [
         { id: "meetings", title: t("nav.meetings"), url: "/app/meetings", icon: Video },
+        { id: "mail", title: t("nav.mail"), url: "/app/mail", icon: Mail },
         { id: "calendar", title: t("nav.calendar"), url: "/app/calendar", icon: Calendar },
       ],
     },

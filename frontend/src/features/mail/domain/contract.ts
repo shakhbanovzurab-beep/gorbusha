@@ -1,0 +1,47 @@
+export type MailFolder = {
+  id: string;
+  name: string;
+  role: string;
+  unread: number;
+  total: number;
+};
+
+export type MailAddress = { name: string; address: string };
+
+export type MailMessage = {
+  id: string;
+  folder_id: string;
+  subject: string;
+  from_name: string;
+  from_address: string;
+  to: MailAddress[];
+  cc: MailAddress[];
+  sent_at: string;
+  snippet: string;
+  seen: boolean;
+  starred: boolean;
+  has_attachments: boolean;
+};
+
+export type MailAttachment = {
+  id: string;
+  filename: string;
+  content_type: string;
+  size_bytes: number;
+};
+
+export type MailDetail = MailMessage & {
+  body_text: string;
+  body_html: string | null;
+  attachments: MailAttachment[];
+};
+
+export type SendMail = {
+  to: string[];
+  cc: string[];
+  subject: string;
+  text: string;
+  html?: string | null;
+};
+
+export type Flags = { seen?: boolean; starred?: boolean; deleted?: boolean };

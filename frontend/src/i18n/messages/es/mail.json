@@ -83,5 +83,15 @@
     "replySent": "Respuesta enviada a {name}",
     "archived": "{count, plural, one {Se archivó # correo} many {Se archivaron # de correos} other {Se archivaron # correos}}",
     "moved": "{folder, select, inbox {Se movió «{subject}» a la Bandeja de entrada} drafts {Se movió «{subject}» a Borradores} sent {Se movió «{subject}» a Enviados} archive {Se movió «{subject}» a Archivados} trash {Se movió «{subject}» a la papelera} other {Se movió «{subject}»}}"
+  },
+  "compose": {
+    "title": "Nuevo correo",
+    "to": "Para",
+    "cc": "Cc",
+    "subject": "Asunto",
+    "body": "Escribe un mensaje…",
+    "send": "Enviar",
+    "sent": "Correo enviado",
+    "failed": "Indica destinatario, asunto y mensaje"
   }
 }
