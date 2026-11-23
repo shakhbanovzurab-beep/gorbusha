@@ -2,7 +2,6 @@
 
 import { toast } from "sonner";
 
-import { refreshFileShares } from "@/features/workspace/model/resources";
 import { saveFile } from "@/lib/save-file";
 
 import { filesApi } from "../api/files-api";
@@ -100,11 +99,8 @@ export async function downloadFile(file: FileItem, words: FileActionWords) {
   }
 }
 
-/**
- * Hides the file now and deletes it for good once the toast closes without Undo. `sharedIn` lists the
- * workspaces it leaves, already joined for the user's language ("Lumen and Acme"); empty when none.
- */
-export function deleteFile(file: FileItem, sharedIn: string, words: FileActionWords) {
+/** Hides the file now and deletes it for good once the toast closes without Undo. */
+export function deleteFile(file: FileItem, words: FileActionWords) {
   const { t, common } = words;
   let settled = false;
   pendingDeletes.files.add(file.id);
@@ -116,7 +112,6 @@ export function deleteFile(file: FileItem, sharedIn: string, words: FileActionWo
       () => {
         pendingDeletes.files.delete(file.id);
         void storageResource.refresh();
-        if (sharedIn) refreshFileShares();
       },
       (error: unknown) => {
         pendingDeletes.files.delete(file.id);
@@ -126,7 +121,6 @@ export function deleteFile(file: FileItem, sharedIn: string, words: FileActionWo
     );
   };
   toast(t("deleted", { name: file.name }), {
-    description: sharedIn ? t("deletedShared", { workspaces: sharedIn }) : undefined,
     action: {
       label: common("actions.undo"),
       onClick: () => {

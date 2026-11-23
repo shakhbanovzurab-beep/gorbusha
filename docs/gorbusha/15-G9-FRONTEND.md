@@ -15,10 +15,9 @@ orphaned screens are gone; the gates are green and the production build contains
    detail route is mounted; meetings stay account-only, without workspace sharing cards.
 3. **Leo's page list matches the router.** `/app/inbox`, `/app/mail` and the orphaned pages
    are gone from `cabinet_pages`; notes and calendar remain. The router/Leo test is green.
-4. **Workspace sharing UI on file manager stays dormant.** File-manager still renders the
-   retained workspace widgets, but the file-manager mocks are deleted; the production build
-   contains no mock. Removing the sharing widget itself belongs to the account-board
-   follow-up in G8.
+4. **Workspace sharing UI removed from the file manager.** G8.9 deletes the dormant share
+   dialog, the "shared" filter, the share badge and the workspace knowledge picker from the
+   file manager; Kanban's own file picker stays. The production build contains no mock.
 5. **Unserved-slices list is empty.** `isServed` now keeps every remaining slice; its test
    checks that notes and calendar are served in API mode.
 6. **Docs and i18n sources updated.** Deleted slices are removed from `LOCALIZED_SOURCES`;
@@ -35,14 +34,15 @@ orphaned screens are gone; the gates are green and the production build contains
 
 ## Remaining mocks
 
-Mocks still registered are for slices whose admin/payment API is not published yet:
-admin billing, admin plans/promo codes, the payment
-checkout/sales-inquiry part of upgrade, and the retained workspace/chats development
-widgets that are not routed. They are development-only; the production build strips them.
-`dev:api` covers every routed screen of the shipped slices.
+Admin billing, admin plans/promo codes, the upgrade payment routes and Settings › Billing
+mocks are gone: the catalogue, sales inquiry and usage read the API, while checkout/top-up
+answer `payments_unavailable` until an acquirer is configured. Only the retained
+workspace/chats development widgets that are not routed still register mocks; the
+production build strips them. `dev:api` covers every routed screen of the shipped slices.
 
 ## Deferred
 
-- Account boards/rooms and Leo's account toolset (G8.2, G8.3, G8.7).
-- Unified Gorbusha plan catalogue and admin finance/billing API (G8.8).
-- Connector screen/provider flows (G8.9, GB-D11).
+- Payment provider flows (checkout, invoices, cards, token packs) once an acquirer is
+  configured; Admin › Finance returns with real payment data.
+- Mail and calendar provider sync when a provider is confirmed (GB-D11).
+- The unrouted workspace/chats development widgets and their mocks.

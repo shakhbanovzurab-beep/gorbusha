@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 
-import { Folder, Share2 } from "lucide-react";
-import { useFormatter, useTranslations } from "use-intl";
+import { Folder } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
 
 import type { FileItem } from "../domain/contract";
-import { useFileManager } from "./file-manager-store";
 import { LeoBadge } from "./leo-badge";
 
 const hidden = (chunks: ReactNode) => <span className="sr-only">{chunks}</span>;
@@ -16,7 +15,7 @@ const userText = (chunks: ReactNode) => (
   </span>
 );
 
-/** Where a file lives and who else answers from it: its folder, Leo, and the workspaces it is shared in. */
+/** Where a file lives and who else answers from it: its folder and Leo. */
 export function FileBadges({
   file,
   folderName,
@@ -27,13 +26,6 @@ export function FileBadges({
   className?: string;
 }) {
   const t = useTranslations("fileManager");
-  const format = useFormatter();
-  const { sharedIn } = useFileManager();
-  const shared = sharedIn(file.id);
-  const workspaces = format.list(
-    shared.map((w) => w.name),
-    { type: "unit", style: "short" },
-  );
   return (
     <span className={className}>
       {folderName ? (
@@ -43,12 +35,6 @@ export function FileBadges({
         </Badge>
       ) : null}
       <LeoBadge leo={file.leo} />
-      {shared.length ? (
-        <Badge variant="outline" className="max-w-40 gap-1" title={t("file.sharedIn", { workspaces })}>
-          <Share2 aria-hidden="true" />
-          {t.rich("file.sharedInHidden", { workspaces, hidden, name: userText })}
-        </Badge>
-      ) : null}
     </span>
   );
 }

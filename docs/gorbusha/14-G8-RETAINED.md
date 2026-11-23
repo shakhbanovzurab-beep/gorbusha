@@ -1,8 +1,8 @@
 # G8 — Retained collaboration adaptation
 
 **Goal:** the retained collaboration slices work under Gorbusha accounts and the reduced
-product surface. This package is being delivered in parts; the table below says what is
-live now and what remains.
+product surface. The package is delivered; what still needs a real host or provider is
+recorded at the end.
 
 ## Delivered
 
@@ -33,30 +33,47 @@ live now and what remains.
    registry and its `mocks/` directory is deleted; the screens use the real board API.
 8. **Canonical pages for Leo.** The agent's page list drops `/app/mail` and gains
    `/app/notes` and `/app/notes/:id`, keeping the gate green.
+9. **G8.2 account boards.** Boards, columns, placements and board stickers carry a nullable
+   `org_id`; `board_scope` admits an account board to the transaction's account and a
+   personal board to its owner. Board routes resolve the panel's account from
+   `X-Portal-Role` after the cabinet check, so both panels create and share account boards.
+   A card has one place per board; a member may move a card another member placed. Stickers
+   made on an account board belong to the account. Migration `f8a9b0c1d2e3`.
+10. **G8.3 account rooms.** A room with `org_id` belongs to the account: `room_scope`
+    admits the account's members to the room, its calls, bans, chat, recordings and board,
+    while a personal room keeps its owner. Room and recording routes resolve the panel
+    account; the shop's meetings screen reads the same live rooms. Migration `1a2b3c4d5e6f`.
+11. **G8.7 Leo in the account's context.** A turn carries its thread's account into the tool
+    scope, so task, file, meeting, room and billing reads name the account; no tool reads
+    another account's rows. New read toolsets cover the account's own domains:
+    `catalog.search_products`, `orders.list`, `analytics.summary` and
+    `support.list_tickets`; writes keep their approval cards.
+12. **G8.8 one plan catalogue on the API.** Admin › Plans and promo codes read and write
+    `/v1/admin/plans` and `/v1/admin/promo-codes`, the same catalogue the pricing page sells;
+    the admin screen is mounted and its mocks are gone. Admin › Finance and Settings ›
+    Billing's invoice/card demo are removed because no payment provider is configured.
+    Checkout and the token top-up answer `503 payments_unavailable`; the sales inquiry and
+    usage read the real API.
+13. **G8.9 connectors and the file manager.** Settings › Connectors is exposed on the real
+    `/v1/connectors*` routes. The file manager's dormant workspace-sharing widget, the
+    "shared" filter and the knowledge share picker are removed; Kanban's file picker stays.
 
-## Remaining G8 work
+## Remaining, blocked on a provider or host
 
-- **G8.2 account boards.** Boards are still personal; account boards shared by members need
-  a board `account_id`, a board resource and placement changes. Personal boards, permissions
-  and account isolation already work.
-- **G8.3 account rooms.** Rooms carry `org_id` and now read through the account policy, but
-  the cabinet still opens personal rooms; an account room flow (and `/store/meet` parity)
-  is not wired.
-- **G8.7 Leo account context.** Leo still uses the retained workspace thread scope; the
-  account toolset rewrite (catalog/orders/analytics/support tools, no workspace/hub tools)
-  is not done.
-- **G8.8 Studio/billing.** Upgrade and `/v1/settings/usage` already read the API; admin
-  billing and the unified Gorbusha plan catalogue/entitlement gates remain.
-- **G8.9 Connectors.** The OAuth core remains, but the settings screen is not exposed; mail
-  and calendar sync stay out until a provider is confirmed.
+- Payment checkout, invoices and cards wait for the acquirer's credentials; the routes and
+  the cabinet's failure path exist.
+- Mail and calendar sync wait for a confirmed provider (GB-D11).
+- G10's production measurements, penetration test and go/no-go wait for the production
+  host, domain/TLS and LiveKit/TURN credentials.
 
 ## Verified
 
-- Backend: files, tasks and workspaces suites pass under the account policy; calendar tests
-  cover existence/isolation, create/list/update/cancel and an invalid window; the local API
-  created and listed a real event.
-- Frontend: **554 tests**, typecheck, build, React Doctor **100**; notes routes, mail removal
-  and the Leo page gate pass.
-- Backend gates: Python Doctor **100**, mypy strict, Ruff, import-linter 9/9.
+- Backend: tasks, meetings, billing and composition suites pass; the new account-board test
+  proves a teammate sees the account's board and an outsider does not; account-room tests
+  cover a teammate's list and rename; a turn test proves the thread's account reaches the
+  tool scope. Python Doctor **100**, mypy strict, Ruff and import-linter 9/9.
+- Frontend: **513 tests**, typecheck, build (986 files, no mocks) and React Doctor **100**;
+  the admin plan catalogue, the connector section and the file manager pass their gates.
 - Notes tests that invoke media tools still fail on this macOS host because `prlimit` is
-  absent; that is the documented environment gap, not the access change.
+  absent; the composition storage suites need the object store. Both are environment gaps,
+  not access changes.

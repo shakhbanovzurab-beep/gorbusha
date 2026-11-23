@@ -23,7 +23,7 @@ import { FILE_KINDS, type FileKind } from "../domain/contract";
 import { DEFAULT_FILTER, FILE_SHOWS, FILE_SORTS, type FileShow, type FileSort, isFiltered } from "../domain/filters";
 import { useFileManager } from "./file-manager-store";
 
-/** What to show (starred, used by Leo, shared in workspaces), which type, and in what order. */
+/** What to show (starred or used by Leo), which type, and in what order. */
 export function FileManagerToolbar() {
   const t = useTranslations("fileManager");
   const { filter, setFilter } = useFileManager();

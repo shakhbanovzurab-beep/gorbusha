@@ -9,7 +9,6 @@ import { LoadError } from "@/components/feedback";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useFileSelection } from "@/features/workspace/ui/knowledge/file-selection";
 import { formatBytes } from "@/i18n/format-units";
 
 import type { FileItem } from "../domain/contract";
@@ -89,21 +88,5 @@ export function FilePicker({ isSelected, onToggle, unavailable, label }: FilePic
         })}
       </ul>
     </div>
-  );
-}
-
-/** The picker inside a workspace's "Share from my files" dialog: only files Leo can read, not shared there yet. */
-export function WorkspaceFilePicker() {
-  const t = useTranslations("fileManager");
-  const blocker = useLeoBlocker();
-  const selection = useFileSelection();
-  if (!selection) return null;
-  return (
-    <FilePicker
-      label={t("picker.yourFiles")}
-      isSelected={selection.isSelected}
-      onToggle={(file) => selection.toggle(file)}
-      unavailable={(file) => blocker(file) ?? (selection.sharedHere.has(file.id) ? t("picker.alreadyShared") : null)}
-    />
   );
 }

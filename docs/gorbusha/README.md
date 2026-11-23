@@ -103,11 +103,13 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   handlers; orphaned hubs, knowledge base, productivity, desktop download, mail and inbox screens are deleted;
   notes/calendar routes and Leo's page list match the router; the build contains no mocks. Details:
   [15-G9-FRONTEND.md](15-G9-FRONTEND.md).
-- **G8 (retained collaboration) is in progress.** Account access replaces per-resource sharing for files,
-  tasks, meetings and notes; the new calendar slice serves both panels; `/app/notes/:id` is restored; mail,
-  Account › Messengers and Jira are removed from the UI; kanban mocks are gone. Account boards, account rooms,
-  Leo's account toolset, the unified plan catalogue and the connector screen remain. Details:
-  [14-G8-RETAINED.md](14-G8-RETAINED.md).
+- **G8 (retained collaboration) is delivered.** Account access replaces per-resource sharing for files,
+  tasks, meetings and notes; the calendar slice serves both panels; `/app/notes/:id` is restored; mail,
+  Account › Messengers and Jira are removed from the UI; kanban mocks are gone. Account boards and rooms are
+  shared by the account's members; Leo works in the account's context with catalog, orders, analytics and
+  support tools; Admin › Plans sells from the same catalogue as the pricing page; Settings › Connectors is on
+  the API and the file manager's sharing widget is gone. Payment checkout and provider sync wait for
+  credentials. Details: [14-G8-RETAINED.md](14-G8-RETAINED.md).
 - **G7 (support) is implemented in the working tree.** A person opens a ticket with category, files and a
   thread; the operator answers from one inbox with status, assignee, priority, internal notes and canned replies;
   the same ticket store serves both views, mails acknowledge and notify, and the support mocks are gone. Details:

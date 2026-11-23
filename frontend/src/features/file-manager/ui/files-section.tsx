@@ -62,9 +62,8 @@ function NothingHere({
 export function FilesSection({ files, view, heading, leading, showFolder, folderId, empty }: FilesSectionProps) {
   const t = useTranslations("fileManager");
   const format = useFormatter();
-  const { filter, setFilter, sharedIn } = useFileManager();
-  const shared = new Set(files.filter((f) => sharedIn(f.id).length > 0).map((f) => f.id));
-  const shown = applyFilter(files, filter, shared);
+  const { filter, setFilter } = useFileManager();
+  const shown = applyFilter(files, filter);
 
   return (
     <FileDropZone folderId={folderId}>

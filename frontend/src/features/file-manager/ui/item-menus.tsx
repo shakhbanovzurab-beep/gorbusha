@@ -8,12 +8,11 @@ import {
   FolderOpen,
   HardDrive,
   Pencil,
-  Share2,
   Star,
   StarOff,
   Trash2,
 } from "lucide-react";
-import { useFormatter, useTranslations } from "use-intl";
+import { useTranslations } from "use-intl";
 
 import type { MenuKit } from "@/components/menu-kit";
 
@@ -65,11 +64,9 @@ function LeoItem({ kit: K, file }: { kit: MenuKit; file: FileItem }) {
 /** Everything you can do to a file, as menu items for either kind of menu. */
 export function FileMenuItems({ kit: K, file }: { kit: MenuKit; file: FileItem }) {
   const t = useTranslations("fileManager");
-  const format = useFormatter();
   const words = useFileActionWords();
   const { common } = words;
-  const { folders, sharedIn, actions } = useFileManager();
-  const shared = sharedIn(file.id);
+  const { folders, actions } = useFileManager();
   const move = (folderId: string | null, name: string) => void moveFile(file, folderId, name, words);
 
   return (
@@ -120,17 +117,10 @@ export function FileMenuItems({ kit: K, file }: { kit: MenuKit; file: FileItem }
       <K.Separator />
       <K.Group>
         <LeoItem kit={K} file={file} />
-        <K.Item disabled={!file.leo_readable} onSelect={() => actions.share(file)}>
-          <Share2 />
-          {shared.length ? t("menu.sharing") : t("menu.share")}
-        </K.Item>
       </K.Group>
       <K.Separator />
       <K.Group>
-        <K.Item
-          variant="destructive"
-          onSelect={() => deleteFile(file, shared.length ? format.list(shared.map((w) => w.name)) : "", words)}
-        >
+        <K.Item variant="destructive" onSelect={() => deleteFile(file, words)}>
           <Trash2 />
           {common("actions.delete")}
         </K.Item>
