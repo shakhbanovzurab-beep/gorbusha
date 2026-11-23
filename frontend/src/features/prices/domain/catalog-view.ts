@@ -1,4 +1,5 @@
 import { type CatalogProduct, stockOf } from "./catalog";
+import { countryName } from "./places";
 import {
   type Markup,
   type MarkupOverrides,
@@ -93,7 +94,8 @@ export function filterRows(rows: CatalogRow[], filters: CatalogFilters): Catalog
         (offer) =>
           offer.supplierName.toLocaleLowerCase().includes(needle) ||
           offer.sku?.toLocaleLowerCase().includes(needle) ||
-          offer.country?.toLocaleLowerCase().includes(needle),
+          offer.country?.toLocaleLowerCase().includes(needle) ||
+          (offer.country !== null && countryName(offer.country).toLocaleLowerCase().includes(needle)),
       )
     );
   });

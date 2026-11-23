@@ -15,14 +15,16 @@ views, exports and automation. The API client uses the generated OpenAPI types i
 
 `GET /v1/catalog/price-lists` fills the table; `PUT .../{id}/file` replaces a file; `DELETE .../{id}` removes
 the list and its offers. The API client uses the generated OpenAPI types in
-`src/lib/api/generated/schema.d.ts`.
+`src/lib/api/generated/schema.d.ts`. When a list finishes parsing, the prices store bumps
+`catalogRevision`; the catalogue screen reloads its rows, so new products appear without a page reload.
 
 Adding a supplier posts `/v1/catalog/vendors`. A duplicate name (`vendor_exists`) reloads the vendor list and
 picks the existing supplier; any other failure stays under the row and is shown in a toast, so the form never
 fails silently.
 
 The worker `catalog.parse_price_list` parses the file on the `bulk` queue. A failed list shows its
-`error_code` and row report; a replacement keeps the old offers until the new parse succeeds.
+`error_code` and row report; a replacement keeps the old offers until the new parse succeeds. Offers keep
+an ISO country code; the catalogue renders it as a Russian name (`JP` → «Япония»), never as a flag.
 
 ## Development
 

@@ -1,7 +1,7 @@
 import type { CatalogOffer } from "@/features/prices/domain/catalog";
 import type { ProductCategory } from "@/features/prices/domain/categories";
 import type { MarkupKind, MarkupScope } from "@/features/prices/domain/markup";
-import { countryFlag } from "@/features/prices/domain/places";
+import { chipName, countryName } from "@/features/prices/domain/places";
 
 const MONEY = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
 const INTEGER = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
@@ -43,8 +43,9 @@ export const SCOPE_LABELS: Record<MarkupScope, string> = {
 };
 
 export const placeLabel = (offer: CatalogOffer) => {
-  if (offer.country) return `${countryFlag(offer.country)} ${offer.country}`;
-  return offer.categoryEmoji ?? "—";
+  if (offer.country) return countryName(offer.country);
+  if (offer.categoryEmoji) return chipName(offer.categoryEmoji);
+  return "—";
 };
 
 export const markupLabel = (kind: MarkupKind, value: number) => {

@@ -27,11 +27,17 @@ export function ProductsScreen() {
   const loadCatalog = useCatalogStore((state) => state.load);
   const refreshRows = useCatalogStore((state) => state.refresh);
   const updateRow = useCatalogStore((state) => state.updateRow);
+  const catalogRevision = usePricesStore((state) => state.catalogRevision);
 
   useEffect(() => {
     void load().catch(() => undefined);
     void loadCatalog().catch(() => undefined);
   }, [load, loadCatalog]);
+
+  useEffect(() => {
+    if (catalogRevision === 0) return;
+    void refreshRows().catch(() => undefined);
+  }, [catalogRevision, refreshRows]);
 
   const [tab, setTab] = useState<TabValue>("catalog");
   const [uploading, setUploading] = useState(false);

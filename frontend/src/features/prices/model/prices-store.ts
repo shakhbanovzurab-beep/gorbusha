@@ -19,6 +19,8 @@ interface PricesState {
   priceLists: PriceList[];
   /** Products of every price list, by list id; the catalogue reads the API in G1.8b. */
   products: Record<string, PriceProduct[]>;
+  /** Grows when a price list finishes parsing, so the catalogue reloads its rows. */
+  catalogRevision: number;
   load: () => Promise<void>;
   addSupplier: (name: string) => Promise<Supplier>;
   importFiles: (entries: ImportEntry[]) => Promise<void>;
@@ -35,6 +37,7 @@ export const usePricesStore = create<PricesState>((set, get) => ({
   suppliers: [],
   priceLists: [],
   products: {},
+  catalogRevision: 0,
 
   load: async () => {
     const [suppliers, priceLists] = await Promise.all([listVendors(), listPriceLists()]);
@@ -91,7 +94,11 @@ export const usePricesStore = create<PricesState>((set, get) => ({
     set((state) => {
       const products = { ...state.products };
       delete products[id];
-      return { priceLists: state.priceLists.filter((list) => list.id !== id), products };
+      return {
+        priceLists: state.priceLists.filter((list) => list.id !== id),
+        products,
+        catalogRevision: state.catalogRevision + 1,
+      };
     });
   },
 }));
@@ -103,9 +110,14 @@ async function pollPriceList(
   for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt += 1) {
     await wait();
     const current = await readPriceList(id);
-    set((state) => ({
-      priceLists: state.priceLists.map((list) => (list.id === id ? current : list)),
-    }));
+    set((state) => {
+      const previous = state.priceLists.find((list) => list.id === id);
+      const finished = previous?.status === "processing" && current.status !== "processing";
+      return {
+        priceLists: state.priceLists.map((list) => (list.id === id ? current : list)),
+        catalogRevision: finished ? state.catalogRevision + 1 : state.catalogRevision,
+      };
+    });
     if (current.status !== "processing") return;
   }
 }

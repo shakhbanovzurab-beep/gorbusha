@@ -10,8 +10,18 @@ type CatalogRowOut = components["schemas"]["CatalogRowOut"];
 type CatalogDetailOut = components["schemas"]["CatalogDetailOut"];
 
 export async function listCatalog(limit = 100): Promise<CatalogRow[]> {
-  const page = await dataOf(apiClient.GET("/v1/catalog/products", { params: { query: { limit } } }));
-  return page.items.map(catalogRowOf);
+  const rows: CatalogRow[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await dataOf(
+      apiClient.GET("/v1/catalog/products", {
+        params: { query: cursor === undefined ? { limit } : { limit, cursor } },
+      }),
+    );
+    rows.push(...page.items.map(catalogRowOf));
+    cursor = page.next_cursor ?? undefined;
+  } while (cursor !== undefined);
+  return rows;
 }
 
 export async function readCatalogProduct(key: string): Promise<CatalogRow> {

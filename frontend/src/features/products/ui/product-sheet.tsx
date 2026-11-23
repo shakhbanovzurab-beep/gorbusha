@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
+
+import { readCatalogProduct } from "../model/catalog-api";
 import type { MarkupKind, MarkupOverride } from "@/features/prices/domain/markup";
 
 import { CATEGORY_LABELS, markupLabel, money, shortDate } from "./format";
@@ -22,13 +24,31 @@ interface ProductSheetProps {
 
 /** One product in a side sheet: every supplier offer, the markup editor and where the prices came from. */
 export function ProductSheet({ row, override, onClose, onOverride, onClearOverride }: ProductSheetProps) {
+  const [detail, setDetail] = useState<{ key: string; row: CatalogRow } | null>(null);
+  const key = row?.product.key;
+
+  useEffect(() => {
+    if (!key) return;
+    let active = true;
+    void readCatalogProduct(key)
+      .then((next) => {
+        if (active) setDetail({ key, row: next });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [key]);
+
+  const shown = row && detail?.key === row.product.key ? withLatestPrices(detail.row, row) : row;
+
   return (
     <Sheet open={row !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
-        {row ? (
+        {shown ? (
           <ProductSheetBody
-            key={row.product.key}
-            row={row}
+            key={shown.product.key}
+            row={shown}
             override={override}
             onOverride={onOverride}
             onClearOverride={onClearOverride}
@@ -37,6 +57,19 @@ export function ProductSheet({ row, override, onClose, onOverride, onClearOverri
       </SheetContent>
     </Sheet>
   );
+}
+
+function withLatestPrices(detail: CatalogRow, row: CatalogRow): CatalogRow {
+  return {
+    ...detail,
+    markup: row.markup,
+    purchase: row.purchase,
+    sale: row.sale,
+    margin: row.margin,
+    marginPercent: row.marginPercent,
+    markupPercent: row.markupPercent,
+    stock: row.stock,
+  };
 }
 
 function ProductSheetBody({

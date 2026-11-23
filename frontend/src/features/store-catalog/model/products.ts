@@ -1,5 +1,6 @@
 import type { CatalogOffer, CatalogProduct } from "@/features/prices/domain/catalog";
 import { stockOf } from "@/features/prices/domain/catalog";
+import { countryName } from "@/features/prices/domain/places";
 import type { ProductCategory } from "@/features/prices/domain/categories";
 
 export interface StoreProductRow {
@@ -73,7 +74,8 @@ export function filterStoreProducts(rows: StoreProductRow[], filters: StoreProdu
         (offer) =>
           offer.supplierName.toLocaleLowerCase().includes(needle) ||
           offer.sku?.toLocaleLowerCase().includes(needle) ||
-          offer.country?.toLocaleLowerCase().includes(needle),
+          offer.country?.toLocaleLowerCase().includes(needle) ||
+          (offer.country !== null && countryName(offer.country).toLocaleLowerCase().includes(needle)),
       )
     );
   });
