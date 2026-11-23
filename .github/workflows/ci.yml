@@ -30,6 +30,10 @@ jobs:
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
       - name: File length limits and tracked secrets
         run: uv run --no-project --python 3.14 scripts/ci/check_repository.py
+      - name: High-signal secret scan
+        run: python3 scripts/ci/check_secrets.py
+      - name: Hardening scripts parse
+        run: python3 -m py_compile scripts/ci/check_secrets.py scripts/load/cabinet_load.py
       - name: Mandatory-skills hook tests
         run: uv run --no-project --python 3.14 --with pytest==9.1.1 pytest -q .claude/hooks
       - name: Local environment definition and deploy scripts
@@ -42,7 +46,8 @@ jobs:
             scripts/local-env.sh deploy/local/postgres/init-home.sh deploy/local/pgbouncer/start.sh deploy/local/edge-certificate.sh \
             deploy/observability/checks/privacy-canary.sh deploy/observability/checks/validate-configs.sh \
             deploy/observability/alertmanager/start.sh deploy/local/alertmanager-secrets.sh \
-            deploy/staging/*.sh deploy/staging/pgbouncer/start.sh deploy/staging/nginx/entrypoint/*.sh
+            deploy/staging/*.sh deploy/staging/pgbouncer/start.sh deploy/staging/nginx/entrypoint/*.sh \
+            scripts/smoke/cutover.sh scripts/ops/restore_rehearsal.sh
 
   observability:
     name: Observability
