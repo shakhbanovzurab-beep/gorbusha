@@ -7502,6 +7502,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Client Id */
+            client_id: string;
             /** Seq */
             seq: number;
             /** From Me */

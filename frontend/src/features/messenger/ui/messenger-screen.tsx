@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { cn } from "cn";
+
+import { useSearchParams } from "@/lib/navigation";
 
 import { useMessengerStore } from "../model/store";
 import { ChatList } from "./chat-list";
@@ -12,13 +14,25 @@ import { ChatPane } from "./chat-pane";
 export function MessengerScreen() {
   const chats = useMessengerStore((state) => state.chats);
   const activeId = useMessengerStore((state) => state.activeId);
+  const status = useMessengerStore((state) => state.status);
+  const init = useMessengerStore((state) => state.init);
+  const ensureConversation = useMessengerStore((state) => state.ensureConversation);
   const select = useMessengerStore((state) => state.select);
   const togglePin = useMessengerStore((state) => state.togglePin);
   const toggleBlock = useMessengerStore((state) => state.toggleBlock);
   const removeChat = useMessengerStore((state) => state.removeChat);
+  const requested = useSearchParams().get("chat");
   const [query, setQuery] = useState("");
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(Boolean(requested));
   const active = chats.find((chat) => chat.id === activeId) ?? chats[0];
+
+  useEffect(() => {
+    init();
+  }, [init]);
+
+  useEffect(() => {
+    if (status === "ready" && requested) ensureConversation(requested);
+  }, [ensureConversation, requested, status]);
 
   if (!active) {
     return (
@@ -26,7 +40,7 @@ export function MessengerScreen() {
         data-content-padding="false"
         className="flex h-[calc(100dvh-3rem)] items-center justify-center p-8 text-center text-muted-foreground text-sm"
       >
-        Нет чатов, чтобы начать переписку
+        {status === "loading" ? "Загружаем сообщения…" : "Нет чатов, чтобы начать переписку"}
       </div>
     );
   }

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { Chat, Message, MessageContent } from "../domain/types";
+import { attachmentMessage, recordingMessage } from "../model/upload";
 import { AttachMenu } from "./attach-menu";
 import { ComposerActions } from "./composer-actions";
 import { ComposerInput } from "./composer-input";
@@ -26,7 +27,6 @@ export function Composer({
   onSend: (content: MessageContent) => void;
 }) {
   const [text, setText] = useState("");
-  // Позиция курсора нужна только обработчикам, поэтому храним её в ref без лишних перерисовок.
   const caret = useRef(0);
   const [mode, setMode] = useState<RecordingMode>("voice");
   const [locating, setLocating] = useState(false);
@@ -66,14 +66,17 @@ export function Composer({
     textareaRef.current?.setSelectionRange(cursor, cursor);
   };
 
-  const addFiles = (files: FileList | null, kind: "image" | "video" | "document") => {
+  const addFiles = async (files: FileList | null, kind: "image" | "video" | "document") => {
     if (!files?.length) return;
-    for (const file of Array.from(files)) {
-      const url = URL.createObjectURL(file);
-      if (kind === "image") onSend({ kind: "image", url, name: file.name });
-      else if (kind === "video") onSend({ kind: "video", url, name: file.name });
-      else onSend({ kind: "document", url, name: file.name, size: file.size });
-    }
+    await Promise.all(
+      Array.from(files).map(async (file) => {
+        try {
+          onSend(await attachmentMessage(file, kind));
+        } catch {
+          toast.error("Не удалось загрузить файл", { description: file.name });
+        }
+      }),
+    );
   };
 
   const sendLocation = () => {
@@ -127,12 +130,11 @@ export function Composer({
   const finishRecording = async () => {
     const result = await recorder.stop();
     if (!result) return;
-    const url = URL.createObjectURL(result.blob);
-    onSend(
-      mode === "voice"
-        ? { kind: "audio", url, duration: result.seconds }
-        : { kind: "videoNote", url, duration: result.seconds },
-    );
+    try {
+      onSend(await recordingMessage(result.blob, result.seconds, mode));
+    } catch {
+      toast.error("Не удалось отправить запись");
+    }
   };
 
   useRecordingLimit(recorder.recording, () => void finishRecording());
@@ -159,7 +161,11 @@ export function Composer({
       ) : null}
       <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1 rounded-2xl border bg-background px-1.5 py-1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
-          <AttachMenu locating={locating} onFiles={addFiles} onLocation={sendLocation} />
+          <AttachMenu
+            locating={locating}
+            onFiles={(files, kind) => void addFiles(files, kind)}
+            onLocation={sendLocation}
+          />
           <ComposerInput
             value={text}
             textareaRef={textareaRef}

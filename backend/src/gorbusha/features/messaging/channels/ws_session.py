@@ -102,11 +102,9 @@ class MessagingSessions:
         )
         pubsub = self._valkey.pubsub(ignore_subscribe_messages=True)
         listener = asyncio.create_task(self._listen(socket, pubsub))
-        online = await self._presence.joined(actor.org_id, actor.user_id)
-        if online:
-            await self._topics.presence(
-                await self._conversations.ids(actor), actor.org_id, online=True
-            )
+        await self._presence.joined(actor.org_id, actor.user_id)
+        # A peer that was already online from another tab is still online: say so again.
+        await self._topics.presence(await self._conversations.ids(actor), actor.org_id, online=True)
         try:
             await self._frames(socket, actor, pubsub)
         finally:

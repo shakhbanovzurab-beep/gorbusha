@@ -32,6 +32,7 @@ def message_frame(conversation_id: UUID, facts: MessageFacts) -> dict[str, Any]:
         "conversation_id": str(conversation_id),
         "message": {
             "id": str(facts.id),
+            "client_id": facts.client_id,
             "seq": facts.seq,
             "sender": {
                 "account_id": str(facts.sender_org_id),

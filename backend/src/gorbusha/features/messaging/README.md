@@ -42,4 +42,7 @@ published to the account's conversations when its first socket opens or its last
 the 90-second TTL covers a process that dies without saying goodbye. Read state is per person:
 `POST /v1/conversations/{id}/read` and the socket's `read` frame both publish the receipt, and
 the sender's own message carries two checks after it. REST history after the last `seq` fills
-a reconnect's gap. The API-backed frontend follows as its own commit.
+a reconnect's gap.
+
+G4.6 makes `features/messenger` the one API-backed frontend store with the socket client and
+optimistic sends; the store route uses the same screen and the second demo store is gone.

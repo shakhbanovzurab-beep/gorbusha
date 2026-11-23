@@ -40,6 +40,7 @@ class AttachmentFacts:
 @dataclass(frozen=True, slots=True)
 class MessageFacts:
     id: UUID
+    client_id: str
     seq: int
     from_me: bool
     sender_org_id: UUID
@@ -286,6 +287,7 @@ async def message_facts(
     return tuple(
         MessageFacts(
             id=row.id,
+            client_id=row.client_id,
             seq=row.seq,
             from_me=row.sender_org_id == scope.org_id,
             sender_org_id=row.sender_org_id,

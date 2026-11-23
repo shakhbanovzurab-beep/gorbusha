@@ -47,12 +47,12 @@ export function ChatList({
   const visible = chats
     .filter((chat) => {
       if (!term) return true;
-      return `${chat.name} ${previewOf(lastMessageOf(chat.messages))}`.toLowerCase().includes(term);
+      return `${chat.name} ${previewOf(lastMessageOf(chat))}`.toLowerCase().includes(term);
     })
     .sort((left, right) => {
       if (left.pinned !== right.pinned) return left.pinned ? -1 : 1;
-      const leftAt = lastMessageOf(left.messages)?.at ?? 0;
-      const rightAt = lastMessageOf(right.messages)?.at ?? 0;
+      const leftAt = lastMessageOf(left)?.at ?? 0;
+      const rightAt = lastMessageOf(right)?.at ?? 0;
       return rightAt - leftAt;
     });
 
@@ -90,7 +90,7 @@ export function ChatList({
         ) : (
           <ul className="flex flex-col gap-0.5">
             {visible.map((chat) => {
-              const last = lastMessageOf(chat.messages);
+              const last = lastMessageOf(chat);
               return (
                 <li key={chat.id}>
                   <ContextMenu>
@@ -155,9 +155,7 @@ export function ChatList({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Удалить чат?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Переписка с «{deleting?.name}» будет удалена из этого браузера.
-            </AlertDialogDescription>
+            <AlertDialogDescription>Переписка с «{deleting?.name}» будет скрыта из списка.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Отмена</AlertDialogCancel>

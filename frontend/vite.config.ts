@@ -37,7 +37,11 @@ export default defineConfig(({ mode }) => ({
     proxy:
       mode === "api"
         ? {
-            // ws: сокет голосового режима Leo (/v1/ws/voice) идёт в тот же бэкенд.
+            // Сокеты (voice, messaging) — отдельный процесс `gorbusha ws`; билеты и HTTP — api.
+            "^/v1/ws/(messaging|voice)$": {
+              target: process.env.BACKEND_WS_URL ?? "http://localhost:8001",
+              ws: true,
+            },
             "/v1": { target: process.env.BACKEND_URL ?? "http://localhost:8000", ws: true },
             // Скачивания как через edge (FL-D9): /dl/{дом}/… уходит в бакет тем же запросом.
             "^/dl/(ru|eu)/": {

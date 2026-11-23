@@ -89,6 +89,10 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   expires stale sent orders. Both projections use `/v1/orders`; the store market adds through `/v1/drafts`.
   Events `orders.order.created` and `orders.order.status_changed` go through the outbox, and the timeline is
   append-only for the application. Details: [08-G2-ORDERS.md](08-G2-ORDERS.md).
+- **G4 (messaging) is implemented in the working tree.** One `messaging` slice owns both accounts'
+  conversations, gapless message order, text/location/files, reactions, pins, blocks, per-person read state and
+  presence. `features/messenger` is one API-backed store with the `/v1/ws/messaging` socket and optimistic sends;
+  the store's demo messenger is gone. Details: [10-G4-MESSAGING.md](10-G4-MESSAGING.md).
 - **G3 (sales) is implemented in the working tree.** The `sales` slice stores a store's
   consumer sales by channel with paid/pending/refunded money totals. `GET /v1/sales` reads them by period,
   channel, search and keyset cursor; `POST /v1/open/sales` writes them with `Idempotency-Key` and

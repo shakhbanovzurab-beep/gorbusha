@@ -47,7 +47,7 @@ accounts that ordered from *that* supplier.
 | `/app/products` | supplier | `pages/user/products` | `products`, `prices` | Zustand demo store |
 | `/app/stores` | supplier | `pages/user/stores` | `stores` | static demo |
 | `/app/orders` | supplier | `pages/user/orders` | `commerce` | static demo |
-| `/app/messages` | supplier | `pages/user/messages` | `messenger` | Zustand demo |
+| `/app/messages` | supplier | `pages/user/messages` | `messenger` | API + WS |
 | `/app/mail`, `/app/inbox` | supplier | `pages/user/mail`, `pages/user/inbox` | `mail` | static demo + `/api/mail/insights` mock |
 | `/app/meetings` | supplier | `pages/user/meetings` | `meetings`, `notes`, `calendar` | API for rooms, demo for schedule, notes API for recordings |
 | `/app/calendar` | supplier | `pages/user/calendar` | `calendar` | local/demo |
@@ -60,7 +60,7 @@ accounts that ordered from *that* supplier.
 | `/store/products` | store | `pages/store/products` | `store-catalog` | demo catalogue |
 | `/store/orders` | store | `pages/store/orders` | `store-orders` | Zustand demo |
 | `/store/sales` | store | `pages/store/sales` | `store-sales` | static demo |
-| `/store/messages` | store | `pages/store/messages` | `store-messenger` | Zustand demo |
+| `/store/messages` | store | `pages/store/messages` | `messenger` | API + WS |
 | `/store/mail`, `/store/inbox` | store | `pages/store/mail`, `pages/store/inbox` | `mail` | static demo |
 | `/store/meetings` | store | `pages/store/meetings` | `meetings` | demo meetings |
 | `/store/calendar` | store | `pages/store/calendar` | `calendar` | local/demo |
@@ -486,7 +486,7 @@ These are findings, not requests to change the frontend silently. Each has a dec
 | G17 | Store calendar and meetings use static demo data; the store has no notes/recordings. | Store users see meetings that do not exist. | Calendar slice with store scope; meetings store scope; no notes for stores unless defined (GB-D7). |
 | G18 | File manager carries Shosai plan/Leo/workspace concepts (knowledge quota, workspace sharing) that Gorbusha does not expose. | Dead quotas and dead share paths. | Keep storage quota and "use with Leo"; drop knowledge/workspace sharing (GB-D7). |
 | G19 | `commerce` and `store-orders` implement two order models with different statuses. | Two sources of truth, incompatible transitions. | One `orders` slice with canonical statuses and two projections (GB-D4). |
-| G20 | `messenger` and `store-messenger` duplicate the chat store and types. | Two implementations, no real-time. | One `messaging` slice; frontend stores become thin views of the same API (GB-D4). |
+| G20 | `messenger` and `store-messenger` duplicate the chat store and types. | Two implementations, no real-time. | One `messaging` slice; one API-backed `features/messenger` with the messaging socket (GB-D4). **Done in G4.** |
 
 ## 8. End-to-end user scenarios
 
@@ -599,7 +599,7 @@ These are findings, not requests to change the frontend silently. Each has a dec
 | Incoming orders | `features/commerce` | `orders` |
 | Purchase drafts and orders | `features/store-orders` | `orders` |
 | Sales | `features/store-sales` | `sales` |
-| Messaging | `features/messenger`, `features/store-messenger` | `messaging` |
+| Messaging | `features/messenger` (one API-backed store) | `messaging` |
 | API access | `features/api-access` | `api_access` |
 | Dashboards | `features/products/ui/dashboard-*`, `features/store-dashboard`, `features/admin-dashboard` | `analytics` |
 | Mail | `features/mail` | `mail` |

@@ -16,7 +16,7 @@
 | E5 | The supplier imports upstream vendor price lists and sells to stores; the store buys from platform suppliers. | `features/prices`, `features/store-catalog`, `features/store-orders` |
 | E6 | The store market must not expose purchase prices or markup. | Domain separation; `MarketRow` target |
 | E7 | A draft may contain several suppliers and splits into one order per supplier. | `features/store-orders/model/store.ts` `splitDraft` |
-| E8 | Messaging is 1:1 account conversations, not Shosai team chats. | `features/messenger`, `features/store-messenger` |
+| E8 | Messaging is 1:1 account conversations, not Shosai team chats. | `features/messenger` (one API-backed store since G4) |
 | E9 | API access is account-scoped and external; it is a public contract. | `features/api-access`, `frontend/docs/api-access-api.md` |
 | E10 | The supplier dashboard's employee/department/direction revenue has no source of truth in the frontend. | `features/products/model/revenue-demo.ts`; no creation flow |
 | E11 | The admin dashboard's two order flows are the same orders seen from two sides. | `features/admin-dashboard/model/ecosystem.ts`, both demo datasets |

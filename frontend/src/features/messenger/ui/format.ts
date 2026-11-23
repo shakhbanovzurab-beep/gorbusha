@@ -1,4 +1,4 @@
-import type { Message } from "../domain/types";
+import type { Chat, Message } from "../domain/types";
 
 const dayKey = (value: number | Date) => {
   const date = new Date(value);
@@ -54,4 +54,4 @@ export const previewOf = (message: Message | undefined) => {
   return `${own}Геопозиция`;
 };
 
-export const lastMessageOf = (messages: Message[]) => messages[messages.length - 1];
+export const lastMessageOf = (chat: Chat) => chat.messages.at(-1) ?? chat.lastMessage;

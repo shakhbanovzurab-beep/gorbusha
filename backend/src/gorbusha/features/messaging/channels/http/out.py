@@ -61,6 +61,7 @@ class SenderOut(BaseModel):
 
 class ConversationMessageOut(BaseModel):
     id: UUID
+    client_id: str
     seq: int
     from_me: bool
     sender: SenderOut
@@ -125,6 +126,7 @@ def attachment_out(facts: AttachmentFacts) -> ConversationAttachmentOut:
 def message_out(facts: MessageFacts) -> ConversationMessageOut:
     return ConversationMessageOut(
         id=facts.id,
+        client_id=facts.client_id,
         seq=facts.seq,
         from_me=facts.from_me,
         sender=SenderOut(

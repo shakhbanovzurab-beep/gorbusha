@@ -1,0 +1,63 @@
+# G4 — messaging
+
+**Goal:** suppliers and stores talk in one API-backed messenger, in real time.
+
+**Depends on:** G0, G1 (counterparts). **Blocks:** G7 (support chat uses the conversation model).
+
+## Delivered
+
+1. **Domain and tables.** `conversations`, `messages`, `message_attachments`,
+   `message_reactions`, `conversation_reads`, `conversation_pins`, `conversation_blocks` and
+   `message_attachment_releases`. Both accounts are on every row, so row-level security
+   admits a conversation to its store and supplier only. `last_seq` gives a gapless per-
+   conversation order; isolation and trigger tests cover the tables.
+2. **REST.** `GET/POST /v1/conversations`, detail, pin/hide, block/unblock, read, and
+   `/messages` history, send, edit, delete, batch delete, react and pin. A send locks the
+   conversation row, a retried `client_id` returns one message, a foreign conversation is
+   404 and a blocked send is 403 `conversation_blocked`.
+3. **Attachments.** A ready `message_attachment` upload or a File Manager file is held by
+   files on the sender's storage, linked with a 15-minute signed URL, previewed when it is
+   an image, and returned through `message_attachment_releases` right after a delete; the
+   15-minute tick is the safety net. `POST /v1/me/uploads` accepts the new purpose (10 MiB).
+4. **WebSocket.** `POST /v1/ws/tickets` issues a one-use 60-second ticket;
+   `WS /v1/ws/messaging` takes `hello`, `subscribe`, `send`, `read`, `typing` and `ping`, and
+   sends `hello`, `message`, `message.updated`, `message.deleted`, `read`, `typing`,
+   `presence`, `conversation.pinned`, `error` and `pong`. Sending uses the same application
+   service as REST; the message is persisted before it is published. Subscriptions are
+   checked against the account, and reconnecting clients fill a gap from REST `after_seq`.
+5. **Presence and receipts.** An account's online key lives 90 seconds in Valkey, is
+   published when its first socket opens or its last closes, and is refreshed by every
+   frame. Read state is per person; the sender's bubble shows two checks after the other
+   side reads.
+6. **Frontend.** `features/messenger` is the one API-backed store with a WS client,
+   optimistic sends and the existing composer (uploads, voice, video note, location,
+   emoji). `features/store-messenger` and both demo chat lists are gone; `/store/messages`
+   uses the same screen and `?chat=<counterpart account>` opens the conversation.
+
+## API surface
+
+`GET/POST /v1/conversations`; `GET/PATCH /v1/conversations/{id}`; `POST/DELETE
+/v1/conversations/{id}/block`; `POST /v1/conversations/{id}/read`;
+`GET/POST /v1/conversations/{id}/messages`; `POST .../messages/delete`; `PATCH/DELETE
+.../messages/{message_id}`; `POST .../{message_id}/react`; `POST .../{message_id}/pin`;
+`GET .../{message_id}/attachments/{attachment_id}/download`; `POST /v1/ws/tickets`;
+`WS /v1/ws/messaging`.
+
+## Verified
+
+- Backend: messaging domain, tables/RLS, reads, sends and retries, edit/delete/reactions/
+  pins, attachments and releases, tickets, the socket between two real clients, typing,
+  read receipts, presence and its TTL; composition, migrations and public routes.
+- Frontend: 155 test files / 549 tests, React Doctor 100, typecheck and build.
+- Browser, two accounts: the store opened the supplier from `/store/messages?chat=…`;
+  both saw each other online, sent messages over the socket and saw the other side's
+  messages without a reload.
+
+## Deferred by design
+
+- A 1,000-socket load run: the local `WS_SOCKETS_PER_PROCESS` is 250, and the gateway's
+  capacity and 1013 refusal are covered by the gateway tests; the production limit is the
+  process setting.
+- Support conversations: the conversation kind exists; the support slice creates them in G7.
+- File forwarding without re-upload and a 15-minute link refresh in the open sheet remain a
+  later UI improvement; a message's signed link is refreshed by reopening it.

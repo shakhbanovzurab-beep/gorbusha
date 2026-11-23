@@ -29036,6 +29036,10 @@
             "format": "uuid",
             "title": "Id"
           },
+          "client_id": {
+            "type": "string",
+            "title": "Client Id"
+          },
           "seq": {
             "type": "integer",
             "title": "Seq"
@@ -29129,6 +29133,7 @@
         "type": "object",
         "required": [
           "id",
+          "client_id",
           "seq",
           "from_me",
           "sender",
