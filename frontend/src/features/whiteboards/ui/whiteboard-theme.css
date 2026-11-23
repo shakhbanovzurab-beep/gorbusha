@@ -83,19 +83,19 @@
  * светлым. Шаг и сдвиг задаёт доска при прокрутке и масштабе, поэтому сетка едет вместе со сценой.
  */
 .whiteboard-surface {
-  --board-grid-step: 20px;
-  --board-grid-x: 0px;
-  --board-grid-y: 0px;
-  --board-grid-dot: color-mix(in oklch, var(--foreground) 18%, transparent);
+  --whiteboard-grid-step: 20px;
+  --whiteboard-grid-x: 0px;
+  --whiteboard-grid-y: 0px;
+  --whiteboard-grid-dot: color-mix(in oklch, var(--foreground) 18%, transparent);
 }
 
 /* Тот же вес, что у правила редактора, снимающего фон в тёмной теме, и позже него. */
 .whiteboard-surface > .excalidraw.excalidraw-container {
   background-color: var(--background);
-  background-image: radial-gradient(circle, var(--board-grid-dot) 1px, transparent 1.5px);
-  background-size: var(--board-grid-step) var(--board-grid-step);
-  background-position: calc(var(--board-grid-x) - var(--board-grid-step) / 2)
-    calc(var(--board-grid-y) - var(--board-grid-step) / 2);
+  background-image: radial-gradient(circle, var(--whiteboard-grid-dot) 1px, transparent 1.5px);
+  background-size: var(--whiteboard-grid-step) var(--whiteboard-grid-step);
+  background-position: calc(var(--whiteboard-grid-x) - var(--whiteboard-grid-step) / 2)
+    calc(var(--whiteboard-grid-y) - var(--whiteboard-grid-step) / 2);
 }
 
 /*
