@@ -1,0 +1,16 @@
+{
+  "title": "Crie sua conta",
+  "subtitle": "Escolha como você atua. Vamos criar a conta e a caixa de entrada no nosso domínio.",
+  "kind": {
+    "supplier": "Fornecedor",
+    "supplierHint": "Venda produtos para lojas, mantenha um catálogo e receba pedidos.",
+    "store": "Loja",
+    "storeHint": "Compre de fornecedores, gerencie pedidos e acompanhe entregas."
+  },
+  "name": "Nome da empresa",
+  "namePlaceholder": "Minha empresa",
+  "mailbox": "Uma caixa de entrada no nosso domínio é criada e conectada automaticamente; você não precisará digitar a senha.",
+  "create": "Criar conta",
+  "creating": "Criando…",
+  "failed": "Não foi possível criar a conta"
+}

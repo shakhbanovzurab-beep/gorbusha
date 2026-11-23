@@ -2649,6 +2649,66 @@
         }
       }
     },
+    "/v1/accounts": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Create Account",
+        "description": "Create a supplier or store account with its owner and its mailbox.",
+        "operationId": "create_account_v1_accounts_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAccountBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewAccountView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/access/role": {
       "get": {
         "tags": [
@@ -3428,6 +3488,138 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/mailbox": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Read Mailbox",
+        "description": "The account's mailbox address and transport status.",
+        "operationId": "read_mailbox_v1_mail_mailbox_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/mailbox/retry": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Retry Mailbox",
+        "description": "Ask the provider again after a failed provisioning.",
+        "operationId": "retry_mailbox_v1_mail_mailbox_retry_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxOut"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error. The body is the error envelope; see `ErrorResponse`.",
@@ -29386,6 +29578,15 @@
         "title": "AccountCreatedResponse",
         "description": "The account the confirmed registration created, signed in as at sign-in."
       },
+      "AccountKind": {
+        "type": "string",
+        "enum": [
+          "supplier",
+          "store"
+        ],
+        "title": "AccountKind",
+        "description": "Which side of the marketplace an account is on."
+      },
       "AccountState": {
         "type": "string",
         "enum": [
@@ -39615,6 +39816,57 @@
         "title": "LogoutRequest",
         "description": "The refresh token of a client that keeps it outside the cookie jar (optional)."
       },
+      "MailboxOut": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "imap_host": {
+            "type": "string",
+            "title": "Imap Host"
+          },
+          "imap_port": {
+            "type": "integer",
+            "title": "Imap Port"
+          },
+          "smtp_host": {
+            "type": "string",
+            "title": "Smtp Host"
+          },
+          "smtp_port": {
+            "type": "integer",
+            "title": "Smtp Port"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "status",
+          "imap_host",
+          "imap_port",
+          "smtp_host",
+          "smtp_port",
+          "last_error"
+        ],
+        "title": "MailboxOut",
+        "description": "The account's mailbox; the password is never part of this contract."
+      },
       "MapNodeOut": {
         "properties": {
           "id": {
@@ -41992,6 +42244,62 @@
         ],
         "title": "MyNotesOut",
         "description": "The person's own notes; null before they have written any."
+      },
+      "NewAccountBody": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AccountKind"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "seats": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 2.0,
+            "title": "Seats",
+            "default": 2
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name"
+        ],
+        "title": "NewAccountBody",
+        "description": "A supplier or a store account the signed-in person creates."
+      },
+      "NewAccountView": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccountKind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "slug",
+          "kind",
+          "name"
+        ],
+        "title": "NewAccountView",
+        "description": "The account just made; its mailbox is provisioned beside it."
       },
       "NewBroadcast": {
         "properties": {

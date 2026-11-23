@@ -1,0 +1,16 @@
+{
+  "title": "Crea tu cuenta",
+  "subtitle": "Elige cómo operas. Crearemos la cuenta y su buzón en nuestro dominio.",
+  "kind": {
+    "supplier": "Proveedor",
+    "supplierHint": "Vende productos a tiendas, mantén un catálogo y recibe pedidos.",
+    "store": "Tienda",
+    "storeHint": "Compra a proveedores, administra pedidos y sigue las entregas."
+  },
+  "name": "Nombre de la empresa",
+  "namePlaceholder": "Mi empresa",
+  "mailbox": "Se creará y conectará automáticamente un buzón en nuestro dominio; no tendrás que introducir su contraseña.",
+  "create": "Crear cuenta",
+  "creating": "Creando…",
+  "failed": "No se pudo crear la cuenta"
+}

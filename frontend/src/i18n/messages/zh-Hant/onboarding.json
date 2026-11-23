@@ -1,0 +1,16 @@
+{
+  "title": "建立帳號",
+  "subtitle": "選擇您的交易方式。我們會在自家網域建立帳號與信箱。",
+  "kind": {
+    "supplier": "供應商",
+    "supplierHint": "向商店銷售產品、維護目錄並接收訂單。",
+    "store": "商店",
+    "storeHint": "向供應商採購、管理訂單並追蹤配送。"
+  },
+  "name": "公司名稱",
+  "namePlaceholder": "我的公司",
+  "mailbox": "系統會自動建立並連接我們網域上的信箱，您無需輸入密碼。",
+  "create": "建立帳號",
+  "creating": "建立中…",
+  "failed": "無法建立帳號"
+}

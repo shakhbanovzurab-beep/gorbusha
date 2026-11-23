@@ -1,0 +1,37 @@
+"""The mail slice as composition sees it (G8.11): the account mailbox and its provider."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Final
+
+import httpx
+
+from gorbusha.core.crypto.key_ring import FernetKeyRing
+from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.mail.application.provisioning import MailboxProvisioner
+from gorbusha.features.mail.channels.http.mailbox import build_mailbox_router
+from gorbusha.features.mail.contracts import MAILBOX_PROVISIONER
+from gorbusha.features.mail.infrastructure.records import Mailbox
+from gorbusha.features.mail.settings import TimewebMailSettings
+
+
+@asynccontextmanager
+async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
+    """Bind the account mailbox provisioner and its read/retry routes."""
+    settings = services.settings.features.get(TimewebMailSettings)
+    crypto = services.settings.crypto
+    keys = FernetKeyRing.from_settings(crypto) if crypto.fernet_key is not None else None
+    async with httpx.AsyncClient(base_url=str(settings.timeweb_api_url)) as client:
+        mailboxes = MailboxProvisioner(services.transactions, settings, keys, client)
+        yield FeatureParts(
+            http_routers=(build_mailbox_router(mailboxes, services.transactions, services.ports),),
+            provides=(MAILBOX_PROVISIONER.bind(mailboxes),),
+        )
+
+
+MAIL: Final = FeatureModule(
+    name="mail",
+    build=build,
+    models=(Mailbox,),
+    settings=(TimewebMailSettings,),
+)

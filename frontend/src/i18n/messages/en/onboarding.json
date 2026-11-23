@@ -1,0 +1,16 @@
+{
+  "title": "Create your account",
+  "subtitle": "Choose how you trade. We will create the account and its mailbox on our domain.",
+  "kind": {
+    "supplier": "Supplier",
+    "supplierHint": "Sell products to shops, keep a catalogue and receive orders.",
+    "store": "Store",
+    "storeHint": "Buy from suppliers, keep orders and follow deliveries."
+  },
+  "name": "Company name",
+  "namePlaceholder": "Acme",
+  "mailbox": "A mailbox on our domain is created and connected automatically; you will not need to enter its password.",
+  "create": "Create account",
+  "creating": "Creating…",
+  "failed": "Could not create the account"
+}

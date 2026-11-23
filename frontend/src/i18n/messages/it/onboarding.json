@@ -1,0 +1,16 @@
+{
+  "title": "Crea il tuo account",
+  "subtitle": "Scegli come operi. Creeremo l’account e la sua casella sul nostro dominio.",
+  "kind": {
+    "supplier": "Fornitore",
+    "supplierHint": "Vendi prodotti ai negozi, gestisci il catalogo e ricevi ordini.",
+    "store": "Negozio",
+    "storeHint": "Acquista dai fornitori, gestisci ordini e consegne."
+  },
+  "name": "Nome azienda",
+  "namePlaceholder": "La mia azienda",
+  "mailbox": "Una casella sul nostro dominio viene creata e collegata automaticamente; non dovrai inserire la password.",
+  "create": "Crea account",
+  "creating": "Creazione…",
+  "failed": "Impossibile creare l’account"
+}

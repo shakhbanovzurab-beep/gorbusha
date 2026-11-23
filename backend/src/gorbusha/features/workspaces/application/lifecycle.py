@@ -13,6 +13,7 @@ from itertools import islice
 from typing import Final
 from uuid import UUID
 
+import structlog
 from sqlalchemy import insert, update
 from sqlalchemy.dialects.postgresql import insert as upsert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,7 +24,14 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.workspaces.contracts import SEAT_ALLOWANCE, AuditAction, AuditEntry, AuditLog
+from gorbusha.features.mail.contracts import MAILBOX_PROVISIONER, MailboxRequest
+from gorbusha.features.workspaces.contracts import (
+    SEAT_ALLOWANCE,
+    AccountKind,
+    AuditAction,
+    AuditEntry,
+    AuditLog,
+)
 from gorbusha.features.workspaces.contracts.events import (
     JoinChannel,
     MemberJoined,
@@ -43,6 +51,7 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
 
 # Столько кандидатов «имя», «имя-2», … пробуется, прежде чем отказать.
 SLUG_ATTEMPTS: Final = 50
+log = structlog.stdlib.get_logger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,7 +78,13 @@ class Lifecycle:
         self._audit = audit
         self._ports = ports
 
-    async def create(self, scope: TenancyScope, name: str, seats: int) -> CreatedWorkspace:
+    async def create(
+        self,
+        scope: TenancyScope,
+        name: str,
+        seats: int,
+        kind: AccountKind = AccountKind.SUPPLIER,
+    ) -> CreatedWorkspace:
         """A workspace in the person's home with them as its owner and billing's trial."""
         if scope.user_id is None or scope.org_id is not None:
             message = "пространство создаёт человек, в скоупе без пространства"
@@ -82,7 +97,7 @@ class Lifecycle:
         org_id, membership_id = new_id(), new_id()
         owner = scope.user_id
         async with self._transactions.begin(TenancyScope(scope.home, owner, org_id)) as session:
-            slug = await _claim_slug(session, org_id, name, owner)
+            slug = await _claim_slug(session, org_id, name, owner, kind)
             await session.execute(
                 insert(Membership).values(
                     id=membership_id,
@@ -102,6 +117,22 @@ class Lifecycle:
                 org_id=org_id, user_id=owner, membership_id=membership_id, via=JoinChannel.CREATED
             )
             await self._outbox.add(session, joined)
+        provisioners = self._ports.all(MAILBOX_PROVISIONER)
+        if provisioners and scope.user_id is not None:
+            try:
+                await provisioners[0].provision(
+                    MailboxRequest(
+                        home=scope.home,
+                        org_id=org_id,
+                        user_id=scope.user_id,
+                        slug=slug,
+                        name=name,
+                        kind=kind.value,
+                    )
+                )
+            except Exception:
+                # Почта не должна отменять аккаунт: провижининг оставит retryable-строку.
+                log.exception("Почта аккаунта не создана", org_id=str(org_id))
         return CreatedWorkspace(org_id, slug, membership_id)
 
     async def suspend(self, scope: TenancyScope, source: SuspensionSource, reason: str) -> None:
@@ -144,12 +175,14 @@ def _org_of(scope: TenancyScope) -> UUID:
     return scope.org_id
 
 
-async def _claim_slug(session: AsyncSession, org_id: UUID, name: str, owner: UUID) -> str:
+async def _claim_slug(
+    session: AsyncSession, org_id: UUID, name: str, owner: UUID, kind: AccountKind
+) -> str:
     """Insert the workspace under the first free slug; the unique index arbitrates."""
     for slug in islice(slug_candidates(name), SLUG_ATTEMPTS):
         claimed = await session.scalar(
             upsert(Organization)
-            .values(id=org_id, slug=slug, name=name, created_by=owner)
+            .values(id=org_id, slug=slug, name=name, kind=kind.value, created_by=owner)
             .on_conflict_do_nothing(index_elements=[Organization.slug])
             .returning(Organization.slug)
         )

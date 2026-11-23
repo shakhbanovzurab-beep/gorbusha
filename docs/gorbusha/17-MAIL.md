@@ -1,0 +1,45 @@
+# Mail on Timeweb
+
+**Goal:** every supplier or store account gets a mailbox on the platform's domain at the
+moment the account is created, already connected to IMAP and SMTP. The owner never types
+mail-server credentials.
+
+## Configuration
+
+```env
+TIMEWEB_TOKEN=...
+TIMEWEB_MAIL_DOMAIN=x-trajectory.ru
+```
+
+The optional defaults are `TIMEWEB_API_URL=https://timeweb.cloud`,
+`TIMEWEB_IMAP_HOST=imap.timeweb.ru`, `TIMEWEB_IMAP_PORT=993`,
+`TIMEWEB_SMTP_HOST=smtp.timeweb.ru`, `TIMEWEB_SMTP_PORT=465`. The token and domain are
+configured together or not at all.
+
+Timeweb's `/api/v2/mail` manages **mailboxes** (create, read, change, delete). It has no
+message endpoints: incoming mail is read over IMAP, outgoing mail is sent over SMTP.
+
+## Account creation
+
+`POST /v1/accounts` with `{kind: "supplier"|"store", name, seats}` creates the organization,
+its owner membership and, after the transaction commits, asks mail to provision a mailbox:
+
+- local part from the account slug (`acme`), a reserved name gets `account-…`;
+- a generated 24-character password, encrypted with the `FERNET_KEY` ring;
+- `POST /api/v2/mail/domains/{domain}`; a `409` adopts the existing mailbox by setting the
+  platform password;
+- the password is proven by logging into IMAP and SMTP;
+- the row is `ready` with the address, or `failed` with a retryable code.
+
+A provider failure does not fail the account. `GET /v1/mail/mailbox` shows the address and
+status; `POST /v1/mail/mailbox/retry` asks Timeweb again. A row is never returned with its
+password.
+
+## Seams
+
+- The mailbox belongs to the account; every member with the cabinet right sees its address
+  and status, never the password.
+- Deleting the organization cascades its mailbox row; the provider mailbox is disabled by a
+  later lifecycle step rather than deleted in the same request.
+- Full inbox, folders, search, reading, replies and attachments are the next package; this
+  one makes the mailbox exist and connect seamlessly.

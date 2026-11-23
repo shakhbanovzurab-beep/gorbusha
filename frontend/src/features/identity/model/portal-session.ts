@@ -66,7 +66,7 @@ export function signInPortal(email: string, password: string, next: string | nul
     const tokens = await signInWithPassword(email.trim(), password);
     await signedIn(tokens.access_token);
     const access = await loadPortalAccess(true);
-    return portalHomeOf(access?.roles ?? ["supplier"], next);
+    return access === null ? "/app/start" : portalHomeOf(access.roles, next);
   });
 }
 

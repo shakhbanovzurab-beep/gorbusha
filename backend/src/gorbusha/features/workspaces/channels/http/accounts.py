@@ -5,13 +5,15 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
+from gorbusha.features.workspaces.application.lifecycle import Lifecycle
 from gorbusha.features.workspaces.application.portal import Portal
 from gorbusha.features.workspaces.application.team import Team, TeamFacts
-from gorbusha.features.workspaces.contracts import AccountFacts
+from gorbusha.features.workspaces.contracts import AccountFacts, AccountKind
 from gorbusha.features.workspaces.domain.accounts import JobTitle
 
 
@@ -35,6 +37,23 @@ class SupplierView(BaseModel):
 
 class StoreView(BaseModel):
     profile: str
+
+
+class NewAccountBody(BaseModel):
+    """A supplier or a store account the signed-in person creates."""
+
+    kind: AccountKind
+    name: str = Field(min_length=1, max_length=60)
+    seats: int = Field(default=2, ge=2, le=100)
+
+
+class NewAccountView(BaseModel):
+    """The account just made; its mailbox is provisioned beside it."""
+
+    account_id: UUID
+    slug: str
+    kind: AccountKind
+    name: str
 
 
 class AccountView(BaseModel):
@@ -139,11 +158,28 @@ def team_view(facts: TeamFacts) -> TeamView:
     )
 
 
-def build_accounts_router(portal: Portal, team: Team, ports: PortDirectory) -> APIRouter:
+def build_accounts_router(
+    portal: Portal, team: Team, lifecycle: Lifecycle, ports: PortDirectory
+) -> APIRouter:
     """The portal role, the current account and its team."""
     router = APIRouter(prefix="/v1", tags=["accounts"])
     person_dependency = bearer_principal(ports)
     portal_role_header = Annotated[str | None, Header(alias="X-Portal-Role")]
+
+    @router.post("/accounts", status_code=201)
+    async def create_account(
+        person: Annotated[Principal, Depends(person_dependency)], body: NewAccountBody
+    ) -> NewAccountView:
+        """Create a supplier or store account with its owner and its mailbox."""
+        created = await lifecycle.create(
+            TenancyScope(person.home, person.user_id), body.name, body.seats, body.kind
+        )
+        return NewAccountView(
+            account_id=created.org_id,
+            slug=created.slug,
+            kind=body.kind,
+            name=body.name,
+        )
 
     @router.get("/access/role")
     async def access_role(

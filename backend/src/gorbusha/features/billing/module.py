@@ -14,6 +14,7 @@ from contextlib import asynccontextmanager
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.billing.application.account_data import ACCOUNT_DATA, BillingAccountData
+from gorbusha.features.billing.application.account_seats import AccountSeats
 from gorbusha.features.billing.application.catalogue import Catalogue
 from gorbusha.features.billing.application.commerce_facts import CommerceFactsReader
 from gorbusha.features.billing.application.entitlement_snapshots import EntitlementSnapshots
@@ -68,6 +69,7 @@ from gorbusha.features.billing.infrastructure.token_records import (
 )
 from gorbusha.features.billing.objectives import BILLING_MONITORS
 from gorbusha.features.identity.contracts import ME_CONTRIBUTIONS
+from gorbusha.features.workspaces.contracts import SEAT_ALLOWANCE
 
 
 @asynccontextmanager
@@ -96,6 +98,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_usage_router(views, services.ports),
         ),
         provides=(
+            SEAT_ALLOWANCE.bind(AccountSeats()),
             ENTITLEMENTS.bind(snapshots),
             ME_CONTRIBUTIONS.bind(BillingMe(snapshots, meter, business=business)),
             MINUTES_ALLOWANCE.bind(meter),

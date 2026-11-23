@@ -1,0 +1,16 @@
+{
+  "title": "Buat akun Anda",
+  "subtitle": "Pilih cara Anda berdagang. Kami membuat akun dan kotak suratnya di domain kami.",
+  "kind": {
+    "supplier": "Pemasok",
+    "supplierHint": "Jual produk ke toko, kelola katalog, dan terima pesanan.",
+    "store": "Toko",
+    "storeHint": "Beli dari pemasok, kelola pesanan dan pantau pengiriman."
+  },
+  "name": "Nama perusahaan",
+  "namePlaceholder": "Perusahaan saya",
+  "mailbox": "Kotak surat di domain kami dibuat dan dihubungkan otomatis; Anda tidak perlu memasukkan kata sandinya.",
+  "create": "Buat akun",
+  "creating": "Membuat…",
+  "failed": "Akun tidak dapat dibuat"
+}

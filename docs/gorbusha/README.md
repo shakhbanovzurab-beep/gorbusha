@@ -107,8 +107,9 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   Account › Messengers and Jira are removed from the UI; kanban mocks are gone. Account boards and rooms are
   shared by the account's members; Leo works in the account's context with catalog, orders, analytics and
   support tools; Admin › Plans sells from the same catalogue as the pricing page; Settings › Connectors is on
-  the API and the file manager's sharing widget is gone. Payment checkout and provider sync wait for
-  credentials. Details: [14-G8-RETAINED.md](14-G8-RETAINED.md).
+  the API and the file manager's sharing widget is gone. A new supplier or store account gets its Timeweb
+  mailbox and IMAP/SMTP connection seamlessly. Payment checkout and provider sync wait for credentials.
+  Details: [14-G8-RETAINED.md](14-G8-RETAINED.md) and [17-MAIL.md](17-MAIL.md).
 - **G7 (support) is implemented in the working tree.** A person opens a ticket with category, files and a
   thread; the operator answers from one inbox with status, assignee, priority, internal notes and canned replies;
   the same ticket store serves both views, mails acknowledge and notify, and the support mocks are gone. Details:

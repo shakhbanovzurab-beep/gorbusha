@@ -47,6 +47,7 @@ export const NAMESPACES = [
   "meetingRoom",
   "meetings",
   "notes",
+  "onboarding",
   "notesNote",
   "notesShare",
   "notesTemplates",

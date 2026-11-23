@@ -27,6 +27,11 @@ export const standaloneRoutes: RouteObject[] = [
       { path: "/app/login/forgot", ...page(() => import("../pages/standalone/forgot")) },
       { path: "/app/login/reset", ...page(() => import("../pages/standalone/reset")) },
       {
+        path: "/app/start",
+        loader: signedInGuard,
+        ...page(() => import("../pages/standalone/start")),
+      },
+      {
         path: "/app/connect",
         loader: signedInGuard,
         ...page(() => import("../pages/standalone/connect")),

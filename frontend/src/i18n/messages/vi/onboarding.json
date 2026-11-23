@@ -1,0 +1,16 @@
+{
+  "title": "Tạo tài khoản",
+  "subtitle": "Chọn cách bạn giao dịch. Chúng tôi tạo tài khoản và hộp thư trên tên miền của mình.",
+  "kind": {
+    "supplier": "Nhà cung cấp",
+    "supplierHint": "Bán sản phẩm cho cửa hàng, quản lý danh mục và nhận đơn.",
+    "store": "Cửa hàng",
+    "storeHint": "Mua từ nhà cung cấp, quản lý đơn và theo dõi giao hàng."
+  },
+  "name": "Tên công ty",
+  "namePlaceholder": "Công ty của tôi",
+  "mailbox": "Hộp thư trên tên miền của chúng tôi được tạo và kết nối tự động; bạn không cần nhập mật khẩu.",
+  "create": "Tạo tài khoản",
+  "creating": "Đang tạo…",
+  "failed": "Không thể tạo tài khoản"
+}

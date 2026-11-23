@@ -20,6 +20,7 @@ from gorbusha.features.workspaces.application.invitations import (
     InvitationWiring,
 )
 from gorbusha.features.workspaces.application.knowledge_transfer import WorkspaceKnowledgeTransfer
+from gorbusha.features.workspaces.application.lifecycle import Lifecycle
 from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.application.portal import Portal
 from gorbusha.features.workspaces.application.team import Team as TeamService
@@ -106,6 +107,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         )
     )
     admin_accounts = AdminAccounts(services.transactions, audit)
+    lifecycle = Lifecycle(services.transactions, services.outbox, audit, services.ports)
     checks = (
         PolicySelfTest(services.transactions, policy, services.shareable, services.registry),
         SeatCheck(services.transactions, services.ports, services.registry),
@@ -113,7 +115,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     yield FeatureParts(
         http_routers=(
             build_accounts_router(
-                Portal(services.transactions, services.ports), team, services.ports
+                Portal(services.transactions, services.ports),
+                team,
+                lifecycle,
+                services.ports,
             ),
             build_invitations_router(invitations, services.ports),
             build_admin_accounts_router(admin_accounts, services.ports),

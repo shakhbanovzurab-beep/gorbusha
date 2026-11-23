@@ -1,0 +1,16 @@
+{
+  "title": "Créez votre compte",
+  "subtitle": "Choisissez votre activité. Nous créons le compte et sa boîte aux lettres sur notre domaine.",
+  "kind": {
+    "supplier": "Fournisseur",
+    "supplierHint": "Vendez aux boutiques, tenez un catalogue et recevez des commandes.",
+    "store": "Boutique",
+    "storeHint": "Achetez auprès des fournisseurs, suivez commandes et livraisons."
+  },
+  "name": "Nom de l’entreprise",
+  "namePlaceholder": "Mon entreprise",
+  "mailbox": "Une boîte aux lettres sur notre domaine est créée et connectée automatiquement ; aucun mot de passe à saisir.",
+  "create": "Créer le compte",
+  "creating": "Création…",
+  "failed": "Impossible de créer le compte"
+}

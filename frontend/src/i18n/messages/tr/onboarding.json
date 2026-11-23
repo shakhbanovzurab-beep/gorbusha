@@ -1,0 +1,16 @@
+{
+  "title": "Hesabınızı oluşturun",
+  "subtitle": "Nasıl işlem yaptığınızı seçin. Hesabı ve posta kutusunu kendi alan adımızda oluşturuyoruz.",
+  "kind": {
+    "supplier": "Tedarikçi",
+    "supplierHint": "Mağazalara ürün satın, katalog tutun ve sipariş alın.",
+    "store": "Mağaza",
+    "storeHint": "Tedarikçilerden satın alın, siparişleri ve teslimatları izleyin."
+  },
+  "name": "Şirket adı",
+  "namePlaceholder": "Şirketim",
+  "mailbox": "Alan adımızdaki posta kutusu otomatik oluşturulur ve bağlanır; parolasını girmeniz gerekmez.",
+  "create": "Hesap oluştur",
+  "creating": "Oluşturuluyor…",
+  "failed": "Hesap oluşturulamadı"
+}

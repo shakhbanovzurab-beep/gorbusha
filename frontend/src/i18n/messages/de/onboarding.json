@@ -1,0 +1,16 @@
+{
+  "title": "Konto erstellen",
+  "subtitle": "Wählen Sie Ihre Handelsseite. Wir erstellen das Konto und sein Postfach auf unserer Domain.",
+  "kind": {
+    "supplier": "Lieferant",
+    "supplierHint": "Verkaufen Sie Produkte an Shops, pflegen Sie den Katalog und erhalten Sie Bestellungen.",
+    "store": "Shop",
+    "storeHint": "Kaufen Sie bei Lieferanten, verwalten Sie Bestellungen und Lieferungen."
+  },
+  "name": "Firmenname",
+  "namePlaceholder": "Meine Firma",
+  "mailbox": "Ein Postfach auf unserer Domain wird automatisch erstellt und verbunden; Sie müssen kein Passwort eingeben.",
+  "create": "Konto erstellen",
+  "creating": "Wird erstellt…",
+  "failed": "Konto konnte nicht erstellt werden"
+}

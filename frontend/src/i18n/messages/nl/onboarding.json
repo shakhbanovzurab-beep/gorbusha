@@ -1,0 +1,16 @@
+{
+  "title": "Maak uw account",
+  "subtitle": "Kies hoe u handelt. Wij maken het account en het Inbox op ons domein.",
+  "kind": {
+    "supplier": "Leverancier",
+    "supplierHint": "Verkoop producten aan winkels, beheer een catalogus en ontvang bestellingen.",
+    "store": "Winkel",
+    "storeHint": "Koop bij leveranciers, beheer bestellingen en leveringen."
+  },
+  "name": "Bedrijfsnaam",
+  "namePlaceholder": "Mijn bedrijf",
+  "mailbox": "Een Inbox op ons domein wordt automatisch aangemaakt en gekoppeld; u hoeft geen wachtwoord in te voeren.",
+  "create": "Account maken",
+  "creating": "Bezig…",
+  "failed": "Account kon niet worden gemaakt"
+}

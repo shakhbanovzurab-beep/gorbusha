@@ -43,6 +43,7 @@ import type notes from "./messages/en/notes.json";
 import type notesNote from "./messages/en/notesNote.json";
 import type notesShare from "./messages/en/notesShare.json";
 import type notesTemplates from "./messages/en/notesTemplates.json";
+import type onboarding from "./messages/en/onboarding.json";
 import type pages from "./messages/en/pages.json";
 import type pagesApi from "./messages/en/pagesApi.json";
 import type pagesSupport from "./messages/en/pagesSupport.json";
@@ -129,6 +130,7 @@ export type Messages = {
   notesNote: typeof notesNote;
   notesShare: typeof notesShare;
   notesTemplates: typeof notesTemplates;
+  onboarding: typeof onboarding;
   pages: typeof pages;
   pagesApi: typeof pagesApi;
   pagesSupport: typeof pagesSupport;

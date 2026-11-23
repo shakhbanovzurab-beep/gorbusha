@@ -828,6 +828,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Account
+         * @description Create a supplier or store account with its owner and its mailbox.
+         */
+        post: operations["create_account_v1_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/access/role": {
         parameters: {
             query?: never;
@@ -1030,6 +1050,46 @@ export interface paths {
          * @description Return a frozen account; a repeat or an unknown account is answered as usual.
          */
         post: operations["unblock_account_v1_admin_accounts__account_id__unblock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/mailbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Mailbox
+         * @description The account's mailbox address and transport status.
+         */
+        get: operations["read_mailbox_v1_mail_mailbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/mailbox/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Mailbox
+         * @description Ask the provider again after a failed provisioning.
+         */
+        post: operations["retry_mailbox_v1_mail_mailbox_retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6506,6 +6566,12 @@ export interface components {
             csrf_token: string;
         };
         /**
+         * AccountKind
+         * @description Which side of the marketplace an account is on.
+         * @enum {string}
+         */
+        AccountKind: "supplier" | "store";
+        /**
          * AccountState
          * @description Where an account is in its life; the directory mirrors it in the EU home.
          * @enum {string}
@@ -10740,6 +10806,26 @@ export interface components {
             refresh_token?: string | null;
         };
         /**
+         * MailboxOut
+         * @description The account's mailbox; the password is never part of this contract.
+         */
+        MailboxOut: {
+            /** Address */
+            address: string;
+            /** Status */
+            status: string;
+            /** Imap Host */
+            imap_host: string;
+            /** Imap Port */
+            imap_port: number;
+            /** Smtp Host */
+            smtp_host: string;
+            /** Smtp Port */
+            smtp_port: number;
+            /** Last Error */
+            last_error: string | null;
+        };
+        /**
          * MapNodeOut
          * @description A node of the mind map in pre-order: the root has no parent.
          */
@@ -11760,6 +11846,36 @@ export interface components {
          */
         MyNotesOut: {
             notes: components["schemas"]["OwnNotesOut"] | null;
+        };
+        /**
+         * NewAccountBody
+         * @description A supplier or a store account the signed-in person creates.
+         */
+        NewAccountBody: {
+            kind: components["schemas"]["AccountKind"];
+            /** Name */
+            name: string;
+            /**
+             * Seats
+             * @default 2
+             */
+            seats: number;
+        };
+        /**
+         * NewAccountView
+         * @description The account just made; its mailbox is provisioned beside it.
+         */
+        NewAccountView: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Slug */
+            slug: string;
+            kind: components["schemas"]["AccountKind"];
+            /** Name */
+            name: string;
         };
         /**
          * NewBroadcast
@@ -18298,6 +18414,41 @@ export interface operations {
             };
         };
     };
+    create_account_v1_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAccountBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewAccountView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     access_role_v1_access_role_get: {
         parameters: {
             query?: never;
@@ -18686,6 +18837,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_mailbox_v1_mail_mailbox_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retry_mailbox_v1_mail_mailbox_retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {
