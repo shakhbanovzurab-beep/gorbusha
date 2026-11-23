@@ -2,27 +2,17 @@
 
 import { useState } from "react";
 
-import { FileSpreadsheet, Loader2, X } from "lucide-react";
+import { FileSpreadsheet, Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatBytes } from "@/i18n/format-units";
 
 import type { ImportEntry, Supplier } from "../domain/contracts";
-
-const NEW_SUPPLIER = "new-supplier";
 
 interface UploadFileRowProps {
   entry: ImportEntry;
@@ -118,31 +108,29 @@ export function UploadFileRow({ entry, suppliers, invalid, onChange, onRemove, o
               </Button>
             </div>
           ) : (
-            <Select
-              value={entry.supplier_id ?? ""}
-              onValueChange={(value) => {
-                if (value === NEW_SUPPLIER) {
-                  setCreating(true);
-                  return;
-                }
-                onChange({ ...entry, supplier_id: value });
-              }}
-            >
-              <SelectTrigger className="w-full" aria-invalid={invalid || undefined}>
-                <SelectValue placeholder={t("uploadDialog.supplierPlaceholder")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {suppliers.map((supplier) => (
-                    <SelectItem key={supplier.id} value={supplier.id}>
-                      {supplier.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-                <SelectSeparator />
-                <SelectItem value={NEW_SUPPLIER}>{t("uploadDialog.newSupplier")}</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="flex items-center gap-2">
+              <Select
+                value={entry.supplier_id ?? ""}
+                onValueChange={(value) => onChange({ ...entry, supplier_id: value })}
+              >
+                <SelectTrigger className="w-full" aria-invalid={invalid || undefined}>
+                  <SelectValue placeholder={t("uploadDialog.supplierPlaceholder")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {suppliers.map((supplier) => (
+                      <SelectItem key={supplier.id} value={supplier.id}>
+                        {supplier.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <Button type="button" variant="outline" size="sm" onClick={() => setCreating(true)}>
+                <Plus />
+                {t("uploadDialog.addSupplier")}
+              </Button>
+            </div>
           )}
           {error ? <p className="text-destructive text-xs">{error}</p> : null}
         </div>
