@@ -33,6 +33,7 @@ from gorbusha.features.notes.module import NOTES
 from gorbusha.features.orders.module import ORDERS
 from gorbusha.features.sales.module import SALES
 from gorbusha.features.studio.module import STUDIO
+from gorbusha.features.support.module import SUPPORT
 from gorbusha.features.tasks.module import TASKS
 from gorbusha.features.workspaces.module import WORKSPACES
 
@@ -45,6 +46,7 @@ FEATURES: tuple[FeatureModule, ...] = (
     ANALYTICS,
     API_ACCESS,
     MESSAGING,
+    SUPPORT,
     BILLING,
     FILES,
     NOTES,
