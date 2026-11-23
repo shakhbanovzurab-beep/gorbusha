@@ -12,6 +12,7 @@ from typing import Final
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.analytics.application.ecosystem import EcosystemDashboardReads
 from gorbusha.features.analytics.application.ecosystem_projection import EcosystemProjector
+from gorbusha.features.analytics.application.maintenance import AnalyticsMaintenanceService
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
 from gorbusha.features.analytics.application.reconcile import (
     AnalyticsReconciler,
@@ -29,6 +30,7 @@ from gorbusha.features.analytics.channels.tasks import (
     task_handlers,
 )
 from gorbusha.features.analytics.contracts import ProjectionDrift
+from gorbusha.features.analytics.contracts.maintenance import ANALYTICS_MAINTENANCE
 from gorbusha.features.analytics.infrastructure.metrics import AnalyticsMetrics
 from gorbusha.features.analytics.infrastructure.records import ANALYTICS_MODELS
 
@@ -45,6 +47,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         ReconcilerParts(projector, services.outbox, AnalyticsMetrics(services.registry)),
         business,
     )
+    maintenance = AnalyticsMaintenanceService(projector, ecosystem, reconciler, business)
     yield FeatureParts(
         http_routers=(
             build_supplier_router(
@@ -66,6 +69,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             AnalyticsRebuild(services.transactions, projector, ecosystem, reconciler, business)
         ),
         periodic_jobs=PERIODIC_JOBS,
+        provides=(ANALYTICS_MAINTENANCE.bind(maintenance),),
     )
 
 

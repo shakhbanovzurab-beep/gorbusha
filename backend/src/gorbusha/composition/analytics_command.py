@@ -17,10 +17,7 @@ from gorbusha.composition.startup import load_process_settings
 from gorbusha.composition.telemetry import open_telemetry
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.kernel.homes import Home
-from gorbusha.features.analytics.application.ecosystem_projection import EcosystemProjector
-from gorbusha.features.analytics.application.projection import AnalyticsProjector
-from gorbusha.features.analytics.application.reconcile import AnalyticsReconciler, ReconcilerParts
-from gorbusha.features.analytics.infrastructure.metrics import AnalyticsMetrics
+from gorbusha.features.analytics.contracts.maintenance import ANALYTICS_MAINTENANCE
 
 EXIT_OK: Final = 0
 EXIT_FAILED: Final = 1
@@ -39,24 +36,15 @@ async def run_analytics_rebuild(environ: Mapping[str, str], days: int) -> int:
         open_telemetry(settings, role) as telemetry,
         open_platform(settings, role, telemetry, FEATURES) as platform,
     ):
-        services = platform.services
-        business = settings.calendar.business
-        projector = AnalyticsProjector(services.transactions, services.ports, business)
+        maintenance = platform.services.ports.get(ANALYTICS_MAINTENANCE)
         for home in Home:
-            results = await projector.rebuild_range(home, start, today)
-            drifted = await AnalyticsReconciler(
-                services.transactions,
-                services.ports,
-                ReconcilerParts(projector, services.outbox, AnalyticsMetrics(services.registry)),
-                business,
-            ).reconcile_range(home, days)
+            drifted = await maintenance.rebuild(home, days)
             log.info(
                 "Витрина пересобрана",
                 home=home.value,
-                days=len(results),
-                accounts=sum(result.accounts for result in results),
+                days=days,
+                since=start.isoformat(),
                 drifted=drifted,
             )
-        ecosystem = EcosystemProjector(services.transactions, services.ports, business)
-        await ecosystem.rebuild_range(start, today)
+        await maintenance.rebuild_ecosystem(days)
     return EXIT_OK
