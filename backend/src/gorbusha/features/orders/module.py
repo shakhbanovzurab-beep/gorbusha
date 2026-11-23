@@ -12,10 +12,12 @@ from gorbusha.features.orders.application.account_data import (
     OrdersAccountData,
 )
 from gorbusha.features.orders.application.drafts import Drafts
+from gorbusha.features.orders.application.expiry import ExpireReservations
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.channels.http.drafts import build_drafts_router
 from gorbusha.features.orders.channels.http.orders import build_orders_router
+from gorbusha.features.orders.channels.tasks import PERIODIC_JOBS, task_handlers
 from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
 from gorbusha.features.orders.infrastructure.records import ORDERS_MODELS
 
@@ -37,6 +39,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 services.ports,
             ),
         ),
+        task_handlers=task_handlers(
+            ExpireReservations(services.transactions, services.ports, services.outbox)
+        ),
+        periodic_jobs=PERIODIC_JOBS,
         provides=(ACCOUNT_DATA_HANDLERS.bind(OrdersAccountData(services.transactions)),),
     )
 
