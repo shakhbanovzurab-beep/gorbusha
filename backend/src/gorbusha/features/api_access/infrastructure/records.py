@@ -175,6 +175,7 @@ class WebhookDeliveryRecord(ModelBase):
     )
     event_id: Mapped[UUID | None] = mapped_column(Uuid)
     event: Mapped[str] = mapped_column(Text)
+    payload: Mapped[dict[str, object]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     at: Mapped[datetime] = moment(default_now=True)
     status: Mapped[str] = mapped_column(Text, server_default="pending")
     response_status: Mapped[int | None] = mapped_column(Integer)

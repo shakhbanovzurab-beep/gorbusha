@@ -6,6 +6,8 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 
@@ -84,6 +86,16 @@ class OpenOrders(Protocol):
         filters: OpenOrderFilter,
     ) -> OpenOrderPage:
         """One side's orders, newest first, keyset paged."""
+        ...
+
+    async def get(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        kind: str,
+        order_id: UUID,
+    ) -> OpenOrder | None:
+        """One order of this side, for an event payload."""
         ...
 
     async def transition(

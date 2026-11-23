@@ -6,6 +6,8 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.features.sales.domain.sales import SaleDraft
@@ -41,6 +43,10 @@ class OpenSales(Protocol):
         cursor: str | None = None,
     ) -> OpenSalePage:
         """The store's sales, newest first, keyset paged."""
+        ...
+
+    async def get(self, session: AsyncSession, org_id: UUID, sale_id: UUID) -> OpenSale | None:
+        """One sale of the store, for an event payload."""
         ...
 
     async def record(

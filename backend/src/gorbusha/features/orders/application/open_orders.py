@@ -9,6 +9,7 @@ from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy import Row, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.events.outbox import EventOutbox
@@ -87,6 +88,25 @@ class OpenOrderService:
         rows = rows[:size]
         items = tuple(_order(row.Order, Decimal(row.total)) for row in rows)
         return OpenOrderPage(items, _encode_order(rows[-1].Order) if extra and rows else None)
+
+    async def get(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        kind: str,
+        order_id: UUID,
+    ) -> OpenOrder | None:
+        side = Order.org_id == org_id if kind == "store" else Order.supplier_org_id == org_id
+        total = func.coalesce(func.sum(OrderItem.price * OrderItem.quantity), 0).label("total")
+        row = (
+            await session.execute(
+                select(Order, total)
+                .outerjoin(OrderItem, OrderItem.order_id == Order.id)
+                .where(Order.id == order_id, side)
+                .group_by(Order.id)
+            )
+        ).one_or_none()
+        return None if row is None else _order(row.Order, Decimal(row.total))
 
     async def stores(
         self, home: Home, supplier_id: UUID, *, limit: int = 50, cursor: str | None = None

@@ -6,6 +6,7 @@ from datetime import datetime
 from uuid import UUID
 
 import sqlalchemy as sa
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.events.outbox import EventOutbox
@@ -75,6 +76,10 @@ class OpenSaleService:
         )
         return OpenSalePage(items, _encode(rows[-1]) if extra and rows else None)
 
+    async def get(self, session: AsyncSession, org_id: UUID, sale_id: UUID) -> OpenSale | None:
+        row = await session.scalar(sa.select(Sale).where(Sale.id == sale_id, Sale.org_id == org_id))
+        return None if row is None else _sale(row)
+
     async def record(
         self, home: Home, org_id: UUID, draft: SaleDraft, idempotency_key: str
     ) -> OpenSale:
@@ -94,6 +99,12 @@ class OpenSaleService:
             sale.total,
             sale.occurred_at,
         )
+
+
+def _sale(row: Sale) -> OpenSale:
+    return OpenSale(
+        row.id, row.number, row.org_id, row.channel, row.status, row.total, row.occurred_at
+    )
 
 
 def _encode(row: Sale) -> str:

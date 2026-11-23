@@ -27,3 +27,9 @@ answers 429 with `Retry-After`. Each accepted call writes one `api_request_logs`
 the key's name snapshot, method, path, status, duration, error code, request id and IP —
 never the secret or body. The journal is read by `/logs` with key/outcome/search filters and
 summarised by `/overview`; partitions keep four months.
+
+G5.5 adds webhook endpoints: a public HTTPS URL is resolved and every answer must be a
+global address, so loopback, private and link-local targets are refused; redirects are
+off. The signing secret is Fernet-encrypted and shown once. Each delivery is
+`t=<unix>,v1=HMAC-SHA256(secret, "<t>.<body>")`, stored with its payload, retried at 5 s
+doubling to 120 s for three attempts, and visible in the endpoint's history.
