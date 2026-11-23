@@ -13,13 +13,16 @@ from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.analytics.application.ecosystem import EcosystemDashboardReads
+from gorbusha.features.analytics.application.ecosystem_projection import EcosystemProjector
 from gorbusha.features.analytics.application.pending import mark_pending
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
 from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
+from gorbusha.features.analytics.channels.http.ecosystem import dashboard_of as ecosystem_contract
 from gorbusha.features.analytics.channels.http.store import dashboard_of as store_contract
 from gorbusha.features.analytics.channels.http.supplier import dashboard_of
-from gorbusha.features.analytics.domain.windows import StorePeriod, SupplierPeriod
+from gorbusha.features.analytics.domain.windows import EcosystemPeriod, StorePeriod, SupplierPeriod
 from gorbusha.features.analytics.infrastructure.records import (
     AccountDaily,
     CatalogHealth,
@@ -200,4 +203,38 @@ async def test_the_store_dashboard_reads_its_spend_and_the_same_orders(
     assert contract.average_order == Decimal("1800.00")
     assert [row.name for row in contract.top_suppliers] == ["Поставщик Б", "Поставщик А"]
     assert contract.categories[0].count == 2
+    assert len(contract.recent) == 2
+
+
+async def test_the_ecosystem_counts_both_homes_once(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    store, user, offers = await seed(homes)
+    drafts, sender, _ = services(homes)
+    draft = await drafts.create(Home.RU, store, user)
+    added = await drafts.add_items(
+        Home.RU,
+        store,
+        draft.id,
+        [AddLine(supplier, product, index + 1) for index, (supplier, product) in enumerate(offers)],
+    )
+    await sender.send(Home.RU, store, user, added.id)
+    day = BUSINESS.date_of(datetime.now(UTC))
+    async with open_database_access(
+        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+    ) as workers:
+        await workers.gate.verify_at_start()
+        await EcosystemProjector(workers.transactions, ports(), BUSINESS).rebuild_day(day)
+    facts = await EcosystemDashboardReads(homes.transactions, BUSINESS).read(
+        EcosystemPeriod.MONTH, today=day
+    )
+    contract = ecosystem_contract(facts)
+    assert (contract.orders.count, contract.orders.units) == (2, 3)
+    assert contract.orders.amount == Decimal("3600.00")
+    assert (contract.stores.total, contract.suppliers.total) == (1, 2)
+    assert contract.stores.new_in_period == 1
+    assert len(contract.top_stores) == 1
+    assert len(contract.top_suppliers) == 2
+    assert contract.catalog.products == 2
+    assert contract.orders.statuses[0].count == 2
     assert len(contract.recent) == 2

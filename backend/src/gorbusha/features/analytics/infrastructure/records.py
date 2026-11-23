@@ -133,6 +133,7 @@ class EcosystemDaily(ModelBase):
     stores: Mapped[int] = _counter()
     suppliers: Mapped[int] = _counter()
     orders: Mapped[int] = _counter()
+    units: Mapped[int] = _counter()
     amount: Mapped[Decimal] = _money()
     catalog_products: Mapped[int] = _counter()
     out_of_stock: Mapped[int] = _counter()

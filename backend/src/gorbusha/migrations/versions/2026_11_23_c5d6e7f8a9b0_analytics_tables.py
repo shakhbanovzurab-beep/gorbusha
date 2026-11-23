@@ -195,6 +195,7 @@ def _ecosystem_daily() -> None:
         counter("stores"),
         counter("suppliers"),
         counter("orders"),
+        counter("units"),
         money("amount"),
         counter("catalog_products"),
         counter("out_of_stock"),

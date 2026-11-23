@@ -13,11 +13,13 @@ from gorbusha.core.schedule.jobs import PeriodicJob
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler, TaskKind
 from gorbusha.core.tasks.payloads import HomeTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
+from gorbusha.features.analytics.application.ecosystem_projection import EcosystemProjector
 from gorbusha.features.analytics.application.pending import clear_pending, pending_days
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
 
 NIGHTLY_DAYS = 30
 PENDING_LIMIT = 10
+ECOSYSTEM_DAYS = 3
 log = structlog.stdlib.get_logger(__name__)
 
 REFRESH_PENDING: Final = TaskDeclaration(
@@ -36,9 +38,27 @@ REBUILD_NIGHTLY: Final = TaskDeclaration(
     retry=NO_RETRY,
     kind=TaskKind.TICK,
 )
+REFRESH_ECOSYSTEM: Final = TaskDeclaration(
+    name="analytics.ecosystem.refresh",
+    queue=TaskQueue.DEFAULT,
+    payload=HomeTaskPayload,
+    deadline=timedelta(minutes=10),
+    retry=NO_RETRY,
+    kind=TaskKind.TICK,
+)
+REBUILD_ECOSYSTEM: Final = TaskDeclaration(
+    name="analytics.ecosystem.nightly",
+    queue=TaskQueue.BULK,
+    payload=HomeTaskPayload,
+    deadline=timedelta(minutes=30),
+    retry=NO_RETRY,
+    kind=TaskKind.TICK,
+)
 PERIODIC_JOBS: Final = (
     PeriodicJob(REFRESH_PENDING, every=timedelta(minutes=1)),
     PeriodicJob(REBUILD_NIGHTLY, every=timedelta(days=1)),
+    PeriodicJob(REFRESH_ECOSYSTEM, every=timedelta(minutes=5), homes=(Home.EU,)),
+    PeriodicJob(REBUILD_ECOSYSTEM, every=timedelta(days=1), homes=(Home.EU,)),
 )
 
 
@@ -49,10 +69,12 @@ class AnalyticsRebuild:
         self,
         transactions: HomeTransactions,
         projector: AnalyticsProjector,
+        ecosystem: EcosystemProjector,
         business: BusinessCalendar,
     ) -> None:
         self._transactions = transactions
         self._projector = projector
+        self._ecosystem = ecosystem
         self._business = business
 
     async def refresh(self, home: Home) -> int:
@@ -81,6 +103,20 @@ class AnalyticsRebuild:
         )
         return len(results)
 
+    async def refresh_ecosystem(self) -> int:
+        """Rebuild the last days of the operator's combined row."""
+        today = self._business.date_of(datetime.now(UTC))
+        return len(
+            await self._ecosystem.rebuild_range(today - timedelta(days=ECOSYSTEM_DAYS), today)
+        )
+
+    async def nightly_ecosystem(self) -> int:
+        """Rebuild the operator's last nights across both homes."""
+        today = self._business.date_of(datetime.now(UTC))
+        return len(
+            await self._ecosystem.rebuild_range(today - timedelta(days=NIGHTLY_DAYS - 1), today)
+        )
+
 
 def task_handlers(rebuild: AnalyticsRebuild) -> tuple[TaskHandler[Any], ...]:
     """The pending sweep and the nightly rebuild of every home."""
@@ -91,7 +127,17 @@ def task_handlers(rebuild: AnalyticsRebuild) -> tuple[TaskHandler[Any], ...]:
     async def nightly(payload: HomeTaskPayload) -> None:
         await rebuild.nightly(payload.home)
 
+    async def refresh_ecosystem(payload: HomeTaskPayload) -> None:
+        del payload
+        await rebuild.refresh_ecosystem()
+
+    async def nightly_ecosystem(payload: HomeTaskPayload) -> None:
+        del payload
+        await rebuild.nightly_ecosystem()
+
     return (
         TaskHandler(REFRESH_PENDING, refresh),
         TaskHandler(REBUILD_NIGHTLY, nightly),
+        TaskHandler(REFRESH_ECOSYSTEM, refresh_ecosystem),
+        TaskHandler(REBUILD_ECOSYSTEM, nightly_ecosystem),
     )

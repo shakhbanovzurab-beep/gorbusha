@@ -10,9 +10,12 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.analytics.application.ecosystem import EcosystemDashboardReads
+from gorbusha.features.analytics.application.ecosystem_projection import EcosystemProjector
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
 from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
+from gorbusha.features.analytics.channels.http.ecosystem import build_ecosystem_router
 from gorbusha.features.analytics.channels.http.store import build_store_router
 from gorbusha.features.analytics.channels.http.supplier import build_supplier_router
 from gorbusha.features.analytics.channels.subscriptions import subscriptions
@@ -29,6 +32,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Build the projector from the slice ports and register the scheduled rebuilds."""
     business = services.settings.calendar.business
     projector = AnalyticsProjector(services.transactions, services.ports, business)
+    ecosystem = EcosystemProjector(services.transactions, services.ports, business)
     yield FeatureParts(
         http_routers=(
             build_supplier_router(
@@ -41,9 +45,14 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 services.transactions,
                 services.ports,
             ),
+            build_ecosystem_router(
+                EcosystemDashboardReads(services.transactions, business), services.ports
+            ),
         ),
         subscriptions=subscriptions(business),
-        task_handlers=task_handlers(AnalyticsRebuild(services.transactions, projector, business)),
+        task_handlers=task_handlers(
+            AnalyticsRebuild(services.transactions, projector, ecosystem, business)
+        ),
         periodic_jobs=PERIODIC_JOBS,
     )
 
