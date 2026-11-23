@@ -38,6 +38,8 @@ G4.4 adds `POST /v1/ws/tickets` (one-use, 60 seconds) and `WS /v1/ws/messaging`.
 subscribes to a conversation's Valkey topic after checking the account is a participant;
 `send` goes through the same service as REST, which publishes the stored message to the
 topic, while `read` and `typing` publish their frames. Presence is a Valkey key with a TTL,
-published to the account's conversations when its first socket opens or its last one closes.
-REST history after the last `seq` fills a reconnect's gap. The API-backed frontend follows as
-its own commit.
+published to the account's conversations when its first socket opens or its last one closes;
+the 90-second TTL covers a process that dies without saying goodbye. Read state is per person:
+`POST /v1/conversations/{id}/read` and the socket's `read` frame both publish the receipt, and
+the sender's own message carries two checks after it. REST history after the last `seq` fills
+a reconnect's gap. The API-backed frontend follows as its own commit.

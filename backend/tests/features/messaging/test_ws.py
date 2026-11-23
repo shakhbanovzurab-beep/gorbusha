@@ -94,6 +94,9 @@ async def test_two_sockets_exchange_messages_receipts_and_typing(ws_bench: WsBen
         str(ws_bench.supplier_org),
         False,
     )
+    assert await ws_bench.presence.online(ws_bench.store_org, [ws_bench.supplier_org]) == {
+        ws_bench.supplier_org: False
+    }
 
 
 async def test_a_ticket_works_once_and_a_foreign_conversation_is_refused(
