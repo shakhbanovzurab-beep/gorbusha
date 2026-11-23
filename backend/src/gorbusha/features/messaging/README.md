@@ -32,5 +32,12 @@ a receipt when the other account reads.
 G4.3 sends files: `message_attachment` uploads or File Manager files are held by files on the
 sender's storage, attached to the message with a 15-minute signed link, and previewed when
 they are images. Deleting a message returns its objects through `message_attachment_releases`
-right after the commit, with a 15-minute tick as the safety net. The WebSocket and the
-API-backed frontend follow as their own commits.
+right after the commit, with a 15-minute tick as the safety net.
+
+G4.4 adds `POST /v1/ws/tickets` (one-use, 60 seconds) and `WS /v1/ws/messaging`. The socket
+subscribes to a conversation's Valkey topic after checking the account is a participant;
+`send` goes through the same service as REST, which publishes the stored message to the
+topic, while `read` and `typing` publish their frames. Presence is a Valkey key with a TTL,
+published to the account's conversations when its first socket opens or its last one closes.
+REST history after the last `seq` fills a reconnect's gap. The API-backed frontend follows as
+its own commit.

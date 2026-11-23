@@ -7476,6 +7476,66 @@
         }
       }
     },
+    "/v1/ws/tickets": {
+      "post": {
+        "tags": [
+          "messaging"
+        ],
+        "summary": "Issue Ticket",
+        "description": "A ticket for the messaging socket; it works once and lives a minute.",
+        "operationId": "issue_ticket_v1_ws_tickets_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TicketIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/conversations": {
       "get": {
         "tags": [
@@ -44948,6 +45008,39 @@
         ],
         "title": "ThreadPatchBody",
         "description": "A thread's new title, 1 to 120 characters."
+      },
+      "TicketIn": {
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "const": "messaging",
+            "title": "Purpose",
+            "default": "messaging"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TicketIn",
+        "description": "What the ticket is for."
+      },
+      "TicketOut": {
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "title": "Ticket"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticket",
+          "expires_in"
+        ],
+        "title": "TicketOut",
+        "description": "The ticket and its life in seconds."
       },
       "TicketRequest": {
         "properties": {

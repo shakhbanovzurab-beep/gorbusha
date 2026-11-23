@@ -16,6 +16,8 @@ from gorbusha.features.messaging.application.attachment_releases import (
 from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.application.messages import Messages
 from gorbusha.features.messaging.application.presence import Presence
+from gorbusha.features.messaging.application.realtime import MessageTopics
+from gorbusha.features.messaging.application.tickets import Tickets
 from gorbusha.features.messaging.channels.http.conversations import (
     build_conversation_state_router,
     build_conversations_router,
@@ -25,7 +27,13 @@ from gorbusha.features.messaging.channels.http.messages import (
     build_message_attachment_router,
     build_messages_router,
 )
+from gorbusha.features.messaging.channels.http.tickets import build_tickets_router
 from gorbusha.features.messaging.channels.tasks import PERIODIC_JOBS, task_handlers
+from gorbusha.features.messaging.channels.ws import build_ws_router
+from gorbusha.features.messaging.channels.ws_session import (
+    MessagingSessions,
+    SessionParts,
+)
 from gorbusha.features.messaging.contracts.events import MESSAGING_EVENTS
 from gorbusha.features.messaging.infrastructure.records import MESSAGING_MODELS
 
@@ -34,11 +42,28 @@ from gorbusha.features.messaging.infrastructure.records import MESSAGING_MODELS
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The conversation and message routes; attachments and the socket follow."""
     presence = Presence(services.valkey)
-    conversations = Conversations(services.transactions, services.ports, services.outbox, presence)
+    topics = MessageTopics(services.valkey)
+    conversations = Conversations(
+        services.transactions, services.ports, services.outbox, presence, topics
+    )
+    tickets = Tickets(services.valkey)
     releases = MessageAttachmentReleases(services.transactions, services.ports)
-    messages = Messages(services.transactions, services.ports, services.outbox, releases)
+    messages = Messages(services.transactions, services.ports, services.outbox, releases, topics)
+    sessions = MessagingSessions(
+        SessionParts(
+            services.transactions,
+            services.ports,
+            conversations,
+            messages,
+            presence,
+            topics,
+            services.valkey,
+            tickets,
+        )
+    )
     yield FeatureParts(
         http_routers=(
+            build_tickets_router(tickets, services.ports),
             build_conversations_router(conversations, services.transactions, services.ports),
             build_conversation_state_router(conversations, services.transactions, services.ports),
             build_messages_router(messages, services.transactions, services.ports),
@@ -47,6 +72,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ),
             build_message_attachment_router(messages, services.transactions, services.ports),
         ),
+        ws_routers=(build_ws_router(services.sockets, sessions),),
         task_handlers=task_handlers(releases),
         periodic_jobs=PERIODIC_JOBS,
         provides=(

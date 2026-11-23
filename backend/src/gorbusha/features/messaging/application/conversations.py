@@ -22,6 +22,7 @@ from gorbusha.features.messaging.application.facts import (
     find_conversation,
 )
 from gorbusha.features.messaging.application.presence import PresenceReader
+from gorbusha.features.messaging.application.realtime import MessageTopics
 from gorbusha.features.messaging.contracts.events import (
     ConversationBlocked,
     MessageRead,
@@ -66,11 +67,13 @@ class Conversations:
         ports: PortDirectory,
         outbox: EventOutbox,
         presence: PresenceReader,
+        topics: MessageTopics,
     ) -> None:
         self._transactions = transactions
         self._ports = ports
         self._outbox = outbox
         self._presence = presence
+        self._topics = topics
 
     async def list(self, actor: Actor, query: ConversationQuery) -> tuple[ConversationFacts, ...]:
         """The account's visible conversations, pinned first, newest message first."""
@@ -248,6 +251,24 @@ class Conversations:
                     reader_user_id=actor.user_id,
                     seq=record.last_read_seq,
                 ),
+            )
+            read_seq = record.last_read_seq
+        await self._topics.read(conversation_id, actor.user_id, actor.org_id, read_seq)
+
+    async def ids(self, actor: Actor) -> tuple[UUID, ...]:
+        """The conversations this account is in, for presence frames."""
+        async with self._transactions.begin(
+            TenancyScope(actor.home, actor.user_id, actor.org_id), read_only=True
+        ) as session:
+            return tuple(
+                await session.scalars(
+                    select(Conversation.id).where(
+                        or_(
+                            Conversation.store_org_id == actor.org_id,
+                            Conversation.supplier_org_id == actor.org_id,
+                        )
+                    )
+                )
             )
 
     def _mine(self, actor: Actor) -> Select[Conversation]:

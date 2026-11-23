@@ -51,7 +51,7 @@ class Presence:
         except RedisError, TimeoutError, OSError:
             return False
         del user_id
-        return count > 0
+        return count == 1
 
     async def touched(self, org_id: UUID) -> None:
         """A live socket refreshed the account's key."""

@@ -33,6 +33,7 @@ from gorbusha.features.messaging.application.facts import (
     message_facts,
     peer_read,
 )
+from gorbusha.features.messaging.application.realtime import MessageTopics
 from gorbusha.features.messaging.contracts.events import MessageSent
 from gorbusha.features.messaging.domain.messages import (
     MessageBodyError,
@@ -112,11 +113,13 @@ class Messages:
         ports: PortDirectory,
         outbox: EventOutbox,
         releases: MessageAttachmentReleases,
+        topics: MessageTopics,
     ) -> None:
         self._transactions = transactions
         self._ports = ports
         self._outbox = outbox
         self._releases = releases
+        self._topics = topics
 
     async def history(
         self, actor: Actor, conversation_id: UUID, page: MessagePage
@@ -172,6 +175,7 @@ class Messages:
                         Message.client_id == incoming.client_id,
                     )
                 )
+                created = existing is None
                 if existing is not None:
                     facts = await self._one(session, actor, existing)
                     unused = [
@@ -194,7 +198,10 @@ class Messages:
             await self._release(actor, unused)
         elif kept:
             await self._prepare(actor, kept)
-        return (await self._linked(actor, (facts,)))[0]
+        result = (await self._linked(actor, (facts,)))[0]
+        if created:
+            await self._topics.message(conversation_id, result)
+        return result
 
     async def edit(
         self, actor: Actor, conversation_id: UUID, message_id: UUID, text: str
@@ -217,7 +224,9 @@ class Messages:
             if message.seq == row.last_seq:
                 row.last_message_text = text[:200]
             facts = await self._one(session, actor, message)
-        return (await self._linked(actor, (facts,)))[0]
+        result = (await self._linked(actor, (facts,)))[0]
+        await self._topics.updated(conversation_id, result)
+        return result
 
     async def delete(
         self, actor: Actor, conversation_id: UUID, ids: list[UUID], *, single: bool = False
@@ -254,6 +263,8 @@ class Messages:
             if removed:
                 await _refresh_last(session, row)
         await self._releases.owner(TenancyScope(actor.home, actor.user_id))
+        if removed:
+            await self._topics.deleted(conversation_id, removed)
 
     async def react(
         self, actor: Actor, conversation_id: UUID, message_id: UUID, emoji: str
@@ -285,7 +296,9 @@ class Messages:
                     )
                 )
             facts = await self._one(session, actor, message)
-        return (await self._linked(actor, (facts,)))[0]
+        result = (await self._linked(actor, (facts,)))[0]
+        await self._topics.updated(conversation_id, result)
+        return result
 
     async def pin(self, actor: Actor, conversation_id: UUID, message_id: UUID) -> UUID | None:
         """Pin the message above the chat, or unpin it when it is already pinned."""
@@ -295,7 +308,9 @@ class Messages:
             row = await find_conversation(session, actor.org_id, conversation_id, lock=True)
             await _message(session, conversation_id, message_id)
             row.pinned_message_id = None if row.pinned_message_id == message_id else message_id
-            return row.pinned_message_id
+            pinned = row.pinned_message_id
+        await self._topics.pinned(conversation_id, pinned)
+        return pinned
 
     async def download(
         self,

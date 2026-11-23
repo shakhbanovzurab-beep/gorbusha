@@ -19,23 +19,32 @@ from gorbusha.features.files.contracts.held_objects import (
     HeldObjects,
     ObjectLink,
 )
-from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AccountProfileReader
+from gorbusha.features.identity.contracts import (
+    ACCOUNT_PROFILE_READER,
+    AUTHENTICATOR,
+    AccountProfileReader,
+)
 from gorbusha.features.messaging.application.attachment_releases import (
     MessageAttachmentReleases,
 )
 from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.application.messages import Messages
 from gorbusha.features.messaging.application.presence import PresenceReader
+from gorbusha.features.messaging.application.realtime import MessageTopics
 from gorbusha.features.messaging.contracts.events import MESSAGING_EVENTS
 from gorbusha.features.messaging.infrastructure.records import Conversation
 from gorbusha.features.workspaces.contracts import (
     ACCOUNT_READER,
     AccountFacts,
     AccountKind,
+    AccountMembership,
     AccountReader,
     AccountStatus,
+    Permission,
     Viewer,
 )
+from gorbusha.features.workspaces.domain.accounts import JobTitle
+from tests.features.billing.people_bench import BearerOfTheTest
 from tests.harness.database_access import DatabaseAccess
 
 
@@ -44,6 +53,7 @@ class Accounts:
 
     def __init__(self) -> None:
         self.known: dict[uuid.UUID, AccountFacts] = {}
+        self.by_user: dict[uuid.UUID, set[uuid.UUID]] = {}
 
     def add(self, name: str, kind: AccountKind, phone: str = "+7 000") -> uuid.UUID:
         org_id = uuid.uuid4()
@@ -65,9 +75,30 @@ class Accounts:
         )
         return org_id
 
+    def join(self, user_id: uuid.UUID, org_id: uuid.UUID) -> None:
+        """The person is the head of this account."""
+        self.by_user.setdefault(user_id, set()).add(org_id)
+
     async def account(self, session: object, org_id: uuid.UUID) -> AccountFacts | None:
         del session
         return self.known.get(org_id)
+
+    async def memberships(
+        self, session: object, user_id: uuid.UUID
+    ) -> tuple[AccountMembership, ...]:
+        del session
+        return tuple(
+            AccountMembership(
+                org_id=org_id,
+                membership_id=uuid.uuid4(),
+                kind=self.known[org_id].kind,
+                status=AccountStatus.ACTIVE,
+                job_title=JobTitle.HEAD,
+                is_owner=True,
+                permissions=frozenset(Permission),
+            )
+            for org_id in sorted(self.by_user.get(user_id, set()))
+        )
 
 
 class Profiles:
@@ -151,6 +182,38 @@ class Held:
         self.prepared.extend(held_ids)
 
 
+class Topics:
+    """The frames a test's publishes carried."""
+
+    def __init__(self) -> None:
+        self.frames: list[tuple[str, object]] = []
+
+    async def message(self, conversation_id: uuid.UUID, facts: object) -> None:
+        self.frames.append(("message", (conversation_id, facts)))
+
+    async def updated(self, conversation_id: uuid.UUID, facts: object) -> None:
+        self.frames.append(("updated", (conversation_id, facts)))
+
+    async def deleted(self, conversation_id: uuid.UUID, ids: object) -> None:
+        self.frames.append(("deleted", (conversation_id, ids)))
+
+    async def pinned(self, conversation_id: uuid.UUID, message_id: object) -> None:
+        self.frames.append(("pinned", (conversation_id, message_id)))
+
+    async def read(
+        self, conversation_id: uuid.UUID, user_id: uuid.UUID, org_id: uuid.UUID, seq: int
+    ) -> None:
+        self.frames.append(("read", (conversation_id, user_id, org_id, seq)))
+
+    async def typing(
+        self, conversation_id: uuid.UUID, user_id: uuid.UUID, org_id: uuid.UUID
+    ) -> None:
+        self.frames.append(("typing", (conversation_id, user_id, org_id)))
+
+    async def presence(self, conversation_ids: object, org_id: uuid.UUID, *, online: bool) -> None:
+        self.frames.append(("presence", (conversation_ids, org_id, online)))
+
+
 class NobodyOnline:
     """No socket is open in these tests."""
 
@@ -171,6 +234,7 @@ class Messaging:
     messages: Messages
     releases: MessageAttachmentReleases
     held: Held
+    topics: Topics
 
     async def conversation(
         self, store: uuid.UUID, supplier: uuid.UUID, user: uuid.UUID
@@ -200,18 +264,27 @@ async def messaging(homes: DatabaseAccess) -> Messaging:
             ACCOUNT_READER.bind(cast("AccountReader", accounts)),
             ACCOUNT_PROFILE_READER.bind(cast("AccountProfileReader", profiles)),
             HELD_OBJECTS.bind(cast("HeldObjects", held)),
+            AUTHENTICATOR.bind(BearerOfTheTest()),
         ]
     )
     outbox = EventOutbox(EventTypes(MESSAGING_EVENTS))
     presence = cast("PresenceReader", NobodyOnline())
+    topics = Topics()
     releases = MessageAttachmentReleases(homes.transactions, ports)
     return Messaging(
         homes,
         ports,
         accounts,
         profiles,
-        Conversations(homes.transactions, ports, outbox, presence),
-        Messages(homes.transactions, ports, outbox, releases),
+        Conversations(homes.transactions, ports, outbox, presence, cast("MessageTopics", topics)),
+        Messages(
+            homes.transactions,
+            ports,
+            outbox,
+            releases,
+            cast("MessageTopics", topics),
+        ),
         releases,
         held,
+        topics,
     )

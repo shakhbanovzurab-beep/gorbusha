@@ -348,6 +348,7 @@
     "POST /v1/tasks/{task_id}/timer/pause",
     "POST /v1/tasks/{task_id}/timer/resume",
     "POST /v1/unsubscribe",
+    "POST /v1/ws/tickets",
     "PUT /v1/admin/ai-models/defaults/{role}",
     "PUT /v1/agent/messages/{message_id}/feedback",
     "PUT /v1/boards/incoming",
@@ -371,6 +372,7 @@
   ],
   "ws": [
     "GET /v1/health",
+    "WS /v1/ws/messaging",
     "WS /v1/ws/voice"
   ]
 }
