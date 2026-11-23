@@ -2,9 +2,11 @@
 
 import uuid
 from collections.abc import Mapping
+from typing import Any
 
 import httpx
 import pytest
+from botocore.exceptions import ClientError
 
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
@@ -81,12 +83,54 @@ async def test_the_rules_land_on_a_bucket_and_a_repeat_changes_nothing(
     buckets: Mapping[Home, SlotBucket],
 ) -> None:
     bucket = buckets[Home.RU]
+    cors_before, lifecycle_before = await _bucket_rules(bucket)
+    try:
+        await apply_bucket_rules(bucket.client, bucket.bucket, [ORIGIN])
+        await apply_bucket_rules(bucket.client, bucket.bucket, [ORIGIN])
+        lifecycle = await bucket.client.get_bucket_lifecycle_configuration(Bucket=bucket.bucket)
 
-    await apply_bucket_rules(bucket.client, bucket.bucket, [ORIGIN])
-    await apply_bucket_rules(bucket.client, bucket.bucket, [ORIGIN])
-    lifecycle = await bucket.client.get_bucket_lifecycle_configuration(Bucket=bucket.bucket)
+        assert {rule["ID"] for rule in lifecycle["Rules"]} >= {
+            "abort-incomplete-multipart",
+            "expire-transient",
+        }
+    finally:
+        await _put_bucket_rules(bucket, cors_before, lifecycle_before)
 
-    assert {rule["ID"] for rule in lifecycle["Rules"]} >= {
-        "abort-incomplete-multipart",
-        "expire-transient",
-    }
+
+async def _bucket_rules(
+    bucket: SlotBucket,
+) -> tuple[list[Any] | None, list[Any] | None]:
+    try:
+        cors = (await bucket.client.get_bucket_cors(Bucket=bucket.bucket))["CORSRules"]
+    except ClientError as error:
+        if error.response["Error"]["Code"] not in {"NoSuchCORSConfiguration", "NoSuchCORS"}:
+            raise
+        cors = None
+    try:
+        lifecycle = (await bucket.client.get_bucket_lifecycle_configuration(Bucket=bucket.bucket))[
+            "Rules"
+        ]
+    except ClientError as error:
+        if error.response["Error"]["Code"] != "NoSuchLifecycleConfiguration":
+            raise
+        lifecycle = None
+    return cors, lifecycle
+
+
+async def _put_bucket_rules(
+    bucket: SlotBucket,
+    cors: list[Any] | None,
+    lifecycle: list[Any] | None,
+) -> None:
+    if cors is None:
+        await bucket.client.delete_bucket_cors(Bucket=bucket.bucket)
+    else:
+        await bucket.client.put_bucket_cors(
+            Bucket=bucket.bucket, CORSConfiguration={"CORSRules": cors}
+        )
+    if lifecycle is None:
+        await bucket.client.delete_bucket_lifecycle(Bucket=bucket.bucket)
+    else:
+        await bucket.client.put_bucket_lifecycle_configuration(
+            Bucket=bucket.bucket, LifecycleConfiguration={"Rules": lifecycle}
+        )
