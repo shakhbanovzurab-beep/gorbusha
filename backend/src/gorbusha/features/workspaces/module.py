@@ -11,7 +11,6 @@ from contextlib import asynccontextmanager
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
 from gorbusha.features.workspaces.application.account_data import OWNER, WorkspacesAccountData
 from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.application.admin_accounts import AdminAccounts
@@ -92,7 +91,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Bind the ports and the registry's handler; register the account window's task."""
     audit = WorkspaceAuditLog()
     account_data = WorkspacesAccountData(services.transactions, services.outbox, audit)
-    policy = WorkspaceAccessPolicy(services.outbox, audit, services.shareable)
+    policy = AccountAccessPolicy()
     members = Members(services.transactions, services.outbox, audit)
     team = TeamService(services.transactions, services.ports, members)
     invitations = Invitations(
@@ -128,7 +127,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         ),
         provides=(
             ACCESS_POLICY.bind(policy),
-            ACCOUNT_ACCESS.bind(AccountAccessPolicy()),
+            ACCOUNT_ACCESS.bind(policy),
             ACCOUNT_READER.bind(AccountDirectory()),
             PUBLIC_ACCOUNT_READER.bind(AccountDirectory()),
             MEMBERSHIP_READER.bind(MembershipDirectory()),

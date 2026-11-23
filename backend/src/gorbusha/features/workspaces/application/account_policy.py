@@ -16,19 +16,37 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.access.shareable import ShareableResource
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.workspaces.contracts import AccessChange, Viewer
+from gorbusha.features.workspaces.domain.memberships import MembershipState
+from gorbusha.features.workspaces.infrastructure.organization_records import (
+    Membership,
+    Organization,
+)
 
 
 class AccountAccessPolicy:
     """Reads and manages rows by the viewer's account; no grants and no levels."""
 
     def readable(self, resource: ShareableResource, viewer: Viewer) -> ColumnElement[bool]:
-        """The account's rows plus the viewer's own personal rows."""
+        """The account's rows plus the viewer's own personal rows.
+
+        Without an explicit account, the viewer's active memberships name the accounts: the
+        retained slices call `Viewer(user_id)` and still read exactly their own accounts.
+        """
         table = resource.table
         org, owner = table.c[resource.org], table.c[resource.owner]
         personal = and_(org.is_(None), owner == viewer.user_id)
-        if viewer.account_id is None:
-            return personal
-        return or_(org == viewer.account_id, personal)
+        if viewer.account_id is not None:
+            return or_(org == viewer.account_id, personal)
+        accounts = (
+            select(Membership.org_id)
+            .join(Organization, Organization.id == Membership.org_id)
+            .where(
+                Membership.user_id == viewer.user_id,
+                Membership.state == MembershipState.ACTIVE,
+                Organization.state == "active",
+            )
+        )
+        return or_(org.in_(accounts), personal)
 
     def manageable(self, resource: ShareableResource, viewer: Viewer) -> ColumnElement[bool]:
         """A row the viewer may change: the same account boundary (the route checks the right)."""
