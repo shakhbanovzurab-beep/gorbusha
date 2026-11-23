@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
@@ -17,6 +18,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.orders.application.facts import OrderFacts, order_facts
+from gorbusha.features.orders.contracts.events import OrderStatusChanged
 from gorbusha.features.orders.domain.orders import (
     ActorSide,
     OrderStatus,
@@ -44,9 +46,12 @@ class ActorContext:
 class OrdersView:
     """The list, detail and transitions of one side's orders."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(
+        self, transactions: HomeTransactions, ports: PortDirectory, outbox: EventOutbox
+    ) -> None:
         self._transactions = transactions
         self._ports = ports
+        self._outbox = outbox
 
     async def list_orders(
         self, actor: ActorContext, *, status: str | None = None
@@ -127,6 +132,17 @@ class OrdersView:
                     note="",
                     created_at=datetime.now(UTC),
                 )
+            )
+            await self._outbox.add(
+                session,
+                OrderStatusChanged(
+                    order_id=order.id,
+                    store_org_id=order.org_id,
+                    supplier_org_id=order.supplier_org_id,
+                    from_status=current.value,
+                    to_status=wanted.value,
+                    actor_side=side.value,
+                ),
             )
             await session.flush()
             return await order_facts(session, order)

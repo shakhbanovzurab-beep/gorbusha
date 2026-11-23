@@ -137,6 +137,42 @@ async def test_a_foreign_store_cannot_read_a_draft(
             session.add(OrderDraft(id=uuid.uuid4(), org_id=other, user_id=user))
 
 
+async def test_the_timeline_is_append_only(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+    del run_slot
+    user, store, supplier = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    order_id = uuid.uuid4()
+    async with homes.transactions.begin(TenancyScope(Home.RU, user, store)) as session:
+        session.add(
+            Order(
+                id=order_id,
+                number="ЗК-00003",
+                org_id=store,
+                supplier_org_id=supplier,
+                store_name="Store",
+                supplier_name="Supplier",
+            )
+        )
+        await session.flush()
+        session.add(
+            OrderEvent(
+                id=uuid.uuid4(),
+                order_id=order_id,
+                org_id=store,
+                supplier_org_id=supplier,
+                to_status="sent",
+                actor_side="store",
+            )
+        )
+
+    with pytest.raises(exc.ProgrammingError, match="permission denied"):
+        async with homes.transactions.begin(TenancyScope(Home.RU, user, store)) as session:
+            await session.execute(
+                sa.update(OrderEvent)
+                .where(OrderEvent.order_id == order_id)
+                .values(note="rewritten")
+            )
+
+
 async def test_reservations_are_unique_per_order_and_product(
     homes: DatabaseAccess, run_slot: RunSlot
 ) -> None:

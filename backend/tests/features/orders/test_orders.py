@@ -15,6 +15,7 @@ from gorbusha.features.orders.domain.orders import OrderStatus
 from gorbusha.features.orders.infrastructure.records import OrderReservation
 from gorbusha.features.workspaces.contracts import AccountKind
 from tests.features.orders.test_send import seed, services
+from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -41,7 +42,6 @@ def store_context(store: uuid.UUID, user: uuid.UUID) -> ActorContext:
 async def test_the_supplier_moves_the_order_and_the_store_receives_it(
     homes: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    del run_slot
     store, user, supplier, order_id = await sent_order(homes)
     _, _, orders = services(homes)
     supplier_actor = supplier_context(store, user, supplier)
@@ -69,6 +69,12 @@ async def test_the_supplier_moves_the_order_and_the_store_receives_it(
     assert listing is not None
     assert reservation.state == "consumed"
     assert (listing.stock, listing.reserved_stock) == (3, 0)
+    events = await fetch_rows(
+        run_slot.claimed.connections[Home.RU],
+        "SELECT event_type FROM outbox_messages WHERE event_type = %s",
+        ("orders.order.status_changed",),
+    )
+    assert len(events) == 4
 
 
 async def test_an_illegal_transition_is_refused(homes: DatabaseAccess, run_slot: RunSlot) -> None:

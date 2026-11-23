@@ -6,6 +6,8 @@ from decimal import Decimal
 import pytest
 import sqlalchemy as sa
 
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -16,6 +18,7 @@ from gorbusha.features.catalog.infrastructure.records import CatalogProduct, Mar
 from gorbusha.features.orders.application.drafts import AddLine, Drafts
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender
+from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
 from gorbusha.features.orders.infrastructure.records import (
     Order,
     OrderDraft,
@@ -27,6 +30,7 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
 )
+from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -123,17 +127,17 @@ def services(homes: DatabaseAccess) -> tuple[Drafts, DraftSender, OrdersView]:
             MARKET_STOCK.bind(MarketStockService(homes.transactions, directory)),
         ]
     )
+    outbox = EventOutbox(EventTypes(ORDERS_EVENTS))
     return (
         Drafts(homes.transactions, directory),
-        DraftSender(homes.transactions, directory),
-        OrdersView(homes.transactions, directory),
+        DraftSender(homes.transactions, directory, outbox),
+        OrdersView(homes.transactions, directory, outbox),
     )
 
 
 async def test_a_mixed_draft_splits_into_one_order_per_supplier_and_a_repeat_returns_it(
     homes: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    del run_slot
     store, user, offers = await seed(homes)
     drafts, sender, _ = services(homes)
     draft = await drafts.create(Home.RU, store, user)
@@ -161,6 +165,12 @@ async def test_a_mixed_draft_splits_into_one_order_per_supplier_and_a_repeat_ret
     assert counts == (2, 2)
     assert draft_row is not None
     assert draft_row.status == "split"
+    events = await fetch_rows(
+        run_slot.claimed.connections[Home.RU],
+        "SELECT event_type, payload FROM outbox_messages WHERE event_type = %s",
+        ("orders.order.created",),
+    )
+    assert len(events) == 2
 
 
 async def test_a_changed_price_refuses_the_send_and_reopens_the_draft(

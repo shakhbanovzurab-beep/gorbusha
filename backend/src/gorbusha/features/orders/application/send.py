@@ -11,6 +11,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
@@ -18,6 +19,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK, MarketQuote, MarketStock
 from gorbusha.features.orders.application.facts import OrderFacts, order_facts
+from gorbusha.features.orders.contracts.events import OrderCreated
 from gorbusha.features.orders.domain.orders import (
     ActorSide,
     DraftStatus,
@@ -62,9 +64,12 @@ class SendPlan:
 class DraftSender:
     """Turns one open draft into one order per supplier."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(
+        self, transactions: HomeTransactions, ports: PortDirectory, outbox: EventOutbox
+    ) -> None:
         self._transactions = transactions
         self._ports = ports
+        self._outbox = outbox
 
     async def send(
         self, home: Home, org_id: UUID, user_id: UUID, draft_id: UUID
@@ -225,6 +230,15 @@ class DraftSender:
                 note="draft sent",
                 created_at=context.now,
             )
+        )
+        await self._outbox.add(
+            session,
+            OrderCreated(
+                order_id=order.id,
+                store_org_id=context.org_id,
+                supplier_org_id=supplier_id,
+                status=OrderStatus.SENT.value,
+            ),
         )
         return order
 

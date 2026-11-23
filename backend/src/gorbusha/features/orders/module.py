@@ -16,6 +16,7 @@ from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.channels.http.drafts import build_drafts_router
 from gorbusha.features.orders.channels.http.orders import build_orders_router
+from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
 from gorbusha.features.orders.infrastructure.records import ORDERS_MODELS
 
 
@@ -25,13 +26,13 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     yield FeatureParts(
         http_routers=(
             build_orders_router(
-                OrdersView(services.transactions, services.ports),
+                OrdersView(services.transactions, services.ports, services.outbox),
                 services.transactions,
                 services.ports,
             ),
             build_drafts_router(
                 Drafts(services.transactions, services.ports),
-                DraftSender(services.transactions, services.ports),
+                DraftSender(services.transactions, services.ports, services.outbox),
                 services.transactions,
                 services.ports,
             ),
@@ -44,6 +45,7 @@ ORDERS: Final = FeatureModule(
     name="orders",
     build=build,
     models=ORDERS_MODELS,
+    events=ORDERS_EVENTS,
     account_data=(ORDERS_ACCOUNT_DATA,),
     requires=(MARKET_STOCK,),
 )
