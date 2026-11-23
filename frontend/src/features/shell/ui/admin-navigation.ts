@@ -1,4 +1,4 @@
-import { Cpu, LayoutDashboard, LifeBuoy, Users, Video, Wallet } from "lucide-react";
+import { Cpu, LayoutDashboard, LifeBuoy, Tags, Users, Video } from "lucide-react";
 
 import type { NavGroup } from "./navigation";
 
@@ -16,7 +16,7 @@ export const adminSidebarItems: NavGroup[] = [
   {
     id: 3,
     label: "Монетизация",
-    items: [{ id: "billing", title: "Финансы и биллинг", url: "/admin/billing", icon: Wallet }],
+    items: [{ id: "plans", title: "Тарифы и промокоды", url: "/admin/plans", icon: Tags }],
   },
   {
     id: 4,

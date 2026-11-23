@@ -19,6 +19,7 @@ const CAPABILITY_HINT: Record<PlanCapability, string> = {
   admin_controls: "Роли, политики доступа и журнал аудита для администраторов компании.",
   priority_support: "Ответ поддержки вне общей очереди.",
   usage_analytics: "Отчёты об использовании по сотрудникам и командам.",
+  frontier_models: "Доступ к продвинутым моделям Leo сверх стандартных.",
 };
 
 type TextProps = (key: PlanTextKey) => {

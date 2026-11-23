@@ -55,7 +55,7 @@ export async function restorePlan(plan: Plan) {
 export async function removePlan(plan: Plan): Promise<boolean> {
   try {
     const outcome = await plansApi.deletePlan(plan.id);
-    if (outcome.result === "archived") {
+    if (outcome.result === "archived" && outcome.plan) {
       putPlan(outcome.plan);
       toast.success(`Тариф «${plan.name}» перенесён в архив`);
     } else {

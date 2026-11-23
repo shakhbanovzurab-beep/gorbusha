@@ -81,7 +81,13 @@ async def test_plans_come_in_the_cabinet_s_shape_and_the_account_s_currency(
     assert all(
         set(plan) == PLAN and set(plan["entitlements"]) == ENTITLEMENTS for plan in ru["plans"]
     )
-    assert [plan["id"] for plan in ru["plans"]] == ["free", "pro", "team", "enterprise"]
+    assert [plan["id"] for plan in ru["plans"]] == [
+        "free",
+        "pro",
+        "team",
+        "enterprise",
+        "business",
+    ]
     assert [plan["id"] for plan in de["plans"]][-1] == "legacy"
     currencies = {name: body["plans"][1]["price"]["currency"] for name, body in bodies.items()}
     assert currencies == {"ru": "RUB", "de": "EUR", "eu": "USD", "rux": "RUB"}
@@ -161,3 +167,14 @@ async def test_a_sales_inquiry_is_stored_in_the_person_s_home_with_its_event(
         ).all()
     assert [tuple(item) for item in stored] == [("anna@acme.example", "Acme", "51-200")]
     assert [event["team_size"] for event in events] == ["51-200"]
+
+
+async def test_payments_are_refused_until_an_acquirer_is_configured(people: PeopleBench) -> None:
+    person = (Home.RU, uuid4())
+    for path, body in (
+        ("/v1/billing/checkout", {"plan_id": "pro"}),
+        ("/v1/settings/usage/top-up", {"pack_id": "frontier-1m"}),
+    ):
+        answer = await people.http.post(path, json=body, headers=bearer(person))
+        assert answer.status_code == 503
+        assert answer.json()["error"]["code"] == "payments_unavailable"

@@ -7,11 +7,13 @@ checkout (step 11).
 """
 
 from datetime import datetime
+from http import HTTPStatus
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.application.people_views import PeopleViews
 from gorbusha.features.billing.domain.plans import ModelTier
@@ -61,6 +63,20 @@ class UsageView(BaseModel):
     frontier: FrontierView
 
 
+class TopUpBody(BaseModel):
+    """The pack to buy."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    pack_id: str = Field(min_length=1, max_length=100)
+
+
+class TopUpAnswer(BaseModel):
+    """The payment provider's page for the pack."""
+
+    url: str
+
+
 def build_usage_router(views: PeopleViews, ports: PortDirectory) -> APIRouter:
     """The person's usage route."""
     router = APIRouter(prefix="/v1/settings", tags=["settings"])
@@ -91,5 +107,13 @@ def build_usage_router(views: PeopleViews, ports: PortDirectory) -> APIRouter:
                 packs=[],
             ),
         )
+
+    @router.post("/usage/top-up")
+    async def top_up(
+        principal: Annotated[Principal, Depends(signed_in)], body: TopUpBody
+    ) -> TopUpAnswer:
+        """Start buying a token pack; until an acquirer is configured the answer says so."""
+        del principal, body
+        raise AppError("payments_unavailable", HTTPStatus.SERVICE_UNAVAILABLE)
 
     return router

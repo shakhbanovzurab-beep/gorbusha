@@ -2768,6 +2768,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Checkout
+         * @description Start a payment; until an acquirer is configured the answer says so.
+         */
+        post: operations["checkout_v1_billing_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/billing/sales-inquiry": {
         parameters: {
             query?: never;
@@ -2802,6 +2822,26 @@ export interface paths {
         get: operations["read_usage_v1_settings_usage_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/settings/usage/top-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Top Up
+         * @description Start buying a token pack; until an acquirer is configured the answer says so.
+         */
+        post: operations["top_up_v1_settings_usage_top_up_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7870,6 +7910,24 @@ export interface components {
             /** Chat Title */
             chat_title: string;
             message: components["schemas"]["ChatMessageOut"];
+        };
+        /**
+         * CheckoutAnswer
+         * @description The payment provider's page for the change.
+         */
+        CheckoutAnswer: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * CheckoutBody
+         * @description The plan to buy and, for a per-seat plan, how many seats.
+         */
+        CheckoutBody: {
+            /** Plan Id */
+            plan_id: string;
+            /** Seats */
+            seats?: number | null;
         };
         /**
          * ClocksReply
@@ -16110,6 +16168,22 @@ export interface components {
             csrf_token?: string | null;
         };
         /**
+         * TopUpAnswer
+         * @description The payment provider's page for the pack.
+         */
+        TopUpAnswer: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * TopUpBody
+         * @description The pack to buy.
+         */
+        TopUpBody: {
+            /** Pack Id */
+            pack_id: string;
+        };
+        /**
          * TrackKind
          * @description What a published track carries, as the admin's screen shows it.
          * @enum {string}
@@ -22851,6 +22925,41 @@ export interface operations {
             };
         };
     };
+    checkout_v1_billing_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutAnswer"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     ask_sales_v1_billing_sales_inquiry_post: {
         parameters: {
             query?: never;
@@ -22904,6 +23013,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UsageView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    top_up_v1_settings_usage_top_up_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopUpBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopUpAnswer"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

@@ -1,53 +1,9 @@
-import type { CardBrand } from "@/lib/card-brand";
-
 /* Billing and usage part of the settings API contract (see settings-contract.ts). */
 
-/* ---------- Billing: GET /settings/billing ---------- */
-
-export type InvoiceStatus = "paid" | "pending" | "failed";
-
-export type Invoice = {
-  id: string;
-  /** Human-facing number, e.g. "INV-2026-010". */
-  number: string;
-  date: string;
-  description: string;
-  amount_cents: number;
-  currency: string;
-  status: InvoiceStatus;
-  /** Where to download the PDF; null until it has been issued. */
-  download_url: string | null;
-};
-
-/** A saved card. Card details are entered on the payment provider's page, never in our UI. */
-export type PaymentMethod = {
-  id: string;
-  brand: CardBrand;
-  last4: string;
-  exp_month: number;
-  exp_year: number;
-  /** Charged for renewals, extra usage and auto-reload. Exactly one method is the default. */
-  is_default: boolean;
-};
-
-export type Billing = {
-  plan: { id: string; name: string; price_cents: number; currency: string; interval: "month" | "year" | null };
-  renews_at: string | null;
-  payment_methods: PaymentMethod[];
-  invoices: Invoice[];
-};
-
-/* ---------- POST /settings/billing/portal ---------- */
-
-/** Запрос страницы эквайрера для привязки карты (TBank или CloudPayments, ADR 0054). */
-export type BillingPortalRequest =
-  | { intent: "add_payment_method" }
-  | { intent: "update_payment_method"; payment_method_id: string };
-export type BillingPortalResponse = { url: string };
-
 /*
- * ---------- Usage: GET /v1/settings/usage (billing, step 6), POST /api/settings/usage/top-up ----------
- * Чтение — на бэкенде, `billing-contract.test.ts` держит `Usage` равным схеме; покупка пакета ждёт шаг 11.
+ * ---------- Usage: GET /v1/settings/usage (billing, step 6), POST /v1/settings/usage/top-up ----------
+ * Чтение — на бэкенде, `billing-contract.test.ts` держит `Usage` равным схеме; покупка пакета
+ * ждёт платёжного провайдера и отвечает `payments_unavailable`.
  */
 
 /**

@@ -1,4 +1,5 @@
-import { apiRequest, jsonBody } from "@/lib/api/request";
+import { apiClient } from "@/lib/api/app-client";
+import { dataOf } from "@/lib/api/client";
 
 import type {
   Plan,
@@ -12,17 +13,32 @@ import type {
   PromoCodesResponse,
 } from "../domain/contract";
 
-const request = <T>(path: string, init?: RequestInit) => apiRequest<T>(`/api/admin${path}`, init);
-const at = (base: string, id: string) => `${base}/${encodeURIComponent(id)}`;
+const planPath = (id: string) => ({ params: { path: { plan_id: id } } });
+const promoPath = (id: string) => ({ params: { path: { promo_id: id } } });
 
 export const plansApi = {
-  listPlans: () => request<PlansResponse>("/plans"),
-  createPlan: (draft: PlanDraft) => request<Plan>("/plans", jsonBody("POST", draft)),
-  updatePlan: (id: string, patch: PlanPatch) => request<Plan>(at("/plans", id), jsonBody("PATCH", patch)),
-  deletePlan: (id: string) => request<PlanDeleteResponse>(at("/plans", id), { method: "DELETE" }),
-  listPromos: () => request<PromoCodesResponse>("/promo-codes"),
-  createPromo: (draft: PromoCodeDraft) => request<PromoCode>("/promo-codes", jsonBody("POST", draft)),
-  updatePromo: (id: string, patch: PromoCodePatch) =>
-    request<PromoCode>(at("/promo-codes", id), jsonBody("PATCH", patch)),
-  deletePromo: (id: string) => request<void>(at("/promo-codes", id), { method: "DELETE" }),
+  listPlans: (): Promise<PlansResponse> => dataOf(apiClient.GET("/v1/admin/plans")),
+  createPlan: (draft: PlanDraft): Promise<Plan> =>
+    dataOf(
+      apiClient.POST("/v1/admin/plans", {
+        body: {
+          ...draft,
+          limits: {
+            ...draft.limits,
+            weekly_frontier_tokens: draft.limits.weekly_frontier_tokens ?? 0,
+          },
+        },
+      }),
+    ),
+  updatePlan: (id: string, patch: PlanPatch): Promise<Plan> =>
+    dataOf(apiClient.PATCH("/v1/admin/plans/{plan_id}", { ...planPath(id), body: patch })),
+  deletePlan: (id: string): Promise<PlanDeleteResponse> =>
+    dataOf(apiClient.DELETE("/v1/admin/plans/{plan_id}", planPath(id))),
+  listPromos: (): Promise<PromoCodesResponse> => dataOf(apiClient.GET("/v1/admin/promo-codes")),
+  createPromo: (draft: PromoCodeDraft): Promise<PromoCode> =>
+    dataOf(apiClient.POST("/v1/admin/promo-codes", { body: draft })),
+  updatePromo: (id: string, patch: PromoCodePatch): Promise<PromoCode> =>
+    dataOf(apiClient.PATCH("/v1/admin/promo-codes/{promo_id}", { ...promoPath(id), body: patch })),
+  deletePromo: (id: string): Promise<void> =>
+    dataOf(apiClient.DELETE("/v1/admin/promo-codes/{promo_id}", promoPath(id))),
 };

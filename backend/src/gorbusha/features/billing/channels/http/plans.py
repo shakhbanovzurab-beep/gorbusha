@@ -11,8 +11,9 @@ from http import HTTPStatus
 from typing import Annotated, Final, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.web.rate_limit import rate_limited
@@ -119,6 +120,21 @@ class SalesInquiryAnswer(BaseModel):
     status: Literal["received"]
 
 
+class CheckoutBody(BaseModel):
+    """The plan to buy and, for a per-seat plan, how many seats."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    plan_id: str
+    seats: Annotated[int | None, Field(ge=1, le=100_000)] = None
+
+
+class CheckoutAnswer(BaseModel):
+    """The payment provider's page for the change."""
+
+    url: str
+
+
 def card_of(plan: Plan, currency: Currency) -> PlanCard:
     """The pricing card of a plan in the account's currency."""
     limits = plan.limits
@@ -159,6 +175,14 @@ def build_plans_router(
                 limit_minutes=minutes.limit_minutes, resets_at=minutes.resets_at,
             ),
         )  # fmt: skip
+
+    @router.post("/checkout")
+    async def checkout(
+        principal: Annotated[Principal, Depends(signed_in)], body: CheckoutBody
+    ) -> CheckoutAnswer:
+        """Start a payment; until an acquirer is configured the answer says so."""
+        del principal, body
+        raise AppError("payments_unavailable", HTTPStatus.SERVICE_UNAVAILABLE)
 
     @router.post(
         "/sales-inquiry",

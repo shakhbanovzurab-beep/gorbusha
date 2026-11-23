@@ -13311,6 +13311,66 @@
         }
       }
     },
+    "/v1/billing/checkout": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Checkout",
+        "description": "Start a payment; until an acquirer is configured the answer says so.",
+        "operationId": "checkout_v1_billing_checkout_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/billing/sales-inquiry": {
       "post": {
         "tags": [
@@ -13404,6 +13464,66 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UsageView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/settings/usage/top-up": {
+      "post": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Top Up",
+        "description": "Start buying a token pack; until an acquirer is configured the answer says so.",
+        "operationId": "top_up_v1_settings_usage_top_up_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopUpBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopUpAnswer"
                 }
               }
             }
@@ -32724,6 +32844,48 @@
         ],
         "title": "ChatSourceOut",
         "description": "The team chat a task was made from (TK-D13)."
+      },
+      "CheckoutAnswer": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "CheckoutAnswer",
+        "description": "The payment provider's page for the change."
+      },
+      "CheckoutBody": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "title": "Plan Id"
+          },
+          "seats": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "plan_id"
+        ],
+        "title": "CheckoutBody",
+        "description": "The plan to buy and, for a per-seat plan, how many seats."
       },
       "ClocksReply": {
         "properties": {
@@ -53092,6 +53254,37 @@
         ],
         "title": "TokenResponse",
         "description": "A session: the access token, its lifetime in seconds and the CSRF value for refresh."
+      },
+      "TopUpAnswer": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "TopUpAnswer",
+        "description": "The payment provider's page for the pack."
+      },
+      "TopUpBody": {
+        "properties": {
+          "pack_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Pack Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pack_id"
+        ],
+        "title": "TopUpBody",
+        "description": "The pack to buy."
       },
       "TrackKind": {
         "type": "string",

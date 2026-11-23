@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { CircleUser, CreditCard, KeyRound, type LucideIcon, Shield, Users } from "lucide-react";
+import { CircleUser, KeyRound, type LucideIcon, Shield, Users } from "lucide-react";
 import { ThinkingOrb } from "thinking-orbs";
 import { useTranslations } from "use-intl";
 
@@ -16,7 +16,6 @@ import type { SettingsSection } from "../domain/sections";
 import { useSettingsDialog } from "../model/dialog-store";
 import { leoSettingsResource } from "../model/leo-settings";
 import { AccountSection } from "./account/account-section";
-import { BillingSection } from "./billing/billing-section";
 import { LeoSection } from "./leo/leo-section";
 import { PrivacySection } from "./privacy/privacy-section";
 import { SectionState } from "./section-state";
@@ -34,7 +33,6 @@ const SECTIONS: { id: SettingsSection; icon: LucideIcon | null }[] = [
   { id: "account", icon: CircleUser },
   { id: "team", icon: Users },
   { id: "privacy", icon: Shield },
-  { id: "billing", icon: CreditCard },
   { id: "leo", icon: null },
   { id: "api", icon: KeyRound },
 ];
@@ -52,7 +50,6 @@ function SectionBody({ section }: { section: SettingsSection }) {
     if (section === "privacy") return <PrivacySection me={me} />;
     return <TeamSection />;
   }
-  if (section === "billing") return <BillingSection />;
   if (section === "leo") return <LeoSettingsBody />;
   if (section === "api") return <ApiSettingsSection account={panel === "store" ? "store" : "supplier"} />;
   return null;

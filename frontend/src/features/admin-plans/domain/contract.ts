@@ -1,9 +1,7 @@
 /**
- * Admin › Plans and promo codes API contract, shared by the slice's UI and its route handlers in
- * `src/features/admin-plans/server` (served at `/api/admin/plans` and `/api/admin/promo-codes`). They
- * proxy to `${BACKEND_API_URL}/v1/admin/plans` and `/v1/admin/promo-codes` when it is set and fall back
- * to an in-memory demo otherwise. snake_case to match Pydantic; errors are FastAPI's `{ "detail": string }`.
- * Money is in minor units (kopecks, cents) per currency; dates are calendar days, `YYYY-MM-DD`, inclusive.
+ * Admin › Plans and promo codes, from `/v1/admin/plans` and `/v1/admin/promo-codes`.
+ * snake_case to match Pydantic; errors are the platform's envelope. Money is in minor units
+ * (kopecks, cents) per currency; dates are calendar days, `YYYY-MM-DD`, inclusive.
  */
 
 /* ---------- Currencies ---------- */
@@ -30,6 +28,12 @@ export type PlanLimits = {
   knowledge_base_mb: number | null;
   /** People in one video call, 2–1000; `null` takes the platform's ceiling (50). */
   room_participants?: number | null;
+  /** Leo's standard-model tokens a week; `null` is unlimited, absent keeps the plan's value. */
+  weekly_standard_tokens?: number | null;
+  /** Leo's frontier-model tokens a week; `null` is unlimited, 0 is not included. */
+  weekly_frontier_tokens?: number | null;
+  /** The standard model's tokens a day; `null` is unlimited. */
+  daily_standard_tokens?: number | null;
 };
 
 /** Which tab of the pricing page the plan is on. */
@@ -53,6 +57,7 @@ export const PLAN_CAPABILITIES = [
   "admin_controls",
   "priority_support",
   "usage_analytics",
+  "frontier_models",
 ] as const;
 export type PlanCapability = (typeof PLAN_CAPABILITIES)[number];
 export type PlanCapabilities = Record<PlanCapability, boolean>;
@@ -64,6 +69,7 @@ export const PLAN_CAPABILITY_LABEL: Record<PlanCapability, string> = {
   admin_controls: "Безопасность и административный контроль",
   priority_support: "Приоритетная поддержка",
   usage_analytics: "Аналитика использования",
+  frontier_models: "Продвинутые модели",
 };
 
 export type Plan = {
@@ -112,9 +118,11 @@ export type PlansResponse = { plans: Plan[] };
  * DELETE removes a plan without subscribers and archives one with subscribers. A removed plan is
  * also removed from every promo code's scope; a promo code left without plans is switched off.
  */
-export type PlanDeleteResponse =
-  | { result: "deleted"; plan: null; promo_codes_updated: number }
-  | { result: "archived"; plan: Plan; promo_codes_updated: 0 };
+export type PlanDeleteResponse = {
+  result: "deleted" | "archived";
+  plan: Plan | null;
+  promo_codes_updated: number;
+};
 
 /* ---------- Promo codes: GET/POST /admin/promo-codes, PATCH/DELETE /admin/promo-codes/{id} ---------- */
 
