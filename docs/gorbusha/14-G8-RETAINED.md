@@ -57,6 +57,16 @@ recorded at the end.
 13. **G8.9 connectors and the file manager.** Settings › Connectors is exposed on the real
     `/v1/connectors*` routes. The file manager's dormant workspace-sharing widget, the
     "shared" filter and the knowledge share picker are removed; Kanban's file picker stays.
+14. **G8.11 account mail.** A supplier or store account is created with its owner, its
+    membership and a Timeweb mailbox; the address comes from the slug, the generated
+    password is encrypted and IMAP/SMTP are checked. The mailbox is provisioned without the
+    owner entering credentials; a provider failure leaves a retryable row. See
+    [17-MAIL.md](17-MAIL.md).
+15. **G8.12 the inbox.** Folders and messages sync from IMAP, search and read in the cabinet,
+    sandboxed HTML, attachments, seen/starred flags and SMTP send with file attachments.
+16. **G8.13 whiteboards.** A shared account canvas with autosave, optimistic versions,
+    WebSocket patches, cursors and presence, templates, PNG/JSON export and the branded
+    canvas with no visible engine branding. See [18-WHITEBOARDS.md](18-WHITEBOARDS.md).
 
 ## Remaining, blocked on a provider or host
 
