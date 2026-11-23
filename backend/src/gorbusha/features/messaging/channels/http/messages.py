@@ -1,5 +1,6 @@
 """A conversation's messages (`/v1/conversations/{id}/messages*`, G4.2)."""
 
+from datetime import datetime
 from http import HTTPStatus
 from typing import Annotated, Any
 from uuid import UUID
@@ -11,6 +12,9 @@ from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.messaging.application.conversations import Actor, Conversations
 from gorbusha.features.messaging.application.messages import (
+    AttachmentSource,
+    FromFile,
+    FromUpload,
     IncomingMessage,
     MessagePage,
     Messages,
@@ -30,6 +34,22 @@ from gorbusha.features.messaging.channels.http.out import (
 from gorbusha.features.messaging.domain.messages import MessageKind
 
 
+class UploadSourceIn(BaseModel):
+    """The sender's ready `message_attachment` upload."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    upload_id: UUID
+
+
+class FileSourceIn(BaseModel):
+    """A File Manager file the sender may read, held on its object."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    file_id: UUID
+
+
 class MessageCreateIn(BaseModel):
     """One send; a repeated `client_id` makes the retry harmless."""
 
@@ -40,6 +60,24 @@ class MessageCreateIn(BaseModel):
     body: dict[str, Any] = Field(default_factory=dict)
     reply_to: UUID | None = None
     forwarded_from: Annotated[str | None, Field(max_length=120)] = None
+    attachments: Annotated[list[UploadSourceIn | FileSourceIn], Field(max_length=10)] = Field(
+        default_factory=list
+    )
+
+
+class AttachmentLinkOut(BaseModel):
+    """A short-lived link to an attachment's bytes."""
+
+    url: str
+    expires_at: datetime
+
+
+def sources_of(items: list[UploadSourceIn | FileSourceIn]) -> tuple[AttachmentSource, ...]:
+    """The uploads and File Manager files of one send."""
+    return tuple(
+        FromUpload(item.upload_id) if isinstance(item, UploadSourceIn) else FromFile(item.file_id)
+        for item in items
+    )
 
 
 class MessageEditIn(BaseModel):
@@ -111,6 +149,7 @@ def build_messages_router(
                     body.body,
                     body.reply_to,
                     body.forwarded_from,
+                    sources_of(body.attachments),
                 ),
             )
         )
@@ -184,5 +223,29 @@ def build_message_actions_router(
         """Pin the message above the chat, or unpin it when it already is."""
         await messages.pin(_actor(access), conversation_id, message_id)
         return conversation_out(await conversations.get(_actor(access), conversation_id))
+
+    return router
+
+
+def build_message_attachment_router(
+    messages: Messages, transactions: HomeTransactions, ports: PortDirectory
+) -> APIRouter:
+    """The signed download link of one attachment."""
+    router = APIRouter(
+        prefix="/v1/conversations/{conversation_id}/messages/{message_id}/attachments",
+        tags=["messaging"],
+    )
+    dependency = require_member(transactions, ports)
+
+    @router.get("/{attachment_id}/download")
+    async def download(
+        access: Annotated[MessagingAccess, Depends(dependency)],
+        conversation_id: UUID,
+        message_id: UUID,
+        attachment_id: UUID,
+    ) -> AttachmentLinkOut:
+        """A 15-minute link to the attachment's bytes."""
+        link = await messages.download(_actor(access), conversation_id, message_id, attachment_id)
+        return AttachmentLinkOut(url=link.url, expires_at=link.expires_at)
 
     return router

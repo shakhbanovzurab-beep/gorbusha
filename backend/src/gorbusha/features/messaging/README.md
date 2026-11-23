@@ -27,5 +27,10 @@ G4.2 adds `GET/POST /v1/conversations`, their detail, pin/hide, block and read r
 `/v1/conversations/{id}/messages` with history, send, edit, delete, reactions and message pins.
 A send takes the conversation's row lock, so two senders get consecutive numbers; a retried
 `client_id` returns the message it already made. Read state is per person, and the sender sees
-a receipt when the other account reads. Attachments, the WebSocket and the API-backed frontend
-follow as their own commits.
+a receipt when the other account reads.
+
+G4.3 sends files: `message_attachment` uploads or File Manager files are held by files on the
+sender's storage, attached to the message with a 15-minute signed link, and previewed when
+they are images. Deleting a message returns its objects through `message_attachment_releases`
+right after the commit, with a 15-minute tick as the safety net. The WebSocket and the
+API-backed frontend follow as their own commits.

@@ -1,6 +1,7 @@
 """Projections shared by the conversation and message routes (G4.2)."""
 
-from dataclasses import dataclass, field
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Any
@@ -11,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.files.contracts.held_objects import ObjectLink
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from gorbusha.features.messaging.application.presence import PresenceReader
 from gorbusha.features.messaging.infrastructure.records import (
@@ -27,6 +29,7 @@ from gorbusha.features.messaging.infrastructure.records import (
 @dataclass(frozen=True, slots=True)
 class AttachmentFacts:
     id: UUID
+    held_id: UUID
     name: str
     content_type: str
     size_bytes: int
@@ -99,6 +102,19 @@ class ConversationFacts:
     pinned_message_id: UUID | None
     pinned: bool
     hidden: bool
+
+
+def linked(facts: MessageFacts, links: Mapping[UUID, ObjectLink]) -> MessageFacts:
+    """The message with the signed links of its attachments filled in."""
+    return replace(
+        facts,
+        attachments=tuple(
+            replace(item, url=link.url)
+            for item in facts.attachments
+            for link in (links.get(item.held_id),)
+            if link is not None
+        ),
+    )
 
 
 def not_found() -> AppError:
@@ -259,7 +275,7 @@ async def message_facts(
         session, {row.sender_user_id for row in rows}
     )
     reactions, mine = await _reactions(session, ids, scope.user_id)
-    attachments, links = await _attachments(session, ids)
+    attachments = await _attachments(session, ids)
     my_read = await session.scalar(
         select(ConversationRead.last_read_seq).where(
             ConversationRead.conversation_id == scope.conversation_id,
@@ -289,11 +305,12 @@ async def message_facts(
             attachments=tuple(
                 AttachmentFacts(
                     id=item.id,
+                    held_id=item.held_object_id,
                     name=item.name,
                     content_type=item.content_type,
                     size_bytes=item.size_bytes,
                     image=item.image,
-                    url=links.get(item.held_object_id),
+                    url=None,
                 )
                 for item in attachments.get(row.id, ())
             ),
@@ -332,7 +349,7 @@ async def _reactions(
 
 async def _attachments(
     session: AsyncSession, ids: list[UUID]
-) -> tuple[dict[UUID, tuple[MessageAttachment, ...]], dict[UUID, str]]:
+) -> dict[UUID, tuple[MessageAttachment, ...]]:
     rows = list(
         await session.scalars(
             select(MessageAttachment)
@@ -343,7 +360,7 @@ async def _attachments(
     grouped: dict[UUID, list[MessageAttachment]] = {}
     for row in rows:
         grouped.setdefault(row.message_id, []).append(row)
-    return {key: tuple(value) for key, value in grouped.items()}, {}
+    return {key: tuple(value) for key, value in grouped.items()}
 
 
 def now() -> datetime:

@@ -8691,6 +8691,102 @@
         }
       }
     },
+    "/v1/conversations/{conversation_id}/messages/{message_id}/attachments/{attachment_id}/download": {
+      "get": {
+        "tags": [
+          "messaging"
+        ],
+        "summary": "Download",
+        "description": "A 15-minute link to the attachment's bytes.",
+        "operationId": "download_v1_conversations__conversation_id__messages__message_id__attachments__attachment_id__download_get",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          },
+          {
+            "name": "attachment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Attachment Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentLinkOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/plans": {
       "get": {
         "tags": [
@@ -26326,6 +26422,26 @@
         "title": "AttachmentDownloadOut",
         "description": "A short-lived link to an attachment's bytes."
       },
+      "AttachmentLinkOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "AttachmentLinkOut",
+        "description": "A short-lived link to an attachment's bytes."
+      },
       "AttachmentOut": {
         "properties": {
           "id": {
@@ -30916,6 +31032,22 @@
         ],
         "title": "FileSourceBody",
         "description": "A File Manager file the person may read, attached as a copy on its object."
+      },
+      "FileSourceIn": {
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "File Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file_id"
+        ],
+        "title": "FileSourceIn",
+        "description": "A File Manager file the sender may read, held on its object."
       },
       "FileTransferBody": {
         "properties": {
@@ -35685,6 +35817,21 @@
               }
             ],
             "title": "Forwarded From"
+          },
+          "attachments": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/UploadSourceIn"
+                },
+                {
+                  "$ref": "#/components/schemas/FileSourceIn"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Attachments"
           }
         },
         "additionalProperties": false,
@@ -45438,6 +45585,7 @@
           "workspace_upload",
           "app_build",
           "task_attachment",
+          "message_attachment",
           "price_list"
         ],
         "title": "UploadPurpose",
@@ -45475,6 +45623,22 @@
         ],
         "title": "UploadSourceBody",
         "description": "The person's ready `task_attachment` upload."
+      },
+      "UploadSourceIn": {
+        "properties": {
+          "upload_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Upload Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "upload_id"
+        ],
+        "title": "UploadSourceIn",
+        "description": "The sender's ready `message_attachment` upload."
       },
       "UploadState": {
         "type": "string",

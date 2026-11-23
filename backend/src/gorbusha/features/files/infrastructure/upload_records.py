@@ -1,6 +1,7 @@
 """Uploads, a person's storage usage and pending object deletions (revision `e7b2c5d9a314`).
 
-Revision `f2b8d4a6c931` adds the purpose `task_attachment` (ADR 0064).
+Revision `f2b8d4a6c931` adds the purpose `task_attachment` (ADR 0064); `c7a8d9e0f1a2`
+adds `message_attachment` for a conversation's files.
 
 Uploads and usage are personal. An upload reserves its declared bytes while pending or
 ready. `object_deletions` names keys whose last row is gone, until the bucket confirms.
@@ -29,7 +30,7 @@ from gorbusha.core.db.model_base import ModelBase
 
 PURPOSES = (
     "'file_manager', 'recording', 'leo_attachment', 'ticket_attachment', 'workspace_upload', "
-    "'app_build', 'task_attachment', 'price_list'"
+    "'app_build', 'task_attachment', 'message_attachment', 'price_list'"
 )
 STATES = "'pending', 'ready', 'claimed', 'rejected', 'expired'"
 

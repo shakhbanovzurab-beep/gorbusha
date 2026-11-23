@@ -115,6 +115,7 @@
     "GET /v1/conversations",
     "GET /v1/conversations/{conversation_id}",
     "GET /v1/conversations/{conversation_id}/messages",
+    "GET /v1/conversations/{conversation_id}/messages/{message_id}/attachments/{attachment_id}/download",
     "GET /v1/drafts",
     "GET /v1/drafts/{draft_id}",
     "GET /v1/files",

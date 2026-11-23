@@ -1,7 +1,8 @@
 """Objects files holds for other slices (revision `f2b8d4a6c931`, ADR 0064).
 
-A held object is a task's attachment's bytes: its key in the owner's prefix — its own, or a
-File Manager file's it shares (FL-D4) — its preview's key and its facts. Company isolation
+A held object is the bytes of a task's or a message's attachment: its key in the owner's
+prefix — its own, or a File Manager file's it shares (FL-D4) — its preview's key and its
+facts. Company isolation
 admits a row where it admits the holder's; the holder names it by id. One upload makes at
 most one held object, so a repeated attachment of the same upload holds it once.
 """
@@ -15,7 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase
 
-HOLDERS: Final = "'task_attachment'"
+HOLDERS: Final = "'task_attachment', 'message_attachment'"
 PREVIEW_STATES: Final = "'none', 'pending', 'made', 'failed'"
 
 

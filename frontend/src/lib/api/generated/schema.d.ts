@@ -1968,6 +1968,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/conversations/{conversation_id}/messages/{message_id}/attachments/{attachment_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download
+         * @description A 15-minute link to the attachment's bytes.
+         */
+        get: operations["download_v1_conversations__conversation_id__messages__message_id__attachments__attachment_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/plans": {
         parameters: {
             query?: never;
@@ -6456,6 +6476,19 @@ export interface components {
             expires_at: string;
         };
         /**
+         * AttachmentLinkOut
+         * @description A short-lived link to an attachment's bytes.
+         */
+        AttachmentLinkOut: {
+            /** Url */
+            url: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /**
          * AttachmentOut
          * @description A file of the task.
          */
@@ -8332,6 +8365,17 @@ export interface components {
          * @description A File Manager file the person may read, attached as a copy on its object.
          */
         FileSourceBody: {
+            /**
+             * File Id
+             * Format: uuid
+             */
+            file_id: string;
+        };
+        /**
+         * FileSourceIn
+         * @description A File Manager file the sender may read, held on its object.
+         */
+        FileSourceIn: {
             /**
              * File Id
              * Format: uuid
@@ -10395,6 +10439,8 @@ export interface components {
             reply_to?: string | null;
             /** Forwarded From */
             forwarded_from?: string | null;
+            /** Attachments */
+            attachments?: (components["schemas"]["UploadSourceIn"] | components["schemas"]["FileSourceIn"])[];
         };
         /**
          * MessageEditIn
@@ -14265,7 +14311,7 @@ export interface components {
          * @description Who takes the bytes once they are uploaded.
          * @enum {string}
          */
-        UploadPurpose: "file_manager" | "recording" | "leo_attachment" | "ticket_attachment" | "workspace_upload" | "app_build" | "task_attachment" | "price_list";
+        UploadPurpose: "file_manager" | "recording" | "leo_attachment" | "ticket_attachment" | "workspace_upload" | "app_build" | "task_attachment" | "message_attachment" | "price_list";
         /**
          * UploadResponse
          * @description The files made from ready uploads.
@@ -14279,6 +14325,17 @@ export interface components {
          * @description The person's ready `task_attachment` upload.
          */
         UploadSourceBody: {
+            /**
+             * Upload Id
+             * Format: uuid
+             */
+            upload_id: string;
+        };
+        /**
+         * UploadSourceIn
+         * @description The sender's ready `message_attachment` upload.
+         */
+        UploadSourceIn: {
             /**
              * Upload Id
              * Format: uuid
@@ -18666,6 +18723,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    download_v1_conversations__conversation_id__messages__message_id__attachments__attachment_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                conversation_id: string;
+                message_id: string;
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentLinkOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
