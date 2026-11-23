@@ -53,7 +53,7 @@ accounts that ordered from *that* supplier.
 | `/app/calendar` | supplier | `pages/user/calendar` | `calendar` | local/demo |
 | `/app/kanban` | supplier | `pages/user/kanban` | `kanban` | `/v1/boards` mocks |
 | `/app/file-manager`, `/app/file-manager/folders/:folderId` | supplier | `pages/user/file-manager`, `pages/user/folder` | `file-manager` | API/mocks |
-| `/app/support` | supplier | `pages/user/support` | `support` | mock tickets |
+| `/app/support` | supplier | `pages/user/support` | `support` | `/v1/support/tickets` |
 | `/app/upgrade` | supplier | `pages/user/upgrade` | `upgrade` | `/v1/billing/plans` + checkout mock |
 | `/store/dashboard` | store | `pages/store/dashboard` | `store-dashboard` | `/v1/analytics/store` |
 | `/store/suppliers` | store | `pages/store/suppliers` | `store-catalog` | static directory + demo catalogue |
@@ -66,14 +66,14 @@ accounts that ordered from *that* supplier.
 | `/store/calendar` | store | `pages/store/calendar` | `calendar` | local/demo |
 | `/store/kanban` | store | `pages/store/kanban` | `kanban` | `/v1/boards` mocks (shop seed) |
 | `/store/file-manager`, `/store/file-manager/folders/:folderId` | store | `pages/store/file-manager`, `pages/store/folder` | `file-manager` | API/mocks |
-| `/store/support` | store | `pages/store/support` | `support` | mock tickets |
+| `/store/support` | store | `pages/store/support` | `support` | `/v1/support/tickets` |
 | `/store/upgrade` | store | `pages/store/upgrade` | `upgrade` | `/v1/billing/plans` + checkout mock |
 | `/admin/dashboard` | admin | `pages/admin/dashboard` | `admin-dashboard` | `/v1/analytics/ecosystem` |
 | `/admin/users`, `/admin/users/:id` | admin | `pages/admin/users`, `pages/admin/user` | `admin-users` | `/v1/admin/users` + demo fields |
 | `/admin/billing` | admin | `pages/admin/billing` | `admin-billing` | `/api/admin/billing/*` mock |
 | `/admin/ai-models` | admin | `pages/admin/ai-models` | `admin-ai-models` | `/v1/admin/ai-models*` |
 | `/admin/livekit` | admin | `pages/admin/livekit` | `admin-livekit` | `/v1/admin/livekit*` |
-| `/admin/support` | admin | `pages/admin/support` | `admin-support` | `/api/admin/support/*` mock |
+| `/admin/support` | admin | `pages/admin/support` | `admin-support` | `/v1/admin/support/*` |
 | `/app/meet/:token`, `/store/meet/:token` | both | `pages/standalone/meet` | `meetings` | LiveKit API |
 | `/app/live/:token` | supplier | `pages/standalone/live` | `meetings` (broadcast) | LiveKit API |
 | `/unauthorized` | all | `pages/standalone/unauthorized` | `identity` | — |
@@ -214,7 +214,8 @@ inconsistency: the meetings screen produces links to a route that does not exist
 - **File manager:** files/folders, grid/list, upload (multipart/presigned), star, move, duplicate, delete with
   Undo, "use with Leo", storage and knowledge quotas, sharing to a workspace (orphaned). Backend `files` exists.
 - **Support:** user tickets with category, thread, attachments, statuses `open|awaiting_you|resolved`, rating,
-  unread, system messages; reopen on reply. Mock only.
+  unread and system messages; a reply reopens a resolved ticket. Reads and writes
+  `/v1/support/tickets`; opening a ticket marks it read.
 - **Upgrade:** plan catalogue with Individual/Team/Enterprise tabs, current plan, comparison, seat note,
   checkout/sales inquiry. `/v1/billing/plans` exists; checkout is mock.
 
@@ -293,7 +294,7 @@ inconsistency: the meetings screen produces links to a route that does not exist
 | Billing | RUB KPIs, revenue chart, payment statuses, payouts, transactions, refunds, invoices. | Refund, download invoice, filter. | Billing/payments reuse; **new** admin finance read model. |
 | AI models | Catalogue, provider credits/spend/forecast, defaults per role, tier decisions, enable/disable, add/check. | CRUD. | Studio/agent reuse. |
 | LiveKit | Server/nodes/rooms/participants/egress; end room; disconnect participant. | Admin actions. | Meetings reuse. |
-| Support | Three-pane operator inbox: conversations, status/assignee/priority, internal notes, canned replies, polling. | Reply, note, change status. | **New** support slice; one ticket store for user and operator views. |
+| Support | Three-pane operator inbox: conversations, status/assignee/priority, internal notes, canned replies, polling. | Reply, note, change status. | **Done in G7:** `/v1/admin/support/*` over the same ticket store as the user view; internal notes are invisible to the user. |
 
 ## 4. Cross-cutting business rules
 
@@ -395,8 +396,8 @@ Canonical statuses and projections:
 - Messages have author `you|support|system`; support messages carry the teammate name.
 - Up to 5 attachments per message, 10 MB each; rating is asked once after resolution.
 - Operator view adds internal notes, assignee, priority, canned replies and a status/assignee filter.
-- Live updates: the user UI refetches on open; the operator polls every 5 s. The backend should push replies
-  (SSE/WebSocket) as an additive improvement.
+- Live updates: the user list polls and refreshes on open; the operator polls every 5 s. The backend serves
+  both views from one ticket store; push (SSE/WebSocket) is an additive improvement.
 
 ### 4.8 Plans and billing
 

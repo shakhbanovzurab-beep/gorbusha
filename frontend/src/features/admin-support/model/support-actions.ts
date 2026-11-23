@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { apiErrorDescription } from "@/lib/api/error-description";
 
 import { supportApi } from "../api/support-api";
-import type { AttachmentMeta, Conversation, MessageKind, UpdateConversationRequest } from "../domain/contract";
+import type { Conversation, MessageKind, UpdateConversationRequest } from "../domain/contract";
+import { metadataOf } from "./composer-files";
 import { detailResource, listResource, type OutboxItem, patchRows, receive, useInbox } from "./support-store";
 
 function setOutbox(conversationId: string, change: (items: OutboxItem[]) => OutboxItem[]) {
@@ -19,7 +20,7 @@ async function deliver(conversationId: string, item: OutboxItem) {
     const detail = await supportApi.send(conversationId, {
       body: item.body,
       kind: item.kind,
-      attachments: item.attachments,
+      files: item.files,
     });
     const sent = detail.messages.findLast((m) => m.author === "agent" && m.kind === item.kind);
     update({ status: "sent", serverId: sent?.id ?? null });
@@ -33,12 +34,10 @@ async function deliver(conversationId: string, item: OutboxItem) {
 }
 
 /** Shows the message in the thread at once and sends it in the background. */
-export function sendMessage(
-  conversationId: string,
-  message: { body: string; kind: MessageKind; attachments: AttachmentMeta[] },
-) {
+export function sendMessage(conversationId: string, message: { body: string; kind: MessageKind; files: File[] }) {
   const item: OutboxItem = {
     ...message,
+    attachments: metadataOf(message.files),
     localId: crypto.randomUUID(),
     created_at: new Date().toISOString(),
     status: "sending",

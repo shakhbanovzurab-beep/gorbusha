@@ -17,7 +17,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } fro
 import { Kbd } from "@/components/ui/kbd";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-import { type AttachmentMeta, MAX_ATTACHMENTS, MESSAGE_MAX, type MessageKind } from "../domain/contract";
+import { MAX_ATTACHMENTS, MESSAGE_MAX, type MessageKind } from "../domain/contract";
 import { formatBytes } from "../domain/format";
 import { addFiles } from "../model/composer-files";
 import { sendMessage } from "../model/support-actions";
@@ -28,7 +28,7 @@ import { CannedReplies } from "./canned-replies";
 export function Composer({ conversationId, userName }: { conversationId: string; userName: string }) {
   const draft = useDraft(conversationId);
   const setDraft = useInbox((s) => s.setDraft);
-  const [files, setFiles] = useState<AttachmentMeta[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const note = draft.kind === "note";
@@ -37,7 +37,7 @@ export function Composer({ conversationId, userName }: { conversationId: string;
 
   const submit = () => {
     if (!canSend) return;
-    sendMessage(conversationId, { body: draft.body.trim(), kind: draft.kind, attachments: files });
+    sendMessage(conversationId, { body: draft.body.trim(), kind: draft.kind, files });
     setDraft(conversationId, { body: "" });
     setFiles([]);
   };
@@ -85,18 +85,18 @@ export function Composer({ conversationId, userName }: { conversationId: string;
         {files.length > 0 ? (
           <AttachmentGroup aria-label="Файлы к отправке" className="w-full">
             {files.map((file) => (
-              <Attachment key={file.name} size="xs" className="min-w-0 max-w-48">
+              <Attachment key={`${file.name}-${file.size}`} size="xs" className="min-w-0 max-w-48">
                 <AttachmentMedia>
                   <FileText />
                 </AttachmentMedia>
                 <AttachmentContent>
                   <AttachmentTitle>{file.name}</AttachmentTitle>
-                  <AttachmentDescription>{formatBytes(file.size_bytes)}</AttachmentDescription>
+                  <AttachmentDescription>{formatBytes(file.size)}</AttachmentDescription>
                 </AttachmentContent>
                 <AttachmentActions>
                   <AttachmentAction
                     aria-label={`Убрать ${file.name}`}
-                    onClick={() => setFiles((current) => current.filter((f) => f.name !== file.name))}
+                    onClick={() => setFiles((current) => current.filter((f) => f !== file))}
                   >
                     <X />
                   </AttachmentAction>
@@ -144,7 +144,7 @@ export function Composer({ conversationId, userName }: { conversationId: string;
             <InputGroupButton
               size="icon-sm"
               aria-label="Прикрепить файлы"
-              title={`До ${MAX_ATTACHMENTS} файлов, до 20 МБ каждый`}
+              title={`До ${MAX_ATTACHMENTS} файлов, до 10 МБ каждый`}
               disabled={files.length >= MAX_ATTACHMENTS}
               onClick={() => fileInputRef.current?.click()}
             >

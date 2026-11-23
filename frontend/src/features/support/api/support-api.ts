@@ -1,9 +1,15 @@
-import { apiRequest, jsonBody } from "@/lib/api/request";
+import { apiClient } from "@/lib/api/app-client";
+import { dataOf } from "@/lib/api/client";
+import type { components } from "@/lib/api/generated/schema";
 
-import type { TicketCategory, TicketDetail, TicketsResponse, UpdateTicketRequest } from "../domain/contract";
+import type { Ticket, TicketCategory, TicketDetail, TicketsResponse, UpdateTicketRequest } from "../domain/contract";
 
-const request = <T>(path: string, init?: RequestInit) => apiRequest<T>(`/api/support${path}`, init);
-const ticketPath = (id: string) => `/tickets/${encodeURIComponent(id)}`;
+type Detail = components["schemas"]["SupportTicketDetailOut"];
+
+const headers = () =>
+  ({
+    "X-Portal-Role": window.location.pathname.startsWith("/store") ? "store" : "supplier",
+  }) as const;
 
 const messageForm = (body: string, files: File[]) => {
   const form = new FormData();
@@ -12,16 +18,53 @@ const messageForm = (body: string, files: File[]) => {
   return form;
 };
 
+const detailOf = (row: Detail): TicketDetail => row as unknown as TicketDetail;
+
 export const supportApi = {
-  list: () => request<TicketsResponse>("/tickets"),
-  get: (id: string) => request<TicketDetail>(ticketPath(id)),
-  create: (subject: string, category: TicketCategory, body: string, files: File[]) => {
+  list: async (): Promise<TicketsResponse> => {
+    const page = await dataOf(apiClient.GET("/v1/support/tickets", { headers: headers() }));
+    return { tickets: page.items as unknown as Ticket[] };
+  },
+  get: async (id: string) =>
+    detailOf(
+      await dataOf(
+        apiClient.GET("/v1/support/tickets/{ticket_id}", {
+          headers: headers(),
+          params: { path: { ticket_id: id } },
+        }),
+      ),
+    ),
+  create: async (subject: string, category: TicketCategory, body: string, files: File[]) => {
     const form = messageForm(body, files);
     form.append("subject", subject);
     form.append("category", category);
-    return request<TicketDetail>("/tickets", { method: "POST", body: form });
+    return detailOf(
+      await dataOf(
+        apiClient.POST("/v1/support/tickets", {
+          headers: headers(),
+          body: form as never,
+        }),
+      ),
+    );
   },
-  reply: (id: string, body: string, files: File[]) =>
-    request<TicketDetail>(`${ticketPath(id)}/messages`, { method: "POST", body: messageForm(body, files) }),
-  update: (id: string, patch: UpdateTicketRequest) => request<TicketDetail>(ticketPath(id), jsonBody("PATCH", patch)),
+  reply: async (id: string, body: string, files: File[]) =>
+    detailOf(
+      await dataOf(
+        apiClient.POST("/v1/support/tickets/{ticket_id}/messages", {
+          headers: headers(),
+          params: { path: { ticket_id: id } },
+          body: messageForm(body, files) as never,
+        }),
+      ),
+    ),
+  update: async (id: string, patch: UpdateTicketRequest) =>
+    detailOf(
+      await dataOf(
+        apiClient.PATCH("/v1/support/tickets/{ticket_id}", {
+          headers: headers(),
+          params: { path: { ticket_id: id } },
+          body: patch,
+        }),
+      ),
+    ),
 };

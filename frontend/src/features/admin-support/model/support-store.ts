@@ -72,6 +72,7 @@ export type OutboxItem = {
   localId: string;
   body: string;
   kind: MessageKind;
+  files: File[];
   attachments: AttachmentMeta[];
   created_at: string;
   status: "sending" | "failed" | "sent";

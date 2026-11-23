@@ -1,4 +1,6 @@
-import { apiRequest, jsonBody } from "@/lib/api/request";
+import { apiClient } from "@/lib/api/app-client";
+import { dataOf } from "@/lib/api/client";
+import type { components } from "@/lib/api/generated/schema";
 
 import type {
   CannedRepliesResponse,
@@ -9,16 +11,51 @@ import type {
   UpdateConversationRequest,
 } from "../domain/contract";
 
-const request = <T>(path: string, init?: RequestInit) => apiRequest<T>(`/api/admin/support${path}`, init);
-const conversationPath = (id: string) => `/conversations/${encodeURIComponent(id)}`;
+type Detail = components["schemas"]["SupportConversationDetailOut"];
+
+const detailOf = (row: Detail): ConversationDetail => row as unknown as ConversationDetail;
+
+const messageForm = (message: SendMessageRequest) => {
+  const form = new FormData();
+  form.append("body", message.body);
+  form.append("internal", String(message.kind === "note"));
+  for (const file of message.files) form.append("files", file);
+  return form;
+};
 
 export const supportApi = {
-  list: (status: StatusFilter, mine: boolean) =>
-    request<ConversationsResponse>(`/conversations?${new URLSearchParams({ status, mine: String(mine) })}`),
-  get: (id: string) => request<ConversationDetail>(conversationPath(id)),
-  send: (id: string, message: SendMessageRequest) =>
-    request<ConversationDetail>(`${conversationPath(id)}/messages`, jsonBody("POST", message)),
-  update: (id: string, patch: UpdateConversationRequest) =>
-    request<ConversationDetail>(conversationPath(id), jsonBody("PATCH", patch)),
-  cannedReplies: () => request<CannedRepliesResponse>("/canned-replies"),
+  list: async (status: StatusFilter, mine: boolean) =>
+    dataOf(
+      apiClient.GET("/v1/admin/support/conversations", {
+        params: { query: { status, mine } },
+      }),
+    ) as unknown as Promise<ConversationsResponse>,
+  get: async (id: string) =>
+    detailOf(
+      await dataOf(
+        apiClient.GET("/v1/admin/support/conversations/{ticket_id}", {
+          params: { path: { ticket_id: id } },
+        }),
+      ),
+    ),
+  send: async (id: string, message: SendMessageRequest) =>
+    detailOf(
+      await dataOf(
+        apiClient.POST("/v1/admin/support/conversations/{ticket_id}/messages", {
+          params: { path: { ticket_id: id } },
+          body: messageForm(message) as never,
+        }),
+      ),
+    ),
+  update: async (id: string, patch: UpdateConversationRequest) =>
+    detailOf(
+      await dataOf(
+        apiClient.PATCH("/v1/admin/support/conversations/{ticket_id}", {
+          params: { path: { ticket_id: id } },
+          body: patch,
+        }),
+      ),
+    ),
+  cannedReplies: async () =>
+    dataOf(apiClient.GET("/v1/admin/support/canned-replies")) as unknown as Promise<CannedRepliesResponse>,
 };

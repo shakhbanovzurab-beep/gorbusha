@@ -93,6 +93,10 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   `/v1/open` reads and writes, per-key rate limits, the request journal, signed webhooks with SSRF protection,
   the Telegram bot and the playground are live; Settings › API reads the real routes and the mock handlers are
   gone. Details: [11-G5-API-ACCESS.md](11-G5-API-ACCESS.md).
+- **G7 (support) is implemented in the working tree.** A person opens a ticket with category, files and a
+  thread; the operator answers from one inbox with status, assignee, priority, internal notes and canned replies;
+  the same ticket store serves both views, mails acknowledge and notify, and the support mocks are gone. Details:
+  [13-G7-SUPPORT.md](13-G7-SUPPORT.md).
 - **G6 (analytics) is implemented in the working tree.** One `analytics` slice projects daily account,
   funnel, catalogue and ecosystem rows from orders, catalogue and sales; events mark a business day and a
   scheduled rebuild reads the source. The three dashboards read `/v1/analytics/*` with no demo data; the
@@ -133,7 +137,7 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   Valkey test times out under local load). CI on Linux is the authority for those.
 - `.env.example` is deleted in the user's working tree; the tests that read it were run with a temporary
   restore, and the deletion is preserved.
-- G6 is committed locally in package-sized commits. `git push` still returns 403 to the configured GitHub remote, so the commits stay local until access is restored.
+- G6 and G7 are committed locally in package-sized commits. `git push` still returns 403 to the configured GitHub remote, so the commits stay local until access is restored.
 
 ## The product in one paragraph
 

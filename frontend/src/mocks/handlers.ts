@@ -5,7 +5,6 @@ import { handlers as adminErrors } from "@/features/admin-errors/mocks/handlers"
 import { handlers as adminLivekit } from "@/features/admin-livekit/mocks/handlers";
 import { handlers as adminPlans } from "@/features/admin-plans/mocks/handlers";
 import { handlers as adminPlatformPrompts } from "@/features/admin-platform-prompts/mocks/handlers";
-import { handlers as adminSupport } from "@/features/admin-support/mocks/handlers";
 import { handlers as adminUsers } from "@/features/admin-users/mocks/handlers";
 import { handlers as chats } from "@/features/chats/mocks/handlers";
 import { handlers as fileManager } from "@/features/file-manager/mocks/handlers";
@@ -19,7 +18,6 @@ import { handlers as meetings } from "@/features/meetings/mocks/handlers";
 import { handlers as memory } from "@/features/memory/mocks/handlers";
 import { handlers as settings } from "@/features/settings/mocks/handlers";
 import { handlers as studio } from "@/features/studio/mocks/handlers";
-import { handlers as support } from "@/features/support/mocks/handlers";
 import { handlers as upgrade } from "@/features/upgrade/mocks/handlers";
 import { handlers as workspace } from "@/features/workspace/mocks/handlers";
 
@@ -34,7 +32,6 @@ export const mockRoutes: readonly MockRoute[] = [
   ...adminLivekit,
   ...adminPlans,
   ...adminPlatformPrompts,
-  ...adminSupport,
   ...adminUsers,
   ...chats,
   ...fileManager,
@@ -48,7 +45,6 @@ export const mockRoutes: readonly MockRoute[] = [
   ...memory,
   ...settings,
   ...studio,
-  ...support,
   ...upgrade,
   ...workspace,
 ];

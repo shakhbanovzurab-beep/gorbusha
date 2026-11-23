@@ -97,7 +97,7 @@ export type ConversationsResponse = {
 
 export type AttachmentMeta = Omit<SupportAttachment, "url">;
 
-export type SendMessageRequest = { body: string; kind: MessageKind; attachments?: AttachmentMeta[] };
+export type SendMessageRequest = { body: string; kind: MessageKind; files: File[] };
 
 /** `assignee` is a teammate id, or null to unassign. */
 export type UpdateConversationRequest = {
@@ -116,4 +116,4 @@ export type CannedRepliesResponse = { replies: CannedReply[] };
 
 export const MESSAGE_MAX = 5000;
 export const MAX_ATTACHMENTS = 5;
-export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
