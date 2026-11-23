@@ -11,7 +11,9 @@ from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
+from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
+from gorbusha.features.analytics.channels.http.store import build_store_router
 from gorbusha.features.analytics.channels.http.supplier import build_supplier_router
 from gorbusha.features.analytics.channels.subscriptions import subscriptions
 from gorbusha.features.analytics.channels.tasks import (
@@ -31,6 +33,11 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         http_routers=(
             build_supplier_router(
                 SupplierDashboardReads(services.transactions, business),
+                services.transactions,
+                services.ports,
+            ),
+            build_store_router(
+                StoreDashboardReads(services.transactions, business),
                 services.transactions,
                 services.ports,
             ),

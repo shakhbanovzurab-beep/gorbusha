@@ -15,9 +15,11 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.pending import mark_pending
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
+from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
+from gorbusha.features.analytics.channels.http.store import dashboard_of as store_contract
 from gorbusha.features.analytics.channels.http.supplier import dashboard_of
-from gorbusha.features.analytics.domain.windows import SupplierPeriod
+from gorbusha.features.analytics.domain.windows import StorePeriod, SupplierPeriod
 from gorbusha.features.analytics.infrastructure.records import (
     AccountDaily,
     CatalogHealth,
@@ -168,3 +170,34 @@ async def test_the_supplier_dashboard_reads_its_own_revenue_and_omits_dimensions
     assert contract.top_stores[0].name == "Магазин"
     assert contract.top_products[0].id == str(product)
     assert contract.dimensions is None
+
+
+async def test_the_store_dashboard_reads_its_spend_and_the_same_orders(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    store, user, offers = await seed(homes)
+    drafts, sender, _ = services(homes)
+    draft = await drafts.create(Home.RU, store, user)
+    added = await drafts.add_items(
+        Home.RU,
+        store,
+        draft.id,
+        [AddLine(supplier, product, index + 1) for index, (supplier, product) in enumerate(offers)],
+    )
+    await sender.send(Home.RU, store, user, added.id)
+    day = BUSINESS.date_of(datetime.now(UTC))
+    async with open_database_access(
+        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+    ) as workers:
+        await workers.gate.verify_at_start()
+        await AnalyticsProjector(workers.transactions, ports(), BUSINESS).rebuild_day(Home.RU, day)
+    reads = StoreDashboardReads(homes.transactions, BUSINESS)
+    facts = await reads.read(Home.RU, store, StorePeriod.MONTH, today=day)
+    contract = store_contract(facts)
+    assert contract.total == Decimal("3600.00")
+    assert contract.active_orders == 2
+    assert contract.suppliers == 2
+    assert contract.average_order == Decimal("1800.00")
+    assert [row.name for row in contract.top_suppliers] == ["Поставщик Б", "Поставщик А"]
+    assert contract.categories[0].count == 2
+    assert len(contract.recent) == 2

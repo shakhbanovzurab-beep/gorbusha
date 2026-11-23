@@ -1,0 +1,172 @@
+"""The store dashboard read from the daily projection (G6.3)."""
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import select
+
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.business_calendar import BusinessCalendar
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.analytics.application.supplier import Point
+from gorbusha.features.analytics.domain.windows import StorePeriod, store_window
+from gorbusha.features.analytics.infrastructure.records import AccountDaily
+
+ACTIVE = ("sent", "processing", "packed")
+
+
+@dataclass(frozen=True, slots=True)
+class Attention:
+    """What needs the shop's hand today."""
+
+    drafts: int
+    shipped: int
+    out_of_stock: int
+
+
+@dataclass(frozen=True, slots=True)
+class StoreDashboard:
+    """Every number the store's dashboard shows, derived and reconciled."""
+
+    period: StorePeriod
+    points: tuple[Point, ...]
+    total: Decimal
+    previous: Decimal
+    delta: float | None
+    active_orders: int
+    shipped_orders: int
+    draft_orders: int
+    suppliers: int
+    average_order: Decimal
+    out_of_stock: int
+    top_suppliers: tuple[dict[str, Any], ...]
+    categories: tuple[dict[str, Any], ...]
+    recent: tuple[dict[str, Any], ...]
+    attention: Attention
+
+
+class StoreDashboardReads:
+    """Reads one store's days; the route shapes the contract."""
+
+    def __init__(self, transactions: HomeTransactions, business: BusinessCalendar) -> None:
+        self._transactions = transactions
+        self._business = business
+
+    async def read(
+        self, home: Home, account_id: UUID, period: StorePeriod, today: date | None = None
+    ) -> StoreDashboard:
+        window = store_window(period, today or self._business.date_of(datetime.now(UTC)))
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=account_id), read_only=True
+        ) as session:
+            rows = list(
+                await session.scalars(
+                    select(AccountDaily)
+                    .where(
+                        AccountDaily.account_id == account_id,
+                        AccountDaily.day >= window.previous_start,
+                        AccountDaily.day <= window.end,
+                    )
+                    .order_by(AccountDaily.day)
+                )
+            )
+        current = [row for row in rows if window.contains(row.day)]
+        previous = [row for row in rows if window.previous_start <= row.day <= window.previous_end]
+        total = sum((row.purchases for row in current), Decimal())
+        before = sum((row.purchases for row in previous), Decimal())
+        orders = sum(row.orders for row in current)
+        latest = current[-1] if current else None
+        statuses = _status_counts(latest)
+        shipped = statuses.get("shipped", 0)
+        suppliers = _merged(current, "top_suppliers", "amount")
+        return StoreDashboard(
+            period=period,
+            points=_points(current, window.start, window.end, period),
+            total=total,
+            previous=before,
+            delta=_delta(total, before),
+            active_orders=sum(statuses.get(status, 0) for status in ACTIVE),
+            shipped_orders=shipped,
+            draft_orders=0 if latest is None else latest.draft_orders,
+            suppliers=len(suppliers),
+            average_order=(total / orders).quantize(Decimal("0.01")) if orders else Decimal(),
+            out_of_stock=0 if latest is None else latest.out_of_stock,
+            top_suppliers=suppliers,
+            categories=() if latest is None else tuple(latest.catalog_categories),
+            recent=() if latest is None else tuple(latest.recent_orders),
+            attention=Attention(
+                drafts=0 if latest is None else latest.draft_orders,
+                shipped=shipped,
+                out_of_stock=0 if latest is None else latest.out_of_stock,
+            ),
+        )
+
+
+def _status_counts(latest: AccountDaily | None) -> dict[str, int]:
+    if latest is None:
+        return {}
+    return {str(status): int(count) for status, count in latest.status_counts.items()}
+
+
+def _points(
+    rows: Sequence[AccountDaily], start: date, end: date, period: StorePeriod
+) -> tuple[Point, ...]:
+    by_day = {row.day: row.purchases for row in rows}
+    if period is StorePeriod.ALL:
+        first = min(by_day) if by_day else end
+        months: dict[date, Decimal] = {}
+        for day, value in by_day.items():
+            months[day.replace(day=1)] = months.get(day.replace(day=1), Decimal()) + value
+        return tuple(Point(day, months.get(day, Decimal())) for day in _months(first, end))
+    return tuple(Point(day, by_day.get(day, Decimal())) for day in _days(start, end))
+
+
+def _months(start: date, end: date) -> Iterable[date]:
+    current = start.replace(day=1)
+    while current <= end:
+        yield current
+        current = date(
+            current.year + (1 if current.month == 12 else 0),
+            1 if current.month == 12 else current.month + 1,
+            1,
+        )
+
+
+def _days(start: date, end: date) -> Iterable[date]:
+    day = start
+    while day <= end:
+        yield day
+        day += timedelta(days=1)
+
+
+def _delta(current: Decimal, previous: Decimal) -> float | None:
+    if previous == 0:
+        return None
+    return float((current - previous) / previous * 100)
+
+
+def _merged(
+    rows: Sequence[AccountDaily], field: str, amount_field: str
+) -> tuple[dict[str, Any], ...]:
+    found: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        for item in getattr(row, field):
+            key = str(item["id"]) if "id" in item else str(item["key"])
+            current = found.setdefault(key, {**item, amount_field: 0.0})
+            current[amount_field] = current.get(amount_field, 0.0) + float(
+                item.get(amount_field, 0)
+            )
+            for name in ("orders", "quantity", "count"):
+                if name in item:
+                    current[name] = current.get(name, 0) + int(item[name])
+    return tuple(
+        sorted(
+            found.values(),
+            key=lambda item: (-item.get(amount_field, 0), str(item.get("name", ""))),
+        )
+    )
