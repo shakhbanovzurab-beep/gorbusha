@@ -58,6 +58,18 @@ export const SCOPES: ScopeInfo[] = [
     group: "Партнёры",
   },
   {
+    scope: "sales:read",
+    label: "Читать продажи",
+    description: "Продажи магазина по каналам, суммам и статусам.",
+    group: "Заказы",
+  },
+  {
+    scope: "sales:write",
+    label: "Записывать продажи",
+    description: "Передавать продажи из сайта, CRM или бота.",
+    group: "Заказы",
+  },
+  {
     scope: "stores:read",
     label: "Читать магазины",
     description: "Магазины, которые заказывают у поставщика.",
@@ -97,6 +109,8 @@ const STORE_SCOPES: ApiScope[] = [
   "orders:read",
   "orders:write",
   "suppliers:read",
+  "sales:read",
+  "sales:write",
   "webhooks:manage",
   "telegram:manage",
 ];

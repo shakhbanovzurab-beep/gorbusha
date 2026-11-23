@@ -12,6 +12,8 @@ export type ApiScope =
   | "orders:write"
   | "suppliers:read"
   | "stores:read"
+  | "sales:read"
+  | "sales:write"
   | "webhooks:manage"
   | "telegram:manage";
 
@@ -87,7 +89,8 @@ export type WebhookEvent =
   | "catalog.stock_changed"
   | "price_list.updated"
   | "order.created"
-  | "order.status_changed";
+  | "order.status_changed"
+  | "sale.recorded";
 
 export interface WebhookEndpoint {
   id: string;

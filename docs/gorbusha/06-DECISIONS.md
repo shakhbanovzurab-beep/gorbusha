@@ -392,7 +392,7 @@ RU DB latency from the plane. The capacity plan accounts for it.
 | GB-D3 | Supplier catalogue + sale-price listings | proposed | G1 |
 | GB-D4 | One order store, price authority, reservations | proposed | G2 |
 | GB-D5 | Sales via open API + Telegram | proposed | G3 |
-| GB-D6 | API scopes, `team` permission, `X-Gorbusha-*` | proposed | G5 |
+| GB-D6 | API scopes, `team` permission, `X-Gorbusha-*` | accepted | G5 |
 | GB-D7 | Retained collaboration scope, notes route | proposed | G8 |
 | GB-D8 | One Gorbusha plan catalogue | proposed | G8 |
 | GB-D9 | Operator onboarding first, self-service later | proposed | G0/G6 |

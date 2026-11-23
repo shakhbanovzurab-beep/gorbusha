@@ -72,5 +72,12 @@ export const eventsFor = (account: ApiAccount): { event: WebhookEvent; label: st
       description: "Заказ перешёл в следующий статус.",
     },
   ];
-  return account === "supplier" ? [...orders, ...catalog] : [...catalog, ...orders];
+  const sales = [
+    {
+      event: "sale.recorded" as const,
+      label: "Новая продажа",
+      description: "Магазин записал продажу из внешнего канала.",
+    },
+  ];
+  return account === "supplier" ? [...orders, ...catalog] : [...catalog, ...orders, ...sales];
 };

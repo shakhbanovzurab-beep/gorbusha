@@ -1,13 +1,17 @@
 """The open read API: catalogue projections and scope checks (G5.2)."""
 
 import uuid
+from datetime import timedelta
 from typing import cast
 
 from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kv.rate_limits import RateDecision, RateLimit
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.authentication import ApiKeyAuthenticator
 from gorbusha.features.api_access.application.keys import ApiKeys, KeyDraft
+from gorbusha.features.api_access.application.logs import ApiLogs
 from gorbusha.features.api_access.channels.http.access import ApiAccess
+from gorbusha.features.api_access.channels.http.open_access import OpenGuard
 from gorbusha.features.api_access.channels.http.open_reads import (
     build_open_catalog_router,
     build_open_prices_router,
@@ -27,6 +31,12 @@ from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.catalog.test_market import row, seed_store, seed_supplier
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
+
+
+class Allow:
+    async def check(self, limit: RateLimit, subject: str) -> RateDecision:
+        del subject
+        return RateDecision(allowed=True, remaining=limit.burst, retry_after=timedelta(0))
 
 
 class Accounts:
@@ -106,10 +116,11 @@ async def test_the_route_checks_the_key_scope_and_answers_the_projection(
         access(supplier, user, AccountKind.SUPPLIER), KeyDraft("ERP", [ApiScope.CATALOG_READ])
     )
     authenticator = ApiKeyAuthenticator(homes.transactions, ports)
+    guard = OpenGuard(authenticator, ApiLogs(homes.transactions), Allow())
     app = build_probe_app(
         extra=(
-            build_open_catalog_router(authenticator, ports),
-            build_open_prices_router(authenticator, ports),
+            build_open_catalog_router(guard, ports),
+            build_open_prices_router(guard, ports),
         )
     ).app
 

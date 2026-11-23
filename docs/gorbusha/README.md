@@ -89,6 +89,10 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   expires stale sent orders. Both projections use `/v1/orders`; the store market adds through `/v1/drafts`.
   Events `orders.order.created` and `orders.order.status_changed` go through the outbox, and the timeline is
   append-only for the application. Details: [08-G2-ORDERS.md](08-G2-ORDERS.md).
+- **G5 (API access and the open platform) is implemented in the working tree.** Scoped keys, the
+  `/v1/open` reads and writes, per-key rate limits, the request journal, signed webhooks with SSRF protection,
+  the Telegram bot and the playground are live; Settings › API reads the real routes and the mock handlers are
+  gone. Details: [11-G5-API-ACCESS.md](11-G5-API-ACCESS.md).
 - **G4 (messaging) is implemented in the working tree.** One `messaging` slice owns both accounts'
   conversations, gapless message order, text/location/files, reactions, pins, blocks, per-person read state and
   presence. `features/messenger` is one API-backed store with the `/v1/ws/messaging` socket and optimistic sends;
