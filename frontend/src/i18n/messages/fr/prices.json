@@ -68,7 +68,8 @@
     "invalidType": "Seuls les fichiers XLSX, XLS et CSV sont acceptés",
     "confirm": "Importer ({count, number})",
     "imported": "Les tarifs sont en cours de traitement",
-    "failed": "Impossible d’importer la liste de prix"
+    "failed": "Impossible d’importer la liste de prix",
+    "supplierFailed": "Impossible d’ajouter le fournisseur"
   },
   "details": {
     "title": "Tarif",

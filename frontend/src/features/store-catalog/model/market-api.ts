@@ -1,8 +1,9 @@
+import type { CatalogOffer } from "@/features/prices/domain/catalog";
+import type { ProductCategory } from "@/features/prices/domain/categories";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
-import type { CatalogOffer } from "@/features/prices/domain/catalog";
-import type { ProductCategory } from "@/features/prices/domain/categories";
+
 import type { SupplierProfile } from "../domain/supplier";
 import type { StoreProductRow } from "../model/products";
 

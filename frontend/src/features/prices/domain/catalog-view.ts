@@ -45,6 +45,7 @@ export interface CatalogRow {
   marginPercent: number;
   markupPercent: number;
   stock: number | null;
+  offersCount: number;
 }
 
 export function enrichCatalog(
@@ -66,6 +67,7 @@ export function enrichCatalog(
       marginPercent: purchase > 0 ? (margin / purchase) * 100 : 0,
       markupPercent: markupPercent(purchase, markup),
       stock: stockOf(product),
+      offersCount: product.offers.length,
     };
   });
 }
@@ -74,11 +76,11 @@ export function filterRows(rows: CatalogRow[], filters: CatalogFilters): Catalog
   const needle = filters.query.trim().toLocaleLowerCase();
   const categories = new Set(filters.categories);
   const suppliers = new Set(filters.suppliers);
-  return rows.filter(({ product, purchase, stock }) => {
+  return rows.filter(({ product, purchase, stock, offersCount }) => {
     if (categories.size > 0 && !categories.has(product.category)) return false;
     if (suppliers.size > 0 && !product.offers.some((offer) => suppliers.has(offer.supplierId))) return false;
     if (filters.priceListId && !product.offers.some((offer) => offer.priceListId === filters.priceListId)) return false;
-    if (product.offers.length < filters.minOffers) return false;
+    if (offersCount < filters.minOffers) return false;
     if (filters.minPrice !== null && purchase < filters.minPrice) return false;
     if (filters.maxPrice !== null && purchase > filters.maxPrice) return false;
     if (filters.stock === "in" && (stock === null || stock <= 0)) return false;
@@ -107,7 +109,7 @@ export function sortRows(rows: CatalogRow[], sort: CatalogSort): CatalogRow[] {
       case "margin-desc":
         return right.margin - left.margin;
       case "offers-desc":
-        return right.product.offers.length - left.product.offers.length;
+        return right.offersCount - left.offersCount;
       case "updated-desc":
         return right.product.updatedAt.localeCompare(left.product.updatedAt);
       default:

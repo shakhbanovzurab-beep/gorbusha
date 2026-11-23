@@ -68,7 +68,8 @@
     "invalidType": "Hanya file XLSX, XLS, dan CSV yang didukung",
     "confirm": "Impor ({count, number})",
     "imported": "Daftar harga sedang diproses",
-    "failed": "Daftar harga tidak dapat diunggah"
+    "failed": "Daftar harga tidak dapat diunggah",
+    "supplierFailed": "Pemasok tidak dapat ditambahkan"
   },
   "details": {
     "title": "Daftar harga",

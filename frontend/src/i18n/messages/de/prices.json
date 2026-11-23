@@ -68,7 +68,8 @@
     "invalidType": "Nur XLSX-, XLS- und CSV-Dateien werden unterstützt",
     "confirm": "Importieren ({count, number})",
     "imported": "Preislisten werden verarbeitet",
-    "failed": "Preisliste konnte nicht hochgeladen werden"
+    "failed": "Preisliste konnte nicht hochgeladen werden",
+    "supplierFailed": "Lieferant konnte nicht hinzugefügt werden"
   },
   "details": {
     "title": "Preisliste",

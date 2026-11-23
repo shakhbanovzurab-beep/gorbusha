@@ -6,11 +6,10 @@ import { Percent, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import { usePricesStore } from "@/features/prices/model/prices-store";
-import { listCatalog } from "../api/catalog-api";
 import { UploadDialog } from "@/features/prices/ui/upload-dialog";
 
+import { useCatalogStore } from "../model/catalog-store";
 import { AutomationTab } from "./automation-tab";
 import { CatalogTab } from "./catalog-tab";
 import { MarkupTab } from "./markup-tab";
@@ -24,12 +23,15 @@ export function ProductsScreen() {
   const lists = usePricesStore((state) => state.priceLists);
   const suppliers = usePricesStore((state) => state.suppliers);
   const load = usePricesStore((state) => state.load);
-  const [rows, setRows] = useState<CatalogRow[]>([]);
+  const rows = useCatalogStore((state) => state.rows);
+  const loadCatalog = useCatalogStore((state) => state.load);
+  const refreshRows = useCatalogStore((state) => state.refresh);
+  const updateRow = useCatalogStore((state) => state.updateRow);
 
   useEffect(() => {
     void load().catch(() => undefined);
-    void listCatalog().then(setRows).catch(() => undefined);
-  }, [load]);
+    void loadCatalog().catch(() => undefined);
+  }, [load, loadCatalog]);
 
   const [tab, setTab] = useState<TabValue>("catalog");
   const [uploading, setUploading] = useState(false);
@@ -84,16 +86,18 @@ export function ProductsScreen() {
             priceLists={lists}
             focusListId={focusList?.id ?? null}
             onUpload={() => setUploading(true)}
+            onRefresh={refreshRows}
+            onRowUpdated={updateRow}
           />
         </TabsContent>
         <TabsContent value="prices" forceMount className="data-[state=inactive]:hidden">
           <PriceListsTab onUpload={() => setUploading(true)} onShowProducts={showProducts} />
         </TabsContent>
         <TabsContent value="markup" forceMount className="data-[state=inactive]:hidden">
-          <MarkupTab />
+          <MarkupTab rows={rows} onChanged={refreshRows} />
         </TabsContent>
         <TabsContent value="sql" forceMount className="data-[state=inactive]:hidden">
-          <SqlTab rows={rows} />
+          <SqlTab />
         </TabsContent>
         <TabsContent value="automation" forceMount className="data-[state=inactive]:hidden">
           <AutomationTab />

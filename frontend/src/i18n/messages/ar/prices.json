@@ -68,7 +68,8 @@
     "invalidType": "الملفات المدعومة هي XLSX وXLS وCSV فقط",
     "confirm": "استيراد ({count, number})",
     "imported": "تمت إضافة القوائم إلى المعالجة",
-    "failed": "تعذّر رفع قائمة الأسعار"
+    "failed": "تعذّر رفع قائمة الأسعار",
+    "supplierFailed": "تعذّر إضافة المورّد"
   },
   "details": {
     "title": "قائمة الأسعار",

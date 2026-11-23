@@ -68,7 +68,8 @@
     "invalidType": "Solo se admiten archivos XLSX, XLS y CSV",
     "confirm": "Importar ({count, number})",
     "imported": "Las listas están en proceso",
-    "failed": "No se pudo subir la lista de precios"
+    "failed": "No se pudo subir la lista de precios",
+    "supplierFailed": "No se pudo agregar el proveedor"
   },
   "details": {
     "title": "Lista de precios",

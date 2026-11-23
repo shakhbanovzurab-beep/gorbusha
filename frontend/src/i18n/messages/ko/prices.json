@@ -68,7 +68,8 @@
     "invalidType": "XLSX, XLS, CSV 파일만 지원해요",
     "confirm": "가져오기 ({count, number})",
     "imported": "가격표를 처리하고 있어요",
-    "failed": "가격표를 업로드할 수 없습니다"
+    "failed": "가격표를 업로드할 수 없습니다",
+    "supplierFailed": "공급업체를 추가할 수 없습니다"
   },
   "details": {
     "title": "가격표",

@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { ApiError } from "@/lib/api/errors";
+
 import {
   createPriceList,
   createVendor,
@@ -40,14 +42,26 @@ export const usePricesStore = create<PricesState>((set, get) => ({
   },
 
   addSupplier: async (name) => {
-    const trimmed = name.trim();
+    const clean = name.split(/\s+/).filter(Boolean).join(" ");
+    const key = clean.toLocaleLowerCase();
     const existing = get().suppliers.find(
-      (supplier) => supplier.name.trim().toLocaleLowerCase() === trimmed.toLocaleLowerCase(),
+      (supplier) => supplier.name.split(/\s+/).filter(Boolean).join(" ").toLocaleLowerCase() === key,
     );
     if (existing) return existing;
-    const supplier = await createVendor(trimmed);
-    set((state) => ({ suppliers: [...state.suppliers, supplier] }));
-    return supplier;
+    try {
+      const supplier = await createVendor(clean);
+      set((state) => ({ suppliers: [...state.suppliers, supplier] }));
+      return supplier;
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== "vendor_exists") throw error;
+      const suppliers = await listVendors();
+      set({ suppliers });
+      const found = suppliers.find(
+        (supplier) => supplier.name.split(/\s+/).filter(Boolean).join(" ").toLocaleLowerCase() === key,
+      );
+      if (found) return found;
+      throw error;
+    }
   },
 
   importFiles: async (entries) => {
@@ -55,12 +69,7 @@ export const usePricesStore = create<PricesState>((set, get) => ({
     await Promise.all(
       ready.map(async (entry) => {
         const uploadId = await uploadPriceList(entry.file);
-        const created = await createPriceList(
-          entry.supplier_id as string,
-          "price",
-          uploadId,
-          entry.comment,
-        );
+        const created = await createPriceList(entry.supplier_id as string, "price", uploadId, entry.comment);
         set((state) => ({ priceLists: [created, ...state.priceLists] }));
         void pollPriceList(created.id, set).catch(() => undefined);
       }),

@@ -68,7 +68,8 @@
     "invalidType": "対応しているのは XLSX、XLS、CSV ファイルだけです",
     "confirm": "取り込む ({count, number})",
     "imported": "価格表を処理しています",
-    "failed": "価格表をアップロードできませんでした"
+    "failed": "価格表をアップロードできませんでした",
+    "supplierFailed": "サプライヤーを追加できませんでした"
   },
   "details": {
     "title": "価格表",

@@ -329,7 +329,8 @@ Each slice has: **scope**, **owns** (tables), **routes**, **depends on** (contra
   `catalog_runs`.
 - **Routes:** `/v1/catalog/price-lists*`, `/v1/catalog/products`, `/v1/catalog/products/{key}`,
   `/v1/catalog/market`, `/v1/catalog/market/{key}`, `/v1/catalog/markup-rules*`,
-  `/v1/catalog/markup-overrides*`, `/v1/catalog/views*`, `/v1/catalog/query`,
+  `/v1/catalog/products/overrides`, `/v1/catalog/products/{key}/override`, `/v1/catalog/views*`,
+  `/v1/catalog/query`,
   `/v1/catalog/exports*`, `/v1/catalog/automation*`.
 - **Depends on:** accounts (owner), files (uploaded objects), billing (limits), core tasks/events.
 - **Emits:** `catalog.price_list.updated`, `catalog.price_changed`, `catalog.stock_changed`,

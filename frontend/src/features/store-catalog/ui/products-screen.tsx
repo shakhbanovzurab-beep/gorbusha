@@ -11,9 +11,8 @@ import { OrderDraftSheet } from "@/features/store-orders/ui/order-draft-sheet";
 import { integer } from "@/features/store-portal/domain/format";
 import { useSearchParams } from "@/lib/navigation";
 
-import { listMarket, supplierProfileOf } from "../api/market-api";
+import { listMarket, supplierProfileOf } from "../model/market-api";
 import {
-  buildStoreRows,
   EMPTY_STORE_PRODUCT_FILTERS,
   filterStoreProducts,
   type StoreProductFilters,
@@ -44,14 +43,19 @@ export function ProductsScreen() {
   const initialQuery = params.get("q") ?? "";
 
   useEffect(() => {
-    void listMarket().then(setRows).catch(() => undefined);
+    void listMarket()
+      .then(setRows)
+      .catch(() => undefined);
   }, []);
   const suppliers = useMemo(
-    () =>
-      [...new Map(rows.flatMap((row) => {
-        const profile = supplierProfileOf(row.product);
-        return profile ? [[profile.id, profile] as const] : [];
-      })).values()],
+    () => [
+      ...new Map(
+        rows.flatMap((row) => {
+          const profile = supplierProfileOf(row.product);
+          return profile ? [[profile.id, profile] as const] : [];
+        }),
+      ).values(),
+    ],
     [rows],
   );
   const [filters, setFilters] = useState<StoreProductFilters>({

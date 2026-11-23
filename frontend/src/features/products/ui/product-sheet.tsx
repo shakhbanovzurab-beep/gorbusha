@@ -64,7 +64,7 @@ function ProductSheetBody({
       <SheetHeader>
         <SheetTitle>{row.product.name}</SheetTitle>
         <SheetDescription>
-          {CATEGORY_LABELS[row.product.category]} · {row.product.brand} · {row.product.offers.length} предложений
+          {CATEGORY_LABELS[row.product.category]} · {row.product.brand} · {row.offersCount} предложений
         </SheetDescription>
       </SheetHeader>
 
@@ -74,7 +74,7 @@ function ProductSheetBody({
             { key: "purchase", label: "Лучшая закупка", value: money(row.purchase) },
             { key: "sale", label: "Цена продажи", value: money(row.sale) },
             { key: "margin", label: "Маржа", value: `${row.margin >= 0 ? "+" : ""}${money(row.margin)}` },
-            { key: "offers", label: "Предложений", value: String(row.product.offers.length) },
+            { key: "offers", label: "Предложений", value: String(row.offersCount) },
           ].map((cell) => (
             <div key={cell.key} className="flex flex-col gap-0.5 bg-card px-3 py-2.5">
               <dt className="text-muted-foreground text-xs">{cell.label}</dt>

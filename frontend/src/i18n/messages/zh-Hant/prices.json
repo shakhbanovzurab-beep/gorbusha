@@ -68,7 +68,8 @@
     "invalidType": "僅支援 XLSX、XLS 與 CSV 檔案",
     "confirm": "匯入 ({count, number})",
     "imported": "價目表正在處理",
-    "failed": "無法上傳價目表"
+    "failed": "無法上傳價目表",
+    "supplierFailed": "無法新增供應商"
   },
   "details": {
     "title": "價目表",

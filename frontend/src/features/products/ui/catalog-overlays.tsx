@@ -1,4 +1,4 @@
-import type { CatalogRow } from "@/features/prices/domain/catalog-view";
+import type { CatalogFilters, CatalogRow, CatalogSort } from "@/features/prices/domain/catalog-view";
 import type { MarkupOverride } from "@/features/prices/domain/markup";
 
 import { ApplyMarkupDialog } from "./apply-markup-dialog";
@@ -18,6 +18,8 @@ interface CatalogOverlaysProps {
   all: CatalogRow[];
   filtered: CatalogRow[];
   selectedRows: CatalogRow[];
+  filters: CatalogFilters;
+  sort: CatalogSort;
   applyOpen: boolean;
   onApplyOpenChange: (open: boolean) => void;
   selectedCount: number;
@@ -40,6 +42,8 @@ export function CatalogOverlays({
   all,
   filtered,
   selectedRows,
+  filters,
+  sort,
   applyOpen,
   onApplyOpenChange,
   selectedCount,
@@ -63,6 +67,8 @@ export function CatalogOverlays({
         all={all}
         filtered={filtered}
         selected={selectedRows}
+        filters={filters}
+        sort={sort}
         initialScope={exportSelected ? "selected" : "filtered"}
       />
       <ApplyMarkupDialog open={applyOpen} count={selectedCount} onOpenChange={onApplyOpenChange} onApply={onApply} />

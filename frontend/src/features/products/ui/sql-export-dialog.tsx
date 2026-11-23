@@ -55,7 +55,7 @@ function SqlExportForm({ columns, rows, onClose }: { columns: string[]; rows: Sq
   const exportNow = () => {
     const table: ExportTable = {
       headers: selected,
-      rows: rows.map((row) => selected.map((column) => row[column as keyof SqlRow] ?? "")),
+      rows: rows.map((row) => selected.map((column) => row[column] ?? "")),
     };
     const name = safeFilename(filename);
     if (format === "xlsx") downloadFile(`${name}.xls`, toExcelHtml(table, name), "application/vnd.ms-excel");
@@ -96,8 +96,13 @@ function SqlExportForm({ columns, rows, onClose }: { columns: string[]; rows: Sq
           <Label className="text-xs">Колонки</Label>
           <div className="grid grid-cols-2 gap-1.5">
             {columns.map((column) => (
-              <label key={column} className="flex items-center gap-2 font-mono text-xs">
+              <label
+                key={column}
+                htmlFor={`sql-column-${column}`}
+                className="flex items-center gap-2 font-mono text-xs"
+              >
                 <Checkbox
+                  id={`sql-column-${column}`}
                   checked={chosen.has(column)}
                   onCheckedChange={() =>
                     setChosen((previous) => {

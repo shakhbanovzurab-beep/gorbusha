@@ -85,7 +85,7 @@ export function CatalogRowCells({
       {columns.offers ? (
         <TableCell className="px-3 text-end">
           <button type="button" onClick={onExpand} className="tabular-nums hover:underline">
-            {integer(product.offers.length)}
+            {integer(row.offersCount)}
           </button>
         </TableCell>
       ) : null}

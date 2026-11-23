@@ -283,6 +283,7 @@ def await_rows() -> tuple[CatalogRowFacts, ...]:
             best_offer=BestOfferFacts(
                 id=uuid.uuid4(),
                 price_list_id=uuid.uuid4(),
+                vendor_id=uuid.uuid4(),
                 vendor="Vendor",
                 country=None,
                 category_emoji=None,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -28,12 +28,17 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const t = useTranslations("prices");
   const common = useTranslations("common");
   const suppliers = usePricesStore((state) => state.suppliers);
+  const load = usePricesStore((state) => state.load);
   const addSupplier = usePricesStore((state) => state.addSupplier);
   const importFiles = usePricesStore((state) => state.importFiles);
   const [entries, setEntries] = useState<ImportEntry[]>([]);
   const [showErrors, setShowErrors] = useState(false);
 
   const missing = entries.some((entry) => entry.supplier_id === null);
+
+  useEffect(() => {
+    if (open) void load().catch(() => undefined);
+  }, [open, load]);
 
   const close = () => {
     setEntries([]);

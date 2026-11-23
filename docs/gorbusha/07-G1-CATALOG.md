@@ -86,13 +86,23 @@ All account tables use `AccountAccessPolicy` and row-level security on `org_id` 
 9. **G1.8a — price-list upload and list on the API (done).**
    The supplier picks Excel/CSV files, the client asks `/v1/me/uploads` for a `price_list` object, PUTs the
    parts to S3, completes, creates or reuses a vendor, creates/replaces/deletes price lists and polls their
-   status. The remaining catalogue, market, markup, SQL and automation tabs still read the demo stores and
-   move in G1.8b; `dev:api` is required for the price-list tab.
+   status. `dev:api` is required for the price-list tab.
+10. **G1.8b — catalogue and store market on the API (done).**
+    `/v1/catalog/products` fills the supplier catalogue with markup, sale, margin, stock and the best offer;
+    the best offer carries its `vendor_id` so supplier filters and vendor markup rules match. The store market
+    reads `/v1/catalog/market`; the store sees only the sale price, stock and supplier profile.
+11. **G1.8c — markup, SQL, saved views, exports and automation on the API (done).**
+    Markup rules and per-product/bulk overrides use `/v1/catalog/markup-*`; the SQL console calls
+    `POST /v1/catalog/query`; saved views use `/v1/catalog/views`; exports queue a server job and open its
+    signed link; automation reads and writes `/v1/catalog/automation` and shows the run history. The browser
+    no longer builds catalogue files, keeps demo rules/runs/views or parses SQL locally. PDF stays out of the
+    form until a Unicode font is bundled.
 
 ## API surface
 
 `/v1/catalog/price-lists*`, `/v1/catalog/vendors`, `/v1/catalog/products*`, `/v1/catalog/market*`,
-`/v1/catalog/markup-rules*`, `/v1/catalog/markup-overrides*`, `/v1/catalog/views*`, `/v1/catalog/query`,
+`/v1/catalog/markup-rules*`, `/v1/catalog/products/overrides`, `/v1/catalog/products/{key}/override`,
+`/v1/catalog/views*`, `/v1/catalog/query`,
 `/v1/catalog/exports*`, `/v1/catalog/automation*`. Exact shapes are in
 [04-API_CONTRACTS.md](04-API_CONTRACTS.md) §4.
 

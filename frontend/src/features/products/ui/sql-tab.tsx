@@ -2,35 +2,20 @@
 
 import { useMemo, useState } from "react";
 
-import { Download } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { CatalogRow } from "@/features/prices/domain/catalog-view";
-import { runSql, SQL_COLUMNS, type SqlResult, type SqlRow } from "@/features/prices/domain/sql";
+import { SQL_COLUMNS, type SqlResult, sqlErrorMessage } from "@/features/prices/domain/sql";
+import { runCatalogQuery } from "@/features/products/model/query-api";
 import { lazyComponent } from "@/lib/lazy-component";
 
-import { CATEGORY_LABELS, integer, money, shortDate } from "./format";
+import { integer, money, shortDate } from "./format";
 import { SqlExportDialog } from "./sql-export-dialog";
 
 const SqlEditor = lazyComponent(() => import("./sql-editor").then((module) => ({ default: module.SqlEditor })), {
   loading: () => <div className="h-52 animate-pulse rounded-lg border bg-muted/30" />,
 });
-
-const COLUMN_LABELS: Record<string, string> = {
-  name: "name — название",
-  brand: "brand — бренд",
-  category: "category — категория",
-  best_price: "best_price — закупка",
-  best_supplier: "best_supplier — поставщик",
-  country: "country — страна",
-  offers_count: "offers_count — предложений",
-  stock: "stock — остаток",
-  markup: "markup — наценка, %",
-  sale_price: "sale_price — продажа",
-  margin: "margin — маржа",
-  updated_at: "updated_at — обновлено",
-};
 
 const EXAMPLES = [
   "SELECT name, brand, best_price, best_supplier\nFROM products\nWHERE best_price < 50000\nORDER BY best_price\nLIMIT 20",
@@ -41,31 +26,23 @@ const EXAMPLES = [
 
 const DEFAULT_QUERY = EXAMPLES[0];
 
-/** The PostgreSQL-flavoured console over the catalogue: one table, a small SELECT grammar, real results. */
-export function SqlTab({ rows }: { rows: CatalogRow[] }) {
+/** The PostgreSQL-flavoured console over the catalogue; the server parses and runs the statement. */
+export function SqlTab() {
   const [query, setQuery] = useState(DEFAULT_QUERY);
   const [result, setResult] = useState<SqlResult | null>(null);
+  const [running, setRunning] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
   // Снимок результата неизменен между запросами, поэтому строкам хватает позиции в этом снимке.
   const resultRows = useMemo(() => (result?.rows ?? []).map((row, position) => ({ id: `${position}`, row })), [result]);
 
-  const source: SqlRow[] = rows.map(({ product, purchase, sale, margin, markupPercent, stock }) => ({
-    name: product.name,
-    brand: product.brand,
-    category: CATEGORY_LABELS[product.category],
-    best_price: purchase,
-    best_supplier: product.best.supplierName,
-    country: product.best.country ?? "",
-    offers_count: product.offers.length,
-    stock,
-    markup: Math.round(markupPercent),
-    sale_price: sale,
-    margin,
-    updated_at: product.updatedAt,
-  }));
-
-  const run = () => setResult(runSql(query, source));
+  const run = () => {
+    setRunning(true);
+    void runCatalogQuery(query)
+      .then((answer) => setResult(answer))
+      .catch((error: unknown) => setResult({ columns: [], rows: [], error: String(error), ms: 0 }))
+      .finally(() => setRunning(false));
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -100,56 +77,21 @@ export function SqlTab({ rows }: { rows: CatalogRow[] }) {
               </li>
             ))}
           </ul>
-          <p className="text-muted-foreground text-xs">Одна строка — товар; закупка и продажа уже с наценкой.</p>
+          <p className="text-muted-foreground text-xs">
+            Одна строка — товар; закупка и продажа уже с наценкой. Запрос выполняется на сервере в рамках аккаунта.
+          </p>
         </aside>
       </div>
 
-      {result ? (
-        result.error ? (
-          <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-destructive text-sm">
-            {result.error}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-muted-foreground text-xs">
-                {integer(result.rows.length)} строк · {result.ms} мс
-              </p>
-              <Button type="button" variant="outline" size="sm" onClick={() => setExportOpen(true)}>
-                <Download />
-                Экспорт
-              </Button>
-            </div>
-            <div className="overflow-hidden rounded-xl border bg-card">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/40">
-                    <TableHead className="w-10 px-3 text-end">#</TableHead>
-                    {result.columns.map((column) => (
-                      <TableHead key={column} className="px-3 font-mono text-xs">
-                        {column}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {resultRows.map(({ id, row }, index) => (
-                    <TableRow key={id}>
-                      <TableCell className="w-10 px-3 text-end text-muted-foreground text-xs tabular-nums">
-                        {index + 1}
-                      </TableCell>
-                      {result.columns.map((column) => (
-                        <TableCell key={column} className="px-3">
-                          <SqlCell column={column} value={row[column as keyof SqlRow]} />
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        )
+      {running ? (
+        <div className="flex items-center gap-2 rounded-xl border bg-card p-4 text-muted-foreground text-sm">
+          <Loader2 className="size-4 animate-spin" />
+          Выполняем запрос…
+        </div>
+      ) : null}
+
+      {!running && result ? (
+        <QueryResult result={result} resultRows={resultRows} onExport={() => setExportOpen(true)} />
       ) : null}
 
       {result && !result.error ? (
@@ -166,4 +108,63 @@ function SqlCell({ column, value }: { column: string; value: string | number | n
   if (column === "updated_at") return <span className="whitespace-nowrap">{shortDate(String(value))}</span>;
   if (typeof value === "number") return <span className="tabular-nums">{integer(value)}</span>;
   return <span className="whitespace-nowrap">{String(value)}</span>;
+}
+
+function QueryResult({
+  result,
+  resultRows,
+  onExport,
+}: {
+  result: SqlResult;
+  resultRows: { id: string; row: Record<string, string | number | null> }[];
+  onExport: () => void;
+}) {
+  if (result.error) {
+    return (
+      <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-destructive text-sm">
+        {sqlErrorMessage(result.error)}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-muted-foreground text-xs">
+          {integer(result.rows.length)} строк · {result.ms} мс
+        </p>
+        <Button type="button" variant="outline" size="sm" onClick={onExport}>
+          <Download />
+          Экспорт
+        </Button>
+      </div>
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40">
+              <TableHead className="w-10 px-3 text-end">#</TableHead>
+              {result.columns.map((column) => (
+                <TableHead key={column} className="px-3 font-mono text-xs">
+                  {column}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {resultRows.map(({ id, row }, index) => (
+              <TableRow key={id}>
+                <TableCell className="w-10 px-3 text-end text-muted-foreground text-xs tabular-nums">
+                  {index + 1}
+                </TableCell>
+                {result.columns.map((column) => (
+                  <TableCell key={column} className="px-3">
+                    <SqlCell column={column} value={row[column] ?? null} />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
 }

@@ -1,10 +1,10 @@
+import type { CatalogOffer, CatalogProduct } from "@/features/prices/domain/catalog";
+import type { CatalogRow } from "@/features/prices/domain/catalog-view";
+import type { ProductCategory } from "@/features/prices/domain/categories";
+import { type Markup, type MarkupKind, type MarkupScope, markupPercent } from "@/features/prices/domain/markup";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
-import { type CatalogOffer, type CatalogProduct } from "@/features/prices/domain/catalog";
-import { type CatalogRow } from "@/features/prices/domain/catalog-view";
-import type { ProductCategory } from "@/features/prices/domain/categories";
-import { type Markup, type MarkupKind, type MarkupScope, markupPercent } from "@/features/prices/domain/markup";
 
 type CatalogRowOut = components["schemas"]["CatalogRowOut"];
 type CatalogDetailOut = components["schemas"]["CatalogDetailOut"];
@@ -15,9 +15,7 @@ export async function listCatalog(limit = 100): Promise<CatalogRow[]> {
 }
 
 export async function readCatalogProduct(key: string): Promise<CatalogRow> {
-  const detail = await dataOf(
-    apiClient.GET("/v1/catalog/products/{key}", { params: { path: { key } } }),
-  );
+  const detail = await dataOf(apiClient.GET("/v1/catalog/products/{key}", { params: { path: { key } } }));
   return catalogDetailOf(detail);
 }
 
@@ -25,7 +23,7 @@ function offerOf(offer: CatalogRowOut["best_offer"]): CatalogOffer {
   return {
     id: offer.id,
     priceListId: offer.price_list_id,
-    supplierId: offer.vendor,
+    supplierId: offer.vendor_id,
     supplierName: offer.vendor,
     country: offer.country,
     categoryEmoji: offer.category_emoji,
@@ -59,11 +57,11 @@ function markupOf(kind: string, value: number, source: string | null): Markup {
   return {
     kind: kind as MarkupKind,
     value,
-    source: (source ?? "none") as MarkupScope | "none",
+    source: (source === "vendor" ? "supplier" : (source ?? "none")) as MarkupScope | "none",
   };
 }
 
-function catalogRowOf(row: CatalogRowOut): CatalogRow {
+export function catalogRowOf(row: CatalogRowOut): CatalogRow {
   const offer = offerOf(row.best_offer);
   const markup = markupOf(row.markup.kind, Number(row.markup.value), row.markup.source);
   const purchase = Number(row.purchase);
@@ -76,6 +74,7 @@ function catalogRowOf(row: CatalogRowOut): CatalogRow {
     marginPercent: Number(row.margin_percent),
     markupPercent: markupPercent(purchase, markup),
     stock: row.stock,
+    offersCount: row.offers_count,
   };
 }
 
@@ -83,7 +82,7 @@ function catalogDetailOf(detail: CatalogDetailOut): CatalogRow {
   const offers = detail.offers.map((offer) => ({
     id: offer.id,
     priceListId: offer.price_list_id,
-    supplierId: offer.vendor,
+    supplierId: offer.vendor_id,
     supplierName: offer.vendor,
     country: offer.country,
     categoryEmoji: offer.category_emoji,
@@ -109,5 +108,6 @@ function catalogDetailOf(detail: CatalogDetailOut): CatalogRow {
     marginPercent: Number(detail.margin_percent),
     markupPercent: markupPercent(Number(detail.purchase), markup),
     stock: detail.stock,
+    offersCount: detail.offers.length,
   };
 }

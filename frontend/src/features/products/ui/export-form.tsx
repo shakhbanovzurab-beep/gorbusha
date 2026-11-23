@@ -2,50 +2,52 @@
 
 import { useState } from "react";
 
-import { FileDown, FileSpreadsheet, FileText, Printer } from "lucide-react";
+import { FileDown, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import type { CatalogRow } from "@/features/prices/domain/catalog-view";
+import type { CatalogFilters, CatalogRow, CatalogSort } from "@/features/prices/domain/catalog-view";
+
 import {
-  downloadFile,
-  type ExportTable,
-  printTable,
-  safeFilename,
-  toCsv,
-  toExcelHtml,
-  toMarkdown,
-} from "@/features/prices/domain/export";
+  createCatalogExport,
+  type ExportFormat,
+  type ExportScope,
+  openExport,
+  waitForCatalogExport,
+} from "../model/exports-api";
 
-import { CATEGORY_LABELS, markupLabel, placeLabel, shortDate, stockLabel } from "./format";
-
-export type ExportFormat = "xlsx" | "csv" | "md" | "pdf";
-export type ExportScope = "all" | "filtered" | "selected";
+export type { ExportFormat, ExportScope };
 
 const FIELDS = [
-  { key: "name", label: "Название", value: (row: CatalogRow) => row.product.name },
-  { key: "brand", label: "Бренд", value: (row: CatalogRow) => row.product.brand },
-  { key: "category", label: "Категория", value: (row: CatalogRow) => CATEGORY_LABELS[row.product.category] },
-  { key: "purchase", label: "Закупка", value: (row: CatalogRow) => row.purchase },
-  { key: "supplier", label: "Поставщик", value: (row: CatalogRow) => row.product.best.supplierName },
-  { key: "country", label: "Страна", value: (row: CatalogRow) => placeLabel(row.product.best) },
-  { key: "offers", label: "Предложений", value: (row: CatalogRow) => row.product.offers.length },
-  { key: "markup", label: "Наценка", value: (row: CatalogRow) => markupLabel(row.markup.kind, row.markup.value) },
-  { key: "sale", label: "Цена продажи", value: (row: CatalogRow) => row.sale },
-  { key: "margin", label: "Маржа", value: (row: CatalogRow) => row.margin },
-  { key: "stock", label: "Остаток", value: (row: CatalogRow) => stockLabel(row.stock) },
-  { key: "updated", label: "Обновлено", value: (row: CatalogRow) => shortDate(row.product.updatedAt) },
+  { key: "name", label: "Название" },
+  { key: "brand", label: "Бренд" },
+  { key: "category", label: "Категория" },
+  { key: "purchase", label: "Закупка" },
+  { key: "supplier", label: "Поставщик" },
+  { key: "offers_count", label: "Предложений" },
+  { key: "sale", label: "Цена продажи" },
+  { key: "margin", label: "Маржа" },
+  { key: "stock", label: "Остаток" },
+  { key: "updated_at", label: "Обновлено" },
 ] as const;
+
+function rowsForScope(
+  scope: ExportScope,
+  all: CatalogRow[],
+  filtered: CatalogRow[],
+  selected: CatalogRow[],
+): CatalogRow[] {
+  if (scope === "selected") return selected;
+  if (scope === "filtered") return filtered;
+  return all;
+}
 
 const FORMATS: { key: ExportFormat; label: string; icon: typeof FileText }[] = [
   { key: "xlsx", label: "Excel", icon: FileSpreadsheet },
   { key: "csv", label: "CSV", icon: FileText },
   { key: "md", label: "Markdown", icon: FileDown },
-  { key: "pdf", label: "PDF", icon: Printer },
 ];
 
 /** The export form; it mounts on every open, so the scope and fields always start fresh. */
@@ -53,38 +55,48 @@ export function ExportForm({
   all,
   filtered,
   selected,
+  filters,
+  sort,
   initialScope,
   onClose,
 }: {
   all: CatalogRow[];
   filtered: CatalogRow[];
   selected: CatalogRow[];
+  filters: CatalogFilters;
+  sort: CatalogSort;
   initialScope?: ExportScope;
   onClose: () => void;
 }) {
   const [format, setFormat] = useState<ExportFormat>("xlsx");
   const [scope, setScope] = useState<ExportScope>(initialScope ?? "filtered");
-  const [filename, setFilename] = useState("Товары");
   const [fields, setFields] = useState<Set<string>>(
     new Set(["name", "brand", "purchase", "supplier", "sale", "margin"]),
   );
+  const [busy, setBusy] = useState(false);
 
-  const source = scope === "selected" ? selected : scope === "filtered" ? filtered : all;
-  const chosen = FIELDS.filter((field) => fields.has(field.key));
-  const canExport = source.length > 0 && chosen.length > 0;
+  const source = rowsForScope(scope, all, filtered, selected);
+  const canExport = source.length > 0 && fields.size > 0 && !busy;
 
   const exportNow = () => {
-    const table: ExportTable = {
-      headers: chosen.map((field) => field.label),
-      rows: source.map((row) => chosen.map((field) => field.value(row))),
-    };
-    const name = safeFilename(filename);
-    if (format === "xlsx") downloadFile(`${name}.xls`, toExcelHtml(table, name), "application/vnd.ms-excel");
-    else if (format === "csv") downloadFile(`${name}.csv`, toCsv(table), "text/csv;charset=utf-8");
-    else if (format === "md") downloadFile(`${name}.md`, toMarkdown(table), "text/markdown;charset=utf-8");
-    else printTable(table, name);
-    toast.success(format === "pdf" ? "Открылась печать — сохраните как PDF" : "Файл сформирован");
-    onClose();
+    const chosen = FIELDS.filter((field) => fields.has(field.key)).map((field) => field.key);
+    setBusy(true);
+    void createCatalogExport({
+      format,
+      scope,
+      fields: chosen,
+      keys: source.map((row) => row.product.key),
+      filters,
+      sort,
+    })
+      .then((job) => waitForCatalogExport(job.id))
+      .then((ready) => {
+        openExport(ready);
+        toast.success("Файл сформирован");
+        onClose();
+      })
+      .catch((error: unknown) => toast.error("Не удалось выгрузить товары", { description: String(error) }))
+      .finally(() => setBusy(false));
   };
 
   const toggleField = (key: string) =>
@@ -99,12 +111,12 @@ export function ExportForm({
     <>
       <DialogHeader>
         <DialogTitle>Экспорт товаров</DialogTitle>
-        <DialogDescription>Файл собирается в браузере. PDF открывается в окне печати.</DialogDescription>
+        <DialogDescription>Файл собирается на сервере. Ссылка на скачивание живёт 15 минут.</DialogDescription>
       </DialogHeader>
 
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <Label className="text-xs">Что выгрузить</Label>
+          <span className="font-medium text-xs">Что выгрузить</span>
           <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
             {[
               { key: "all" as const, label: `Все · ${all.length}` },
@@ -147,31 +159,29 @@ export function ExportForm({
         </div>
 
         <div className="flex flex-col gap-2">
-          <Label className="text-xs">Поля</Label>
+          <span className="font-medium text-xs">Поля</span>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             {FIELDS.map((field) => (
-              <label key={field.key} className="flex items-center gap-2 text-sm">
-                <Checkbox checked={fields.has(field.key)} onCheckedChange={() => toggleField(field.key)} />
+              <label key={field.key} htmlFor={`export-field-${field.key}`} className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  id={`export-field-${field.key}`}
+                  checked={fields.has(field.key)}
+                  onCheckedChange={() => toggleField(field.key)}
+                />
                 {field.label}
               </label>
             ))}
           </div>
         </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="export-filename" className="text-xs">
-            Имя файла
-          </Label>
-          <Input id="export-filename" value={filename} onChange={(event) => setFilename(event.target.value)} />
-        </div>
       </div>
 
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
           Отмена
         </Button>
         <Button type="button" onClick={exportNow} disabled={!canExport}>
-          Экспортировать
+          {busy ? <Loader2 className="animate-spin" /> : null}
+          {busy ? "Собираем…" : "Экспортировать"}
         </Button>
       </DialogFooter>
     </>

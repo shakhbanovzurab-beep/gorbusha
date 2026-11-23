@@ -144,6 +144,7 @@ class BestOfferOut(BaseModel):
 
     id: UUID
     price_list_id: UUID
+    vendor_id: UUID
     vendor: str
     country: str | None
     category_emoji: str | None
@@ -302,6 +303,7 @@ def best_out(facts: BestOfferFacts) -> BestOfferOut:
     return BestOfferOut(
         id=facts.id,
         price_list_id=facts.price_list_id,
+        vendor_id=facts.vendor_id,
         vendor=facts.vendor,
         country=facts.country,
         category_emoji=facts.category_emoji,

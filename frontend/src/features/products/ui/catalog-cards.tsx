@@ -38,7 +38,7 @@ export function CatalogCards({ rows, selected, onToggle, onOpen }: CatalogCardsP
                 </span>
               </button>
               <span className="shrink-0 rounded-md border px-1.5 py-0.5 text-muted-foreground text-xs">
-                {integer(product.offers.length)}
+                {integer(row.offersCount)}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2 ps-7">

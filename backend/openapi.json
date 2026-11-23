@@ -23905,6 +23905,11 @@
             "format": "uuid",
             "title": "Price List Id"
           },
+          "vendor_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vendor Id"
+          },
           "vendor": {
             "type": "string",
             "title": "Vendor"
@@ -23968,6 +23973,7 @@
         "required": [
           "id",
           "price_list_id",
+          "vendor_id",
           "vendor",
           "country",
           "category_emoji",

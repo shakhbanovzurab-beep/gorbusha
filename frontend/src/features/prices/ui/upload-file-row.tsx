@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { FileSpreadsheet, X } from "lucide-react";
+import { FileSpreadsheet, Loader2, X } from "lucide-react";
+import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -40,14 +41,26 @@ export function UploadFileRow({ entry, suppliers, invalid, onChange, onRemove, o
   const locale = useLocale();
   const [creating, setCreating] = useState(false);
   const [typed, setTyped] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const addSupplier = async () => {
+  const addSupplier = () => {
     const name = typed.trim();
-    if (!name) return;
-    const supplier = await onCreateSupplier(name);
-    onChange({ ...entry, supplier_id: supplier.id });
-    setTyped("");
-    setCreating(false);
+    if (!name || saving) return;
+    setSaving(true);
+    setError(null);
+    void onCreateSupplier(name)
+      .then((supplier) => {
+        onChange({ ...entry, supplier_id: supplier.id });
+        setTyped("");
+        setCreating(false);
+      })
+      .catch((reason: unknown) => {
+        const message = reason instanceof Error ? reason.message : String(reason);
+        setError(message);
+        toast.error(t("uploadDialog.supplierFailed"), { description: message });
+      })
+      .finally(() => setSaving(false));
   };
 
   return (
@@ -84,13 +97,14 @@ export function UploadFileRow({ entry, suppliers, invalid, onChange, onRemove, o
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                     event.preventDefault();
-                    void addSupplier();
+                    addSupplier();
                   }
                 }}
                 placeholder={t("uploadDialog.supplierNamePlaceholder")}
                 aria-label={t("uploadDialog.supplierName")}
               />
-              <Button type="button" size="sm" onClick={() => void addSupplier()} disabled={typed.trim().length === 0}>
+              <Button type="button" size="sm" onClick={addSupplier} disabled={typed.trim().length === 0 || saving}>
+                {saving ? <Loader2 className="animate-spin" /> : null}
                 {t("uploadDialog.addSupplier")}
               </Button>
               <Button
@@ -130,6 +144,7 @@ export function UploadFileRow({ entry, suppliers, invalid, onChange, onRemove, o
               </SelectContent>
             </Select>
           )}
+          {error ? <p className="text-destructive text-xs">{error}</p> : null}
         </div>
 
         <div className="flex flex-col gap-1.5">

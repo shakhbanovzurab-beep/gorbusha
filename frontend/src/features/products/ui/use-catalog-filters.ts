@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   type CatalogFilters,
@@ -21,6 +21,7 @@ const PAGE_SIZE = 100;
  */
 export function useCatalogFilters(rows: CatalogRow[], focusListId: string | null) {
   const views = useViewsStore((state) => state.views);
+  const loadViews = useViewsStore((state) => state.load);
   const addView = useViewsStore((state) => state.addView);
   const removeView = useViewsStore((state) => state.removeView);
   const [filters, setFilters] = useState<CatalogFilters>(() =>
@@ -29,6 +30,10 @@ export function useCatalogFilters(rows: CatalogRow[], focusListId: string | null
   const [sort, setSort] = useState<CatalogSort>("name");
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  useEffect(() => {
+    void loadViews().catch(() => undefined);
+  }, [loadViews]);
 
   const filtered = useMemo(() => sortRows(filterRows(rows, filters), sort), [rows, filters, sort]);
   const visible = filtered.slice(0, visibleCount);
@@ -56,9 +61,13 @@ export function useCatalogFilters(rows: CatalogRow[], focusListId: string | null
     setActiveViewId(id);
     setVisibleCount(PAGE_SIZE);
   };
-  const saveView = (name: string) => addView(name, filters, sort);
-  const deleteView = (id: string) => {
-    removeView(id);
+  const saveView = async (name: string) => {
+    const view = await addView(name, filters, sort);
+    setActiveViewId(view.id);
+    return view;
+  };
+  const deleteView = async (id: string) => {
+    await removeView(id);
     if (activeViewId === id) setActiveViewId(null);
   };
 

@@ -68,7 +68,8 @@
     "invalidType": "Yalnızca XLSX, XLS ve CSV dosyaları desteklenir",
     "confirm": "İçe aktar ({count, number})",
     "imported": "Listeler işleme alındı",
-    "failed": "Fiyat listesi yüklenemedi"
+    "failed": "Fiyat listesi yüklenemedi",
+    "supplierFailed": "Tedarikçi eklenemedi"
   },
   "details": {
     "title": "Fiyat listesi",
