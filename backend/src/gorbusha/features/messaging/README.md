@@ -23,5 +23,9 @@ the message from both sides.
 
 ## Steps
 
-G4.1 is the domain and these tables. REST, attachments, the WebSocket and the API-backed
-frontend follow as their own commits.
+G4.2 adds `GET/POST /v1/conversations`, their detail, pin/hide, block and read routes, and
+`/v1/conversations/{id}/messages` with history, send, edit, delete, reactions and message pins.
+A send takes the conversation's row lock, so two senders get consecutive numbers; a retried
+`client_id` returns the message it already made. Read state is per person, and the sender sees
+a receipt when the other account reads. Attachments, the WebSocket and the API-backed frontend
+follow as their own commits.

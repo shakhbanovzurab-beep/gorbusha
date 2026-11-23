@@ -1,17 +1,55 @@
-"""The messaging slice as composition sees it (G4.1: conversations and messages)."""
+"""The messaging slice as composition sees it (G4.2: conversations and messages)."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Final
 
+from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.messaging.application.account_data import (
+    MESSAGING_ACCOUNT_DATA,
+    MessagingAccountData,
+)
+from gorbusha.features.messaging.application.conversations import Conversations
+from gorbusha.features.messaging.application.messages import Messages
+from gorbusha.features.messaging.application.presence import Presence
+from gorbusha.features.messaging.channels.http.conversations import (
+    build_conversation_state_router,
+    build_conversations_router,
+)
+from gorbusha.features.messaging.channels.http.messages import (
+    build_message_actions_router,
+    build_messages_router,
+)
+from gorbusha.features.messaging.contracts.events import MESSAGING_EVENTS
 from gorbusha.features.messaging.infrastructure.records import MESSAGING_MODELS
 
 
 @asynccontextmanager
-async def build(_services: CoreServices) -> AsyncIterator[FeatureParts]:
-    """Routes, attachments and sockets arrive in the following steps."""
-    yield FeatureParts()
+async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
+    """The conversation and message routes; attachments and the socket follow."""
+    presence = Presence(services.valkey)
+    conversations = Conversations(services.transactions, services.ports, services.outbox, presence)
+    messages = Messages(services.transactions, services.ports, services.outbox)
+    yield FeatureParts(
+        http_routers=(
+            build_conversations_router(conversations, services.transactions, services.ports),
+            build_conversation_state_router(conversations, services.transactions, services.ports),
+            build_messages_router(messages, services.transactions, services.ports),
+            build_message_actions_router(
+                messages, conversations, services.transactions, services.ports
+            ),
+        ),
+        provides=(
+            ACCOUNT_DATA_HANDLERS.bind(MessagingAccountData(services.transactions, services.ports)),
+        ),
+    )
 
 
-MESSAGING: Final = FeatureModule(name="messaging", build=build, models=MESSAGING_MODELS)
+MESSAGING: Final = FeatureModule(
+    name="messaging",
+    build=build,
+    models=MESSAGING_MODELS,
+    events=MESSAGING_EVENTS,
+    account_data=(MESSAGING_ACCOUNT_DATA,),
+)
