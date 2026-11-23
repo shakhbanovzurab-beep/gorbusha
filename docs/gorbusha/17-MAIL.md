@@ -35,6 +35,12 @@ A provider failure does not fail the account. `GET /v1/mail/mailbox` shows the a
 status; `POST /v1/mail/mailbox/retry` asks Timeweb again. A row is never returned with its
 password.
 
+## SMTP from the host
+
+IMAP 993 works from the development workstation. SMTP 465/587 is reachable by TCP but
+closes the TLS handshake there; a deployment host must allow outbound submission. The
+provisioner records `smtp_unreachable` and leaves the mailbox retryable when it does not.
+
 ## Seams
 
 - The mailbox belongs to the account; every member with the cabinet right sees its address
