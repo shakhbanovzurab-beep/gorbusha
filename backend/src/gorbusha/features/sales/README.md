@@ -1,0 +1,34 @@
+# sales
+
+A store's consumer sales by channel (G3). External channels post a sale with
+`Idempotency-Key`; the store reads the same rows with period, channel, search and keyset
+paging, while only paid sales count in revenue and margin.
+
+## Tables
+
+`sales` and `sale_items`, company-isolated by the store's `org_id`. A sale carries its
+channel (`telegram|site|retail|api`), status (`paid|pending|refunded`), customer, manager,
+bot username, external id, idempotency key, request hash and the three money totals. The
+number `ПР-NNNNN` comes from `sales_number_seq`.
+
+## Ingestion
+
+`POST /v1/open/sales` takes `Idempotency-Key` and requires `external_id`. A repeat with the
+same key and payload returns the same sale; the same key with another payload is `422
+idempotency_conflict`. An existing `external_id` is updated from the new payload. The
+Telegram bridge is `POST /v1/open/sales/telegram`: the same ingest with channel `telegram`
+and a required bot username.
+
+Every created or updated sale publishes `sales.sale.recorded` in the caller's transaction.
+
+## Reads
+
+`GET /v1/sales` filters by `period` (0, 7, 30, …), `channel`, `q`, pages by a keyset cursor
+and returns the totals of the filtered set. Pending and refunded counts are separate from
+the paid revenue and margin.
+
+## Frontend
+
+`features/store-sales` reads the list and maps the API rows to its existing table and sheet.
+The Telegram banner uses the bot username stored on the sale. Ingestion from the bot and
+the open platform is a later client, not a UI action.

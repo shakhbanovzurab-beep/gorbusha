@@ -1,14 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Receipt, Send } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { useOpenSettings } from "@/features/settings/model/dialog-store";
 import { compactMoney, integer } from "@/features/store-portal/domain/format";
 
-import { DEMO_SALES } from "../data/demo-sales";
+import { loadSales } from "../model/sales";
 import { EMPTY_SALE_FILTERS, filterSales, type SaleFilters, type StoreSale, saleTotals } from "../domain/sale";
 import { SaleSheet } from "./sale-sheet";
 import { SalesStats } from "./sales-stats";
@@ -18,11 +19,19 @@ import { SalesToolbar } from "./sales-toolbar";
 /** Продажи магазина: выручка по каналам, включая продажи через Telegram-бота. */
 export function SalesScreen() {
   const [filters, setFilters] = useState<SaleFilters>(EMPTY_SALE_FILTERS);
+  const [sales, setSales] = useState<StoreSale[]>([]);
   const [selected, setSelected] = useState<StoreSale | null>(null);
   const openSettings = useOpenSettings();
 
-  const visible = useMemo(() => filterSales(DEMO_SALES, filters), [filters]);
+  useEffect(() => {
+    void loadSales()
+      .then(setSales)
+      .catch((error: unknown) => toast.error("Не удалось загрузить продажи", { description: String(error) }));
+  }, []);
+
+  const visible = useMemo(() => filterSales(sales, filters), [sales, filters]);
   const totals = useMemo(() => saleTotals(visible), [visible]);
+  const botUsername = visible.find((sale) => sale.botUsername)?.botUsername;
 
   return (
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
@@ -39,7 +48,7 @@ export function SalesScreen() {
             <div className="flex flex-col gap-0.5">
               <p className="font-medium text-sm">Продажи из Telegram</p>
               <p className="text-muted-foreground text-sm">
-                @tehnomir_sales_bot принёс {integer(totals.telegramCount)} продаж на{" "}
+                {botUsername ? `@${botUsername}` : "Telegram-бот"} принёс {integer(totals.telegramCount)} продаж на{" "}
                 {compactMoney(totals.telegramRevenue)} за выбранный период.
               </p>
             </div>
@@ -51,7 +60,7 @@ export function SalesScreen() {
       ) : null}
 
       <div className="flex flex-col gap-3">
-        <SalesToolbar sales={DEMO_SALES} filters={filters} onChange={setFilters} found={visible.length} />
+        <SalesToolbar sales={sales} filters={filters} onChange={setFilters} found={visible.length} />
 
         {visible.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">

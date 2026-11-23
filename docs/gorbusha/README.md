@@ -89,6 +89,13 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   expires stale sent orders. Both projections use `/v1/orders`; the store market adds through `/v1/drafts`.
   Events `orders.order.created` and `orders.order.status_changed` go through the outbox, and the timeline is
   append-only for the application. Details: [08-G2-ORDERS.md](08-G2-ORDERS.md).
+- **G3 (sales) is implemented in the working tree.** The `sales` slice stores a store's
+  consumer sales by channel with paid/pending/refunded money totals. `GET /v1/sales` reads them by period,
+  channel, search and keyset cursor; `POST /v1/open/sales` writes them with `Idempotency-Key` and
+  `external_id`, and `POST /v1/open/sales/telegram` is the bot bridge that keeps the bot username. Every write
+  publishes `sales.sale.recorded`; the store sales screen reads the API and the demo list is gone. Real Telegram
+  credentials and API-key scopes remain for G5, and the dashboard card for G6. Details:
+  [09-G3-SALES.md](09-G3-SALES.md).
 - **G0.5 (account and team API) is implemented in the working tree.** `GET /v1/account`,
   `GET /v1/account/team`, `PATCH /v1/account/team/{id}`, `DELETE /v1/account/team/{id}` and
   `POST /v1/account/ownership/transfer` resolve the active account by `X-Portal-Role` or the primary

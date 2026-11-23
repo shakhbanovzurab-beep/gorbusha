@@ -81,8 +81,8 @@ export function SaleSheet({ sale, onOpenChange }: { sale: StoreSale | null; onOp
               {sale.channel === "telegram" ? (
                 <p className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-muted-foreground text-sm">
                   <Send className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                  Продажа оформлена ботом @{sale.botUsername}. Оплата и состав пришли из Telegram, заказ сохранён в
-                  магазине автоматически.
+                  Продажа оформлена {sale.botUsername ? `ботом @${sale.botUsername}` : "Telegram-ботом"}. Оплата и
+                  состав пришли из Telegram, заказ сохранён в магазине автоматически.
                 </p>
               ) : null}
             </div>
