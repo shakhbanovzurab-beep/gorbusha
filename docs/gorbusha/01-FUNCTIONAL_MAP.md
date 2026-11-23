@@ -48,10 +48,10 @@ accounts that ordered from *that* supplier.
 | `/app/stores` | supplier | `pages/user/stores` | `stores` | static demo |
 | `/app/orders` | supplier | `pages/user/orders` | `commerce` | static demo |
 | `/app/messages` | supplier | `pages/user/messages` | `messenger` | API + WS |
-| `/app/mail`, `/app/inbox` | supplier | `pages/user/mail`, `pages/user/inbox` | `mail` | static demo + `/api/mail/insights` mock |
+| ~~`/app/mail`~~ | supplier | — | — | **Removed in G8** (GB-D11): no provider confirmed; the contract stays for later. |
 | `/app/meetings` | supplier | `pages/user/meetings` | `meetings`, `notes`, `calendar` | API for rooms, demo for schedule, notes API for recordings |
-| `/app/calendar` | supplier | `pages/user/calendar` | `calendar` | local/demo |
-| `/app/kanban` | supplier | `pages/user/kanban` | `kanban` | `/v1/boards` mocks |
+| `/app/calendar` | supplier | `pages/user/calendar` | `calendar` | `/v1/calendar/events` |
+| `/app/kanban` | supplier | `pages/user/kanban` | `kanban` | `/v1/boards` |
 | `/app/file-manager`, `/app/file-manager/folders/:folderId` | supplier | `pages/user/file-manager`, `pages/user/folder` | `file-manager` | API/mocks |
 | `/app/support` | supplier | `pages/user/support` | `support` | `/v1/support/tickets` |
 | `/app/upgrade` | supplier | `pages/user/upgrade` | `upgrade` | `/v1/billing/plans` + checkout mock |
@@ -61,10 +61,10 @@ accounts that ordered from *that* supplier.
 | `/store/orders` | store | `pages/store/orders` | `store-orders` | Zustand demo |
 | `/store/sales` | store | `pages/store/sales` | `store-sales` | static demo |
 | `/store/messages` | store | `pages/store/messages` | `messenger` | API + WS |
-| `/store/mail`, `/store/inbox` | store | `pages/store/mail`, `pages/store/inbox` | `mail` | static demo |
+| ~~`/store/mail`~~ | store | — | — | **Removed in G8** (GB-D11), same decision as the supplier. |
 | `/store/meetings` | store | `pages/store/meetings` | `meetings` | demo meetings |
-| `/store/calendar` | store | `pages/store/calendar` | `calendar` | local/demo |
-| `/store/kanban` | store | `pages/store/kanban` | `kanban` | `/v1/boards` mocks (shop seed) |
+| `/store/calendar` | store | `pages/store/calendar` | `calendar` | `/v1/calendar/events` |
+| `/store/kanban` | store | `pages/store/kanban` | `kanban` | `/v1/boards` |
 | `/store/file-manager`, `/store/file-manager/folders/:folderId` | store | `pages/store/file-manager`, `pages/store/folder` | `file-manager` | API/mocks |
 | `/store/support` | store | `pages/store/support` | `support` | `/v1/support/tickets` |
 | `/store/upgrade` | store | `pages/store/upgrade` | `upgrade` | `/v1/billing/plans` + checkout mock |
@@ -115,7 +115,7 @@ inconsistency: the meetings screen produces links to a route that does not exist
 | Settings › Billing | Current plan, renewal, payment methods, invoice history, upgrade link. | Plan, cards, invoices, hosted portal. | Cards live at the acquirer; no card data in Gorbusha. | Billing adaptation. |
 | Settings › Leo | Model choice, answer language/length, web/voice/knowledge switches. | `/v1/agent/settings`, studio models. | Models limited by the plan. | Agent + studio reuse/adapt. |
 | Settings › API | Overview, keys, docs, request log, webhooks, Telegram, playground. | `/v1/api-access/{account}/*` (see §4.6). | Account isolation; secret shown once; scopes by role. | **Done in G5**: api_access slice and real settings. |
-| Account › Messengers | Link Telegram, unlink; Slack proposal rows. | `/v1/me/messenger-links*`, Telegram code flow. | Only meaningful if team-chat commands are in scope; no chat screens are routed. | **Open** (GB-D11): keep or remove from the UI. |
+| ~~Account › Messengers~~ | Link Telegram, unlink; Slack proposal rows. | — | **Removed in G8** (GB-D11): no routed team-chat screens. |
 
 ### 3.2 Supplier panel
 
@@ -207,10 +207,11 @@ inconsistency: the meetings screen produces links to a route that does not exist
   link, call UI (chat, reactions, hands, recording, board, participants), broadcasts (`/app/live/:token`).
   The store panel reuses the same screens with a store-scoped base path and store demo data.
 - **Calendar:** month/week/day, event CRUD, drag/resize, recurring events, several calendars, focus blocks,
-  conference links, attendees. Currently local state; no API.
+  conference links, attendees. The current screen reads and writes `/v1/calendar/events`; recurrence and
+  attendees are in the contract and tables but not yet in the UI.
 - **Kanban:** boards, columns, cards, card panel, subtasks, comments, attachments, fields/stickers, stopwatch,
-  timer, plan/fact, filters, board/list/table views, Jira boards. Currently `/v1/boards` mocks; the backend
-  `tasks` slice exists.
+  timer, plan/fact, filters, board/list/table views. The screens call `/v1/boards`; the Jira dialog and mocks
+  are gone (GB-D7). Boards are still personal, not account-shared.
 - **File manager:** files/folders, grid/list, upload (multipart/presigned), star, move, duplicate, delete with
   Undo, "use with Leo", storage and knowledge quotas, sharing to a workspace (orphaned). Backend `files` exists.
 - **Support:** user tickets with category, thread, attachments, statuses `open|awaiting_you|resolved`, rating,

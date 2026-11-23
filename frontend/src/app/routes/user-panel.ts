@@ -1,6 +1,6 @@
 import type { RouteObject } from "react-router";
 
-import { page } from "./lazy-page";
+import { page, pageWithData } from "./lazy-page";
 import { redirectRoute } from "./redirects";
 
 /** Пользовательская панель /app/*: отдельная почта, затем все страницы в рамке панели. */
@@ -26,8 +26,15 @@ export const userPanelRoutes: RouteObject[] = [
         ],
       },
       { path: "kanban", ...page(() => import("../pages/user/kanban")) },
-      { path: "mail", ...page(() => import("../pages/user/mail")) },
       { path: "meetings", ...page(() => import("../pages/user/meetings")) },
+      { path: "notes", ...page(() => import("../pages/user/notes")) },
+      {
+        path: "notes/:id",
+        ...pageWithData(
+          () => import("../pages/user/note-loader"),
+          () => import("../pages/user/note"),
+        ),
+      },
       { path: "messages", ...page(() => import("../pages/user/messages")) },
       { path: "orders", ...page(() => import("../pages/user/orders")) },
       { path: "stores", ...page(() => import("../pages/user/stores")) },

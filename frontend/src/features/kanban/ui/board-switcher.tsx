@@ -1,10 +1,8 @@
 "use client";
 
 import { Check, ChevronsUpDown, Palette, Pencil, Plus, Trash2, Unlink } from "lucide-react";
-import { siJira } from "simple-icons";
 import { useFormatter, useTranslations } from "use-intl";
 
-import { SimpleIcon } from "@/components/simple-icon";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -27,7 +25,7 @@ import { chooseIncomingBoard, updateBoard } from "../model/board-actions";
 import { BoardGlyph } from "./board-icon";
 import { BOARD_ICON_GLYPHS, BOARD_ICON_NAMES } from "./board-icons";
 
-export type BoardMenuIntent = "new" | "jira" | "rename" | "delete";
+export type BoardMenuIntent = "new" | "rename" | "delete";
 
 function BoardItems({ boards, current }: { boards: BoardSummary[]; current: BoardSummary }) {
   const t = useTranslations("kanban");
@@ -95,10 +93,6 @@ export function BoardSwitcher({
           <DropdownMenuItem onSelect={() => onIntent("new")}>
             <Plus />
             {t("switcher.newBoard")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onIntent("jira")}>
-            <SimpleIcon icon={siJira} aria-hidden="true" className="size-4 fill-current" />
-            {t("switcher.syncJiraBoard")}
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

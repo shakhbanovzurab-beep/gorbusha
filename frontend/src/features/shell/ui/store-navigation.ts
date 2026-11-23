@@ -5,7 +5,6 @@ import {
   FolderOpen,
   Kanban,
   LayoutDashboard,
-  Mail,
   MessageSquare,
   ShoppingCart,
   TrendingUp,
@@ -40,7 +39,6 @@ export const storePanelItems: NavGroup[] = [
     id: 3,
     label: "Коммуникации и планирование",
     items: [
-      { id: "store-mail", title: "Почта", url: "/store/mail", icon: Mail },
       { id: "store-meetings", title: "Встречи", url: "/store/meetings", icon: Video },
       { id: "store-calendar", title: "Календарь", url: "/store/calendar", icon: Calendar },
     ],

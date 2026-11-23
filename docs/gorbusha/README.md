@@ -93,6 +93,11 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   `/v1/open` reads and writes, per-key rate limits, the request journal, signed webhooks with SSRF protection,
   the Telegram bot and the playground are live; Settings › API reads the real routes and the mock handlers are
   gone. Details: [11-G5-API-ACCESS.md](11-G5-API-ACCESS.md).
+- **G8 (retained collaboration) is in progress.** Account access replaces per-resource sharing for files,
+  tasks, meetings and notes; the new calendar slice serves both panels; `/app/notes/:id` is restored; mail,
+  Account › Messengers and Jira are removed from the UI; kanban mocks are gone. Account boards, account rooms,
+  Leo's account toolset, the unified plan catalogue and the connector screen remain. Details:
+  [14-G8-RETAINED.md](14-G8-RETAINED.md).
 - **G7 (support) is implemented in the working tree.** A person opens a ticket with category, files and a
   thread; the operator answers from one inbox with status, assignee, priority, internal notes and canned replies;
   the same ticket store serves both views, mails acknowledge and notify, and the support mocks are gone. Details:

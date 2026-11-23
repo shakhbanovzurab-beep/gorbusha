@@ -23,7 +23,8 @@ CABINET_PAGES: Final[Mapping[str, str]] = {
     "/app/meetings": "video meetings",
     "/app/file-manager": "files",
     "/app/file-manager/folders/:folderId": "one folder of files",
-    "/app/mail": "mail",
+    "/app/notes": "meeting recordings and write-ups",
+    "/app/notes/:id": "one meeting recording and its notes",
     "/app/support": "support",
     "/app/upgrade": "plans and upgrades",
 }

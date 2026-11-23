@@ -12,10 +12,9 @@ import { kanbanHome } from "../domain/board";
 import type { BoardSummary } from "../domain/boards-contract";
 import { deleteBoard, updateBoard } from "../model/board-actions";
 import { type BoardMenuIntent, BoardSwitcher } from "./board-switcher";
-import { JiraBoardDialog } from "./jira-board-dialog";
 import { NewBoardDialog } from "./new-board-dialog";
 
-/** The board switcher and the dialogs it opens: new board, Jira board, rename and delete. */
+/** The board switcher and the dialogs it opens: new board, rename and delete. */
 export function BoardControls({ boards, current }: { boards: BoardSummary[]; current: BoardSummary }) {
   const router = useRouter();
   const home = kanbanHome(usePathname());
@@ -30,7 +29,6 @@ export function BoardControls({ boards, current }: { boards: BoardSummary[]; cur
     <>
       <BoardSwitcher boards={boards} current={current} onIntent={setIntent} />
       <NewBoardDialog open={intent === "new"} onOpenChange={openChange("new")} />
-      <JiraBoardDialog open={intent === "jira"} onOpenChange={openChange("jira")} />
       <NameDialog
         request={
           intent === "rename"

@@ -3,23 +3,20 @@
 import { useState } from "react";
 
 import { Kanban as KanbanIcon, Plus } from "lucide-react";
-import { siJira } from "simple-icons";
 import { useTranslations } from "use-intl";
 
 import { LoadError } from "@/components/feedback";
-import { SimpleIcon } from "@/components/simple-icon";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { boardsResource, useBoards } from "../model/boards-resource";
 import { BoardScreen } from "./board-screen";
-import { JiraBoardDialog } from "./jira-board-dialog";
 import { NewBoardDialog } from "./new-board-dialog";
 
 function NoBoards() {
   const t = useTranslations("kanbanBoards");
-  const [dialog, setDialog] = useState<"new" | "jira" | null>(null);
+  const [dialog, setDialog] = useState<"new" | null>(null);
   return (
     <Empty className="m-auto">
       <EmptyHeader>
@@ -34,13 +31,8 @@ function NoBoards() {
           <Plus data-icon="inline-start" />
           {t("empty.newBoard")}
         </Button>
-        <Button variant="outline" onClick={() => setDialog("jira")}>
-          <SimpleIcon icon={siJira} aria-hidden="true" className="size-4 fill-current" />
-          {t("empty.syncJiraBoard")}
-        </Button>
       </EmptyContent>
       <NewBoardDialog open={dialog === "new"} onOpenChange={(open) => setDialog(open ? "new" : null)} />
-      <JiraBoardDialog open={dialog === "jira"} onOpenChange={(open) => setDialog(open ? "jira" : null)} />
     </Empty>
   );
 }

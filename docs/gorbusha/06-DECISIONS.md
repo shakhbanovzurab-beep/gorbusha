@@ -203,7 +203,7 @@ partitioning.
 
 ## GB-D7 — Retained collaboration scope
 
-**Status:** proposed, **blocker** for G8.
+**Status:** accepted in part, G8: notes route restored; account boards and rooms remain.
 
 **Question:** which collaboration features remain, and what happens to the notes route?
 
@@ -320,7 +320,7 @@ surfaces later.
 
 ## GB-D11 — Mail, messenger links, external integrations
 
-**Status:** proposed, **blocker** for G8.
+**Status:** accepted in part, G8: local calendar built; mail and messengers removed until a provider is confirmed.
 
 **Question:** does Gorbusha own a mailbox/calendar, or connect the account's existing ones? Are Account ›
 Messengers (Telegram/Slack) and Jira in scope?
