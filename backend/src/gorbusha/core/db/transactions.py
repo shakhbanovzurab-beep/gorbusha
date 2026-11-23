@@ -50,6 +50,7 @@ SCOPE_STATEMENT: Final = text(SCOPE_SETTINGS)
 # Обход (ADR 0053 п. 2): та же команда переключает роль до конца транзакции — без лишнего обмена.
 # Текст повторяет SCOPE_SETTINGS дословно: semgrep пропускает в text() только литерал; совпадение
 # держит тест tests/core/db/test_transactions.py.
+OPERATOR_SETTING: Final = text("SELECT set_config('app.operator', 'on', true)")
 SWEEP_SCOPE_STATEMENT: Final = text(
     "SELECT set_config('statement_timeout', :statement_timeout, true), "
     "set_config('transaction_read_only', :read_only, true), "
@@ -99,14 +100,20 @@ class HomeTransactions:
 
     @asynccontextmanager
     async def begin(
-        self, scope: TenancyScope, *, read_only: bool = False, sweep: bool = False
+        self,
+        scope: TenancyScope,
+        *,
+        read_only: bool = False,
+        sweep: bool = False,
+        operator: bool = False,
     ) -> AsyncIterator[AsyncSession]:
         """A session in a transaction of the scope's home; commit on exit, rollback on error.
 
         `sweep` runs the transaction as the sweep role, which row-level security lets see
         every tenant's rows (ADR 0053 point 2); only the workers' and the scheduler's profiles
         allow it, and the agent's engineer command for reading only, so a request handler can
-        never open one.
+        never open one. `operator` marks an admin session for tables whose operator policy
+        reads `app_operator()`; the route has already checked the admin cookie.
         """
         profile = self._databases.profile
         if sweep and not profile.sweeps:
@@ -125,6 +132,8 @@ class HomeTransactions:
                 await session.execute(SWEEP_SCOPE_STATEMENT, {**values, "role": SWEEPER_ROLE})
             else:
                 await session.execute(SCOPE_STATEMENT, values)
+            if operator:
+                await session.execute(OPERATOR_SETTING)
             session.info[TRANSACTION_INFO_KEY] = TransactionInfo(scope, read_only=read_only)
             yield session
         log.debug(
