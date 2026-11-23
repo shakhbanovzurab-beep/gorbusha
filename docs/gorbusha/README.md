@@ -133,7 +133,7 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   Valkey test times out under local load). CI on Linux is the authority for those.
 - `.env.example` is deleted in the user's working tree; the tests that read it were run with a temporary
   restore, and the deletion is preserved.
-- No commit has been made: the repository rule is commit only after the user says «Принято».
+- G6 is committed locally in package-sized commits. `git push` still returns 403 to the configured GitHub remote, so the commits stay local until access is restored.
 
 ## The product in one paragraph
 
