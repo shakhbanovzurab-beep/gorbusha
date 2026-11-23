@@ -1,0 +1,64 @@
+"""What a message may carry and when it stays editable (G4.1)."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from gorbusha.features.messaging.domain.messages import (
+    MessageBodyError,
+    MessageKind,
+    content_of,
+    editable,
+)
+
+
+def test_text_and_location_are_validated_by_kind() -> None:
+    text = content_of(MessageKind.TEXT, {"text": "  Здравствуйте  "}, 0)
+    location = content_of(MessageKind.LOCATION, {"lat": 55.75, "lon": 37.62, "accuracy": 15}, 0)
+
+    assert (text.kind, text.body, text.preview) == (
+        MessageKind.TEXT,
+        {"text": "  Здравствуйте  "},
+        "  Здравствуйте  ",
+    )
+    assert location.body == {"lat": 55.75, "lon": 37.62, "accuracy": 15}
+    assert location.preview == "Геопозиция"
+
+
+@pytest.mark.parametrize(
+    ("kind", "body", "files"),
+    [
+        (MessageKind.TEXT, {"text": ""}, 0),
+        (MessageKind.TEXT, {"text": "x" * 10_001}, 0),
+        (MessageKind.TEXT, {"text": "x"}, 1),
+        (MessageKind.LOCATION, {"lat": 91, "lon": 0}, 0),
+        (MessageKind.LOCATION, {"lat": 0, "lon": 181}, 0),
+        (MessageKind.IMAGE, {}, 0),
+        (MessageKind.AUDIO, {"duration": 4}, 2),
+        (MessageKind.VIDEO_NOTE, {"duration": 4}, 0),
+        (MessageKind.DOCUMENT, {"caption": "x" * 1_001}, 1),
+    ],
+)
+def test_malformed_content_is_refused(
+    kind: MessageKind, body: dict[str, object], files: int
+) -> None:
+    with pytest.raises(MessageBodyError):
+        content_of(kind, body, files)
+
+
+def test_a_file_message_previews_its_caption_or_kind() -> None:
+    captioned = content_of(MessageKind.IMAGE, {"caption": "Новая партия"}, 1)
+    bare = content_of(MessageKind.VIDEO, {}, 1)
+
+    assert captioned.body == {"caption": "Новая партия"}
+    assert captioned.preview == "Новая партия"
+    assert bare.preview == "Видео"
+
+
+def test_only_an_own_text_is_editable_within_the_hour() -> None:
+    now = datetime(2026, 11, 23, 12, tzinfo=UTC)
+
+    assert editable("text", now - timedelta(minutes=59), None, now)
+    assert not editable("text", now - timedelta(minutes=61), None, now)
+    assert not editable("text", now - timedelta(minutes=1), now, now)
+    assert not editable("image", now - timedelta(minutes=1), None, now)

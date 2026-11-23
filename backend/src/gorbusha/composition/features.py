@@ -26,6 +26,7 @@ from gorbusha.features.files.module import FILES
 from gorbusha.features.identity.module import IDENTITY
 from gorbusha.features.meetings.module import MEETINGS
 from gorbusha.features.memory.module import MEMORY
+from gorbusha.features.messaging.module import MESSAGING
 from gorbusha.features.notes.module import NOTES
 from gorbusha.features.orders.module import ORDERS
 from gorbusha.features.sales.module import SALES
@@ -39,6 +40,7 @@ FEATURES: tuple[FeatureModule, ...] = (
     CATALOG,
     ORDERS,
     SALES,
+    MESSAGING,
     BILLING,
     FILES,
     NOTES,
