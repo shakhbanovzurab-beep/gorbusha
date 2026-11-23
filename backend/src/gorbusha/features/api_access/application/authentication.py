@@ -49,6 +49,7 @@ class ApiKeyPrincipal:
     scopes: frozenset[str]
     rate_limit_per_minute: int
     created_by: UUID
+    key_name: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,7 +96,7 @@ class ApiKeyAuthenticator:
         account = await self._account(found)
         if account is None or account.status is not AccountStatus.ACTIVE:
             raise AppError("account_blocked", HTTPStatus.FORBIDDEN)
-        await self._touch(found)
+        name = await self._touch(found)
         return ApiKeyPrincipal(
             home=found.home,
             key_id=found.key_id,
@@ -104,6 +105,7 @@ class ApiKeyAuthenticator:
             scopes=frozenset(found.scopes),
             rate_limit_per_minute=found.rate_limit,
             created_by=found.created_by,
+            key_name=name or "Ключ",
         )
 
     async def _find(self, secret: str) -> _Found | None:
@@ -131,12 +133,16 @@ class ApiKeyAuthenticator:
                 session, found.account_id
             )
 
-    async def _touch(self, found: _Found) -> None:
+    async def _touch(self, found: _Found) -> str | None:
         async with self._transactions.begin(
             TenancyScope(found.home, org_id=found.account_id)
         ) as session:
-            await session.execute(
+            return await session.scalar(
                 update(ApiKeyRecord)
                 .where(ApiKeyRecord.id == found.key_id)
-                .values(last_used_at=self._clock(), request_count=ApiKeyRecord.request_count + 1)
+                .values(
+                    last_used_at=self._clock(),
+                    request_count=ApiKeyRecord.request_count + 1,
+                )
+                .returning(ApiKeyRecord.name)
             )

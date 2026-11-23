@@ -88,6 +88,8 @@
     "GET /v1/agent/threads/{thread_id}",
     "GET /v1/agent/threads/{thread_id}/messages",
     "GET /v1/api-access/{account}/keys",
+    "GET /v1/api-access/{account}/logs",
+    "GET /v1/api-access/{account}/overview",
     "GET /v1/auth/me",
     "GET /v1/auth/social/providers",
     "GET /v1/auth/social/yandex/token-page",

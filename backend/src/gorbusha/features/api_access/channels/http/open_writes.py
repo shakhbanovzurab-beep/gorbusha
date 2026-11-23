@@ -15,14 +15,14 @@ from gorbusha.core.idempotency.http import IdempotencyKeyHeader
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.authentication import (
-    ApiKeyAuthenticator,
     ApiKeyPrincipal,
 )
 from gorbusha.features.api_access.application.idempotency import (
     IdempotentWrite,
     OpenIdempotency,
 )
-from gorbusha.features.api_access.channels.http.open_access import require_scope
+from gorbusha.features.api_access.channels.http.logging import logged_route
+from gorbusha.features.api_access.channels.http.open_access import OpenGuard, require_scope
 from gorbusha.features.api_access.channels.http.open_reads import (
     OpenOrderOut,
     OpenSaleOut,
@@ -122,17 +122,13 @@ def _sale_out(facts: OpenSale) -> OpenSaleOut:
 
 
 def build_open_price_writes(
-    authenticator: ApiKeyAuthenticator,
+    guard: OpenGuard,
     ports: PortDirectory,
 ) -> APIRouter:
     """A supplier's price and stock updates."""
-    router = APIRouter(prefix="/v1/open", tags=["open-api"])
-    prices_key = Annotated[
-        ApiKeyPrincipal, Depends(require_scope(authenticator, ApiScope.PRICES_WRITE))
-    ]
-    stock_key = Annotated[
-        ApiKeyPrincipal, Depends(require_scope(authenticator, ApiScope.STOCK_WRITE))
-    ]
+    router = APIRouter(prefix="/v1/open", tags=["open-api"], route_class=logged_route(guard.logs))
+    prices_key = Annotated[ApiKeyPrincipal, Depends(require_scope(guard, ApiScope.PRICES_WRITE))]
+    stock_key = Annotated[ApiKeyPrincipal, Depends(require_scope(guard, ApiScope.STOCK_WRITE))]
 
     @router.put("/prices/{sku}")
     async def set_price(key: prices_key, sku: str, body: PriceIn) -> PriceOut:
@@ -157,15 +153,13 @@ def build_open_price_writes(
 
 
 def build_open_order_writes(
-    authenticator: ApiKeyAuthenticator,
+    guard: OpenGuard,
     ports: PortDirectory,
     transactions: HomeTransactions,
 ) -> APIRouter:
     """Creating and moving an order from a key."""
-    router = APIRouter(prefix="/v1/open", tags=["open-api"])
-    orders_key = Annotated[
-        ApiKeyPrincipal, Depends(require_scope(authenticator, ApiScope.ORDERS_WRITE))
-    ]
+    router = APIRouter(prefix="/v1/open", tags=["open-api"], route_class=logged_route(guard.logs))
+    orders_key = Annotated[ApiKeyPrincipal, Depends(require_scope(guard, ApiScope.ORDERS_WRITE))]
     idempotency = OpenIdempotency(transactions)
 
     @router.post("/orders", status_code=HTTPStatus.CREATED, response_model=OpenOrderOut)
@@ -225,12 +219,10 @@ def build_open_order_writes(
     return router
 
 
-def build_open_sale_writes(authenticator: ApiKeyAuthenticator, ports: PortDirectory) -> APIRouter:
+def build_open_sale_writes(guard: OpenGuard, ports: PortDirectory) -> APIRouter:
     """A store's sale ingestion."""
-    router = APIRouter(prefix="/v1/open", tags=["open-api"])
-    sales_key = Annotated[
-        ApiKeyPrincipal, Depends(require_scope(authenticator, ApiScope.SALES_WRITE))
-    ]
+    router = APIRouter(prefix="/v1/open", tags=["open-api"], route_class=logged_route(guard.logs))
+    sales_key = Annotated[ApiKeyPrincipal, Depends(require_scope(guard, ApiScope.SALES_WRITE))]
 
     @router.post("/sales", status_code=HTTPStatus.CREATED)
     async def record_sale(

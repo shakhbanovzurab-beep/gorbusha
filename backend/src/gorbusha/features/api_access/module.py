@@ -7,7 +7,10 @@ from typing import Final
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.api_access.application.authentication import ApiKeyAuthenticator
 from gorbusha.features.api_access.application.keys import ApiKeys
+from gorbusha.features.api_access.application.logs import ApiLogs
 from gorbusha.features.api_access.channels.http.keys import build_keys_router
+from gorbusha.features.api_access.channels.http.logs import build_logs_router
+from gorbusha.features.api_access.channels.http.open_access import OpenGuard
 from gorbusha.features.api_access.channels.http.open_reads import (
     build_open_catalog_router,
     build_open_orders_router,
@@ -30,19 +33,22 @@ from gorbusha.features.sales.contracts.open import OPEN_SALES
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Keys first; the open API, logs, webhooks and the bot follow."""
     authenticator = ApiKeyAuthenticator(services.transactions, services.ports)
+    logs = ApiLogs(services.transactions)
+    guard = OpenGuard(authenticator, logs, services.rate_limiter)
     yield FeatureParts(
         http_routers=(
             build_keys_router(
                 ApiKeys(services.transactions), services.transactions, services.ports
             ),
-            build_open_catalog_router(authenticator, services.ports),
-            build_open_prices_router(authenticator, services.ports),
-            build_open_stores_router(authenticator, services.ports),
-            build_open_orders_router(authenticator, services.ports),
-            build_open_sales_router(authenticator, services.ports),
-            build_open_price_writes(authenticator, services.ports),
-            build_open_order_writes(authenticator, services.ports, services.transactions),
-            build_open_sale_writes(authenticator, services.ports),
+            build_logs_router(logs, services.transactions, services.ports),
+            build_open_catalog_router(guard, services.ports),
+            build_open_prices_router(guard, services.ports),
+            build_open_stores_router(guard, services.ports),
+            build_open_orders_router(guard, services.ports),
+            build_open_sales_router(guard, services.ports),
+            build_open_price_writes(guard, services.ports),
+            build_open_order_writes(guard, services.ports, services.transactions),
+            build_open_sale_writes(guard, services.ports),
         ),
     )
 

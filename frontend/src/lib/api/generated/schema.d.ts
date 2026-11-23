@@ -1816,6 +1816,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/api-access/{account}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description Keys, calls, errors, webhooks and Telegram in one answer.
+         */
+        get: operations["overview_v1_api_access__account__overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api-access/{account}/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Request Log
+         * @description The last 100 calls by key, outcome or search; totals cover the whole journal.
+         */
+        get: operations["request_log_v1_api_access__account__logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/open/catalog/products": {
         parameters: {
             query?: never;
@@ -9869,6 +9909,50 @@ export interface components {
              */
             broadcast_id: string | null;
         };
+        /** LogOut */
+        LogOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Method */
+            method: string;
+            /** Path */
+            path: string;
+            /** Status */
+            status: number;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Key Id */
+            key_id: string | null;
+            /** Key Name */
+            key_name: string;
+            /** Ip */
+            ip: string | null;
+            /** Error Code */
+            error_code: string | null;
+            /** Request Id */
+            request_id: string | null;
+        };
+        /** LogPageOut */
+        LogPageOut: {
+            /** Items */
+            items: components["schemas"]["LogOut"][];
+            totals: components["schemas"]["LogTotalsOut"];
+        };
+        /** LogTotalsOut */
+        LogTotalsOut: {
+            /** Requests */
+            requests: number;
+            /** Errors */
+            errors: number;
+        };
         /**
          * LoginRequest
          * @description Address and password; the captcha token when the sign-in page shows one.
@@ -11329,6 +11413,23 @@ export interface components {
             kind: components["schemas"]["MarkupKind"];
             /** Value */
             value: number | string;
+        };
+        /** OverviewOut */
+        OverviewOut: {
+            /** Active Keys */
+            active_keys: number;
+            /** Requests 24H */
+            requests_24h: number;
+            /** Errors 24H */
+            errors_24h: number;
+            /** Webhook Endpoints */
+            webhook_endpoints: number;
+            /** Telegram Connected */
+            telegram_connected: boolean;
+            /** Last Request At */
+            last_request_at: string | null;
+            /** Hourly */
+            hourly: number[];
         };
         /**
          * OwnNotesOut
@@ -18996,6 +19097,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KeyOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    overview_v1_api_access__account__overview_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_log_v1_api_access__account__logs_get: {
+        parameters: {
+            query?: {
+                key_id?: string | null;
+                status?: "all" | "success" | "error";
+                q?: string | null;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogPageOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

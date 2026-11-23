@@ -12,10 +12,10 @@ from pydantic import BaseModel, Field
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.authentication import (
-    ApiKeyAuthenticator,
     ApiKeyPrincipal,
 )
-from gorbusha.features.api_access.channels.http.open_access import require_scope
+from gorbusha.features.api_access.channels.http.logging import logged_route
+from gorbusha.features.api_access.channels.http.open_access import OpenGuard, require_scope
 from gorbusha.features.api_access.domain.keys import ApiScope
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG, OpenProductFilter
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS, OpenOrderFilter
@@ -135,17 +135,11 @@ class OpenSalePageOut(BaseModel):
     next_cursor: str | None
 
 
-def build_open_catalog_router(
-    authenticator: ApiKeyAuthenticator, ports: PortDirectory
-) -> APIRouter:
+def build_open_catalog_router(guard: OpenGuard, ports: PortDirectory) -> APIRouter:
     """Products, stock, prices and the supplier directory by scope."""
-    router = APIRouter(prefix="/v1/open", tags=["open-api"])
-    catalog_key = Annotated[
-        ApiKeyPrincipal, Depends(require_scope(authenticator, ApiScope.CATALOG_READ))
-    ]
-    stock_key = Annotated[
-        ApiKeyPrincipal, Depends(require_scope(authenticator, ApiScope.STOCK_READ))
-    ]
+    router = APIRouter(prefix="/v1/open", tags=["open-api"], route_class=logged_route(guard.logs))
+    catalog_key = Annotated[ApiKeyPrincipal, Depends(require_scope(guard, ApiScope.CATALOG_READ))]
+    stock_key = Annotated[ApiKeyPrincipal, Depends(require_scope(guard, ApiScope.STOCK_READ))]
 
     @router.get("/catalog/products")
     async def products(
@@ -203,14 +197,12 @@ def build_open_catalog_router(
     return router
 
 
-def build_open_prices_router(authenticator: ApiKeyAuthenticator, ports: PortDirectory) -> APIRouter:
+def build_open_prices_router(guard: OpenGuard, ports: PortDirectory) -> APIRouter:
     """Purchase prices and the supplier directory by scope."""
-    router = APIRouter(prefix="/v1/open", tags=["open-api"])
-    prices_key = Annotated[
-        ApiKeyPrincipal, Depends(require_scope(authenticator, ApiScope.PRICES_READ))
-    ]
+    router = APIRouter(prefix="/v1/open", tags=["open-api"], route_class=logged_route(guard.logs))
+    prices_key = Annotated[ApiKeyPrincipal, Depends(require_scope(guard, ApiScope.PRICES_READ))]
     suppliers_key = Annotated[
-        ApiKeyPrincipal, Depends(require_scope(authenticator, ApiScope.SUPPLIERS_READ))
+        ApiKeyPrincipal, Depends(require_scope(guard, ApiScope.SUPPLIERS_READ))
     ]
 
     @router.get("/prices")
@@ -264,12 +256,10 @@ def build_open_prices_router(authenticator: ApiKeyAuthenticator, ports: PortDire
     return router
 
 
-def build_open_stores_router(authenticator: ApiKeyAuthenticator, ports: PortDirectory) -> APIRouter:
+def build_open_stores_router(guard: OpenGuard, ports: PortDirectory) -> APIRouter:
     """The supplier's client stores."""
-    router = APIRouter(prefix="/v1/open", tags=["open-api"])
-    stores_key = Annotated[
-        ApiKeyPrincipal, Depends(require_scope(authenticator, ApiScope.STORES_READ))
-    ]
+    router = APIRouter(prefix="/v1/open", tags=["open-api"], route_class=logged_route(guard.logs))
+    stores_key = Annotated[ApiKeyPrincipal, Depends(require_scope(guard, ApiScope.STORES_READ))]
 
     @router.get("/stores")
     async def stores(
@@ -299,12 +289,10 @@ def build_open_stores_router(authenticator: ApiKeyAuthenticator, ports: PortDire
     return router
 
 
-def build_open_orders_router(authenticator: ApiKeyAuthenticator, ports: PortDirectory) -> APIRouter:
+def build_open_orders_router(guard: OpenGuard, ports: PortDirectory) -> APIRouter:
     """One side's orders."""
-    router = APIRouter(prefix="/v1/open", tags=["open-api"])
-    orders_key = Annotated[
-        ApiKeyPrincipal, Depends(require_scope(authenticator, ApiScope.ORDERS_READ))
-    ]
+    router = APIRouter(prefix="/v1/open", tags=["open-api"], route_class=logged_route(guard.logs))
+    orders_key = Annotated[ApiKeyPrincipal, Depends(require_scope(guard, ApiScope.ORDERS_READ))]
 
     @router.get("/orders")
     async def list_orders(
@@ -341,12 +329,10 @@ def build_open_orders_router(authenticator: ApiKeyAuthenticator, ports: PortDire
     return router
 
 
-def build_open_sales_router(authenticator: ApiKeyAuthenticator, ports: PortDirectory) -> APIRouter:
+def build_open_sales_router(guard: OpenGuard, ports: PortDirectory) -> APIRouter:
     """A store's sales."""
-    router = APIRouter(prefix="/v1/open", tags=["open-api"])
-    sales_key = Annotated[
-        ApiKeyPrincipal, Depends(require_scope(authenticator, ApiScope.SALES_READ))
-    ]
+    router = APIRouter(prefix="/v1/open", tags=["open-api"], route_class=logged_route(guard.logs))
+    sales_key = Annotated[ApiKeyPrincipal, Depends(require_scope(guard, ApiScope.SALES_READ))]
 
     @router.get("/sales")
     async def list_sales(

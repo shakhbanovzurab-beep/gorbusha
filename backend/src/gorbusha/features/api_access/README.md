@@ -21,3 +21,9 @@ real order from SKUs and either side moves it through the order state machine, a
 records a sale. `Idempotency-Key` replays the first answer from `api_idempotency`; the sale
 path also keeps the key on the sale itself. Each write emits the same outbox event as the
 cabinet, ready for webhooks.
+
+G5.4 puts a GCRA limit on every key (`60/300/600/3000` per minute, the key's own plan) and
+answers 429 with `Retry-After`. Each accepted call writes one `api_request_logs` row with
+the key's name snapshot, method, path, status, duration, error code, request id and IP —
+never the secret or body. The journal is read by `/logs` with key/outcome/search filters and
+summarised by `/overview`; partitions keep four months.
