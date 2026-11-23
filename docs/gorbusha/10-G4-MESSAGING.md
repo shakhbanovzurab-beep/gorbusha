@@ -55,9 +55,10 @@
 
 ## Deferred by design
 
-- A 1,000-socket load run: the local `WS_SOCKETS_PER_PROCESS` is 250, and the gateway's
-  capacity and 1013 refusal are covered by the gateway tests; the production limit is the
-  process setting.
+- The local load run measured the configured `WS_SOCKETS_PER_PROCESS=250`: 250 sockets
+  `hello`ed and held, 49 of the remaining 300 were refused with 1013 (one closed in the
+  race); the production limit is the same process setting. A 1,000-socket run belongs to the
+  staging load plan with the setting raised.
 - Support conversations: the conversation kind exists; the support slice creates them in G7.
 - File forwarding without re-upload and a 15-minute link refresh in the open sheet remain a
   later UI improvement; a message's signed link is refreshed by reopening it.
