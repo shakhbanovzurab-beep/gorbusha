@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleArrowUp, EllipsisVertical, LifeBuoy, LogOut, Settings } from "lucide-react";
+import { EllipsisVertical, LifeBuoy, LogOut, Settings } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -94,12 +94,6 @@ function UserPanelItems({ panel }: { panel: Panel }) {
             {t("userMenu.settings")}
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href="/store/upgrade">
-              <CircleArrowUp />
-              {t("userMenu.upgrade")}
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
             <Link href="/store/support">
               <LifeBuoy />
               {t("userMenu.support")}
@@ -117,12 +111,6 @@ function UserPanelItems({ panel }: { panel: Panel }) {
         <DropdownMenuItem onSelect={() => openSettings()}>
           <Settings />
           {t("userMenu.settings")}
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/app/upgrade">
-            <CircleArrowUp />
-            {t("userMenu.upgrade")}
-          </Link>
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />

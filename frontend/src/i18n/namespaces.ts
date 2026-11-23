@@ -75,7 +75,6 @@ export const NAMESPACES = [
   "studioSkills",
   "upgrade",
   "upgradeApi",
-  "upgradePlans",
   "weather",
   "workspace",
   "workspaceApi",

@@ -2,17 +2,14 @@
 
 import { useRef, useState } from "react";
 
-import { Download, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { isPriceFile, type PriceList } from "@/features/prices/domain/contracts";
-import { downloadFile, toCsv } from "@/features/prices/domain/export";
 import { usePricesStore } from "@/features/prices/model/prices-store";
 import { DeletePriceDialog } from "@/features/prices/ui/delete-price-dialog";
 import { PricesTable } from "@/features/prices/ui/prices-table";
-
-import { shortDate } from "./format";
 
 /** The price-list side of the catalogue: upload, replace and delete the files the products come from. */
 export function PriceListsTab({
@@ -37,34 +34,10 @@ export function PriceListsTab({
         <p className="text-muted-foreground text-sm">
           Файлы, из которых собран каталог. Нажмите на имя файла, чтобы увидеть его товары в каталоге.
         </p>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              const table = {
-                headers: ["Файл", "Поставщик", "Товаров", "Загружен", "Статус"],
-                rows: lists.map((list) => [
-                  list.file_name,
-                  suppliers.find((supplier) => supplier.id === list.supplier_id)?.name ?? "",
-                  list.items_count,
-                  shortDate(list.uploaded_at),
-                  list.status === "ready" ? "Готов" : list.status === "processing" ? "Обрабатывается" : "Ошибка",
-                ]),
-              };
-              downloadFile("Прайсы.csv", toCsv(table), "text/csv;charset=utf-8");
-              toast.success("Файл сформирован");
-            }}
-          >
-            <Download />
-            Экспорт
-          </Button>
-          <Button type="button" size="sm" onClick={onUpload}>
-            <Upload />
-            Загрузить прайс
-          </Button>
-        </div>
+        <Button type="button" size="sm" onClick={onUpload}>
+          <Upload />
+          Загрузить прайс
+        </Button>
       </div>
       <PricesTable
         priceLists={lists}

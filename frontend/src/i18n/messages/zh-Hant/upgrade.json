@@ -3,11 +3,9 @@
     "title": "升級方案"
   },
   "title": "升級你的方案",
-  "subtitle": "免費開始使用，每月享有 {minutes, plural, other {# 分鐘會議時間}}。會議需求增加時再升級。",
   "loading": "正在載入方案…",
   "loadFailed": "無法載入方案",
   "seatNote": "你在 <b>{workspace}</b> 的席位包含 {plan}，因此你自己的會議、檔案管理和 Leo 知識庫都適用該方案的上限。你的個人方案是分開計算的。",
-  "pricesNote": "價格以美元計，不含稅；Team 依使用者人數計費。付款資料只會在付款服務商的安全頁面上輸入。",
   "audiences": {
     "individual": "個人",
     "team": "團隊",
@@ -24,8 +22,7 @@
     "perUserPerMonth": "每位使用者 / 月",
     "billedMonthly": "按月計費，可隨時取消",
     "freeForever": "永久免費",
-    "seatsTotal": "{seats, plural, other {# 位使用者}}每月 {total}",
-    "notIncluded": "不包含：{item}"
+    "seatsTotal": "{seats, plural, other {# 位使用者}}每月 {total}"
   },
   "seats": {
     "label": "使用者",

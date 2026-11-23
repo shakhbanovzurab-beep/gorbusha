@@ -7,7 +7,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import type { ProductCategory } from "@/features/prices/domain/categories";
 import type { MarkupRule } from "@/features/prices/domain/markup";
 import { usePricesStore } from "@/features/prices/model/prices-store";
@@ -16,8 +15,8 @@ import { useMarkupStore } from "../model/markup-store";
 import { CATEGORY_LABELS, markupLabel, SCOPE_LABELS } from "./format";
 import { MarkupRuleDialog } from "./markup-rule-dialog";
 
-/** Markup rules: the general percentage, categories and suppliers, plus the per-product overrides. */
-export function MarkupTab({ rows, onChanged }: { rows: CatalogRow[]; onChanged: () => Promise<void> }) {
+/** Markup rules: the general percentage, categories and suppliers. */
+export function MarkupTab({ onChanged }: { onChanged: () => Promise<void> }) {
   const suppliers = usePricesStore((state) => state.suppliers);
   const rules = useMarkupStore((state) => state.rules);
   const loaded = useMarkupStore((state) => state.loaded);
@@ -26,7 +25,6 @@ export function MarkupTab({ rows, onChanged }: { rows: CatalogRow[]; onChanged: 
   const updateRule = useMarkupStore((state) => state.updateRule);
   const removeRule = useMarkupStore((state) => state.removeRule);
   const toggleRule = useMarkupStore((state) => state.toggleRule);
-  const clearAll = useMarkupStore((state) => state.clearAll);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<MarkupRule | null>(null);
 
@@ -41,7 +39,6 @@ export function MarkupTab({ rows, onChanged }: { rows: CatalogRow[]; onChanged: 
       return suppliers.find((supplier) => supplier.id === rule.target)?.name ?? rule.target;
     return rule.target;
   };
-  const overrideCount = rows.filter((row) => row.markup.source === "product").length;
 
   const changed = () => {
     void onChanged().catch(() => undefined);
@@ -121,34 +118,6 @@ export function MarkupTab({ rows, onChanged }: { rows: CatalogRow[]; onChanged: 
         ))}
         {loaded && rules.length === 0 ? (
           <p className="px-4 py-6 text-muted-foreground text-sm">Правил пока нет.</p>
-        ) : null}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
-        <div className="flex flex-col gap-0.5">
-          <span className="font-medium text-sm">Индивидуальные наценки</span>
-          <span className="text-muted-foreground text-xs">
-            {overrideCount > 0
-              ? `Своя наценка у ${overrideCount} товаров — она важнее всех правил.`
-              : "Своей наценки нет: цены считаются по правилам."}
-          </span>
-        </div>
-        {overrideCount > 0 ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void clearAll()
-                .then(() => {
-                  toast.success("Индивидуальные наценки сняты");
-                  changed();
-                })
-                .catch(() => toast.error("Не удалось снять наценки"));
-            }}
-          >
-            Снять все
-          </Button>
         ) : null}
       </div>
 

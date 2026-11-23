@@ -3,11 +3,9 @@
     "title": "Nâng cấp gói"
   },
   "title": "Nâng cấp gói của bạn",
-  "subtitle": "Bắt đầu miễn phí với {minutes, plural, other {# phút họp}} mỗi tháng. Nâng cấp khi bạn cần họp nhiều hơn.",
   "loading": "Đang tải các gói…",
   "loadFailed": "Không thể tải các gói",
   "seatNote": "Suất của bạn trong <b>{workspace}</b> bao gồm {plan}, nên cuộc họp riêng, Trình quản lý tệp và kiến thức cho Leo của bạn theo giới hạn của gói này. Gói cá nhân của bạn là riêng biệt.",
-  "pricesNote": "Giá tính bằng đô la Mỹ, chưa gồm thuế; gói Team tính phí theo người dùng. Thông tin thanh toán chỉ được nhập trên trang bảo mật của nhà cung cấp thanh toán.",
   "audiences": {
     "individual": "Cá nhân",
     "team": "Nhóm",
@@ -24,8 +22,7 @@
     "perUserPerMonth": "mỗi người dùng / tháng",
     "billedMonthly": "Thanh toán hằng tháng, hủy bất cứ lúc nào",
     "freeForever": "Miễn phí mãi mãi",
-    "seatsTotal": "{total} / tháng cho {seats, plural, other {# người dùng}}",
-    "notIncluded": "Không bao gồm: {item}"
+    "seatsTotal": "{total} / tháng cho {seats, plural, other {# người dùng}}"
   },
   "seats": {
     "label": "Người dùng",

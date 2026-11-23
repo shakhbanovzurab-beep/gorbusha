@@ -3,11 +3,9 @@
     "title": "Tarif upgraden"
   },
   "title": "Tarif upgraden",
-  "subtitle": "Starte kostenlos mit {minutes, plural, one {# Meeting-Minute} other {# Meeting-Minuten}} pro Monat. Wechsle den Tarif, wenn deine Meetings mehr brauchen.",
   "loading": "Tarife werden geladen…",
   "loadFailed": "Tarife konnten nicht geladen werden",
   "seatNote": "Deine Lizenz in <b>{workspace}</b> umfasst {plan}, daher gelten dessen Limits für deine eigenen Meetings, den Dateimanager und Leos Wissen. Dein persönlicher Tarif ist davon unabhängig.",
-  "pricesNote": "Preise in US-Dollar, zzgl. Steuern; Team wird pro Nutzer abgerechnet. Zahlungsdaten gibst du nur auf der sicheren Seite des Zahlungsanbieters ein.",
   "audiences": {
     "individual": "Einzelpersonen",
     "team": "Team",
@@ -24,8 +22,7 @@
     "perUserPerMonth": "pro Nutzer / Monat",
     "billedMonthly": "Monatliche Abrechnung, jederzeit kündbar",
     "freeForever": "Dauerhaft kostenlos",
-    "seatsTotal": "{total} / Monat für {seats, plural, one {# Nutzer} other {# Nutzer}}",
-    "notIncluded": "Nicht enthalten: {item}"
+    "seatsTotal": "{total} / Monat für {seats, plural, one {# Nutzer} other {# Nutzer}}"
   },
   "seats": {
     "label": "Nutzer",

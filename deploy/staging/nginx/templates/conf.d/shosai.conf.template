@@ -146,7 +146,7 @@ server {
 
     # Пути кабинета вне /app/ (ADR 0021 §3; frontend/tooling/cabinet-paths.ts): его index.html.
     # Префиксы /app/ выше помечены ^~, поэтому сюда не попадают.
-    location ~ ^/(app|admin|oauth/callback|unauthorized)(/|$) {
+    location ~ ^/(app|store|admin|oauth/callback|unauthorized)(/|$) {
         include /tmp/nginx/shosai/security-headers.conf;
         add_header Cache-Control "no-cache" always;
         try_files /app/index.html =404;

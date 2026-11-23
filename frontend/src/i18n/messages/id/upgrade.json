@@ -3,11 +3,9 @@
     "title": "Tingkatkan paket"
   },
   "title": "Tingkatkan paket Anda",
-  "subtitle": "Mulai gratis dengan {minutes, plural, other {# menit rapat}} per bulan. Tingkatkan saat rapat Anda butuh lebih.",
   "loading": "Memuat paket…",
   "loadFailed": "Tidak dapat memuat paket",
   "seatNote": "Lisensi Anda di <b>{workspace}</b> mencakup {plan}, jadi rapat Anda sendiri, Pengelola file, dan pengetahuan untuk Leo mengikuti batas paket itu. Paket pribadi Anda terpisah.",
-  "pricesNote": "Harga dalam dolar AS, belum termasuk pajak; paket Team ditagih per pengguna. Detail pembayaran hanya dimasukkan di halaman aman penyedia pembayaran.",
   "audiences": {
     "individual": "Untuk pribadi",
     "team": "Untuk tim",
@@ -24,8 +22,7 @@
     "perUserPerMonth": "per pengguna / bulan",
     "billedMonthly": "Ditagih bulanan, batalkan kapan saja",
     "freeForever": "Gratis selamanya",
-    "seatsTotal": "{total} / bulan untuk {seats, plural, other {# pengguna}}",
-    "notIncluded": "Tidak termasuk: {item}"
+    "seatsTotal": "{total} / bulan untuk {seats, plural, other {# pengguna}}"
   },
   "seats": {
     "label": "Pengguna",

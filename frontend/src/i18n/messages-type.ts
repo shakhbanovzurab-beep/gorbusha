@@ -68,7 +68,6 @@ import type studioPrompts from "./messages/en/studioPrompts.json";
 import type studioSkills from "./messages/en/studioSkills.json";
 import type upgrade from "./messages/en/upgrade.json";
 import type upgradeApi from "./messages/en/upgradeApi.json";
-import type upgradePlans from "./messages/en/upgradePlans.json";
 import type weather from "./messages/en/weather.json";
 import type workspace from "./messages/en/workspace.json";
 import type workspaceApi from "./messages/en/workspaceApi.json";
@@ -155,7 +154,6 @@ export type Messages = {
   studioSkills: typeof studioSkills;
   upgrade: typeof upgrade;
   upgradeApi: typeof upgradeApi;
-  upgradePlans: typeof upgradePlans;
   weather: typeof weather;
   workspace: typeof workspace;
   workspaceApi: typeof workspaceApi;

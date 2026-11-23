@@ -3,11 +3,9 @@
     "title": "Planı yükselt"
   },
   "title": "Planınızı yükseltin",
-  "subtitle": "Ayda {minutes, plural, one {# dakika toplantı süresiyle} other {# dakika toplantı süresiyle}} ücretsiz başlayın. Toplantılarınız için daha fazlası gerektiğinde planınızı yükseltin.",
   "loading": "Planlar yükleniyor…",
   "loadFailed": "Planlar yüklenemedi",
   "seatNote": "<b>{workspace}</b> çalışma alanındaki lisansınız {plan} planını içerir; kendi toplantılarınız, Dosya yöneticisi ve Leo için bilgi bankası bu planın sınırlarını kullanır. Kişisel planınız bundan ayrıdır.",
-  "pricesNote": "Fiyatlar ABD doları cinsindendir ve vergiler hariçtir; Team planı kullanıcı başına faturalandırılır. Ödeme bilgileri yalnızca ödeme sağlayıcısının güvenli sayfasında girilir.",
   "audiences": {
     "individual": "Bireysel",
     "team": "Ekip",
@@ -24,8 +22,7 @@
     "perUserPerMonth": "kullanıcı başına / ay",
     "billedMonthly": "Aylık faturalandırılır, istediğiniz zaman iptal edin",
     "freeForever": "Her zaman ücretsiz",
-    "seatsTotal": "{seats, plural, one {# kullanıcı için ayda {total}} other {# kullanıcı için ayda {total}}}",
-    "notIncluded": "Dahil değil: {item}"
+    "seatsTotal": "{seats, plural, one {# kullanıcı için ayda {total}} other {# kullanıcı için ayda {total}}}"
   },
   "seats": {
     "label": "Kullanıcılar",

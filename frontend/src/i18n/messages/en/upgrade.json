@@ -3,11 +3,9 @@
     "title": "Upgrade plan"
   },
   "title": "Upgrade your plan",
-  "subtitle": "Start free with {minutes, plural, one {# meeting minute} other {# meeting minutes}} a month. Upgrade when your meetings need more.",
   "loading": "Loading plans…",
   "loadFailed": "Couldn’t load plans",
   "seatNote": "Your seat in <b>{workspace}</b> includes {plan}, so your own meetings, File Manager and knowledge for Leo have its limits. Your personal plan is separate.",
-  "pricesNote": "Prices in US dollars, excluding taxes; Team is billed per user. Payment details are entered only on the payment provider’s secure page.",
   "audiences": {
     "individual": "Individual",
     "team": "Team",
@@ -24,8 +22,7 @@
     "perUserPerMonth": "per user / month",
     "billedMonthly": "Billed monthly, cancel anytime",
     "freeForever": "Free forever",
-    "seatsTotal": "{total} / month for {seats, plural, one {# user} other {# users}}",
-    "notIncluded": "Not included: {item}"
+    "seatsTotal": "{total} / month for {seats, plural, one {# user} other {# users}}"
   },
   "seats": {
     "label": "Users",

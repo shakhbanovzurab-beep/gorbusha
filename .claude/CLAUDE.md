@@ -1,5 +1,13 @@
 # Shosai
 
+> **Gorbusha transition (2026-11-22).** The product in this repository is being reworked into **Gorbusha**, a
+> B2B electronics marketplace built on the Gorbusha frontend. The product-specific sections below and
+> [docs/design/ARCHITECTURE.md](../docs/design/ARCHITECTURE.md) still describe the Shosai reference until
+> package **G0** rebrands them. The Gorbusha audit, reconciliation, target architecture and implementation plan
+> are in [docs/gorbusha/](../docs/gorbusha/README.md); where the two differ, the Gorbusha target and its
+> decisions are the plan of record. The engineering rules, mandatory skills, quality gates, testing rules,
+> security rules and git workflow in this file remain in force.
+
 Shosai is an AI workspace. It brings a person's knowledge, meetings, documents, tasks, calendar, communications and AI into one system, so they can keep what they know, understand information and automate routine work.
 
 **Design it as a Swiss army knife.** Every new capability is another blade of one tool, not a separate tool. Features share the user's context and strengthen each other. They integrate through contracts, events and shared context, never through one feature reaching into another's internals.

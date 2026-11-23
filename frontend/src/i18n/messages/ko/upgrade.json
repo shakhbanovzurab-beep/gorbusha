@@ -3,11 +3,9 @@
     "title": "플랜 업그레이드"
   },
   "title": "플랜 업그레이드",
-  "subtitle": "무료 플랜으로 매달 회의 {minutes, plural, other {#분}}을 사용할 수 있어요. 회의가 더 필요해지면 업그레이드하세요.",
   "loading": "플랜을 불러오는 중…",
   "loadFailed": "플랜을 불러오지 못했어요",
   "seatNote": "<b>{workspace}</b>의 내 라이선스에 {plan} 플랜이 포함되어 있어서, 내 회의, 파일 관리자, Leo용 지식에 이 플랜의 한도가 적용돼요. 개인 플랜은 별도예요.",
-  "pricesNote": "가격은 미국 달러 기준이며 세금은 포함되지 않아요. Team 플랜은 사용자당 청구돼요. 결제 정보는 결제 대행사의 보안 페이지에서만 입력해요.",
   "audiences": {
     "individual": "개인",
     "team": "팀",
@@ -24,8 +22,7 @@
     "perUserPerMonth": "사용자당 / 월",
     "billedMonthly": "매월 청구, 언제든지 해지 가능",
     "freeForever": "평생 무료",
-    "seatsTotal": "{seats, plural, other {사용자 #명}} 기준 월 {total}",
-    "notIncluded": "포함되지 않음: {item}"
+    "seatsTotal": "{seats, plural, other {사용자 #명}} 기준 월 {total}"
   },
   "seats": {
     "label": "사용자",

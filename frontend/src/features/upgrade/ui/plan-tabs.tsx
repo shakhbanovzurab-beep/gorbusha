@@ -31,23 +31,25 @@ export function PlanTabs({ plans, currentPlanId }: { plans: Plan[]; currentPlanI
 
   return (
     <Tabs defaultValue={current ?? groups[0]?.audience} className="gap-6">
-      <TabsList className="mx-auto">
-        {groups.map(({ audience, plans: inTab }) => {
-          const range = audience === "team" ? seatRange(inTab) : null;
-          return (
-            <TabsTrigger key={audience} value={audience} className="px-4">
-              {t(`audiences.${audience}`)}
-              {range ? (
-                <span className="font-normal text-muted-foreground">
-                  {range.max === null
-                    ? t("seatRangeOpen", { min: range.min })
-                    : t("seatRange", { min: range.min, max: range.max })}
-                </span>
-              ) : null}
-            </TabsTrigger>
-          );
-        })}
-      </TabsList>
+      {groups.length > 1 ? (
+        <TabsList className="mx-auto">
+          {groups.map(({ audience, plans: inTab }) => {
+            const range = audience === "team" ? seatRange(inTab) : null;
+            return (
+              <TabsTrigger key={audience} value={audience} className="px-4">
+                {t(`audiences.${audience}`)}
+                {range ? (
+                  <span className="font-normal text-muted-foreground">
+                    {range.max === null
+                      ? t("seatRangeOpen", { min: range.min })
+                      : t("seatRange", { min: range.min, max: range.max })}
+                  </span>
+                ) : null}
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      ) : null}
       {groups.map(({ audience, plans: inTab }) => (
         <TabsContent key={audience} value={audience}>
           <div className={cn("grid items-start gap-4", GRID[inTab.length] ?? "lg:grid-cols-3")}>

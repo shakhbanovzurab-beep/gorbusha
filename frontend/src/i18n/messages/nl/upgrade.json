@@ -3,11 +3,9 @@
     "title": "Abonnement upgraden"
   },
   "title": "Upgrade je abonnement",
-  "subtitle": "Begin gratis met {minutes, plural, one {# vergaderminuut} other {# vergaderminuten}} per maand. Upgrade als je vergaderingen meer nodig hebben.",
   "loading": "Abonnementen laden…",
   "loadFailed": "Kan de abonnementen niet laden",
   "seatNote": "Je licentie in <b>{workspace}</b> omvat {plan}, dus voor je eigen vergaderingen, Bestandsbeheer en kennis voor Leo gelden de limieten daarvan. Je persoonlijke abonnement staat daar los van.",
-  "pricesNote": "Prijzen in Amerikaanse dollars, exclusief belastingen; Team wordt per gebruiker gefactureerd. Betaalgegevens voer je alleen in op de beveiligde pagina van de betaalprovider.",
   "audiences": {
     "individual": "Individueel",
     "team": "Team",
@@ -24,8 +22,7 @@
     "perUserPerMonth": "per gebruiker / maand",
     "billedMonthly": "Maandelijks gefactureerd, altijd opzegbaar",
     "freeForever": "Altijd gratis",
-    "seatsTotal": "{total} / maand voor {seats, plural, one {# gebruiker} other {# gebruikers}}",
-    "notIncluded": "Niet inbegrepen: {item}"
+    "seatsTotal": "{total} / maand voor {seats, plural, one {# gebruiker} other {# gebruikers}}"
   },
   "seats": {
     "label": "Gebruikers",

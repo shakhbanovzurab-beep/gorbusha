@@ -35,7 +35,7 @@ docker buildx build -f frontend/Dockerfile --secret id=cabinet_env,src=cabinet.e
 
 What it serves:
 
-- `/app/*`, `/admin/*`, `/oauth/callback`, `/unauthorized` — the cabinet: hashed assets cached for a year, `index.html` with `no-cache`;
+- `/app/*`, `/store/*`, `/admin/*`, `/oauth/callback`, `/unauthorized` — the cabinet: hashed assets cached for a year, `index.html` with `no-cache`;
 - `/v1/ws/*` — the WS gateway (least_conn, handshake 5 s); `/v1/*` and `/email/*` — the API (connect 2 s, answer 30 s, one retry for idempotent methods, bodies up to 32 MB);
 - `/` — a redirect to `/app/login` until the public site exists (F4-D5); every other path — 404;
 - HTTP — only ACME challenges from `/var/www/acme` (certbot, F4-D7) and a 308 to HTTPS;

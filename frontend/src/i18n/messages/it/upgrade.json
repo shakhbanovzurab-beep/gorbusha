@@ -3,11 +3,9 @@
     "title": "Esegui l’upgrade"
   },
   "title": "Passa a un piano superiore",
-  "subtitle": "Inizia gratis con {minutes, plural, one {# minuto di riunione} many {# di minuti di riunione} other {# minuti di riunione}} al mese. Esegui l’upgrade quando le tue riunioni richiedono di più.",
   "loading": "Caricamento dei piani…",
   "loadFailed": "Impossibile caricare i piani",
   "seatNote": "La tua licenza in <b>{workspace}</b> include {plan}, quindi le tue riunioni, Gestione file e la conoscenza per Leo seguono i suoi limiti. Il tuo piano personale è separato.",
-  "pricesNote": "Prezzi in dollari USA, tasse escluse; Team viene fatturato per utente. I dati di pagamento si inseriscono solo nella pagina sicura del fornitore dei pagamenti.",
   "audiences": {
     "individual": "Individuale",
     "team": "Team",
@@ -24,8 +22,7 @@
     "perUserPerMonth": "per utente / mese",
     "billedMonthly": "Fatturazione mensile, disdici quando vuoi",
     "freeForever": "Gratis per sempre",
-    "seatsTotal": "{total} / mese per {seats, plural, one {# utente} many {# di utenti} other {# utenti}}",
-    "notIncluded": "Non incluso: {item}"
+    "seatsTotal": "{total} / mese per {seats, plural, one {# utente} many {# di utenti} other {# utenti}}"
   },
   "seats": {
     "label": "Utenti",

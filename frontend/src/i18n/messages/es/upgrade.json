@@ -3,11 +3,9 @@
     "title": "Mejorar plan"
   },
   "title": "Mejora tu plan",
-  "subtitle": "Empieza gratis con {minutes, plural, one {# minuto de reuniones} many {# de minutos de reuniones} other {# minutos de reuniones}} al mes. Mejora tu plan cuando tus reuniones necesiten más.",
   "loading": "Cargando planes…",
   "loadFailed": "No se pudieron cargar los planes",
   "seatNote": "Tu licencia en <b>{workspace}</b> incluye {plan}, así que tus propias reuniones, el Administrador de archivos y el conocimiento para Leo tienen sus límites. Tu plan personal es aparte.",
-  "pricesNote": "Precios en dólares estadounidenses, sin impuestos; Team se factura por usuario. Los datos de pago solo se ingresan en la página segura del proveedor de pagos.",
   "audiences": {
     "individual": "Individual",
     "team": "Team",
@@ -24,8 +22,7 @@
     "perUserPerMonth": "por usuario / mes",
     "billedMonthly": "Facturación mensual, cancela cuando quieras",
     "freeForever": "Gratis para siempre",
-    "seatsTotal": "{total} / mes por {seats, plural, one {# usuario} many {# de usuarios} other {# usuarios}}",
-    "notIncluded": "No incluido: {item}"
+    "seatsTotal": "{total} / mes por {seats, plural, one {# usuario} many {# de usuarios} other {# usuarios}}"
   },
   "seats": {
     "label": "Usuarios",

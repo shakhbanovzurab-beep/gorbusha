@@ -41,7 +41,8 @@ async def test_the_list_starts_with_the_seeded_free_plan_in_the_cabinet_s_shape(
     listed = await catalogue.admin.get(PLANS)
     refused = await catalogue.anonymous.get(PLANS)
 
-    [free] = listed.json()["plans"]
+    plans = listed.json()["plans"]
+    free = next(plan for plan in plans if plan["slug"] == "free")
     assert set(free) == CABINET_PLAN
     assert set(free["limits"]) >= CABINET_LIMITS
     assert set(free["capabilities"]) == {*CABINET_CAPABILITIES, "frontier_models"}

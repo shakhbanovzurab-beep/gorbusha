@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { Blocks, CircleUser, KeyRound, type LucideIcon, Shield, Users } from "lucide-react";
+import { Blocks, CircleUser, CreditCard, KeyRound, type LucideIcon, Shield, Users } from "lucide-react";
 import { ThinkingOrb } from "thinking-orbs";
 import { useTranslations } from "use-intl";
 
@@ -16,6 +16,7 @@ import type { SettingsSection } from "../domain/sections";
 import { useSettingsDialog } from "../model/dialog-store";
 import { leoSettingsResource } from "../model/leo-settings";
 import { AccountSection } from "./account/account-section";
+import { BillingSection } from "./billing/billing-section";
 import { ConnectorsSection } from "./connectors/connectors-section";
 import { LeoSection } from "./leo/leo-section";
 import { PrivacySection } from "./privacy/privacy-section";
@@ -34,6 +35,7 @@ const SECTIONS: { id: SettingsSection; icon: LucideIcon | null }[] = [
   { id: "account", icon: CircleUser },
   { id: "team", icon: Users },
   { id: "privacy", icon: Shield },
+  { id: "billing", icon: CreditCard },
   { id: "connectors", icon: Blocks },
   { id: "leo", icon: null },
   { id: "api", icon: KeyRound },
@@ -52,6 +54,7 @@ function SectionBody({ section }: { section: SettingsSection }) {
     if (section === "privacy") return <PrivacySection me={me} />;
     return <TeamSection />;
   }
+  if (section === "billing") return <BillingSection />;
   if (section === "connectors") return <ConnectorsSection />;
   if (section === "leo") return <LeoSettingsBody />;
   if (section === "api") return <ApiSettingsSection account={panel === "store" ? "store" : "supplier"} />;
@@ -73,8 +76,9 @@ export function SettingsDialog() {
   const t = useTranslations("settings");
   const { section, open, close } = useSettingsDialog();
   const panel = usePanel();
-  // В админке нет аккаунта поставщика или магазина, поэтому раздел API ей не показывается.
-  const sections = panel === "admin" ? SECTIONS.filter((item) => item.id !== "api") : SECTIONS;
+  // В админке нет аккаунта поставщика или магазина, поэтому разделы API и оплаты ей не показываются.
+  const sections =
+    panel === "admin" ? SECTIONS.filter((item) => item.id !== "api" && item.id !== "billing") : SECTIONS;
   const current = sections.find((s) => s.id === section) ?? sections[0];
 
   return (

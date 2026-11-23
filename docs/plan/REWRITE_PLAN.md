@@ -1,5 +1,11 @@
 # Rewrite plan: draft → shosai
 
+> **Gorbusha (2026-11-22).** The product is being reworked into **Gorbusha**, a B2B electronics marketplace.
+> The plan of record for its backend is [docs/gorbusha/05-BACKEND_PLAN.md](../gorbusha/05-BACKEND_PLAN.md),
+> with the audit, reconciliation and target architecture beside it in [docs/gorbusha/](../gorbusha/README.md).
+> This Shosai plan remains a reference for the infrastructure and lessons it describes; it is no longer the
+> product specification.
+
 How Shosai is built in `/root/shosai`, with the draft (`/root/whisperer`) as a reference. The rules are in [.claude/CLAUDE.md](../../.claude/CLAUDE.md) ("Rewrite from the draft" and everything else) and the architecture in [docs/design/ARCHITECTURE.md](../design/ARCHITECTURE.md). This plan does not repeat them; it orders the work.
 
 - **Status of every work package:** [STATUS.md](STATUS.md).

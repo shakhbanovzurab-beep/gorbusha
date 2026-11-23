@@ -49,7 +49,6 @@
   "userMenu": {
     "settings": "Настройки",
     "language": "Язык",
-    "upgrade": "Улучшить тариф",
     "support": "Поддержка",
     "logOut": "Выйти"
   },

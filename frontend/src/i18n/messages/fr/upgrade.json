@@ -3,11 +3,9 @@
     "title": "Passer à un forfait supérieur"
   },
   "title": "Passez à un forfait supérieur",
-  "subtitle": "Commencez gratuitement avec {minutes, plural, one {# minute de réunion} many {# de minutes de réunion} other {# minutes de réunion}} par mois. Changez de forfait quand vos réunions en demandent plus.",
   "loading": "Chargement des forfaits…",
   "loadFailed": "Impossible de charger les forfaits",
   "seatNote": "Votre licence dans <b>{workspace}</b> inclut {plan} : vos propres réunions, le Gestionnaire de fichiers et les connaissances de Leo suivent ses limites. Votre forfait personnel est distinct.",
-  "pricesNote": "Prix en dollars américains, hors taxes ; Team est facturé par utilisateur. Les informations de paiement sont saisies uniquement sur la page sécurisée du prestataire de paiement.",
   "audiences": {
     "individual": "Particulier",
     "team": "Équipe",
@@ -24,8 +22,7 @@
     "perUserPerMonth": "par utilisateur / mois",
     "billedMonthly": "Facturation mensuelle, résiliable à tout moment",
     "freeForever": "Gratuit pour toujours",
-    "seatsTotal": "{total} / mois pour {seats, plural, one {# utilisateur} many {# d’utilisateurs} other {# utilisateurs}}",
-    "notIncluded": "Non inclus : {item}"
+    "seatsTotal": "{total} / mois pour {seats, plural, one {# utilisateur} many {# d’utilisateurs} other {# utilisateurs}}"
   },
   "seats": {
     "label": "Utilisateurs",
