@@ -1,0 +1,172 @@
+"""Idempotent sale ingestion from an external channel (G3.3)."""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from http import HTTPStatus
+from uuid import UUID
+
+from sqlalchemy import delete, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.sales.application.reads import SaleFacts, sale_facts
+from gorbusha.features.sales.contracts.events import SaleRecorded
+from gorbusha.features.sales.domain.sales import (
+    SaleChannel,
+    SaleDraft,
+    cost_of,
+    margin_of,
+    request_hash,
+    total_of,
+)
+from gorbusha.features.sales.infrastructure.records import Sale, SaleItem
+
+
+@dataclass(frozen=True, slots=True)
+class IngestResult:
+    """The sale and whether this request created or updated it."""
+
+    sale: SaleFacts
+    created: bool
+
+
+class SalesIngest:
+    """Records a sale and makes a repeat of the same request harmless."""
+
+    def __init__(self, transactions: HomeTransactions, outbox: EventOutbox) -> None:
+        self._transactions = transactions
+        self._outbox = outbox
+
+    async def record(
+        self, home: Home, org_id: UUID, draft: SaleDraft, idempotency_key: str
+    ) -> IngestResult:
+        """Insert the sale, or return/update the one the key or external id already names."""
+        digest = request_hash(draft)
+        _validate(draft)
+        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            keyed = await session.scalar(
+                select(Sale).where(Sale.org_id == org_id, Sale.idempotency_key == idempotency_key)
+            )
+            if keyed is not None:
+                if keyed.request_hash != digest:
+                    raise AppError("idempotency_conflict", HTTPStatus.UNPROCESSABLE_ENTITY)
+                return IngestResult(await sale_facts(session, keyed), created=False)
+            existing = await session.scalar(
+                select(Sale).where(Sale.org_id == org_id, Sale.external_id == draft.external_id)
+            )
+            if existing is not None:
+                await self._update(session, existing, draft, digest, idempotency_key)
+                return IngestResult(await sale_facts(session, existing), created=False)
+            sale = await self._create(session, org_id, draft, digest, idempotency_key)
+            return IngestResult(await sale_facts(session, sale), created=True)
+
+    async def _create(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        draft: SaleDraft,
+        digest: str,
+        idempotency_key: str,
+    ) -> Sale:
+        number = int(await session.scalar(text("SELECT nextval('sales_number_seq')")))
+        at = draft.occurred_at or datetime.now(UTC)
+        sale = Sale(
+            id=new_id(),
+            org_id=org_id,
+            number=f"ПР-{number:05d}",
+            external_id=draft.external_id,
+            idempotency_key=idempotency_key,
+            request_hash=digest,
+            channel=draft.channel.value,
+            status=draft.status.value,
+            customer=draft.customer.strip(),
+            bot_username=draft.bot_username,
+            manager=draft.manager,
+            total=total_of(draft.lines),
+            cost=cost_of(draft.lines),
+            margin=margin_of(draft.lines),
+            occurred_at=at,
+            created_at=at,
+            updated_at=at,
+        )
+        session.add(sale)
+        await session.flush()
+        await self._lines(session, sale, draft)
+        await self._event(session, sale)
+        return sale
+
+    async def _update(
+        self,
+        session: AsyncSession,
+        sale: Sale,
+        draft: SaleDraft,
+        digest: str,
+        idempotency_key: str,
+    ) -> None:
+        at = draft.occurred_at or datetime.now(UTC)
+        sale.idempotency_key = idempotency_key
+        sale.request_hash = digest
+        sale.channel = draft.channel.value
+        sale.status = draft.status.value
+        sale.customer = draft.customer.strip()
+        sale.bot_username = draft.bot_username
+        sale.manager = draft.manager
+        sale.total = total_of(draft.lines)
+        sale.cost = cost_of(draft.lines)
+        sale.margin = margin_of(draft.lines)
+        sale.occurred_at = at
+        sale.updated_at = datetime.now(UTC)
+        await session.execute(delete(SaleItem).where(SaleItem.sale_id == sale.id))
+        await self._lines(session, sale, draft)
+        await self._event(session, sale)
+
+    async def _lines(self, session: AsyncSession, sale: Sale, draft: SaleDraft) -> None:
+        for line in draft.lines:
+            session.add(
+                SaleItem(
+                    id=new_id(),
+                    sale_id=sale.id,
+                    org_id=sale.org_id,
+                    sku=line.sku.strip(),
+                    name=line.name.strip(),
+                    quantity=line.quantity,
+                    price=line.price,
+                    cost=line.cost,
+                    created_at=sale.occurred_at,
+                )
+            )
+
+    async def _event(self, session: AsyncSession, sale: Sale) -> None:
+        await self._outbox.add(
+            session,
+            SaleRecorded(
+                sale_id=sale.id,
+                store_org_id=sale.org_id,
+                channel=sale.channel,
+                status=sale.status,
+                total=sale.total,
+            ),
+        )
+
+
+def _validate(draft: SaleDraft) -> None:
+    if not 1 <= len(draft.external_id.strip()) <= 120:
+        raise AppError("sale_external_id_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if not draft.lines or len(draft.lines) > 100:
+        raise AppError("sale_items_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    for line in draft.lines:
+        if not 1 <= line.quantity <= 9999:
+            raise AppError("sale_quantity_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+        if line.price < 0 or line.cost < 0:
+            raise AppError("sale_price_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+        if not 1 <= len(line.name.strip()) <= 300:
+            raise AppError("sale_name_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if len(draft.customer) > 200:
+        raise AppError("sale_customer_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if draft.channel is SaleChannel.TELEGRAM and not draft.bot_username:
+        raise AppError("sale_bot_missing", HTTPStatus.UNPROCESSABLE_ENTITY)

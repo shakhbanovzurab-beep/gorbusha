@@ -1,0 +1,151 @@
+"""The store's sales read API (`/v1/sales`, G3.2)."""
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
+
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.sales.application.reads import (
+    SaleFacts,
+    SalePageFacts,
+    SalesQuery,
+    SalesReads,
+    SaleTotals,
+)
+from gorbusha.features.sales.channels.http.access import SalesAccess, require_store
+
+
+class SaleItemOut(BaseModel):
+    sku: str
+    name: str
+    quantity: int
+    price: Decimal
+    cost: Decimal
+
+
+class SaleOut(BaseModel):
+    id: UUID
+    number: str
+    external_id: str | None
+    channel: str
+    status: str
+    customer: str
+    bot_username: str | None
+    manager: str | None
+    total: Decimal
+    cost: Decimal
+    margin: Decimal
+    occurred_at: datetime
+    items: list[SaleItemOut]
+
+
+class SaleTotalsOut(BaseModel):
+    paid_count: int
+    revenue: Decimal
+    average: Decimal
+    margin: Decimal
+    pending_count: int
+    refunded_count: int
+    telegram_count: int
+    telegram_revenue: Decimal
+    telegram_share: float
+
+
+class SalePageOut(BaseModel):
+    items: list[SaleOut]
+    next_cursor: str | None
+    totals: SaleTotalsOut
+
+
+class SalesQueryIn(BaseModel):
+    """The filters of the sales table."""
+
+    period: Annotated[int, Field(ge=0, le=3650)] = 30
+    channel: Annotated[str | None, Field(max_length=16)] = None
+    q: Annotated[str | None, Field(max_length=200)] = None
+    limit: Annotated[int, Field(ge=1, le=200)] = 100
+    cursor: Annotated[str | None, Field(max_length=256)] = None
+
+
+def sale_out(facts: SaleFacts) -> SaleOut:
+    return SaleOut(
+        id=facts.id,
+        number=facts.number,
+        external_id=facts.external_id,
+        channel=facts.channel,
+        status=facts.status,
+        customer=facts.customer,
+        bot_username=facts.bot_username,
+        manager=facts.manager,
+        total=facts.total,
+        cost=facts.cost,
+        margin=facts.margin,
+        occurred_at=facts.occurred_at,
+        items=[
+            SaleItemOut(
+                sku=item.sku,
+                name=item.name,
+                quantity=item.quantity,
+                price=item.price,
+                cost=item.cost,
+            )
+            for item in facts.items
+        ],
+    )
+
+
+def totals_out(facts: SaleTotals) -> SaleTotalsOut:
+    return SaleTotalsOut(
+        paid_count=facts.paid_count,
+        revenue=facts.revenue,
+        average=facts.average,
+        margin=facts.margin,
+        pending_count=facts.pending_count,
+        refunded_count=facts.refunded_count,
+        telegram_count=facts.telegram_count,
+        telegram_revenue=facts.telegram_revenue,
+        telegram_share=facts.telegram_share,
+    )
+
+
+def page_out(facts: SalePageFacts) -> SalePageOut:
+    return SalePageOut(
+        items=[sale_out(item) for item in facts.items],
+        next_cursor=facts.next_cursor,
+        totals=totals_out(facts.totals),
+    )
+
+
+def build_sales_router(
+    reads: SalesReads, transactions: HomeTransactions, ports: PortDirectory
+) -> APIRouter:
+    """One store's sales with filters, keyset paging and totals."""
+    router = APIRouter(prefix="/v1/sales", tags=["sales"])
+    dependency = require_store(transactions, ports)
+
+    @router.get("")
+    async def list_sales(
+        access: Annotated[SalesAccess, Depends(dependency)],
+        query: Annotated[SalesQueryIn, Query()],
+    ) -> SalePageOut:
+        """Sales of the store, newest first; only paid sales count in revenue."""
+        return page_out(
+            await reads.page(
+                access.home,
+                access.account_id,
+                SalesQuery(
+                    period=query.period,
+                    channel=query.channel,
+                    query=query.q,
+                    limit=query.limit,
+                    cursor=query.cursor,
+                ),
+            )
+        )
+
+    return router

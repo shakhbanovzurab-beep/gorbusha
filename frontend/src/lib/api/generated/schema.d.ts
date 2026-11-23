@@ -1708,6 +1708,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sales
+         * @description Sales of the store, newest first; only paid sales count in revenue.
+         */
+        get: operations["list_sales_v1_sales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/open/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Sale
+         * @description Record a sale; the same key and payload returns the same row.
+         */
+        post: operations["record_sale_v1_open_sales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/open/sales/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Telegram Sale
+         * @description The account bot's sale command: the same ingest with the bot username.
+         */
+        post: operations["record_telegram_sale_v1_open_sales_telegram_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/plans": {
         parameters: {
             query?: never;
@@ -10209,6 +10269,29 @@ export interface components {
             uploaded_at: string;
         };
         /**
+         * OpenSaleIn
+         * @description A sale from a store's external channel.
+         */
+        OpenSaleIn: {
+            /** External Id */
+            external_id: string;
+            channel: components["schemas"]["SaleChannel"];
+            status: components["schemas"]["SaleStatus"];
+            /**
+             * Customer
+             * @default
+             */
+            customer: string;
+            /** Bot Username */
+            bot_username?: string | null;
+            /** Manager */
+            manager?: string | null;
+            /** Occurred At */
+            occurred_at?: string | null;
+            /** Items */
+            items: components["schemas"]["SaleLineIn"][];
+        };
+        /**
          * OrderEventOut
          * @description One event of the order's timeline.
          */
@@ -11585,6 +11668,112 @@ export interface components {
          * @enum {string}
          */
         RunState: "pending" | "running" | "succeeded" | "partially_completed" | "failed";
+        /**
+         * SaleChannel
+         * @enum {string}
+         */
+        SaleChannel: "telegram" | "site" | "retail" | "api";
+        /** SaleItemOut */
+        SaleItemOut: {
+            /** Sku */
+            sku: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Price */
+            price: string;
+            /** Cost */
+            cost: string;
+        };
+        /**
+         * SaleLineIn
+         * @description One incoming sale line.
+         */
+        SaleLineIn: {
+            /**
+             * Sku
+             * @default
+             */
+            sku: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Price */
+            price: number | string;
+            /** Cost */
+            cost: number | string;
+        };
+        /** SaleOut */
+        SaleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** External Id */
+            external_id: string | null;
+            /** Channel */
+            channel: string;
+            /** Status */
+            status: string;
+            /** Customer */
+            customer: string;
+            /** Bot Username */
+            bot_username: string | null;
+            /** Manager */
+            manager: string | null;
+            /** Total */
+            total: string;
+            /** Cost */
+            cost: string;
+            /** Margin */
+            margin: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Items */
+            items: components["schemas"]["SaleItemOut"][];
+        };
+        /** SalePageOut */
+        SalePageOut: {
+            /** Items */
+            items: components["schemas"]["SaleOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            totals: components["schemas"]["SaleTotalsOut"];
+        };
+        /**
+         * SaleStatus
+         * @enum {string}
+         */
+        SaleStatus: "paid" | "pending" | "refunded";
+        /** SaleTotalsOut */
+        SaleTotalsOut: {
+            /** Paid Count */
+            paid_count: number;
+            /** Revenue */
+            revenue: string;
+            /** Average */
+            average: string;
+            /** Margin */
+            margin: string;
+            /** Pending Count */
+            pending_count: number;
+            /** Refunded Count */
+            refunded_count: number;
+            /** Telegram Count */
+            telegram_count: number;
+            /** Telegram Revenue */
+            telegram_revenue: string;
+            /** Telegram Share */
+            telegram_share: number;
+        };
         /**
          * SalesInquiryAnswer
          * @description The inquiry was received.
@@ -13238,6 +13427,29 @@ export interface components {
             items: components["schemas"]["MemberView"][];
             /** Positions */
             positions: components["schemas"]["PositionView"][];
+        };
+        /**
+         * TelegramSaleIn
+         * @description The bot's sale command; the channel is always `telegram`.
+         */
+        TelegramSaleIn: {
+            /** External Id */
+            external_id: string;
+            /** @default paid */
+            status: components["schemas"]["SaleStatus"];
+            /**
+             * Customer
+             * @default
+             */
+            customer: string;
+            /** Bot Username */
+            bot_username: string;
+            /** Manager */
+            manager?: string | null;
+            /** Occurred At */
+            occurred_at?: string | null;
+            /** Items */
+            items: components["schemas"]["SaleLineIn"][];
         };
         /**
          * TemplateIcon
@@ -17418,6 +17630,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sales_v1_sales_get: {
+        parameters: {
+            query?: {
+                period?: number;
+                channel?: string | null;
+                q?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalePageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_sale_v1_open_sales_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenSaleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_telegram_sale_v1_open_sales_telegram_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramSaleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

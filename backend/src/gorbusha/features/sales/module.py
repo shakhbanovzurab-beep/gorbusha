@@ -5,13 +5,34 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.sales.application.ingest import SalesIngest
+from gorbusha.features.sales.application.reads import SalesReads
+from gorbusha.features.sales.channels.http.ingest import build_ingest_router
+from gorbusha.features.sales.channels.http.sales import build_sales_router
+from gorbusha.features.sales.contracts.events import SALES_EVENTS
 from gorbusha.features.sales.infrastructure.records import SALES_MODELS
 
 
 @asynccontextmanager
-async def build(_services: CoreServices) -> AsyncIterator[FeatureParts]:
+async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Routes and ingestion arrive in steps 2 and 3."""
-    yield FeatureParts()
+    yield FeatureParts(
+        http_routers=(
+            build_sales_router(
+                SalesReads(services.transactions), services.transactions, services.ports
+            ),
+            build_ingest_router(
+                SalesIngest(services.transactions, services.outbox),
+                services.transactions,
+                services.ports,
+            ),
+        ),
+    )
 
 
-SALES: Final = FeatureModule(name="sales", build=build, models=SALES_MODELS)
+SALES: Final = FeatureModule(
+    name="sales",
+    build=build,
+    models=SALES_MODELS,
+    events=SALES_EVENTS,
+)
