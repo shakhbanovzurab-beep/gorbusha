@@ -11,6 +11,8 @@ from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
+from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
+from gorbusha.features.analytics.channels.http.supplier import build_supplier_router
 from gorbusha.features.analytics.channels.subscriptions import subscriptions
 from gorbusha.features.analytics.channels.tasks import (
     PERIODIC_JOBS,
@@ -26,6 +28,13 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     business = services.settings.calendar.business
     projector = AnalyticsProjector(services.transactions, services.ports, business)
     yield FeatureParts(
+        http_routers=(
+            build_supplier_router(
+                SupplierDashboardReads(services.transactions, business),
+                services.transactions,
+                services.ports,
+            ),
+        ),
         subscriptions=subscriptions(business),
         task_handlers=task_handlers(AnalyticsRebuild(services.transactions, projector, business)),
         periodic_jobs=PERIODIC_JOBS,

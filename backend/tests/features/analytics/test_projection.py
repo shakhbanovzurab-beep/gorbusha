@@ -15,6 +15,9 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.pending import mark_pending
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
+from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
+from gorbusha.features.analytics.channels.http.supplier import dashboard_of
+from gorbusha.features.analytics.domain.windows import SupplierPeriod
 from gorbusha.features.analytics.infrastructure.records import (
     AccountDaily,
     CatalogHealth,
@@ -135,3 +138,33 @@ async def test_a_marker_is_written_once_and_cleared_when_the_day_is_rebuilt(
     async with homes.transactions.begin(TenancyScope(Home.RU), read_only=True) as session:
         markers = list(await session.scalars(sa.select(ProjectionState)))
     assert [(row.name, row.state) for row in markers] == [(f"pending:{day.isoformat()}", "pending")]
+
+
+async def test_the_supplier_dashboard_reads_its_own_revenue_and_omits_dimensions(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    store, user, offers = await seed(homes)
+    drafts, sender, _ = services(homes)
+    draft = await drafts.create(Home.RU, store, user)
+    added = await drafts.add_items(
+        Home.RU,
+        store,
+        draft.id,
+        [AddLine(supplier, product, index + 1) for index, (supplier, product) in enumerate(offers)],
+    )
+    await sender.send(Home.RU, store, user, added.id)
+    day = BUSINESS.date_of(datetime.now(UTC))
+    supplier, product = offers[0]
+    async with open_database_access(
+        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+    ) as workers:
+        await workers.gate.verify_at_start()
+        await AnalyticsProjector(workers.transactions, ports(), BUSINESS).rebuild_day(Home.RU, day)
+    reads = SupplierDashboardReads(homes.transactions, BUSINESS)
+    facts = await reads.read(Home.RU, supplier, SupplierPeriod.MONTH, today=day)
+    contract = dashboard_of(facts)
+    assert contract.total == Decimal("1200.00")
+    assert contract.orders == 1
+    assert contract.top_stores[0].name == "Магазин"
+    assert contract.top_products[0].id == str(product)
+    assert contract.dimensions is None
