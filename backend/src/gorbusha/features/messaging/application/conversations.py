@@ -34,7 +34,11 @@ from gorbusha.features.messaging.infrastructure.records import (
     ConversationPin,
     ConversationRead,
 )
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
+from gorbusha.features.workspaces.contracts import (
+    PUBLIC_ACCOUNT_READER,
+    AccountKind,
+    AccountStatus,
+)
 
 MAX_LIMIT = 100
 
@@ -128,10 +132,10 @@ class Conversations:
         async with self._transactions.begin(
             TenancyScope(actor.home, actor.user_id, actor.org_id), read_only=True
         ) as session:
-            reader = self._ports.get(ACCOUNT_READER)
-            mine = await reader.account(session, actor.org_id)
-            other = await reader.account(session, counterpart_id)
-        if mine is None or other is None or other.status.value != "active":
+            reader = self._ports.get(PUBLIC_ACCOUNT_READER)
+            mine = await reader.public_account(session, actor.org_id)
+            other = await reader.public_account(session, counterpart_id)
+        if mine is None or other is None or other.status is not AccountStatus.ACTIVE:
             raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
         if mine.kind is other.kind:
             raise AppError("conversation_kind_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)

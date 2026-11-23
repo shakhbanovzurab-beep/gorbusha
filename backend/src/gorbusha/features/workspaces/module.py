@@ -37,6 +37,7 @@ from gorbusha.features.workspaces.contracts import (
     AUDIT_LOG,
     KNOWLEDGE_TRANSFER,
     MEMBERSHIP_READER,
+    PUBLIC_ACCOUNT_READER,
     WORKSPACE_READER,
 )
 from gorbusha.features.workspaces.contracts.events import (
@@ -129,6 +130,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ACCESS_POLICY.bind(policy),
             ACCOUNT_ACCESS.bind(AccountAccessPolicy()),
             ACCOUNT_READER.bind(AccountDirectory()),
+            PUBLIC_ACCOUNT_READER.bind(AccountDirectory()),
             MEMBERSHIP_READER.bind(MembershipDirectory()),
             WORKSPACE_READER.bind(WorkspaceDirectory()),
             AUDIT_LOG.bind(audit),

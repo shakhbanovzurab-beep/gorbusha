@@ -9,7 +9,7 @@ from collections.abc import Collection, Mapping
 from typing import cast
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.features.workspaces.contracts import (
@@ -17,6 +17,7 @@ from gorbusha.features.workspaces.contracts import (
     AccountFacts,
     AccountMembership,
     AccountReader,
+    PublicAccount,
     StoreFacts,
     SupplierFacts,
 )
@@ -41,6 +42,31 @@ KIND_PRIORITY = (AccountKind.SUPPLIER, AccountKind.STORE)
 
 class AccountDirectory(AccountReader):
     """Reads accounts and a person's memberships in the transaction's home."""
+
+    async def public_account(self, session: AsyncSession, org_id: UUID) -> PublicAccount | None:
+        """One account's public fields, across tenants; RLS does not hide it here."""
+        row = (
+            (
+                await session.execute(
+                    text(
+                        "SELECT account_id, kind, status, name, phone "
+                        "FROM workspaces_public_account(:org_id)"
+                    ),
+                    {"org_id": org_id},
+                )
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if row is None:
+            return None
+        return PublicAccount(
+            org_id=UUID(str(row["account_id"])),
+            kind=AccountKind(str(row["kind"])),
+            status=AccountStatus(str(row["status"])),
+            name=str(row["name"]),
+            phone=str(row["phone"]),
+        )
 
     async def memberships(
         self, session: AsyncSession, user_id: UUID

@@ -35,12 +35,15 @@ from gorbusha.features.messaging.contracts.events import MESSAGING_EVENTS
 from gorbusha.features.messaging.infrastructure.records import Conversation
 from gorbusha.features.workspaces.contracts import (
     ACCOUNT_READER,
+    PUBLIC_ACCOUNT_READER,
     AccountFacts,
     AccountKind,
     AccountMembership,
     AccountReader,
     AccountStatus,
     Permission,
+    PublicAccount,
+    PublicAccountReader,
     Viewer,
 )
 from gorbusha.features.workspaces.domain.accounts import JobTitle
@@ -82,6 +85,13 @@ class Accounts:
     async def account(self, session: object, org_id: uuid.UUID) -> AccountFacts | None:
         del session
         return self.known.get(org_id)
+
+    async def public_account(self, session: object, org_id: uuid.UUID) -> PublicAccount | None:
+        del session
+        facts = self.known.get(org_id)
+        if facts is None:
+            return None
+        return PublicAccount(facts.org_id, facts.kind, facts.status, facts.name, facts.phone)
 
     async def memberships(
         self, session: object, user_id: uuid.UUID
@@ -262,6 +272,7 @@ async def messaging(homes: DatabaseAccess) -> Messaging:
     ports.install(
         [
             ACCOUNT_READER.bind(cast("AccountReader", accounts)),
+            PUBLIC_ACCOUNT_READER.bind(cast("PublicAccountReader", accounts)),
             ACCOUNT_PROFILE_READER.bind(cast("AccountProfileReader", profiles)),
             HELD_OBJECTS.bind(cast("HeldObjects", held)),
             AUTHENTICATOR.bind(BearerOfTheTest()),

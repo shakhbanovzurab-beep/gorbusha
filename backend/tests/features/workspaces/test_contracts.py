@@ -43,6 +43,7 @@ def test_ports_are_single_and_named_for_the_slice() -> None:
         "workspaces.access_policy",
         "workspaces.account_access",
         "workspaces.account_reader",
+        "workspaces.public_account_reader",
         "workspaces.membership_reader",
         "workspaces.workspace_reader",
         "workspaces.audit_log",

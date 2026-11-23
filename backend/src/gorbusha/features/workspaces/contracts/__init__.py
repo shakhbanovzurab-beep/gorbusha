@@ -49,6 +49,7 @@ __all__ = [
     "AUDIT_LOG",
     "KNOWLEDGE_TRANSFER",
     "MEMBERSHIP_READER",
+    "PUBLIC_ACCOUNT_READER",
     "SEAT_ALLOWANCE",
     "WORKSPACE_READER",
     "AccessChange",
@@ -73,6 +74,8 @@ __all__ = [
     "MembershipState",
     "PaidSeats",
     "Permission",
+    "PublicAccount",
+    "PublicAccountReader",
     "RemovalReason",
     "SeatAllowance",
     "TransferredFile",
@@ -135,6 +138,25 @@ class AccountMembership:
     job_title: JobTitle
     is_owner: bool
     permissions: frozenset[Permission]
+
+
+@dataclass(frozen=True, slots=True)
+class PublicAccount:
+    """The public half of an account: what a counterpart may know before a conversation."""
+
+    org_id: UUID
+    kind: AccountKind
+    status: AccountStatus
+    name: str
+    phone: str
+
+
+class PublicAccountReader(Protocol):
+    """An account by id across tenants, through the owner's SECURITY DEFINER function."""
+
+    async def public_account(self, session: AsyncSession, org_id: UUID) -> PublicAccount | None:
+        """The account's public fields, or None when it does not exist."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -418,6 +440,7 @@ class SeatAllowance(Protocol):
 ACCESS_POLICY: Final = PortKey[AccessPolicy]("workspaces.access_policy")
 ACCOUNT_ACCESS: Final = PortKey[AccessPolicy]("workspaces.account_access")
 ACCOUNT_READER: Final = PortKey[AccountReader]("workspaces.account_reader")
+PUBLIC_ACCOUNT_READER: Final = PortKey[PublicAccountReader]("workspaces.public_account_reader")
 MEMBERSHIP_READER: Final = PortKey[MembershipReader]("workspaces.membership_reader")
 AUDIT_LOG: Final = PortKey[AuditLog]("workspaces.audit_log")
 SEAT_ALLOWANCE: Final = PortKey[SeatAllowance]("workspaces.seat_allowance")
