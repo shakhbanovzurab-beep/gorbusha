@@ -13,6 +13,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
+from gorbusha.features.catalog.domain.places import OfferPlace, PlaceKind
 from gorbusha.features.catalog.infrastructure.records import (
     CatalogProduct,
     MarketListing,
@@ -119,6 +120,53 @@ async def test_a_price_list_creates_products_offers_and_listings(
     assert run is not None
     assert run.status == "ready"
     assert outbox == 1
+
+
+async def test_a_product_keeps_one_offer_per_place(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = uuid.uuid4()
+    _, _, price_id = await seed_list(homes, org)
+    rows = (
+        ParsedRow(
+            row=2,
+            name="iPhone 15",
+            brand="Apple",
+            sku=None,
+            price=Decimal("1000"),
+            stock=5,
+            currency="RUB",
+            storage=None,
+            place=OfferPlace(PlaceKind.COUNTRY, code="IN"),
+        ),
+        ParsedRow(
+            row=3,
+            name="iPhone 15",
+            brand="Apple",
+            sku=None,
+            price=Decimal("900"),
+            stock=5,
+            currency="RUB",
+            storage=None,
+            place=OfferPlace(PlaceKind.COUNTRY, code="AE"),
+        ),
+    )
+
+    await importer(homes)._write(Home.RU, org, price_id, ParseResult(rows, ()))
+
+    async with homes.transactions.begin(
+        TenancyScope(Home.RU, org_id=org), read_only=True
+    ) as session:
+        offers = list(await session.scalars(sa.select(ProductOffer)))
+        listing = await session.scalar(sa.select(MarketListing))
+
+    assert {(offer.price, offer.place_code) for offer in offers} == {
+        (Decimal("1000"), "IN"),
+        (Decimal("900"), "AE"),
+    }
+    assert listing is not None
+    assert listing.purchase_price == Decimal("900")
 
 
 async def test_a_replacement_removes_the_previous_offers(

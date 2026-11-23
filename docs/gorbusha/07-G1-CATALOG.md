@@ -45,9 +45,15 @@ All account tables use `AccountAccessPolicy` and row-level security on `org_id` 
 2. **G1.2 — upload and import (implemented in the working tree).**
    `POST /v1/me/uploads` purpose `price_list`; `POST /v1/catalog/price-lists`; task
    `catalog.parse_price_list` on `bulk`; parsers `price/preorder/stock`; `python-calamine` for xlsx/xls,
-   stdlib CSV; row validation, error report, atomic replace; `processing|ready|failed`. Vendor create/list and
-   price-list list/detail/replace/delete are live. The 50k-row p95 benchmark is still to be run on the test
-   host; corrupt files, duplicate rows and replacement are covered by tests.
+   stdlib CSV; row validation, error report, atomic replace; `processing|ready|failed`. Besides a header
+   table, the parser reads the three block shapes suppliers actually send: a product line followed by
+   `18 Nov 🇮🇳 52050`; a product line followed by `SKU · date · 🇮🇳 IN · 52 360 · 35` rows; and one-line
+   stock rows such as `14 512GB Blue 🇮🇳   54 850`. The brand comes from the sheet name or the product
+   prefix, an iPhone model number gets its `iPhone` prefix, every offer keeps its country, and the cheapest
+   in-stock offer names the listing. Country flags are stored as ISO codes and shown as Russian names
+   (`JP` → «Япония»). Vendor create/list and price-list list/detail/replace/delete are live. The 50k-row p95
+   benchmark is still to be run on the test host; corrupt files, duplicate rows and replacement are covered
+   by tests.
 3. **G1.3 — supplier catalogue reads (done).**
    `/v1/catalog/products` with filters, sorts and cursors; product detail with offers, price history, markup,
    purchase/sale/margin; totals and facets. The account predicate is in every query; a store cannot call the

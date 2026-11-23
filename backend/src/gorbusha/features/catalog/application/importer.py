@@ -43,7 +43,12 @@ from gorbusha.features.catalog.domain.markup import (
     MarkupRule,
     MarkupScope,
 )
-from gorbusha.features.catalog.domain.places import OfferPlace, PlaceCategory, PlaceKind
+from gorbusha.features.catalog.domain.places import (
+    OfferPlace,
+    PlaceCategory,
+    PlaceKind,
+    place_key,
+)
 from gorbusha.features.catalog.domain.products import product_key
 from gorbusha.features.catalog.infrastructure.readers import (
     UnreadablePriceListError,
@@ -201,10 +206,10 @@ class PriceListImporter:
 
 
 def _dedupe(rows: tuple[ParsedRow, ...]) -> list[ParsedRow]:
-    seen: dict[str, ParsedRow] = {}
+    seen: dict[tuple[str, str], ParsedRow] = {}
     for row in rows:
         key = row.sku or product_key(row.brand, row.name)
-        seen[key] = row
+        seen[(key, place_key(row.place))] = row
     return list(seen.values())
 
 
@@ -270,7 +275,7 @@ async def _replace(
             "price": row.price,
             "place_kind": None if row.place is None else row.place.kind.value,
             "place_code": None if row.place is None else row.place.code,
-            "place_emoji": None if row.place is None else row.place.emoji,
+            "place_emoji": (None if row.place is None or not row.place.emoji else row.place.emoji),
             "stock": row.stock,
             "sku": row.sku,
             "uploaded_at": now,

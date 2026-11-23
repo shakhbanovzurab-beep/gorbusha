@@ -12,7 +12,7 @@ from gorbusha.features.catalog.domain.imports import (
     RawSheet,
     parse_price_list,
 )
-from gorbusha.features.catalog.domain.places import PlaceKind
+from gorbusha.features.catalog.domain.places import OfferPlace, PlaceCategory, PlaceKind
 from gorbusha.features.catalog.infrastructure.readers import (
     UnreadablePriceListError,
     read_sheets,
@@ -66,6 +66,111 @@ def test_a_bad_row_is_reported_and_the_good_one_is_kept() -> None:
         3,
         "price_missing",
     )
+
+
+def test_a_brand_sheet_lists_a_product_then_its_country_offers() -> None:
+    result = parse_price_list(
+        PriceListKind.PREORDER,
+        (
+            RawSheet(
+                "Apple",
+                (
+                    ("iPhone 15 128Gb Black  ",),
+                    ("18 Nov 🇮🇳 52050",),
+                    ("18 Nov 🇦🇪 49900",),
+                    ("iPhone 16 128Gb Pink  ",),
+                    ("18 Nov 👓 59200",),
+                ),
+            ),
+        ),
+    )
+
+    assert result.fatal is None
+    assert [(row.name, row.price, row.place) for row in result.rows] == [
+        ("iPhone 15 128Gb Black", Decimal("52050"), OfferPlace(PlaceKind.COUNTRY, code="IN")),
+        ("iPhone 15 128Gb Black", Decimal("49900"), OfferPlace(PlaceKind.COUNTRY, code="AE")),
+        (
+            "iPhone 16 128Gb Pink",
+            Decimal("59200"),
+            OfferPlace(PlaceKind.CATEGORY, category=PlaceCategory.GLASSES, emoji="👓"),
+        ),
+    ]
+    assert {row.brand for row in result.rows} == {"Apple"}
+    assert {row.stock for row in result.rows} == {0}
+
+
+def test_a_product_block_with_a_sku_date_country_price_and_stock() -> None:
+    result = parse_price_list(
+        PriceListKind.PRICE,
+        (
+            RawSheet(
+                "Apple",
+                (
+                    ("iPhone 15 128Gb Black", "", "", "", ""),
+                    ("MTP03 HN/A", "18 Nov", "🇮🇳 IN", "52 360", 35.0),
+                    ("", "", "", "", ""),
+                    ("iPhone 15 128Gb Blue", "", "", "", ""),
+                    ("MTP43 HN/A", "18 Nov", "🇦🇪 AE", "52 160", 100.0),
+                ),
+            ),
+        ),
+    )
+
+    assert [(row.name, row.sku, row.price, row.stock, row.place) for row in result.rows] == [
+        (
+            "iPhone 15 128Gb Black",
+            "MTP03 HN/A",
+            Decimal("52360"),
+            35,
+            OfferPlace(PlaceKind.COUNTRY, code="IN"),
+        ),
+        (
+            "iPhone 15 128Gb Blue",
+            "MTP43 HN/A",
+            Decimal("52160"),
+            100,
+            OfferPlace(PlaceKind.COUNTRY, code="AE"),
+        ),
+    ]
+
+
+def test_an_inline_stock_sheet_infers_apple_and_a_missing_country() -> None:
+    result = parse_price_list(
+        PriceListKind.PRICE,
+        (
+            RawSheet(
+                "Лист1",
+                (
+                    ("14 512GB Blue 🇮🇳   54 850",),
+                    ("Apple Watch SE 3 40 Midnight 2025 S/M MEH94   18 500",),
+                    ("AirPods 4   8 300",),
+                    ("15 128GB White Япония   51 700",),
+                ),
+            ),
+        ),
+    )
+
+    assert [(row.brand, row.name, row.price, row.place) for row in result.rows] == [
+        (
+            "Apple",
+            "iPhone 14 512GB Blue",
+            Decimal("54850"),
+            OfferPlace(PlaceKind.COUNTRY, code="IN"),
+        ),
+        (
+            "Apple",
+            "Apple Watch SE 3 40 Midnight 2025 S/M MEH94",
+            Decimal("18500"),
+            None,
+        ),
+        ("Apple", "AirPods 4", Decimal("8300"), None),
+        (
+            "Apple",
+            "iPhone 15 128GB White",
+            Decimal("51700"),
+            OfferPlace(PlaceKind.COUNTRY, code="JP"),
+        ),
+    ]
 
 
 def test_a_file_without_a_header_is_fatal() -> None:

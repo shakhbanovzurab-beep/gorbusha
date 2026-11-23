@@ -26,6 +26,10 @@ Tests: `backend/tests/features/catalog/test_domain.py` and `test_tables.py`.
 - G1.6c follow-up — PDF export with a bundled Unicode font;
 - G2 — orders and drafts build on the catalogue rows and market offers.
 
+The parser accepts header tables and the three block shapes real suppliers send, including brand sheets,
+country names or flags, and inline stock rows. Countries are stored as ISO codes and rendered as Russian
+names in the cabinet.
+
 G1.1–G1.5, G1.6a–c, G1.7a–b and G1.8a–c are in place: tables, import, supplier catalogue reads, markup
 with recompute, the safe store market view, a grammar-only catalogue query, personal saved views,
 CSV/XLSX/MD export jobs, manual recalculation settings with run history, price-change events, and every
