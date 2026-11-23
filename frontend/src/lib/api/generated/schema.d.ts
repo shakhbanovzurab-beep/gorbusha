@@ -25873,6 +25873,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -25905,6 +25906,7 @@ export interface operations {
             query?: never;
             header?: {
                 "accept-language"?: string | null;
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -25940,6 +25942,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -25975,6 +25978,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -26006,6 +26010,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -26041,6 +26046,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26074,6 +26080,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26105,6 +26112,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26142,6 +26150,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26177,6 +26186,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26210,6 +26220,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26247,6 +26258,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26279,6 +26291,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26317,6 +26330,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26354,6 +26368,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26392,6 +26407,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -26423,6 +26439,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26454,6 +26471,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26491,6 +26509,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26528,6 +26547,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26560,6 +26580,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26598,6 +26619,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -26636,6 +26658,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -28755,6 +28778,7 @@ export interface operations {
                 cursor?: string | null;
             };
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -28788,6 +28812,7 @@ export interface operations {
             header: {
                 /** @description A key unique to one logical operation, repeated on each retry of it: a retry returns the first outcome and applies nothing again. */
                 "Idempotency-Key": string;
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -28823,6 +28848,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -28856,6 +28882,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -28893,6 +28920,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -28926,6 +28954,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -28958,6 +28987,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -29025,6 +29055,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -29058,6 +29089,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {

@@ -47,8 +47,8 @@ from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE, T
 from gorbusha.features.tasks.module import TASKS
 from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
 from gorbusha.features.workspaces.contracts import (
-    ACCOUNT_READER,
     ACCESS_POLICY,
+    ACCOUNT_READER,
     MEMBERSHIP_READER,
     WORKSPACE_READER,
 )

@@ -19270,6 +19270,22 @@
         "operationId": "list_boards_v1_boards_get",
         "parameters": [
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -19334,6 +19350,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -19393,6 +19425,22 @@
         "description": "Choose the board incoming work lands on, or none.",
         "operationId": "choose_incoming_v1_boards_incoming_put",
         "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
           {
             "name": "authorization",
             "in": "header",
@@ -19454,6 +19502,22 @@
         "operationId": "jira_boards_v1_boards_jira_available_get",
         "parameters": [
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -19503,6 +19567,22 @@
         "description": "Sync a Jira board: Jira must be connected first (steps 12, 13).",
         "operationId": "connect_jira_board_v1_boards_jira_post",
         "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
           {
             "name": "authorization",
             "in": "header",
@@ -19574,6 +19654,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -19629,6 +19725,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Board Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
             }
           },
           {
@@ -19700,6 +19812,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -19750,6 +19878,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Board Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
             }
           },
           {
@@ -19816,6 +19960,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -19873,6 +20033,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Board Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
             }
           },
           {
@@ -19956,6 +20132,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -20034,6 +20226,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -20084,6 +20292,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Board Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
             }
           },
           {
@@ -20167,6 +20391,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -20227,6 +20467,22 @@
         "operationId": "list_stickers_v1_stickers_get",
         "parameters": [
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -20284,6 +20540,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Sticker Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
             }
           },
           {
@@ -20355,6 +20627,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -20405,6 +20693,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Board Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
             }
           },
           {
@@ -20495,6 +20799,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -20572,6 +20892,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -20632,6 +20968,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Sticker Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
             }
           },
           {
@@ -20721,6 +21073,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Sticker Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
             }
           },
           {
@@ -24923,6 +25291,22 @@
             "description": "A key unique to one logical operation, repeated on each retry of it: a retry returns the first outcome and applies nothing again."
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -25046,6 +25430,22 @@
             "description": "The next_cursor of the previous page; absent for the first page."
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -25106,6 +25506,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -25161,6 +25577,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Room Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
             }
           },
           {
@@ -25234,6 +25666,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -25303,6 +25751,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -25362,6 +25826,22 @@
             "schema": {
               "type": "string",
               "title": "Identity"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
             }
           },
           {
@@ -25478,6 +25958,22 @@
             }
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -25533,6 +26029,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Room Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
             }
           },
           {
