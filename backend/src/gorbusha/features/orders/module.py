@@ -12,6 +12,7 @@ from gorbusha.features.orders.application.account_data import (
     OrdersAccountData,
 )
 from gorbusha.features.orders.application.drafts import Drafts
+from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.channels.http.drafts import build_drafts_router
 from gorbusha.features.orders.infrastructure.records import ORDERS_MODELS
 
@@ -23,6 +24,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         http_routers=(
             build_drafts_router(
                 Drafts(services.transactions, services.ports),
+                DraftSender(services.transactions, services.ports),
                 services.transactions,
                 services.ports,
             ),

@@ -44,11 +44,17 @@ class MarketStockService:
             )
             account = await reader.account(session, supplier_org_id)
         supplier_name = "" if account is None else account.name
+        supplier_city = "" if account is None else account.city
+        supplier_contact = "" if account is None else account.contact_name
+        supplier_phone = "" if account is None else account.phone
         return {
             row.product_id: MarketQuote(
                 product_id=row.product_id,
                 supplier_org_id=row.org_id,
                 supplier_name=supplier_name,
+                supplier_city=supplier_city,
+                supplier_contact=supplier_contact,
+                supplier_phone=supplier_phone,
                 name=row.name,
                 sku=row.sku,
                 price=row.sale_price,

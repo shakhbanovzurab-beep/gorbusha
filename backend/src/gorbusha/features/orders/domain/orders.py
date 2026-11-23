@@ -31,6 +31,7 @@ class DraftStatus(StrEnum):
     """A draft is open until it is sent and split."""
 
     OPEN = "open"
+    SENDING = "sending"
     SPLIT = "split"
 
 

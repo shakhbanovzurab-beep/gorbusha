@@ -17,11 +17,13 @@ from gorbusha.features.orders.application.drafts import (
     DraftPatch,
     Drafts,
 )
+from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.channels.http.access import (
     AccountDependency,
     OrderAccess,
     require_store,
 )
+from gorbusha.features.orders.channels.http.order_out import OrderList, order_out
 
 
 class DraftItemOut(BaseModel):
@@ -127,13 +129,25 @@ def draft_out(facts: DraftFacts) -> DraftOut:
 
 
 def build_drafts_router(
-    drafts: Drafts, transactions: HomeTransactions, ports: PortDirectory
+    drafts: Drafts,
+    sender: DraftSender,
+    transactions: HomeTransactions,
+    ports: PortDirectory,
 ) -> APIRouter:
     """The store's open draft and its lines."""
     router = APIRouter(prefix="/v1/drafts", tags=["orders"])
     dependency = require_store(transactions, ports)
     _draft_routes(router, drafts, dependency)
     _item_routes(router, drafts, dependency)
+
+    @router.post("/{draft_id}/send")
+    async def send_draft(
+        draft_id: UUID, access: Annotated[OrderAccess, Depends(dependency)]
+    ) -> OrderList:
+        """Split the draft into one order per supplier; a repeat returns the same orders."""
+        found = await sender.send(access.home, access.account_id, access.user_id, draft_id)
+        return OrderList(items=[order_out(item) for item in found])
+
     return router
 
 

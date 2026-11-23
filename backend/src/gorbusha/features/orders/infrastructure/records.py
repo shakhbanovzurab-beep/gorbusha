@@ -22,7 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from gorbusha.core.db.model_base import ModelBase
 
 STATUSES = "'sent', 'processing', 'packed', 'shipped', 'delivered', 'cancelled'"
-DRAFT_STATUSES = "'open', 'split'"
+DRAFT_STATUSES = "'open', 'sending', 'split'"
 DELIVERY = "'pickup', 'courier', 'transport'"
 PAYMENT = "'pending', 'paid'"
 ACTOR_SIDES = "'store', 'supplier', 'system'"

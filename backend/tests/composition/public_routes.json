@@ -274,6 +274,7 @@
     "POST /v1/connectors/{app}/credentials",
     "POST /v1/drafts",
     "POST /v1/drafts/{draft_id}/items",
+    "POST /v1/drafts/{draft_id}/send",
     "POST /v1/files",
     "POST /v1/files/folders",
     "POST /v1/files/{file_id}/copy",

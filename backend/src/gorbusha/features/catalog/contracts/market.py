@@ -17,6 +17,9 @@ class MarketQuote:
     product_id: UUID
     supplier_org_id: UUID
     supplier_name: str
+    supplier_city: str
+    supplier_contact: str
+    supplier_phone: str
     name: str
     sku: str | None
     price: Decimal

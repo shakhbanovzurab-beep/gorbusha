@@ -1608,6 +1608,26 @@ export interface paths {
         patch: operations["change_quantity_v1_drafts__draft_id__items__item_id__patch"];
         trace?: never;
     };
+    "/v1/drafts/{draft_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Draft
+         * @description Split the draft into one order per supplier; a repeat returns the same orders.
+         */
+        post: operations["send_draft_v1_drafts__draft_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/plans": {
         parameters: {
             query?: never;
@@ -10104,6 +10124,133 @@ export interface components {
             uploaded_at: string;
         };
         /**
+         * OrderEventOut
+         * @description One event of the order's timeline.
+         */
+        OrderEventOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** From Status */
+            from_status: string | null;
+            /** To Status */
+            to_status: string;
+            /** Actor User Id */
+            actor_user_id: string | null;
+            /** Actor Side */
+            actor_side: string;
+            /** Note */
+            note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * OrderItemOut
+         * @description One snapshotted order line.
+         */
+        OrderItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /** Sku */
+            sku: string | null;
+            /** Quantity */
+            quantity: number;
+            /** Price */
+            price: string;
+            /** Currency */
+            currency: string;
+        };
+        /**
+         * OrderList
+         * @description A page-less list of orders.
+         */
+        OrderList: {
+            /** Items */
+            items: components["schemas"]["OrderOut"][];
+        };
+        /**
+         * OrderOut
+         * @description An order as either side sees it.
+         */
+        OrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /**
+             * Store Id
+             * Format: uuid
+             */
+            store_id: string;
+            /** Store Name */
+            store_name: string;
+            /** Store City */
+            store_city: string;
+            /** Store Contact */
+            store_contact: string;
+            /** Store Phone */
+            store_phone: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Supplier City */
+            supplier_city: string;
+            /** Supplier Contact */
+            supplier_contact: string;
+            /** Supplier Phone */
+            supplier_phone: string;
+            /** Status */
+            status: string;
+            /** Payment */
+            payment: string;
+            /** Delivery */
+            delivery: string;
+            /** Comment */
+            comment: string;
+            /** Expected At */
+            expected_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Total */
+            total: string;
+            /** Units */
+            units: number;
+            /** Items */
+            items: components["schemas"]["OrderItemOut"][];
+            /** Events */
+            events: components["schemas"]["OrderEventOut"][];
+        };
+        /**
          * OriginOut
          * @description Where the proposal came from.
          */
@@ -16999,6 +17146,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_draft_v1_drafts__draft_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderList"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
