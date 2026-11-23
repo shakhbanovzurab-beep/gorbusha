@@ -37,6 +37,7 @@ from gorbusha.features.sales.module import SALES
 from gorbusha.features.studio.module import STUDIO
 from gorbusha.features.support.module import SUPPORT
 from gorbusha.features.tasks.module import TASKS
+from gorbusha.features.whiteboards.module import WHITEBOARDS
 from gorbusha.features.workspaces.module import WORKSPACES
 
 FEATURES: tuple[FeatureModule, ...] = (
@@ -55,6 +56,7 @@ FEATURES: tuple[FeatureModule, ...] = (
     FILES,
     NOTES,
     TASKS,
+    WHITEBOARDS,
     CONNECTORS,
     AGENT,
     CAPTURE,

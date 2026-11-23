@@ -1,0 +1,14 @@
+{
+  "title": "Whiteboards",
+  "new": "Nieuw bord",
+  "emptyTitle": "Nog geen borden",
+  "emptyText": "Maak een bord voor een plan, schema of vergadering.",
+  "untitled": "Naamloos bord",
+  "delete": "Verwijderen",
+  "duplicate": "Dupliceren",
+  "saved": "Opgeslagen",
+  "saving": "Opslaan…",
+  "failed": "Opslaan mislukt",
+  "tooLarge": "Bord is te groot",
+  "back": "Terug naar borden"
+}

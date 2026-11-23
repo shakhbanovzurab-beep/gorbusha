@@ -1,0 +1,14 @@
+{
+  "title": "Panolar",
+  "new": "Yeni pano",
+  "emptyTitle": "Henüz pano yok",
+  "emptyText": "Plan, şema veya toplantı için bir pano oluşturun.",
+  "untitled": "Başlıksız pano",
+  "delete": "Sil",
+  "duplicate": "Kopyasını oluştur",
+  "saved": "Kaydedildi",
+  "saving": "Kaydediliyor…",
+  "failed": "Kaydedilemedi",
+  "tooLarge": "Pano çok büyük",
+  "back": "Panolara dön"
+}

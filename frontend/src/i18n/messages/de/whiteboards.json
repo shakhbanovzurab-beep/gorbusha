@@ -1,0 +1,14 @@
+{
+  "title": "Whiteboards",
+  "new": "Neues Board",
+  "emptyTitle": "Noch keine Boards",
+  "emptyText": "Erstellen Sie ein Board für Plan, Schema oder Meeting.",
+  "untitled": "Unbenanntes Board",
+  "delete": "Löschen",
+  "duplicate": "Duplizieren",
+  "saved": "Gespeichert",
+  "saving": "Speichern…",
+  "failed": "Board konnte nicht gespeichert werden",
+  "tooLarge": "Board ist zu groß",
+  "back": "Zurück zu den Boards"
+}

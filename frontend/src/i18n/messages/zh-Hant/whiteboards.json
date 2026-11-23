@@ -1,0 +1,14 @@
+{
+  "title": "白板",
+  "new": "新白板",
+  "emptyTitle": "尚無白板",
+  "emptyText": "為計畫、圖表或會議建立白板。",
+  "untitled": "未命名白板",
+  "delete": "刪除",
+  "duplicate": "複製",
+  "saved": "已儲存",
+  "saving": "儲存中…",
+  "failed": "無法儲存",
+  "tooLarge": "白板過大",
+  "back": "返回白板"
+}

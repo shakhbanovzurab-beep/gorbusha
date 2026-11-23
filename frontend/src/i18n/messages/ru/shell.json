@@ -24,7 +24,8 @@
     "downloadApp": "Скачать приложение",
     "appGroup": "Приложение",
     "workspacesGroup": "Пространства",
-    "mail": "Почта"
+    "mail": "Почта",
+    "whiteboards": "Доски"
   },
   "workspaceNav": {
     "home": "Главная",

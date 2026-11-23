@@ -1,0 +1,32 @@
+"""The whiteboards slice as composition sees it (G8.13)."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Final
+
+from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.whiteboards.application.boards import Whiteboards
+from gorbusha.features.whiteboards.channels.http.boards import build_whiteboards_router
+from gorbusha.features.whiteboards.channels.live import SessionParts, WhiteboardSessions
+from gorbusha.features.whiteboards.channels.ws import build_whiteboards_ws_router
+from gorbusha.features.whiteboards.infrastructure.records import Scene, Whiteboard
+
+
+@asynccontextmanager
+async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
+    """The board routes and their live socket."""
+    boards = Whiteboards(services.transactions)
+    sessions = WhiteboardSessions(
+        SessionParts(services.transactions, services.ports, boards, services.valkey)
+    )
+    yield FeatureParts(
+        http_routers=(build_whiteboards_router(boards, services.transactions, services.ports),),
+        ws_routers=(build_whiteboards_ws_router(services.sockets, sessions),),
+    )
+
+
+WHITEBOARDS: Final = FeatureModule(
+    name="whiteboards",
+    build=build,
+    models=(Whiteboard, Scene),
+)

@@ -1,0 +1,14 @@
+{
+  "title": "Bảng trắng",
+  "new": "Bảng mới",
+  "emptyTitle": "Chưa có bảng",
+  "emptyText": "Tạo bảng cho kế hoạch, sơ đồ hoặc cuộc họp.",
+  "untitled": "Bảng chưa có tiêu đề",
+  "delete": "Xóa",
+  "duplicate": "Nhân bản",
+  "saved": "Đã lưu",
+  "saving": "Đang lưu…",
+  "failed": "Không thể lưu",
+  "tooLarge": "Bảng quá lớn",
+  "back": "Quay lại bảng"
+}

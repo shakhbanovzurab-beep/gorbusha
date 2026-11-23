@@ -1,0 +1,14 @@
+{
+  "title": "Tableaux",
+  "new": "Nouveau tableau",
+  "emptyTitle": "Aucun tableau",
+  "emptyText": "Créez un tableau pour un plan, un schéma ou une réunion.",
+  "untitled": "Tableau sans titre",
+  "delete": "Supprimer",
+  "duplicate": "Dupliquer",
+  "saved": "Enregistré",
+  "saving": "Enregistrement…",
+  "failed": "Impossible d’enregistrer",
+  "tooLarge": "Tableau trop volumineux",
+  "back": "Retour aux tableaux"
+}

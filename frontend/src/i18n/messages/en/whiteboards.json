@@ -1,0 +1,14 @@
+{
+  "title": "Whiteboards",
+  "new": "New board",
+  "emptyTitle": "No boards yet",
+  "emptyText": "Create a board for a plan, a scheme or a meeting.",
+  "untitled": "Untitled board",
+  "delete": "Delete",
+  "duplicate": "Duplicate",
+  "saved": "Saved",
+  "saving": "Saving…",
+  "failed": "Could not save",
+  "tooLarge": "Board is too large",
+  "back": "Back to boards"
+}

@@ -24,7 +24,8 @@
     "downloadApp": "Descargar la app",
     "appGroup": "Aplicación",
     "workspacesGroup": "Espacios de trabajo",
-    "mail": "Correo"
+    "mail": "Correo",
+    "whiteboards": "Pizarras"
   },
   "workspaceNav": {
     "home": "Inicio",

@@ -1,0 +1,14 @@
+{
+  "title": "Lavagne",
+  "new": "Nuova bacheca",
+  "emptyTitle": "Nessuna bacheca",
+  "emptyText": "Crea una bacheca per un piano, uno schema o una riunione.",
+  "untitled": "Bacheca senza titolo",
+  "delete": "Elimina",
+  "duplicate": "Duplica",
+  "saved": "Salvato",
+  "saving": "Salvataggio…",
+  "failed": "Impossibile salvare",
+  "tooLarge": "Bacheca troppo grande",
+  "back": "Torna alle lavagne"
+}

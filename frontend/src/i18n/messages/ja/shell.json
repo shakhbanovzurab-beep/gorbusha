@@ -24,7 +24,8 @@
     "downloadApp": "アプリをダウンロード",
     "appGroup": "アプリ",
     "workspacesGroup": "ワークスペース",
-    "mail": "メール"
+    "mail": "メール",
+    "whiteboards": "ホワイトボード"
   },
   "workspaceNav": {
     "home": "ホーム",

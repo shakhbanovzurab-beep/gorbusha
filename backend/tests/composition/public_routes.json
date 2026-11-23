@@ -54,6 +54,7 @@
     "DELETE /v1/tasks/{task_id}/subtasks/{subtask_id}",
     "DELETE /v1/tasks/{task_id}/timer",
     "DELETE /v1/tasks/{task_id}/values/{sticker_id}",
+    "DELETE /v1/whiteboards/{board_id}",
     "GET /email/{name}",
     "GET /v1/access/role",
     "GET /v1/account",
@@ -204,6 +205,9 @@
     "GET /v1/tasks/{task_id}/attachments/{attachment_id}/download",
     "GET /v1/tasks/{task_id}/comments",
     "GET /v1/unsubscribe",
+    "GET /v1/whiteboards",
+    "GET /v1/whiteboards/{board_id}",
+    "GET /v1/whiteboards/{board_id}/scene",
     "PATCH /v1/account/team/{membership_id}",
     "PATCH /v1/admin/agent/threads/{thread_id}",
     "PATCH /v1/admin/ai-models/{model_id}",
@@ -247,6 +251,7 @@
     "PATCH /v1/tasks/{task_id}",
     "PATCH /v1/tasks/{task_id}/comments/{comment_id}",
     "PATCH /v1/tasks/{task_id}/subtasks/{subtask_id}",
+    "PATCH /v1/whiteboards/{board_id}",
     "POST /v1/account/invitations/{token}/accept",
     "POST /v1/account/ownership/transfer",
     "POST /v1/account/team/invitations",
@@ -404,6 +409,8 @@
     "POST /v1/tasks/{task_id}/timer/resume",
     "POST /v1/telegram/webhook/{account}",
     "POST /v1/unsubscribe",
+    "POST /v1/whiteboards",
+    "POST /v1/whiteboards/{board_id}/duplicate",
     "POST /v1/ws/tickets",
     "PUT /v1/admin/ai-models/defaults/{role}",
     "PUT /v1/agent/messages/{message_id}/feedback",
@@ -427,10 +434,12 @@
     "PUT /v1/studio/models/roles/{role}",
     "PUT /v1/studio/prompts/active",
     "PUT /v1/tasks/{task_id}/timer",
-    "PUT /v1/tasks/{task_id}/values/{sticker_id}"
+    "PUT /v1/tasks/{task_id}/values/{sticker_id}",
+    "PUT /v1/whiteboards/{board_id}/scene"
   ],
   "ws": [
     "GET /v1/health",
+    "WS /v1/whiteboards/{board_id}/live",
     "WS /v1/ws/messaging",
     "WS /v1/ws/voice"
   ]

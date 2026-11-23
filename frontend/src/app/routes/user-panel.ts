@@ -21,6 +21,8 @@ export const userPanelRoutes: RouteObject[] = [
         ],
       },
       { path: "kanban", ...page(() => import("../pages/user/kanban")) },
+      { path: "whiteboards", ...page(() => import("../pages/user/whiteboards")) },
+      { path: "whiteboards/:id", ...page(() => import("../pages/user/whiteboard")) },
       { path: "meetings", ...page(() => import("../pages/user/meetings")) },
       { path: "notes", ...page(() => import("../pages/user/notes")) },
       {

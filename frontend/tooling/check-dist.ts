@@ -16,6 +16,8 @@ const CHUNK_BUDGET = 170 * KB;
 // их заново.
 const BOARD_BUDGETS: [RegExp, number][] = [
   [/^assets\/board-editor-[\w-]+\.js$/, 345 * KB],
+  // Второй вход в тот же редактор (доски кабинета) делит его модули в общий prod-чанк.
+  [/^assets\/prod-[\w-]+\.js$/, 345 * KB],
   [/^assets\/chunk-EIO257PC-[\w-]+\.js$/, 740 * KB],
 ];
 const budgetOf = (name: string) => BOARD_BUDGETS.find(([pattern]) => pattern.test(name))?.[1] ?? CHUNK_BUDGET;

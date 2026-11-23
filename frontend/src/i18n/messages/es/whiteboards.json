@@ -1,0 +1,14 @@
+{
+  "title": "Pizarras",
+  "new": "Nueva pizarra",
+  "emptyTitle": "Aún no hay pizarras",
+  "emptyText": "Crea una pizarra para un plan, esquema o reunión.",
+  "untitled": "Pizarra sin título",
+  "delete": "Eliminar",
+  "duplicate": "Duplicar",
+  "saved": "Guardado",
+  "saving": "Guardando…",
+  "failed": "No se pudo guardar",
+  "tooLarge": "La pizarra es demasiado grande",
+  "back": "Volver a las pizarras"
+}

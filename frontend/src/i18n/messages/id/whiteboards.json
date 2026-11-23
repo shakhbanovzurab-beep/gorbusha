@@ -1,0 +1,14 @@
+{
+  "title": "Papan tulis",
+  "new": "Papan baru",
+  "emptyTitle": "Belum ada papan",
+  "emptyText": "Buat papan untuk rencana, skema, atau rapat.",
+  "untitled": "Papan tanpa judul",
+  "delete": "Hapus",
+  "duplicate": "Duplikat",
+  "saved": "Tersimpan",
+  "saving": "Menyimpan…",
+  "failed": "Tidak dapat menyimpan",
+  "tooLarge": "Papan terlalu besar",
+  "back": "Kembali ke papan"
+}

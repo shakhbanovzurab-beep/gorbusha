@@ -22,6 +22,8 @@ export const storePanelRoutes: RouteObject[] = [
       { path: "meetings", ...page(() => import("../pages/store/meetings")) },
       { path: "calendar", ...page(() => import("../pages/store/calendar")) },
       { path: "kanban", ...page(() => import("../pages/store/kanban")) },
+      { path: "whiteboards", ...page(() => import("../pages/store/whiteboards")) },
+      { path: "whiteboards/:id", ...page(() => import("../pages/store/whiteboard")) },
       {
         path: "file-manager",
         ...page(() => import("../layouts/store-file-manager")),

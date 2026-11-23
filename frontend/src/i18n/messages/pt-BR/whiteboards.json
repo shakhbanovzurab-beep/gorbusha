@@ -1,0 +1,14 @@
+{
+  "title": "Lousas",
+  "new": "Nova lousa",
+  "emptyTitle": "Ainda não há lousas",
+  "emptyText": "Crie uma lousa para um plano, esquema ou reunião.",
+  "untitled": "Lousa sem título",
+  "delete": "Excluir",
+  "duplicate": "Duplicar",
+  "saved": "Salvo",
+  "saving": "Salvando…",
+  "failed": "Não foi possível salvar",
+  "tooLarge": "A lousa é grande demais",
+  "back": "Voltar às lousas"
+}

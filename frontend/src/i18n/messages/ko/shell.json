@@ -24,7 +24,8 @@
     "downloadApp": "앱 다운로드",
     "appGroup": "앱",
     "workspacesGroup": "워크스페이스",
-    "mail": "메일"
+    "mail": "메일",
+    "whiteboards": "화이트보드"
   },
   "workspaceNav": {
     "home": "홈",
