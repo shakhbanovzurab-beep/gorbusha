@@ -147,6 +147,18 @@ async def test_a_ready_upload_is_claimed_once_for_its_purpose_and_a_repeat_answe
     assert await usage(upload_bench, Home.EU, who.user_id) == (512, 0)
 
 
+async def test_a_price_list_upload_starts_for_the_catalogue(
+    upload_bench: UploadBench,
+) -> None:
+    who = person(Home.RU, uuid.uuid4())
+
+    view = await started(upload_bench, who, 64, UploadPurpose.PRICE_LIST)
+
+    assert view.purpose is UploadPurpose.PRICE_LIST
+    assert view.links[0].request.url
+    assert await usage(upload_bench, Home.RU, who.user_id) == (0, 0)
+
+
 async def test_the_plan_and_the_purpose_bound_what_may_start(upload_bench: UploadBench) -> None:
     who = person(Home.RU, uuid.uuid4())
     upload_bench.plan.file_manager_gb = 1
