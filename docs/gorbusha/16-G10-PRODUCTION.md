@@ -64,3 +64,26 @@ The package is not signed off until the owner records in the cutover runbook: th
 backup dates, the load numbers, the security review result, the staging smoke, the go/no-go
 names and the first production transaction's ids. Until then this document is the
 implementation record, not a production certificate.
+
+## Local rehearsal, 2026-11-23
+
+These runs exercise the scripts, not the promised capacity: the local host has a developer
+data set, no seeded 2.5 M listings, no PITR archive and no external attacker.
+
+- **Load probe (HTTP path).** `cabinet_load.py` against the local API, `/v1/health`,
+  concurrency 10, 10 s: **7 980 requests, 0 failures, 200 only; p50 6.1 ms, p95 36.8 ms,
+  p99 122.2 ms, mean 12.5 ms** (ceiling 300 ms). This measures the edge and framework path;
+  the market/order/dashboard queries still need the seeded copy and `EXPLAIN (ANALYZE,
+  BUFFERS)`.
+- **Secret scan.** `scripts/ci/check_secrets.py`: no high-signal secrets in tracked files.
+- **Cutover smoke.** `scripts/smoke/cutover.sh` against `http://127.0.0.1:8000` with
+  `CUTOVER_EXPECT_DOCS_CLOSED=0`: `health` 200. The account, catalogue, orders, support and
+  calendar checks need `CUTOVER_TOKEN`; the script refuses nothing when it is absent, so this
+  run proves only the public edge.
+- **Restore rehearsal.** Not run: it needs a second database and a PITR archive. The script
+  refuses to run against its source; the real rehearsal records RPO/RTO per home.
+
+**Still not signed off.** The production host, domain/TLS, LiveKit/TURN, acquirer and
+Telegram credentials, a seeded staging copy, a PITR rehearsal and an external penetration
+test are absent. The go/no-go and the first production transaction stay open until the owner
+records them in [cutover.md](../runbooks/cutover.md).

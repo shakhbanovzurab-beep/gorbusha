@@ -93,12 +93,11 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   `/v1/open` reads and writes, per-key rate limits, the request journal, signed webhooks with SSRF protection,
   the Telegram bot and the playground are live; Settings › API reads the real routes and the mock handlers are
   gone. Details: [11-G5-API-ACCESS.md](11-G5-API-ACCESS.md).
-- **G10 (production hardening) is prepared in the working tree.** The repository now holds the load probe,
-  high-signal secret scan, cutover smoke, restore-rehearsal script, production deployment notes and the
-  operational runbooks (backup/restore, security review, onboarding/moderation, imports, webhooks, payments,
-  incidents, cutover). CI, the images, staging release/rollback and the observability stack were already in
-  place; the measured load numbers, external penetration test and the production go/no-go need the real host
-  and credentials. Details: [16-G10-PRODUCTION.md](16-G10-PRODUCTION.md).
+- **G10 (production hardening) is prepared, not signed off.** The repository holds the load probe, secret
+  scan, cutover smoke, restore-rehearsal script, deployment notes and runbooks. The local rehearsal recorded
+  7 980 requests with 0 failures and p95 36.8 ms on the health path, and the secret scan is clean; the seeded
+  load numbers, PITR rehearsal, external penetration test and production go/no-go need the real host and
+  credentials. Details: [16-G10-PRODUCTION.md](16-G10-PRODUCTION.md).
 - **G9 (frontend adaptation) is implemented in the working tree.** Shipped slices no longer register mock
   handlers; orphaned hubs, knowledge base, productivity, desktop download, mail and inbox screens are deleted;
   notes/calendar routes and Leo's page list match the router; the build contains no mocks. Details:
