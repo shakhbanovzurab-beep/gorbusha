@@ -16,15 +16,11 @@ if (OUT) mkdirSync(OUT, { recursive: true });
 
 /** Screens checked in Arabic; the list grows with each localization phase. */
 const SCREENS = [
-  "/app/productivity",
   "/app/kanban",
   "/app/notes",
   "/app/file-manager",
-  "/app/knowledge-base",
-  "/app/studio",
   "/app/calendar",
   "/app/hub",
-  "/app/inbox",
   "/app/w/lumen",
   "/app/w/lumen/settings",
 ];

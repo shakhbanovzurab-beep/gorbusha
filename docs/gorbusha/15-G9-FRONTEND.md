@@ -10,8 +10,8 @@ orphaned screens are gone; the gates are green and the production build contains
    handlers that were still registered beside them for identity, file manager, meetings,
    studio, admin users, admin AI models, admin LiveKit and admin platform prompts.
 2. **Orphaned screens deleted.** Hubs, knowledge base, productivity, desktop download,
-   mail/inbox (both panels), the standalone chats OAuth branch and the standalone Studio
-   page are removed together with their routes and feature folders. `notes` stays and its
+   mail/inbox (both panels), admin apps/errors, the standalone chats OAuth branch and the
+   standalone Studio page are removed together with their routes, mocks and feature folders. `notes` stays and its
    detail route is mounted; meetings stay account-only, without workspace sharing cards.
 3. **Leo's page list matches the router.** `/app/inbox`, `/app/mail` and the orphaned pages
    are gone from `cabinet_pages`; notes and calendar remain. The router/Leo test is green.
@@ -36,7 +36,7 @@ orphaned screens are gone; the gates are green and the production build contains
 ## Remaining mocks
 
 Mocks still registered are for slices whose admin/payment API is not published yet:
-admin apps/releases, admin billing, admin errors, admin plans/promo codes, the payment
+admin billing, admin plans/promo codes, the payment
 checkout/sales-inquiry part of upgrade, and the retained workspace/chats development
 widgets that are not routed. They are development-only; the production build strips them.
 `dev:api` covers every routed screen of the shipped slices.

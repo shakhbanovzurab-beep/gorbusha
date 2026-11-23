@@ -13,16 +13,11 @@ export type SuggestionSet =
   | "studio";
 
 const BY_PREFIX: readonly [prefix: string, set: SuggestionSet][] = [
-  ["/app/hub/", "hub"],
-  ["/app/w/", "workspace"],
-  ["/app/productivity", "productivity"],
-  ["/app/mail", "mail"],
   ["/app/calendar", "calendar"],
   ["/app/kanban", "kanban"],
   ["/app/meetings", "meetings"],
   ["/app/notes", "notes"],
   ["/app/file-manager", "fileManager"],
-  ["/app/studio", "studio"],
 ];
 
 export const suggestionSet = (pathname: string): SuggestionSet =>

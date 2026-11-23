@@ -1,4 +1,4 @@
-import { CalendarDays, Home, KanbanSquare, LifeBuoy, Mail } from "lucide-react";
+import { CalendarDays, Home, KanbanSquare, LifeBuoy, NotebookPen } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { PageMeta } from "@/app/root/page-meta";
@@ -13,7 +13,7 @@ const HOME = "/app/dashboard";
 
 // Section names come from the shell's navigation catalog, so they read as they do in the sidebar.
 const SHORTCUTS = [
-  { href: "/app/mail", key: "nav.email", icon: Mail },
+  { href: "/app/notes", key: "nav.notes", icon: NotebookPen },
   { href: "/app/calendar", key: "nav.calendar", icon: CalendarDays },
   { href: "/app/kanban", key: "nav.kanban", icon: KanbanSquare },
   { href: "/app/support", key: "userMenu.support", icon: LifeBuoy },

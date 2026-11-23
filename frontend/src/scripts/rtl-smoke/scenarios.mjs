@@ -8,7 +8,7 @@ const switchLanguage = {
   name: "switch language from the user menu",
   language: "en",
   async run({ page, base, expect }) {
-    await page.goto(new URL("/app/productivity", base).href, { waitUntil: "networkidle" });
+    await page.goto(new URL("/app/calendar", base).href, { waitUntil: "networkidle" });
     await page.evaluate(() => {
       window.__sameDocument = true;
     });
