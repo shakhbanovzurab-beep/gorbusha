@@ -157,7 +157,7 @@ class TurnStarter:
             earlier = await parts.effects.recorded(session, effect, TurnMade)
             if earlier is not None:
                 return earlier.run_id
-            await parts.threads.visible_thread(session, principal.user_id, thread_id)
+            thread = await parts.threads.visible_thread(session, principal.user_id, thread_id)
             consent = await parts.ports.get(CONSENT_READER).cross_border(session, principal.user_id)
             stored = await session.get(AgentSettingsRecord, principal.user_id)
             memory = await memory_switches(parts.ports, session, principal.user_id)
@@ -181,7 +181,8 @@ class TurnStarter:
         leo = tuple(s.value for s in Switch if preferences.switched_on(s))
         switches = () if operator else (*leo, *memory)
         terms = TurnPayload(
-            home=principal.home, user_id=principal.user_id, run_id=new_id(), thread_id=thread_id,
+            home=principal.home, user_id=principal.user_id, org_id=thread.org_id,
+            run_id=new_id(), thread_id=thread_id,
             started_at=received, question_id=again.question_id or new_id(),
             reply_id=new_id(), language=language,
             length=preferences.response_length, cross_border_consent=consent,

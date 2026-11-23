@@ -7,7 +7,6 @@ from typing import Annotated
 from fastapi import Depends, Header
 
 from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
@@ -32,11 +31,7 @@ def board_principal(
             TenancyScope(person.home, person.user_id), read_only=True
         ) as session:
             memberships = await ports.get(ACCOUNT_READER).memberships(session, person.user_id)
-        try:
-            membership = choose_account(memberships, portal_role, Permission.CABINET)
-        except AppError:
-            # A test's bearer may have no membership; personal boards still work.
-            return person
+        membership = choose_account(memberships, portal_role, Permission.CABINET)
         return replace(person, account_id=membership.org_id)
 
     return dependency

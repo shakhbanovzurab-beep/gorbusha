@@ -103,7 +103,10 @@ class MeetingReads:
     ) -> ToolResult[FoundMeetings]:
         """Meetings matching the title and days, newest first."""
         user_id = meeting_viewer(context)
-        statement = visible_meetings(self._ports.get(ACCESS_POLICY), Viewer(user_id))
+        statement = visible_meetings(
+            self._ports.get(ACCESS_POLICY),
+            Viewer(user_id, account_id=context.scope.org_id),
+        )
         if arguments.query is not None:
             statement = statement.where(
                 MeetingRecord.title.icontains(arguments.query, autoescape=True)
@@ -121,7 +124,9 @@ class MeetingReads:
             found = list(await session.scalars(statement))
             cards = await cards_of(session, found[: arguments.limit], user_id)
             policy = self._ports.get(ACCESS_POLICY)
-            spaces = await meeting_spaces(session, policy, user_id, found[: arguments.limit])
+            spaces = await meeting_spaces(
+                session, policy, user_id, found[: arguments.limit], context.scope.org_id
+            )
         meetings = [
             FoundMeeting(
                 meeting_id=c.meeting_id, title=c.title, started_at=c.started_at,
@@ -241,7 +246,8 @@ class MeetingReads:
         self, session: AsyncSession, context: ToolContext, meeting_id: UUID
     ) -> MeetingRecord | None:
         statement = visible_meetings(
-            self._ports.get(ACCESS_POLICY), Viewer(meeting_viewer(context))
+            self._ports.get(ACCESS_POLICY),
+            Viewer(meeting_viewer(context), account_id=context.scope.org_id),
         )
         meeting: MeetingRecord | None = await session.scalar(
             statement.where(MeetingRecord.id == meeting_id)
@@ -253,7 +259,9 @@ class MeetingReads:
     ) -> UUID | None:
         """The meeting's space as Leo names its source."""
         policy, viewer = self._ports.get(ACCESS_POLICY), meeting_viewer(context)
-        return (await meeting_spaces(session, policy, viewer, [meeting]))[meeting.id]
+        return (await meeting_spaces(session, policy, viewer, [meeting], context.scope.org_id))[
+            meeting.id
+        ]
 
     async def _counts(self, session: AsyncSession, meeting_id: UUID) -> FindingCounts:
         run = await session.scalar(

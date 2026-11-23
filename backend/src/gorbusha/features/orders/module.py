@@ -16,6 +16,7 @@ from gorbusha.features.orders.application.expiry import ExpireReservations
 from gorbusha.features.orders.application.open_orders import OpenOrderService
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender
+from gorbusha.features.orders.channels.agent_tools import ORDERS_TOOLS, order_tools
 from gorbusha.features.orders.channels.http.drafts import build_drafts_router
 from gorbusha.features.orders.channels.http.orders import build_orders_router
 from gorbusha.features.orders.channels.tasks import PERIODIC_JOBS, task_handlers
@@ -49,6 +50,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ExpireReservations(services.transactions, services.ports, services.outbox)
         ),
         periodic_jobs=PERIODIC_JOBS,
+        agent_tools=order_tools(services.transactions, services.ports, services.outbox),
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(OrdersAccountData(services.transactions)),
             OPEN_ORDERS.bind(
@@ -65,5 +67,6 @@ ORDERS: Final = FeatureModule(
     models=ORDERS_MODELS,
     events=ORDERS_EVENTS,
     account_data=(ORDERS_ACCOUNT_DATA,),
+    agent_tools=ORDERS_TOOLS,
     requires=(MARKET_STOCK,),
 )

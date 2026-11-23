@@ -23,6 +23,7 @@ from gorbusha.features.catalog.application.recompute import RecomputeListings
 from gorbusha.features.catalog.application.sql_query import SqlRunner
 from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.application.views import SavedViews
+from gorbusha.features.catalog.channels.agent_tools import CATALOG_TOOLS, catalog_tools
 from gorbusha.features.catalog.channels.http.automation import build_automation_router
 from gorbusha.features.catalog.channels.http.catalog import build_catalog_router
 from gorbusha.features.catalog.channels.http.exports import build_exports_router
@@ -79,6 +80,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         task_handlers=task_handlers(
             importer, RecomputeListings(services.transactions, services.outbox), exports
         ),
+        agent_tools=catalog_tools(services.transactions, services.ports),
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions, services.objects)),
             MARKET_STOCK.bind(MarketStockService(services.transactions, services.ports)),
@@ -94,5 +96,6 @@ CATALOG: Final = FeatureModule(
     models=CATALOG_MODELS,
     events=CATALOG_EVENTS,
     account_data=(CATALOG_ACCOUNT_DATA,),
+    agent_tools=CATALOG_TOOLS,
     requires=(UPLOADS,),
 )

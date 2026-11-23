@@ -58,7 +58,12 @@ def person(context: ToolContext) -> Person:
     if context.scope.user_id is None:
         message = "контекст инструмента без человека"
         raise ValueError(message)
-    return Person(context.scope.user_id, context.scope.home, 0)
+    return Person(
+        context.scope.user_id,
+        context.scope.home,
+        0,
+        account_id=context.scope.org_id,
+    )
 
 
 def shown(value: JsonValue) -> PreviewParam:

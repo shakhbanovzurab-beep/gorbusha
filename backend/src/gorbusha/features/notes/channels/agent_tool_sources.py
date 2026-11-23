@@ -40,12 +40,18 @@ def moment(ms: int) -> str:
 
 
 async def meeting_spaces(
-    session: AsyncSession, policy: AccessPolicy, viewer: UUID, meetings: Sequence[MeetingRecord]
+    session: AsyncSession,
+    policy: AccessPolicy,
+    viewer: UUID,
+    meetings: Sequence[MeetingRecord],
+    account_id: UUID | None = None,
 ) -> dict[UUID, UUID | None]:
     """Each meeting's space for Leo: its workspace, or the one a colleague's personal meeting
     is shared to the person through; None for the person's own."""
     spaces: dict[UUID, UUID | None] = {meeting.id: meeting.org_id for meeting in meetings}
     shared = [m.id for m in meetings if m.org_id is None and m.user_id != viewer]
     if shared:
-        spaces |= await policy.shared_into(session, MEETING_RESOURCE, shared, Viewer(viewer))
+        spaces |= await policy.shared_into(
+            session, MEETING_RESOURCE, shared, Viewer(viewer, account_id=account_id)
+        )
     return spaces

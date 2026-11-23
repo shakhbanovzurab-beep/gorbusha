@@ -20,6 +20,7 @@ from gorbusha.features.analytics.application.reconcile import (
 )
 from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
+from gorbusha.features.analytics.channels.agent_tools import ANALYTICS_TOOLS, analytics_tools
 from gorbusha.features.analytics.channels.http.ecosystem import build_ecosystem_router
 from gorbusha.features.analytics.channels.http.store import build_store_router
 from gorbusha.features.analytics.channels.http.supplier import build_supplier_router
@@ -69,6 +70,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             AnalyticsRebuild(services.transactions, projector, ecosystem, reconciler, business)
         ),
         periodic_jobs=PERIODIC_JOBS,
+        agent_tools=analytics_tools(services.transactions, services.ports, business),
         provides=(ANALYTICS_MAINTENANCE.bind(maintenance),),
     )
 
@@ -78,4 +80,5 @@ ANALYTICS: Final = FeatureModule(
     build=build,
     models=ANALYTICS_MODELS,
     events=(ProjectionDrift,),
+    agent_tools=ANALYTICS_TOOLS,
 )

@@ -7,8 +7,11 @@ import uuid
 from gorbusha.core.ai.requests import ReasoningEffort
 from gorbusha.features.agent.domain.runs import ENDED_LOG
 from gorbusha.features.agent.infrastructure.run_keys import log_key
-from tests.features.agent.turn_bench import TurnBench, stream_of
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
+from tests.features.agent.turn_bench import HOME, TurnBench, bearer, stream_of
 from tests.harness.connections import fetch_rows, fetch_value
+from tests.support.access_model import MemberRow, WorkspaceRow, World
+from tests.support.isolation import write_world
 
 
 async def started_run(bench: TurnBench, thread: str) -> str:
@@ -137,3 +140,28 @@ async def test_a_turn_asked_to_think_longer_reasons_at_the_highest_effort(
     await turn_bench.ask(person, thread, "Thanks!")
 
     assert [call.reasoning for call in turn_bench.model.calls] == [ReasoningEffort.HIGH, None]
+
+
+async def test_a_workspace_thread_carries_its_account_into_the_turn(
+    turn_bench: TurnBench,
+) -> None:
+    person, org = uuid.uuid4(), uuid.uuid4()
+    await write_world(
+        turn_bench.connection,
+        MEETING_RESOURCE,
+        World(
+            workspaces=[WorkspaceRow(org, "active")],
+            members=[MemberRow(uuid.uuid4(), org, person, "owner", "active")],
+        ),
+    )
+    made = await turn_bench.http.post(
+        "/v1/agent/threads",
+        json={"scope": {"kind": "workspace", "workspace_id": str(org)}},
+        headers=bearer((HOME, person)) | {"Idempotency-Key": uuid.uuid4().hex},
+    )
+    assert made.status_code == 201, made.text
+    thread = str(made.json()["id"])
+
+    await turn_bench.ask(person, thread, "What is in this account?")
+
+    assert turn_bench.queue.sent[-1].org_id == org

@@ -21,7 +21,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.tasks.application.board_access import incoming_board, shown
+from gorbusha.features.tasks.application.board_access import (
+    incoming_board,
+    shown,
+    visible_boards,
+)
 from gorbusha.features.tasks.application.landing import landing_spots
 from gorbusha.features.tasks.application.placements import board_columns
 from gorbusha.features.tasks.application.task_query import OPEN, StatusFilter, TaskQuery, filters_of
@@ -110,12 +114,14 @@ class LeoReads:
         self._ports = ports
         self._clock = clock
 
-    def _readable(self, viewer: UUID) -> ColumnElement[bool]:
-        return self._ports.get(ACCESS_POLICY).readable(TASK_RESOURCE, Viewer(viewer))
+    def _readable(self, viewer: UUID, account_id: UUID | None = None) -> ColumnElement[bool]:
+        return self._ports.get(ACCESS_POLICY).readable(
+            TASK_RESOURCE, Viewer(viewer, account_id=account_id)
+        )
 
     async def search(self, scope: TenancyScope, search: TaskSearch) -> Found:
         """The tasks found, by due day, undated last; `limit` of them at most."""
-        viewer = _person(scope)
+        viewer, account = _person(scope), scope.org_id
         async with self._transactions.begin(scope, read_only=True) as session:
             today = self._clock().astimezone(await zone_of(session, self._ports, viewer)).date()
             query = TaskQuery(
@@ -123,7 +129,8 @@ class LeoReads:
                 meeting_id=search.meeting_id, text=search.text,
             )  # fmt: skip
             filters = [
-                self._readable(viewer), *filters_of(query, Viewer(viewer)),
+                self._readable(viewer, account),
+                *filters_of(query, Viewer(viewer, account_id=account)),
                 *_due(search.due, today), *_scoped(search, viewer),
             ]  # fmt: skip
             rows = list(
@@ -137,24 +144,26 @@ class LeoReads:
             more, rows = len(rows) > search.limit, rows[: search.limit]
             context = await context_of(session, self._ports, viewer, rows, WITH_PLACEMENTS)
             found = tuple(task_of(row, viewer, context) for row in rows)
-            views = await _where_seen(session, viewer, found, self._readable(viewer))
+            views = await _where_seen(
+                session, viewer, found, self._readable(viewer, account), account
+            )
             boards, columns = await _names(session, views)
         return Found(views, more, today, boards, columns)
 
     async def board(self, scope: TenancyScope, board_id: UUID | None) -> BoardRead | None:
         """The board, or the incoming one, else the first; None when the person has none."""
-        viewer, now = _person(scope), self._clock()
+        viewer, account, now = _person(scope), scope.org_id, self._clock()
         async with self._transactions.begin(scope, read_only=True) as session:
             boards = list(
                 (
                     await session.execute(
                         select(BoardRecord.id, BoardRecord.name)
-                        .where(BoardRecord.user_id == viewer)
+                        .where(visible_boards(viewer, account))
                         .order_by(BoardRecord.created_at, BoardRecord.id)
                     )
                 ).all()
             )
-            chosen = await _chosen(session, viewer, board_id, [b for b, _ in boards])
+            chosen = await _chosen(session, viewer, account, board_id, [b for b, _ in boards])
             if chosen is None:
                 return None
             columns = await board_columns(session, chosen)
@@ -172,8 +181,8 @@ class LeoReads:
                     select(TaskRecord, PLACED.column_id)
                     .join(PLACED, PLACED.task_id == TaskRecord.id)
                     .where(
-                        PLACED.user_id == viewer, PLACED.board_id == chosen,
-                        self._readable(viewer), shown(now),
+                        PLACED.board_id == chosen,
+                        self._readable(viewer, account), shown(now),
                     )
                     .order_by(PLACED.rank)
                 )
@@ -221,11 +230,7 @@ def _scoped(search: TaskSearch, viewer: UUID) -> list[ColumnElement[bool]]:
     found: list[ColumnElement[bool]] = []
     if search.board_id is not None:
         found.append(
-            TaskRecord.id.in_(
-                select(PLACED.task_id).where(
-                    PLACED.user_id == viewer, PLACED.board_id == search.board_id
-                )
-            )
+            TaskRecord.id.in_(select(PLACED.task_id).where(PLACED.board_id == search.board_id))
         )
     if search.mine:
         found.append(
@@ -266,11 +271,15 @@ async def _names(
 
 
 async def _chosen(
-    session: AsyncSession, viewer: UUID, board_id: UUID | None, boards: Sequence[UUID]
+    session: AsyncSession,
+    viewer: UUID,
+    account_id: UUID | None,
+    board_id: UUID | None,
+    boards: Sequence[UUID],
 ) -> UUID | None:
     if board_id is not None:
         return board_id if board_id in boards else None
-    incoming = await incoming_board(session, viewer)
+    incoming = await incoming_board(session, viewer, account_id)
     return incoming if incoming in boards else next(iter(boards), None)
 
 
@@ -279,11 +288,12 @@ async def _where_seen(
     viewer: UUID,
     views: tuple[TaskView, ...],
     readable: ColumnElement[bool],
+    account_id: UUID | None = None,
 ) -> tuple[TaskView, ...]:
     """The tasks where the person sees them: a task waiting for the incoming board where its
     next read puts it, so none reads as off every board."""
     waiting = [view.card.id for view in views if view.placement is None]
-    spots = await landing_spots(session, viewer, waiting, readable)
+    spots = await landing_spots(session, viewer, waiting, readable, account_id)
     return tuple(
         replace(view, placement=spots[view.card.id]) if view.card.id in spots else view
         for view in views

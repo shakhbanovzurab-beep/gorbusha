@@ -67,7 +67,10 @@ class FileReads:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         files = StorageFileRecord
         query = (
-            visible_files(self._ports.get(ACCESS_POLICY), Viewer(user_id))
+            visible_files(
+                self._ports.get(ACCESS_POLICY),
+                Viewer(user_id, account_id=context.scope.org_id),
+            )
             .where(files.name.icontains(arguments.query, autoescape=True))
             .order_by(files.modified_at.desc(), files.id)
             .limit(arguments.limit + 1)
@@ -77,7 +80,10 @@ class FileReads:
             in_leo = leo_folders(list(await session.scalars(own_folders(user_id))))
             shown = found[: arguments.limit]
             spaces = await self._spaces(
-                session, user_id, [(r.id, r.user_id, r.org_id) for r in shown]
+                session,
+                user_id,
+                [(r.id, r.user_id, r.org_id) for r in shown],
+                context.scope.org_id,
             )
         items = [found_file(r, user_id, in_leo) for r in shown]
         return ToolResult(
@@ -91,14 +97,16 @@ class FileReads:
         user_id = context.scope.user_id
         if user_id is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        viewer = Viewer(user_id)
+        viewer = Viewer(user_id, account_id=context.scope.org_id)
         async with self._transactions.begin(context.scope, read_only=True) as session:
             found = await self._reader.facts(session, viewer, [arguments.file_id])
             facts = found.get(arguments.file_id)
             if facts is None:
                 return ToolResult.failed(ToolErrorCode.NOT_FOUND)
             where = (facts.file_id, facts.owner_id, facts.org_id)
-            space = (await self._spaces(session, user_id, [where]))[facts.file_id]
+            space = (await self._spaces(session, user_id, [where], context.scope.org_id))[
+                facts.file_id
+            ]
         label = label_of([facts.owner_id], user_id)
         if not plain_text(facts.name):
             source = file_source(facts.file_id, facts.name, space)
@@ -118,6 +126,7 @@ class FileReads:
         session: AsyncSession,
         user_id: UUID,
         files: list[tuple[UUID, UUID | None, UUID | None]],
+        account_id: UUID | None = None,
     ) -> dict[UUID, UUID | None]:
         """Each file's space for Leo: its workspace, or the one a colleague's personal file is
         shared to the person through; None for the person's own."""
@@ -127,7 +136,12 @@ class FileReads:
         ]
         if shared:
             policy = self._ports.get(ACCESS_POLICY)
-            spaces |= await policy.shared_into(session, FILE_RESOURCE, shared, Viewer(user_id))
+            spaces |= await policy.shared_into(
+                session,
+                FILE_RESOURCE,
+                shared,
+                Viewer(user_id, account_id=account_id),
+            )
         return spaces
 
     async def _head(self, home: Home, viewer: Viewer, file_id: UUID) -> bytes:
