@@ -26,6 +26,15 @@ DELIVER_WEBHOOK: Final = TaskDeclaration(
     retry=NO_RETRY,
 )
 
+POLL_TELEGRAM: Final = TaskDeclaration(
+    name="api_access.poll_telegram",
+    queue=TaskQueue.DEFAULT,
+    payload=HomeTaskPayload,
+    deadline=timedelta(minutes=1),
+    retry=NO_RETRY,
+    kind=TaskKind.TICK,
+)
+
 DISPATCH_WEBHOOKS: Final = TaskDeclaration(
     name="api_access.dispatch_webhooks",
     queue=TaskQueue.DEFAULT,

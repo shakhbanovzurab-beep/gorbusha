@@ -10,13 +10,20 @@ from gorbusha.features.api_access.application.deliveries import WebhookDeliverie
 from gorbusha.features.api_access.application.tasks import (
     DELIVER_WEBHOOK,
     DISPATCH_WEBHOOKS,
+    POLL_TELEGRAM,
     WebhookPayload,
 )
+from gorbusha.features.api_access.application.telegram import Telegram
 
-DUE_SOURCES: Final = (DueRowSource(DISPATCH_WEBHOOKS, every=timedelta(seconds=5)),)
+DUE_SOURCES: Final = (
+    DueRowSource(DISPATCH_WEBHOOKS, every=timedelta(seconds=5)),
+    DueRowSource(POLL_TELEGRAM, every=timedelta(seconds=30)),
+)
 
 
-def task_handlers(deliveries: WebhookDeliveries) -> tuple[TaskHandler[Any], ...]:
+def task_handlers(
+    deliveries: WebhookDeliveries, telegram: Telegram
+) -> tuple[TaskHandler[Any], ...]:
     """The dispatcher and one signed delivery attempt."""
 
     async def dispatch(payload: HomeTaskPayload) -> None:
@@ -25,7 +32,11 @@ def task_handlers(deliveries: WebhookDeliveries) -> tuple[TaskHandler[Any], ...]
     async def deliver(payload: WebhookPayload) -> None:
         await deliveries.deliver(payload.home, payload.account_id, payload.delivery_id)
 
+    async def poll(payload: HomeTaskPayload) -> None:
+        await telegram.poll(payload.home)
+
     return (
         TaskHandler(DISPATCH_WEBHOOKS, dispatch),
         TaskHandler(DELIVER_WEBHOOK, deliver),
+        TaskHandler(POLL_TELEGRAM, poll),
     )

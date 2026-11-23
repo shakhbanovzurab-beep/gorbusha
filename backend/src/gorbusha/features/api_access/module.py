@@ -15,6 +15,9 @@ from gorbusha.features.api_access.application.deliveries import (
 )
 from gorbusha.features.api_access.application.keys import ApiKeys
 from gorbusha.features.api_access.application.logs import ApiLogs
+from gorbusha.features.api_access.application.playground import Playground
+from gorbusha.features.api_access.application.telegram import Telegram, TelegramParts
+from gorbusha.features.api_access.application.telegram_commands import TelegramCommands
 from gorbusha.features.api_access.application.webhook_events import WebhookEvents
 from gorbusha.features.api_access.application.webhooks import Webhooks
 from gorbusha.features.api_access.channels.http.keys import build_keys_router
@@ -32,11 +35,19 @@ from gorbusha.features.api_access.channels.http.open_writes import (
     build_open_price_writes,
     build_open_sale_writes,
 )
+from gorbusha.features.api_access.channels.http.playground import (
+    build_playground_router,
+)
+from gorbusha.features.api_access.channels.http.telegram import (
+    build_telegram_router,
+    build_telegram_webhook_router,
+)
 from gorbusha.features.api_access.channels.http.webhooks import build_webhooks_router
 from gorbusha.features.api_access.channels.tasks import DUE_SOURCES, task_handlers
 from gorbusha.features.api_access.infrastructure.records import API_ACCESS_MODELS
 from gorbusha.features.api_access.infrastructure.secrets import SecretBox
 from gorbusha.features.api_access.infrastructure.ssrf import WebhookGuard
+from gorbusha.features.api_access.infrastructure.telegram import TelegramHttp
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS
 from gorbusha.features.sales.contracts.open import OPEN_SALES
@@ -52,9 +63,20 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     secrets = SecretBox(ring)
     webhooks = Webhooks(services.transactions, WebhookGuard(), secrets)
     events = WebhookEvents(services.ports)
+    playground = Playground(services.transactions, services.ports, logs)
+    commands = TelegramCommands(services.ports)
     async with httpx.AsyncClient(timeout=httpx.Timeout(10.0), follow_redirects=False) as client:
         deliveries = WebhookDeliveries(
             DeliveryParts(services.transactions, WebhookGuard(), secrets, client, services.tasks)
+        )
+        telegram = Telegram(
+            TelegramParts(
+                services.transactions,
+                TelegramHttp(client),
+                secrets,
+                commands,
+                str(services.settings.email.public_base_url),
+            )
         )
         yield FeatureParts(
             http_routers=(
@@ -71,9 +93,12 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 build_open_order_writes(guard, services.ports, services.transactions),
                 build_open_sale_writes(guard, services.ports),
                 build_webhooks_router(webhooks, services.transactions, services.ports),
+                build_telegram_router(telegram, services.transactions, services.ports),
+                build_playground_router(playground, services.transactions, services.ports),
+                build_telegram_webhook_router(telegram),
             ),
             subscriptions=events.subscriptions(),
-            task_handlers=task_handlers(deliveries),
+            task_handlers=task_handlers(deliveries, telegram),
             due_sources=DUE_SOURCES,
         )
 

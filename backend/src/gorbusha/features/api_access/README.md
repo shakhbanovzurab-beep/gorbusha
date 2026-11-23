@@ -33,3 +33,9 @@ global address, so loopback, private and link-local targets are refused; redirec
 off. The signing secret is Fernet-encrypted and shown once. Each delivery is
 `t=<unix>,v1=HMAC-SHA256(secret, "<t>.<body>")`, stored with its payload, retried at 5 s
 doubling to 120 s for three attempts, and visible in the endpoint's history.
+
+G5.6 adds one Telegram bot per account: the token is checked with `getMe`, stored encrypted,
+and the webhook secret protects `/v1/telegram/webhook/{account}`. Commands update price and
+stock, list orders and record a sale; polling is the fallback mode. G5.7 adds the playground:
+a safe GET runs as the chosen key, returns status/duration/request id/body and writes the
+same request log as an external call.

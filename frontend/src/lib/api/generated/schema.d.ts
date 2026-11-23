@@ -2098,6 +2098,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/api-access/{account}/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Telegram */
+        get: operations["read_telegram_v1_api_access__account__telegram_get"];
+        /** Connect Telegram */
+        put: operations["connect_telegram_v1_api_access__account__telegram_put"];
+        post?: never;
+        /** Disconnect Telegram */
+        delete: operations["disconnect_telegram_v1_api_access__account__telegram_delete"];
+        options?: never;
+        head?: never;
+        /** Pause Telegram */
+        patch: operations["pause_telegram_v1_api_access__account__telegram_patch"];
+        trace?: never;
+    };
+    "/v1/api-access/{account}/playground": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run */
+        post: operations["run_v1_api_access__account__playground_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/telegram/webhook/{account}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Webhook */
+        post: operations["webhook_v1_telegram_webhook__account__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ws/tickets": {
         parameters: {
             query?: never;
@@ -11979,6 +12033,27 @@ export interface components {
              */
             updated_at: string;
         };
+        /** PlaygroundIn */
+        PlaygroundIn: {
+            /**
+             * Key Id
+             * Format: uuid
+             */
+            key_id: string;
+            /** Path */
+            path: string;
+        };
+        /** PlaygroundOut */
+        PlaygroundOut: {
+            /** Status */
+            status: number;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Request Id */
+            request_id: string;
+            /** Body */
+            body: unknown;
+        };
         /**
          * PortalAccessView
          * @description The role the cabinet opens and the home of the first one.
@@ -14697,6 +14772,48 @@ export interface components {
             items: components["schemas"]["MemberView"][];
             /** Positions */
             positions: components["schemas"]["PositionView"][];
+        };
+        /** TelegramIn */
+        TelegramIn: {
+            /** Bot Token */
+            bot_token: string;
+            /** Chat Id */
+            chat_id: string;
+            /** Events */
+            events: components["schemas"]["WebhookEvent"][];
+            /** @default webhook */
+            mode: components["schemas"]["TelegramMode"];
+        };
+        /**
+         * TelegramMode
+         * @enum {string}
+         */
+        TelegramMode: "webhook" | "polling";
+        /** TelegramOut */
+        TelegramOut: {
+            /** Status */
+            status: string;
+            /** Bot Username */
+            bot_username: string | null;
+            /** Bot Token Prefix */
+            bot_token_prefix: string | null;
+            /** Webhook Url */
+            webhook_url: string;
+            /** Webhook Secret Prefix */
+            webhook_secret_prefix: string | null;
+            /** Chat Id */
+            chat_id: string | null;
+            /** Events */
+            events: string[];
+            /** Last Update At */
+            last_update_at: string | null;
+            /** Mode */
+            mode: string;
+        };
+        /** TelegramPauseIn */
+        TelegramPauseIn: {
+            /** Paused */
+            paused: boolean;
         };
         /**
          * TelegramSaleIn
@@ -19965,6 +20082,227 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliveryOut"][];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_telegram_v1_api_access__account__telegram_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    connect_telegram_v1_api_access__account__telegram_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    disconnect_telegram_v1_api_access__account__telegram_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pause_telegram_v1_api_access__account__telegram_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramPauseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    run_v1_api_access__account__playground_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaygroundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaygroundOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    webhook_v1_telegram_webhook__account__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Telegram-Bot-Api-Secret-Token"?: string | null;
+            };
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
