@@ -6,11 +6,6 @@ import { redirectRoute } from "./redirects";
 /** Панель магазина /store/*: независимая навигация и общая рамка панели. */
 export const storePanelRoutes: RouteObject[] = [
   {
-    path: "/store/inbox",
-    ...page(() => import("../layouts/inbox")),
-    children: [{ index: true, ...page(() => import("../pages/store/inbox")) }],
-  },
-  {
     path: "/store",
     ...page(() => import("../layouts/store-panel")),
     children: [

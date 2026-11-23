@@ -12,7 +12,6 @@ from typing import Final
 
 # Страница → что на ней (английский: читает модель); шаблоны — как в маршрутах кабинета.
 CABINET_PAGES: Final[Mapping[str, str]] = {
-    "/app/inbox": "the inbox",
     "/app/calendar": "the calendar",
     "/app/kanban": "Kanban boards with all of the user's tasks",
     "/app/dashboard": "an overview of orders, revenue and prices",

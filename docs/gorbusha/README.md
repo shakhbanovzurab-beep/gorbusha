@@ -93,6 +93,10 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   `/v1/open` reads and writes, per-key rate limits, the request journal, signed webhooks with SSRF protection,
   the Telegram bot and the playground are live; Settings › API reads the real routes and the mock handlers are
   gone. Details: [11-G5-API-ACCESS.md](11-G5-API-ACCESS.md).
+- **G9 (frontend adaptation) is implemented in the working tree.** Shipped slices no longer register mock
+  handlers; orphaned hubs, knowledge base, productivity, desktop download, mail and inbox screens are deleted;
+  notes/calendar routes and Leo's page list match the router; the build contains no mocks. Details:
+  [15-G9-FRONTEND.md](15-G9-FRONTEND.md).
 - **G8 (retained collaboration) is in progress.** Account access replaces per-resource sharing for files,
   tasks, meetings and notes; the new calendar slice serves both panels; `/app/notes/:id` is restored; mail,
   Account › Messengers and Jira are removed from the UI; kanban mocks are gone. Account boards, account rooms,
@@ -136,7 +140,7 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
 - Backend gates: Python Doctor **100**, mypy strict **no issues**, Ruff format/lint clean, import-linter
   **9 contracts kept**, tests for core/config, core/email, core/db, entrypoints, composition, architecture,
   model-facing text and workspaces **pass**.
-- Frontend gates: React Doctor **100**, typecheck, **554 tests**, build **pass**.
+- Frontend gates: React Doctor **100**, typecheck, **513 tests**, build **pass**.
 - The full backend suite was not completed in this macOS session: the run exceeds 30 minutes and two
   environment-only failures remain (`RLIMIT_AS` is not settable the same way on macOS; a 20-way concurrent
   Valkey test times out under local load). CI on Linux is the authority for those.

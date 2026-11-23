@@ -6,10 +6,8 @@ import { billingPortalRoute, billingRoute, invoiceRoute, topUpRoute, usageRoute 
 import { leoSettingsRoute } from "./leo-settings-route";
 import { mcpServerRoute, mcpServersRoute } from "./mcp-route";
 import { settingsRoute } from "./settings-route";
-import { teamHandlers } from "./team-handlers";
 
 export const handlers: MockRoute[] = [
-  ...teamHandlers,
   mockRoute("/api/settings", settingsRoute, ["GET", "PATCH"]),
   mockRoute("/v1/agent/settings", leoSettingsRoute, ["GET", "PATCH"]),
   mockRoute("/api/settings/billing", billingRoute, ["GET"]),

@@ -3,7 +3,7 @@ import { type LoaderFunctionArgs, redirect } from "react-router";
 import { ADMIN_HOME } from "@/features/admin-sign-in/domain/login-path";
 import { adminSignedIn } from "@/features/admin-sign-in/model/admin-guard";
 import { loginPathFor } from "@/features/identity/domain/next-path";
-import { ROLE_HOME, type PortalRole } from "@/features/identity/domain/portal-role";
+import { type PortalRole, ROLE_HOME } from "@/features/identity/domain/portal-role";
 import type { Me } from "@/features/identity/domain/session";
 import { loadPortalAccess } from "@/features/identity/model/portal-session";
 import { startSession } from "@/features/identity/model/session";
