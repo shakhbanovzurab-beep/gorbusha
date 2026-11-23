@@ -14,6 +14,7 @@ from gorbusha.features.catalog.application.market_stock import MarketStockServic
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.infrastructure.records import CatalogProduct, MarketListing
 from gorbusha.features.orders.application.drafts import AddLine, Drafts
+from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.infrastructure.records import (
     Order,
@@ -114,7 +115,7 @@ async def seed(
     return store, store_user, offers
 
 
-def services(homes: DatabaseAccess) -> tuple[Drafts, DraftSender]:
+def services(homes: DatabaseAccess) -> tuple[Drafts, DraftSender, OrdersView]:
     directory = PortDirectory()
     directory.install(
         [
@@ -122,7 +123,11 @@ def services(homes: DatabaseAccess) -> tuple[Drafts, DraftSender]:
             MARKET_STOCK.bind(MarketStockService(homes.transactions, directory)),
         ]
     )
-    return Drafts(homes.transactions, directory), DraftSender(homes.transactions, directory)
+    return (
+        Drafts(homes.transactions, directory),
+        DraftSender(homes.transactions, directory),
+        OrdersView(homes.transactions, directory),
+    )
 
 
 async def test_a_mixed_draft_splits_into_one_order_per_supplier_and_a_repeat_returns_it(
@@ -130,7 +135,7 @@ async def test_a_mixed_draft_splits_into_one_order_per_supplier_and_a_repeat_ret
 ) -> None:
     del run_slot
     store, user, offers = await seed(homes)
-    drafts, sender = services(homes)
+    drafts, sender, _ = services(homes)
     draft = await drafts.create(Home.RU, store, user)
     lines = [
         AddLine(supplier, product, index + 1) for index, (supplier, product) in enumerate(offers)
@@ -163,7 +168,7 @@ async def test_a_changed_price_refuses_the_send_and_reopens_the_draft(
 ) -> None:
     del run_slot
     store, user, offers = await seed(homes)
-    drafts, sender = services(homes)
+    drafts, sender, _ = services(homes)
     supplier, product = offers[0]
     draft = await drafts.create(Home.RU, store, user)
     added = await drafts.add_items(Home.RU, store, draft.id, [AddLine(supplier, product, 1)])
@@ -193,7 +198,7 @@ async def test_insufficient_stock_refuses_the_send(
 ) -> None:
     del run_slot
     store, user, offers = await seed(homes)
-    drafts, sender = services(homes)
+    drafts, sender, _ = services(homes)
     supplier, product = offers[0]
     async with homes.transactions.begin(TenancyScope(Home.RU, org_id=supplier)) as session:
         listing = await session.scalar(

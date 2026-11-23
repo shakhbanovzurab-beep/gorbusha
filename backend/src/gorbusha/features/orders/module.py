@@ -12,8 +12,10 @@ from gorbusha.features.orders.application.account_data import (
     OrdersAccountData,
 )
 from gorbusha.features.orders.application.drafts import Drafts
+from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.channels.http.drafts import build_drafts_router
+from gorbusha.features.orders.channels.http.orders import build_orders_router
 from gorbusha.features.orders.infrastructure.records import ORDERS_MODELS
 
 
@@ -22,6 +24,11 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The slice has no routes or tasks yet; step 2 adds the draft API."""
     yield FeatureParts(
         http_routers=(
+            build_orders_router(
+                OrdersView(services.transactions, services.ports),
+                services.transactions,
+                services.ports,
+            ),
             build_drafts_router(
                 Drafts(services.transactions, services.ports),
                 DraftSender(services.transactions, services.ports),
