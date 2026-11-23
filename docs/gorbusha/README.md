@@ -93,6 +93,12 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   `/v1/open` reads and writes, per-key rate limits, the request journal, signed webhooks with SSRF protection,
   the Telegram bot and the playground are live; Settings › API reads the real routes and the mock handlers are
   gone. Details: [11-G5-API-ACCESS.md](11-G5-API-ACCESS.md).
+- **G6 (analytics) is implemented in the working tree.** One `analytics` slice projects daily account,
+  funnel, catalogue and ecosystem rows from orders, catalogue and sales; events mark a business day and a
+  scheduled rebuild reads the source. The three dashboards read `/v1/analytics/*` with no demo data; the
+  supplier dimensions without a source are gone, and the admin panel has one order funnel. The nightly
+  reconciliation counts a drift, writes `analytics_projection_state`, sends one business ticket and rebuilds
+  the day. Details: [12-G6-ANALYTICS.md](12-G6-ANALYTICS.md).
 - **G4 (messaging) is implemented in the working tree.** One `messaging` slice owns both accounts'
   conversations, gapless message order, text/location/files, reactions, pins, blocks, per-person read state and
   presence. `features/messenger` is one API-backed store with the `/v1/ws/messaging` socket and optimistic sends;
@@ -121,7 +127,7 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
 - Backend gates: Python Doctor **100**, mypy strict **no issues**, Ruff format/lint clean, import-linter
   **9 contracts kept**, tests for core/config, core/email, core/db, entrypoints, composition, architecture,
   model-facing text and workspaces **pass**.
-- Frontend gates: React Doctor **100**, typecheck, **534 tests**, build **pass**.
+- Frontend gates: React Doctor **100**, typecheck, **554 tests**, build **pass**.
 - The full backend suite was not completed in this macOS session: the run exceeds 30 minutes and two
   environment-only failures remain (`RLIMIT_AS` is not settable the same way on macOS; a 20-way concurrent
   Valkey test times out under local load). CI on Linux is the authority for those.

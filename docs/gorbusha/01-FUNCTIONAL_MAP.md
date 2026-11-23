@@ -43,7 +43,7 @@ accounts that ordered from *that* supplier.
 | `/app/login`, `/app/login/forgot`, `/app/login/reset` | auth | `pages/standalone/*` | `identity` | API + demo accounts |
 | `/app/connect` | auth | `pages/standalone/connect` | `identity` | API |
 | `/oauth/callback` | auth | `pages/standalone/oauth-callback` | `settings` (connectors) | API |
-| `/app/dashboard` | supplier | `pages/user/dashboard` | `products` dashboard + `prices` | demo revenue records |
+| `/app/dashboard` | supplier | `pages/user/dashboard` | `products` dashboard | `/v1/analytics/dashboard` |
 | `/app/products` | supplier | `pages/user/products` | `products`, `prices` | Zustand demo store |
 | `/app/stores` | supplier | `pages/user/stores` | `stores` | static demo |
 | `/app/orders` | supplier | `pages/user/orders` | `commerce` | static demo |
@@ -55,7 +55,7 @@ accounts that ordered from *that* supplier.
 | `/app/file-manager`, `/app/file-manager/folders/:folderId` | supplier | `pages/user/file-manager`, `pages/user/folder` | `file-manager` | API/mocks |
 | `/app/support` | supplier | `pages/user/support` | `support` | mock tickets |
 | `/app/upgrade` | supplier | `pages/user/upgrade` | `upgrade` | `/v1/billing/plans` + checkout mock |
-| `/store/dashboard` | store | `pages/store/dashboard` | `store-dashboard` | demo report |
+| `/store/dashboard` | store | `pages/store/dashboard` | `store-dashboard` | `/v1/analytics/store` |
 | `/store/suppliers` | store | `pages/store/suppliers` | `store-catalog` | static directory + demo catalogue |
 | `/store/products` | store | `pages/store/products` | `store-catalog` | demo catalogue |
 | `/store/orders` | store | `pages/store/orders` | `store-orders` | Zustand demo |
@@ -68,7 +68,7 @@ accounts that ordered from *that* supplier.
 | `/store/file-manager`, `/store/file-manager/folders/:folderId` | store | `pages/store/file-manager`, `pages/store/folder` | `file-manager` | API/mocks |
 | `/store/support` | store | `pages/store/support` | `support` | mock tickets |
 | `/store/upgrade` | store | `pages/store/upgrade` | `upgrade` | `/v1/billing/plans` + checkout mock |
-| `/admin/dashboard` | admin | `pages/admin/dashboard` | `admin-dashboard` | demo ecosystem report |
+| `/admin/dashboard` | admin | `pages/admin/dashboard` | `admin-dashboard` | `/v1/analytics/ecosystem` |
 | `/admin/users`, `/admin/users/:id` | admin | `pages/admin/users`, `pages/admin/user` | `admin-users` | `/v1/admin/users` + demo fields |
 | `/admin/billing` | admin | `pages/admin/billing` | `admin-billing` | `/api/admin/billing/*` mock |
 | `/admin/ai-models` | admin | `pages/admin/ai-models` | `admin-ai-models` | `/v1/admin/ai-models*` |
@@ -121,17 +121,16 @@ inconsistency: the meetings screen produces links to a route that does not exist
 
 #### `/app/dashboard` — revenue dashboard
 
-- **Shows:** revenue KPI for day/week/month/year with a previous-period delta and chart; average per day, best
-  direction, top employee, team size; breakdown cards by employee, department and direction; widget visibility.
-- **Reads:** `features/products/model/revenue.ts`, `revenue-demo.ts`; data is generated for two years, not
-  loaded from an API.
-- **Actions:** change period, filter by employees/departments/directions, hide/show widgets (localStorage).
-- **Business rule:** revenue is attributed to an employee, a department and a direction. **No UI creates
-  revenue records, and no order carries an employee/department/direction.** The dimensions are demo-only.
-- **Backend need:** an analytics read model. The supported dimensions are the ones the data actually has:
-  period, store, product/category, supplier offer, order status, and the team member who acted on an order.
-  Departments and "directions" need a product decision (GB-D10). The frontend widgets must be adapted to the
-  supported dimensions; otherwise they will show empty data forever.
+- **Shows:** revenue KPI for day/week/month/year with a previous-period delta and chart; average per day,
+  orders, average order and catalogue freshness; ranked cards by store, category and product; widget visibility.
+- **Reads:** `/v1/analytics/dashboard` through `features/products/model/supplier-dashboard.ts`; no demo records.
+- **Actions:** change period, hide/show widgets (localStorage).
+- **Business rule:** the supported dimensions are the ones the data has — period, store, product/category,
+  order status and margin. The old employee/department/direction filters and cards are gone: no screen creates
+  such attribution and orders carry no such fields (GB-D10). The API returns `dimensions: null` until the owner
+  defines a source.
+- **Backend need:** the `analytics` slice projects the day from orders, catalogue and sales; a nightly rebuild
+  and reconciliation repair it from source.
 
 #### `/app/products` — catalogue, price lists, markup, SQL, automation
 
@@ -223,10 +222,11 @@ inconsistency: the meetings screen produces links to a route that does not exist
 
 #### `/store/dashboard`
 
-- **Shows:** purchases over 12 months with a delta and chart; active orders, supplier count, average order,
-  out-of-stock positions; recent orders; top suppliers with amounts and order counts; catalogue categories;
-  attention card (drafts, in-transit, out-of-stock).
-- **Backend need:** `analytics` read model over `orders` and `catalog`; the current point series is a demo file.
+- **Shows:** purchases for 7/30/90 days or all time with a previous-period delta and chart; active orders,
+  supplier count, average order, out-of-stock positions; recent orders; top suppliers with amounts and order
+  counts; catalogue categories; attention card (drafts, in-transit, out-of-stock).
+- **Reads:** `/v1/analytics/store`; the daily spend points are the projection's `purchases` column, not a demo
+  file.
 
 #### `/store/suppliers`
 
@@ -288,7 +288,7 @@ inconsistency: the meetings screen produces links to a route that does not exist
 
 | Screen | What it shows | Actions | Backend need |
 |---|---|---|---|
-| Dashboard | Ecosystem KPIs: stores (total/active/paused/pending/plans), suppliers (total/verified), store orders, store purchases, catalog (products, in/out/no stock, suppliers, average price, categories), attention; order status breakdowns for both flows; top stores/suppliers; recent flows; period 7/30/90/all. | Period. | `analytics` ecosystem read model. **The two order flows are the same orders seen from two sides**; the duplicated cards should be collapsed (GB-D10). |
+| Dashboard | Ecosystem KPIs: stores (total/active/paused/pending/new), suppliers (total/verified), one order funnel (count, units, amount, statuses), catalog (products, in/out/no stock, suppliers, average price, categories), attention; top stores/suppliers; one recent-flow list; period 7/30/90/all. | Period. | `/v1/analytics/ecosystem` behind the admin session. The two old order cards were the same orders seen from two sides; one funnel replaced them (GB-D10). |
 | Users | One directory of suppliers and stores: person, kind, company, state, data home, created, last login; search by name/company/e-mail; filter by kind; detail with profile, sessions, sign-ins, spend, block/unblock. | Block/unblock; open detail. | `accounts` + identity; add `account_kind`, company, city, account detail. Account-level blocking needs a decision (GB-D9). |
 | Billing | RUB KPIs, revenue chart, payment statuses, payouts, transactions, refunds, invoices. | Refund, download invoice, filter. | Billing/payments reuse; **new** admin finance read model. |
 | AI models | Catalogue, provider credits/spend/forecast, defaults per role, tier decisions, enable/disable, add/check. | CRUD. | Studio/agent reuse. |
@@ -467,9 +467,9 @@ These are findings, not requests to change the frontend silently. Each has a dec
 
 | ID | Finding | Impact | Recommendation |
 |---|---|---|---|
-| G1 | Supplier dashboard breaks revenue down by employees/departments/directions, but no screen creates such attribution and orders have no such fields. | The widget cannot be truthful. | Adapt the dashboard to real dimensions (store, category, product, acting member); keep the old dimensions only if the owner defines a data source (GB-D10). |
+| G1 | Supplier dashboard breaks revenue down by employees/departments/directions, but no screen creates such attribution and orders have no such fields. | The widget cannot be truthful. | **Done in G6:** the dashboard reads `/v1/analytics/dashboard` with store, category and product dimensions; the unsupported dimensions are gone, and the API returns `dimensions: null` until the owner defines a source (GB-D10). |
 | G2 | Store market reads the purchase price (`CatalogOffer.price`) and supplier, not the supplier's sale price. | Stores would buy at cost; margin is lost. | Backend market projection exposes the sale price; frontend data source swaps without UI change (GB-D3). |
-| G3 | Admin dashboard treats "store orders" and "store purchases" as two flows and two datasets. They are one order seen from two sides. | Duplicate cards, double counting in the operator's head. | One order read model; collapse the duplicate cards (GB-D10). |
+| G3 | Admin dashboard treats "store orders" and "store purchases" as two flows and two datasets. They are one order seen from two sides. | Duplicate cards, double counting in the operator's head. | **Done in G6:** `/v1/analytics/ecosystem` has one order funnel and one recent-flow list; an order is counted once (GB-D10). |
 | G4 | Meetings links to `/app/notes/:id` and reads notes recordings, but no notes route is mounted. | Dead links; recordings cannot be opened. | Restore the note route or remove the link; keep `notes` as the recordings backend either way (GB-D7). |
 | G5 | Sales has no creation path; channels are named but nothing ingests a sale. | The sales screen can only ever show demo data. | Add `sales` ingestion through the open API and Telegram bot (GB-D5). **Done in G5.** |
 | G6 | No account onboarding or moderation UI: no registration route, no admin "create supplier/store", no approve/pause action. | Accounts cannot be created or moderated in production. | Define onboarding: operator-created accounts + invitations, self-service later; add admin endpoints and a minimal screen (GB-D9). |

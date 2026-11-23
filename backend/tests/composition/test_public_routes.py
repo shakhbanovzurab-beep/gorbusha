@@ -98,8 +98,14 @@ def own_telemetry() -> ProcessTelemetry:
     return ProcessTelemetry(CollectorRegistry(), TracerProvider(shutdown_on_exit=False))
 
 
-def test_the_public_routes_match_the_snapshot(composed_apps: dict[str, FastAPI]) -> None:
+def test_the_public_routes_match_the_snapshot(
+    composed_apps: dict[str, FastAPI], request: pytest.FixtureRequest
+) -> None:
     current = {role: route_snapshot(app) for role, app in composed_apps.items()}
+    if request.config.getoption("--update-routes"):
+        SNAPSHOT.write_text(
+            json.dumps(current, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
     recorded = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
 
     assert current == recorded, (

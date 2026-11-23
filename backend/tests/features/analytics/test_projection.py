@@ -18,15 +18,15 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.ecosystem import EcosystemDashboardReads
 from gorbusha.features.analytics.application.ecosystem_projection import EcosystemProjector
 from gorbusha.features.analytics.application.pending import mark_pending
-from gorbusha.features.analytics.application.reconcile import AnalyticsReconciler, ReconcilerParts
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
+from gorbusha.features.analytics.application.reconcile import AnalyticsReconciler, ReconcilerParts
 from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
 from gorbusha.features.analytics.channels.http.ecosystem import dashboard_of as ecosystem_contract
 from gorbusha.features.analytics.channels.http.store import dashboard_of as store_contract
 from gorbusha.features.analytics.channels.http.supplier import dashboard_of
-from gorbusha.features.analytics.domain.windows import EcosystemPeriod, StorePeriod, SupplierPeriod
 from gorbusha.features.analytics.contracts import ProjectionDrift
+from gorbusha.features.analytics.domain.windows import EcosystemPeriod, StorePeriod, SupplierPeriod
 from gorbusha.features.analytics.infrastructure.metrics import AnalyticsMetrics
 from gorbusha.features.analytics.infrastructure.records import (
     AccountDaily,
@@ -37,9 +37,9 @@ from gorbusha.features.analytics.infrastructure.records import (
 from gorbusha.features.catalog.contracts.analytics import CATALOG_ANALYTICS
 from gorbusha.features.catalog.infrastructure.analytics_reader import CATALOG_ANALYTICS_READER
 from gorbusha.features.orders.application.drafts import AddLine
-from gorbusha.features.orders.infrastructure.records import Order
 from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS
 from gorbusha.features.orders.infrastructure.analytics_reader import ORDERS_ANALYTICS_READER
+from gorbusha.features.orders.infrastructure.records import Order
 from gorbusha.features.sales.contracts.analytics import SALES_ANALYTICS
 from gorbusha.features.sales.infrastructure.analytics_reader import SALES_ANALYTICS_READER
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
@@ -116,7 +116,8 @@ async def test_the_projection_matches_the_orders_and_its_catalogue(
         ) as session:
             row = await session.get(AccountDaily, (supplier, day))
             health = await session.get(CatalogHealth, (supplier, day))
-            assert row is not None and health is not None
+            assert row is not None
+            assert health is not None
             assert row.orders == 1
             assert row.margin > 0
             assert (health.products, health.in_stock) == (1, 1)
@@ -293,4 +294,5 @@ async def test_reconciliation_detects_a_deleted_source_and_rebuilds_the_day(
     assert events == [{"event_type": "analytics.projection.drift"}]
     async with homes.transactions.begin(TenancyScope(Home.RU), read_only=True) as session:
         state = await session.get(ProjectionState, "analytics.reconcile")
-        assert state is not None and state.state == "ok"
+        assert state is not None
+        assert state.state == "ok"

@@ -43,7 +43,7 @@ export function SpendCard({ report }: { report: DashboardReport }) {
     <Card className="flex flex-col gap-4 p-5 shadow-xs">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <span className="text-muted-foreground text-sm">Закупки за 12 месяцев</span>
+          <span className="text-muted-foreground text-sm">Закупки за период</span>
           <span className="font-semibold text-3xl tabular-nums tracking-tight">{money(report.spend)}</span>
           <span className="flex items-center gap-1 text-xs">
             <span
@@ -56,7 +56,7 @@ export function SpendCard({ report }: { report: DashboardReport }) {
               {positive ? "+" : ""}
               {report.spendDelta.toFixed(1)}%
             </span>
-            <span className="text-muted-foreground">к прошлому году · {money(report.previousSpend)}</span>
+            <span className="text-muted-foreground">к прошлому периоду · {money(report.previousSpend)}</span>
           </span>
         </div>
         <p className="max-w-56 text-end text-muted-foreground text-xs">

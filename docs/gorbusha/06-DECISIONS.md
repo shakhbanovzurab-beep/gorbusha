@@ -289,7 +289,7 @@ runbook. The admin users screen must change from person rows to account rows (or
 
 ## GB-D10 — Dashboards, automation source, notifications
 
-**Status:** proposed, **blocker** for G6/G1 step 7.
+**Status:** accepted, implemented in G6; the automation half is G1 step 7.
 
 **Question:** what do the dashboards show, what does automation update, and how are events notified?
 
@@ -396,6 +396,6 @@ RU DB latency from the plane. The capacity plan accounts for it.
 | GB-D7 | Retained collaboration scope, notes route | proposed | G8 |
 | GB-D8 | One Gorbusha plan catalogue | proposed | G8 |
 | GB-D9 | Operator onboarding first, self-service later | proposed | G0/G6 |
-| GB-D10 | Truthful dashboard dimensions, automation source, notifications later | proposed | G1/G6 |
+| GB-D10 | Truthful dashboard dimensions, automation source, notifications later | accepted | G1/G6 |
 | GB-D11 | Mail/calendar providers, messenger links, Jira | proposed | G8 |
 | GB-D12 | Keep RU/EU homes and EU compute plane | proposed | G0 |

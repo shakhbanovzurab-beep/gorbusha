@@ -1,19 +1,19 @@
 /** Which dashboard widgets are on; the choice survives a reload in this browser. */
 export interface DashboardWidgets {
   kpis: boolean;
-  employees: boolean;
-  departments: boolean;
-  directions: boolean;
+  stores: boolean;
+  categories: boolean;
+  products: boolean;
 }
 
 export const DEFAULT_WIDGETS: DashboardWidgets = {
   kpis: true,
-  employees: true,
-  departments: true,
-  directions: true,
+  stores: true,
+  categories: true,
+  products: true,
 };
 
-const STORAGE_KEY = "gorbusha.dashboard.widgets.v3";
+const STORAGE_KEY = "gorbusha.dashboard.widgets.v4";
 
 export function loadWidgets(): DashboardWidgets {
   try {

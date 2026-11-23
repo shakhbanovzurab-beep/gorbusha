@@ -75,54 +75,71 @@ class EcosystemDashboardReads:
                     .order_by(EcosystemDaily.day)
                 )
             )
-        latest = rows[-1] if rows else None
-        orders = sum(row.orders for row in rows)
-        amount = sum((row.amount for row in rows), Decimal())
-        units = sum(row.units for row in rows)
+        latest = _latest(rows)
         return EcosystemDashboard(
             period=period,
-            since=None if period is EcosystemPeriod.ALL else window.start,
-            stores={
-                "total": 0 if latest is None else latest.stores,
-                "active": 0 if latest is None else latest.active_stores,
-                "paused": 0 if latest is None else latest.paused_stores,
-                "pending": 0 if latest is None else latest.pending_stores,
-                "new_in_period": sum(row.new_stores for row in rows),
-            },
-            suppliers={
-                "total": 0 if latest is None else latest.suppliers,
-                "verified": 0 if latest is None else latest.verified_suppliers,
-            },
+            since=_since(period, window.start),
+            stores=_stores(latest, rows),
+            suppliers=_suppliers(latest),
             orders={
-                "count": orders,
-                "units": units,
-                "amount": amount,
+                "count": sum(row.orders for row in rows),
+                "units": sum(row.units for row in rows),
+                "amount": sum((row.amount for row in rows), Decimal()),
                 "statuses": _statuses(rows),
                 "recent": _recent(rows),
             },
-            catalog={
-                "products": 0 if latest is None else latest.catalog_products,
-                "in_stock": 0 if latest is None else latest.in_stock,
-                "out_of_stock": 0 if latest is None else latest.out_of_stock,
-                "no_stock": 0 if latest is None else latest.no_stock,
-                "suppliers": 0 if latest is None else latest.suppliers,
-                "average_price": Decimal() if latest is None else latest.average_price,
-                "categories": [] if latest is None else list(latest.categories),
-            },
+            catalog=_catalog(latest),
             top_stores=_top(rows, "store_rows", "revenue"),
             top_suppliers=_top(rows, "supplier_rows", "amount"),
-            attention={
-                **EMPTY_ATTENTION,
-                **({} if latest is None else latest.attention_detail),
-            },
+            attention=_attention(latest),
             recent=tuple(_recent(rows)),
         )
 
 
-def _record_units(row: EcosystemDaily) -> int:
-    return sum(
-        int(item.get("count", 0)) for item in row.status_rows if str(item.get("key")) != "cancelled"
-    )
+def _latest(rows: Sequence[EcosystemDaily]) -> EcosystemDaily | None:
+    return rows[-1] if rows else None
+
+
+def _number(latest: EcosystemDaily | None, field: str) -> int:
+    return 0 if latest is None else int(getattr(latest, field))
+
+
+def _since(period: EcosystemPeriod, start: date) -> date | None:
+    return None if period is EcosystemPeriod.ALL else start
+
+
+def _stores(latest: EcosystemDaily | None, rows: Sequence[EcosystemDaily]) -> dict[str, Any]:
+    return {
+        "total": _number(latest, "stores"),
+        "active": _number(latest, "active_stores"),
+        "paused": _number(latest, "paused_stores"),
+        "pending": _number(latest, "pending_stores"),
+        "new_in_period": sum(row.new_stores for row in rows),
+    }
+
+
+def _suppliers(latest: EcosystemDaily | None) -> dict[str, Any]:
+    return {
+        "total": _number(latest, "suppliers"),
+        "verified": _number(latest, "verified_suppliers"),
+    }
+
+
+def _catalog(latest: EcosystemDaily | None) -> dict[str, Any]:
+    return {
+        "products": _number(latest, "catalog_products"),
+        "in_stock": _number(latest, "in_stock"),
+        "out_of_stock": _number(latest, "out_of_stock"),
+        "no_stock": _number(latest, "no_stock"),
+        "suppliers": _number(latest, "suppliers"),
+        "average_price": Decimal() if latest is None else latest.average_price,
+        "categories": [] if latest is None else list(latest.categories),
+    }
+
+
+def _attention(latest: EcosystemDaily | None) -> dict[str, int]:
+    detail = {} if latest is None else latest.attention_detail
+    return {key: int(detail.get(key, value)) for key, value in EMPTY_ATTENTION.items()}
 
 
 def _statuses(rows: Sequence[EcosystemDaily]) -> list[dict[str, Any]]:

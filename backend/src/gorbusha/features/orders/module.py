@@ -19,9 +19,9 @@ from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.channels.http.drafts import build_drafts_router
 from gorbusha.features.orders.channels.http.orders import build_orders_router
 from gorbusha.features.orders.channels.tasks import PERIODIC_JOBS, task_handlers
+from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS
 from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS
-from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS
 from gorbusha.features.orders.infrastructure.analytics_reader import (
     ORDERS_ANALYTICS_READER,
 )

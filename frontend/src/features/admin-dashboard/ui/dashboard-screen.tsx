@@ -1,8 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 
-import { ecosystemReport } from "../model/ecosystem";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+
+import { useEcosystemReport } from "../model/ecosystem";
 import type { DashboardPeriod } from "../model/ecosystem-types";
 import { AttentionCard } from "./attention-card";
 import { CatalogCard } from "./catalog-card";
@@ -13,11 +16,54 @@ import { RecentFlowsCard } from "./recent-flows-card";
 import { TopStoresCard } from "./top-stores-card";
 import { TopSuppliersCard } from "./top-suppliers-card";
 
-/** The platform operator's dashboard: both bases, both order flows, the catalogue and the signals to act on. */
+/** The operator's dashboard: both bases, one order funnel, the catalogue and the signals to act on. */
 export function DashboardScreen() {
   const [period, setPeriod] = useState<DashboardPeriod>("30d");
-  const report = useMemo(() => ecosystemReport(period), [period]);
+  const report = useEcosystemReport(period);
+  const tabs = <PeriodTabs value={period} onChange={setPeriod} />;
 
+  if (report.isPending) {
+    return (
+      <Page tabs={tabs}>
+        <Card className="h-96 animate-pulse bg-muted/30" aria-hidden="true" />
+      </Page>
+    );
+  }
+
+  if (report.isError) {
+    return (
+      <Page tabs={tabs}>
+        <Card className="flex flex-col items-start gap-3 p-5">
+          <p className="font-medium text-sm">Дашборд не загрузился</p>
+          <p className="text-muted-foreground text-sm">Проверьте соединение и повторите запрос.</p>
+          <Button type="button" variant="outline" onClick={() => void report.refetch()}>
+            Повторить
+          </Button>
+        </Card>
+      </Page>
+    );
+  }
+
+  return (
+    <Page tabs={tabs}>
+      <EcosystemKpis report={report.data} />
+      <OrderStatusCard rows={report.data.orders.statuses} />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <TopStoresCard report={report.data} />
+        <TopSuppliersCard report={report.data} />
+        <CatalogCard report={report.data} />
+      </div>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <AttentionCard report={report.data} />
+        <div className="min-w-0 xl:col-span-2">
+          <RecentFlowsCard report={report.data} />
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+function Page({ tabs, children }: { tabs: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -27,36 +73,9 @@ export function DashboardScreen() {
             Поставщики, магазины, заказы и каталог платформы в одном окне.
           </p>
         </div>
-        <PeriodTabs value={period} onChange={setPeriod} />
+        {tabs}
       </header>
-
-      <EcosystemKpis report={report} />
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <OrderStatusCard
-          title="Заказы магазинов"
-          description="От магазинов поставщикам: очередь и стадии."
-          rows={report.incoming.statuses}
-        />
-        <OrderStatusCard
-          title="Закупки магазинов"
-          description="Покупки магазинов у поставщиков платформы."
-          rows={report.purchases.statuses}
-        />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <TopStoresCard report={report} />
-        <TopSuppliersCard report={report} />
-        <CatalogCard report={report} />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-3">
-        <AttentionCard report={report} />
-        <div className="min-w-0 xl:col-span-2">
-          <RecentFlowsCard report={report} />
-        </div>
-      </div>
+      {children}
     </div>
   );
 }

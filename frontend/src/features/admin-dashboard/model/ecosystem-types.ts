@@ -14,19 +14,10 @@ export interface StatusRow {
   amount: number;
 }
 
-export interface RecentIncoming {
+export interface RecentFlow {
   id: string;
   number: string;
   store: string;
-  city: string;
-  amount: number;
-  status: string;
-  createdAt: number;
-}
-
-export interface RecentPurchase {
-  id: string;
-  number: string;
   supplier: string;
   amount: number;
   status: string;
@@ -35,29 +26,21 @@ export interface RecentPurchase {
 
 export interface EcosystemReport {
   period: DashboardPeriod;
-  since: number | null;
+  since: string | null;
   stores: {
     total: number;
     active: number;
     paused: number;
     pending: number;
     newInPeriod: number;
-    plans: { plan: string; count: number }[];
   };
   suppliers: { total: number; verified: number };
-  incoming: {
+  orders: {
     count: number;
     units: number;
     amount: number;
     statuses: StatusRow[];
-    recent: RecentIncoming[];
-  };
-  purchases: {
-    count: number;
-    units: number;
-    amount: number;
-    statuses: StatusRow[];
-    recent: RecentPurchase[];
+    recent: RecentFlow[];
   };
   catalog: {
     products: number;
@@ -72,7 +55,7 @@ export interface EcosystemReport {
     id: string;
     name: string;
     city: string;
-    plan: string;
+    plan: string | null;
     status: string;
     orders: number;
     revenue: number;
@@ -94,4 +77,5 @@ export interface EcosystemReport {
     outOfStock: number;
     pausedStores: number;
   };
+  recent: RecentFlow[];
 }

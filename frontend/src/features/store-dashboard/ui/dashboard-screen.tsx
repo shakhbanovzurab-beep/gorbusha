@@ -1,55 +1,74 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { type ReactNode, useState } from "react";
 
-import { buildCatalog } from "@/features/prices/domain/catalog";
-import { usePricesStore } from "@/features/prices/model/prices-store";
-import { buildStoreRows } from "@/features/store-catalog/model/products";
-import { useStoreOrdersStore } from "@/features/store-orders/model/store";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
-import { dashboardReport } from "../model/report";
+import { type StorePeriod, useStoreDashboard } from "../model/report";
 import { AttentionCard } from "./attention-card";
 import { CategoryCard } from "./category-card";
 import { DashboardStats } from "./dashboard-stats";
+import { StorePeriodTabs } from "./period-tabs";
 import { RecentOrders } from "./recent-orders";
 import { SpendCard } from "./spend-card";
 import { TopSuppliers } from "./top-suppliers";
 
 /** The shop's dashboard: purchasing volume, orders with suppliers and what needs attention today. */
 export function DashboardScreen() {
-  const orders = useStoreOrdersStore((state) => state.orders);
-  const loadOrders = useStoreOrdersStore((state) => state.load);
-  const lists = usePricesStore((state) => state.priceLists);
-  const products = usePricesStore((state) => state.products);
-  const suppliers = usePricesStore((state) => state.suppliers);
+  const [period, setPeriod] = useState<StorePeriod>("90");
+  const dashboard = useStoreDashboard(period);
+  const tabs = <StorePeriodTabs value={period} onChange={setPeriod} />;
 
-  useEffect(() => {
-    void loadOrders().catch(() => undefined);
-  }, [loadOrders]);
+  if (dashboard.isPending) {
+    return (
+      <Page tabs={tabs}>
+        <Card className="h-96 animate-pulse bg-muted/30" aria-hidden="true" />
+      </Page>
+    );
+  }
 
-  const report = useMemo(() => {
-    const rows = buildStoreRows(buildCatalog(lists, products, suppliers));
-    return dashboardReport(orders, rows);
-  }, [orders, lists, products, suppliers]);
+  if (dashboard.isError) {
+    return (
+      <Page tabs={tabs}>
+        <Card className="flex flex-col items-start gap-3 p-5">
+          <p className="font-medium text-sm">Дашборд не загрузился</p>
+          <p className="text-muted-foreground text-sm">Проверьте соединение и повторите запрос.</p>
+          <Button type="button" variant="outline" onClick={() => void dashboard.refetch()}>
+            Повторить
+          </Button>
+        </Card>
+      </Page>
+    );
+  }
 
   return (
-    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
-      <h1 className="sr-only">Дашборд</h1>
-
-      <SpendCard report={report} />
-      <DashboardStats report={report} />
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <RecentOrders report={report} />
+    <Page tabs={tabs}>
+      <SpendCard report={dashboard.data} />
+      <DashboardStats report={dashboard.data} />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <TopSuppliers report={dashboard.data} />
+        <CategoryCard report={dashboard.data} />
+        <AttentionCard report={dashboard.data} />
+        <div className="md:col-span-2">
+          <RecentOrders report={dashboard.data} />
         </div>
-        <TopSuppliers report={report} />
       </div>
+    </Page>
+  );
+}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <CategoryCard report={report} />
-        <AttentionCard report={report} />
+function Page({ tabs, children }: { tabs: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4 p-4 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-semibold text-xl tracking-tight">Дашборд магазина</h1>
+          <p className="text-muted-foreground text-sm">Закупки у поставщиков, заказы и состояние каталога.</p>
+        </div>
+        {tabs}
       </div>
+      {children}
     </div>
   );
 }

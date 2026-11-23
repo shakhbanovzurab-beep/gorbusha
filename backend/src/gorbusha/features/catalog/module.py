@@ -31,10 +31,10 @@ from gorbusha.features.catalog.channels.http.markup import build_markup_router
 from gorbusha.features.catalog.channels.http.query import build_query_router
 from gorbusha.features.catalog.channels.http.views import build_views_router
 from gorbusha.features.catalog.channels.tasks import task_handlers
+from gorbusha.features.catalog.contracts.analytics import CATALOG_ANALYTICS
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
-from gorbusha.features.catalog.contracts.analytics import CATALOG_ANALYTICS
 from gorbusha.features.catalog.infrastructure.analytics_reader import (
     CATALOG_ANALYTICS_READER,
 )

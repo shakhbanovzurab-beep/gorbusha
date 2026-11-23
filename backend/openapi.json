@@ -7389,6 +7389,273 @@
         }
       }
     },
+    "/v1/analytics/dashboard": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Supplier Dashboard",
+        "description": "Revenue, orders, margin and the catalogue of the period.",
+        "operationId": "supplier_dashboard_v1_analytics_dashboard_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SupplierPeriod",
+              "default": "month"
+            }
+          },
+          {
+            "name": "employees",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Employees"
+            }
+          },
+          {
+            "name": "departments",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Departments"
+            }
+          },
+          {
+            "name": "directions",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Directions"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierDashboardOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/analytics/store": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Store Dashboard",
+        "description": "Spend, supplier orders, the catalogue and what needs attention.",
+        "operationId": "store_dashboard_v1_analytics_store_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/StorePeriod",
+              "default": "90"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreDashboardOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/analytics/ecosystem": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Ecosystem Dashboard",
+        "description": "Both bases, one order funnel, the catalogue and what needs attention.",
+        "operationId": "ecosystem_dashboard_v1_analytics_ecosystem_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/EcosystemPeriod",
+              "default": "30d"
+            }
+          },
+          {
+            "name": "shosai_admin",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shosai Admin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EcosystemDashboardOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/api-access/{account}/keys": {
       "get": {
         "tags": [
@@ -28783,6 +29050,77 @@
         "title": "AgentSettingsPatch",
         "description": "The fields to change; the others stay as they are."
       },
+      "AnalyticsCategoryOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "amount"
+        ],
+        "title": "AnalyticsCategoryOut",
+        "description": "Revenue or catalogue rows of one category."
+      },
+      "AnalyticsPartnerOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "orders",
+          "amount"
+        ],
+        "title": "AnalyticsPartnerOut",
+        "description": "A store or supplier the account traded with."
+      },
+      "AnalyticsPointOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "amount"
+        ],
+        "title": "AnalyticsPointOut",
+        "description": "One chart point: a business day and its revenue."
+      },
       "AnswerSourceOut": {
         "properties": {
           "id": {
@@ -32926,6 +33264,435 @@
         ],
         "title": "DraftOut",
         "description": "A draft and its lines."
+      },
+      "EcosystemAttentionOut": {
+        "properties": {
+          "new_incoming": {
+            "type": "integer",
+            "title": "New Incoming"
+          },
+          "drafts": {
+            "type": "integer",
+            "title": "Drafts"
+          },
+          "in_transit": {
+            "type": "integer",
+            "title": "In Transit"
+          },
+          "out_of_stock": {
+            "type": "integer",
+            "title": "Out Of Stock"
+          },
+          "paused_stores": {
+            "type": "integer",
+            "title": "Paused Stores"
+          }
+        },
+        "type": "object",
+        "required": [
+          "new_incoming",
+          "drafts",
+          "in_transit",
+          "out_of_stock",
+          "paused_stores"
+        ],
+        "title": "EcosystemAttentionOut",
+        "description": "What the operator should look at now."
+      },
+      "EcosystemCatalogOut": {
+        "properties": {
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "in_stock": {
+            "type": "integer",
+            "title": "In Stock"
+          },
+          "out_of_stock": {
+            "type": "integer",
+            "title": "Out Of Stock"
+          },
+          "no_stock": {
+            "type": "integer",
+            "title": "No Stock"
+          },
+          "suppliers": {
+            "type": "integer",
+            "title": "Suppliers"
+          },
+          "average_price": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Average Price"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/StoreCategoryOut"
+            },
+            "type": "array",
+            "title": "Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "products",
+          "in_stock",
+          "out_of_stock",
+          "no_stock",
+          "suppliers",
+          "average_price",
+          "categories"
+        ],
+        "title": "EcosystemCatalogOut",
+        "description": "The live catalogue of both homes."
+      },
+      "EcosystemDashboardOut": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/EcosystemPeriod"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "stores": {
+            "$ref": "#/components/schemas/EcosystemStoresOut"
+          },
+          "suppliers": {
+            "$ref": "#/components/schemas/EcosystemSuppliersOut"
+          },
+          "orders": {
+            "$ref": "#/components/schemas/EcosystemOrdersOut"
+          },
+          "catalog": {
+            "$ref": "#/components/schemas/EcosystemCatalogOut"
+          },
+          "top_stores": {
+            "items": {
+              "$ref": "#/components/schemas/EcosystemTopStoreOut"
+            },
+            "type": "array",
+            "title": "Top Stores"
+          },
+          "top_suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/EcosystemTopSupplierOut"
+            },
+            "type": "array",
+            "title": "Top Suppliers"
+          },
+          "attention": {
+            "$ref": "#/components/schemas/EcosystemAttentionOut"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/EcosystemRecentOut"
+            },
+            "type": "array",
+            "title": "Recent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "since",
+          "stores",
+          "suppliers",
+          "orders",
+          "catalog",
+          "top_stores",
+          "top_suppliers",
+          "attention",
+          "recent"
+        ],
+        "title": "EcosystemDashboardOut",
+        "description": "The operator dashboard's contract."
+      },
+      "EcosystemOrdersOut": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/EcosystemStatusOut"
+            },
+            "type": "array",
+            "title": "Statuses"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/EcosystemRecentOut"
+            },
+            "type": "array",
+            "title": "Recent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "units",
+          "amount",
+          "statuses",
+          "recent"
+        ],
+        "title": "EcosystemOrdersOut",
+        "description": "The one order funnel: both panels used to count the same orders twice."
+      },
+      "EcosystemPeriod": {
+        "type": "string",
+        "enum": [
+          "7d",
+          "30d",
+          "90d",
+          "all"
+        ],
+        "title": "EcosystemPeriod",
+        "description": "The operator dashboard's period."
+      },
+      "EcosystemRecentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "store": {
+            "type": "string",
+            "title": "Store"
+          },
+          "supplier": {
+            "type": "string",
+            "title": "Supplier"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "store",
+          "supplier",
+          "amount",
+          "status",
+          "created_at"
+        ],
+        "title": "EcosystemRecentOut",
+        "description": "One of the newest orders, with both sides' names."
+      },
+      "EcosystemStatusOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "count",
+          "amount"
+        ],
+        "title": "EcosystemStatusOut",
+        "description": "One status of the single order funnel."
+      },
+      "EcosystemStoresOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "paused": {
+            "type": "integer",
+            "title": "Paused"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "new_in_period": {
+            "type": "integer",
+            "title": "New In Period"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "active",
+          "paused",
+          "pending",
+          "new_in_period"
+        ],
+        "title": "EcosystemStoresOut",
+        "description": "The store base and how many joined in the period."
+      },
+      "EcosystemSuppliersOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "verified": {
+            "type": "integer",
+            "title": "Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "verified"
+        ],
+        "title": "EcosystemSuppliersOut",
+        "description": "The supplier base and how many are verified."
+      },
+      "EcosystemTopStoreOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "revenue": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Revenue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "city",
+          "plan",
+          "status",
+          "orders",
+          "revenue"
+        ],
+        "title": "EcosystemTopStoreOut",
+        "description": "A store by purchases in the period."
+      },
+      "EcosystemTopSupplierOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "rating": {
+            "type": "number",
+            "title": "Rating"
+          },
+          "delivery_days": {
+            "type": "integer",
+            "title": "Delivery Days"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "city",
+          "rating",
+          "delivery_days",
+          "products",
+          "orders",
+          "amount"
+        ],
+        "title": "EcosystemTopSupplierOut",
+        "description": "A supplier by orders received in the period."
       },
       "EmailChallenge": {
         "properties": {
@@ -46449,6 +47216,153 @@
         "title": "StorageOut",
         "description": "What the person holds against what the plan allows; a null limit is unlimited."
       },
+      "StoreAttentionOut": {
+        "properties": {
+          "drafts": {
+            "type": "integer",
+            "title": "Drafts"
+          },
+          "shipped": {
+            "type": "integer",
+            "title": "Shipped"
+          },
+          "out_of_stock": {
+            "type": "integer",
+            "title": "Out Of Stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drafts",
+          "shipped",
+          "out_of_stock"
+        ],
+        "title": "StoreAttentionOut",
+        "description": "What needs the shop's hand today."
+      },
+      "StoreCategoryOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "count"
+        ],
+        "title": "StoreCategoryOut",
+        "description": "One catalogue category and how many products it holds."
+      },
+      "StoreDashboardOut": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/StorePeriod"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsPointOut"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "total": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total"
+          },
+          "previous": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Previous"
+          },
+          "delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta"
+          },
+          "active_orders": {
+            "type": "integer",
+            "title": "Active Orders"
+          },
+          "shipped_orders": {
+            "type": "integer",
+            "title": "Shipped Orders"
+          },
+          "draft_orders": {
+            "type": "integer",
+            "title": "Draft Orders"
+          },
+          "suppliers": {
+            "type": "integer",
+            "title": "Suppliers"
+          },
+          "average_order": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Average Order"
+          },
+          "out_of_stock": {
+            "type": "integer",
+            "title": "Out Of Stock"
+          },
+          "top_suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsPartnerOut"
+            },
+            "type": "array",
+            "title": "Top Suppliers"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/StoreCategoryOut"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/StoreRecentOrderOut"
+            },
+            "type": "array",
+            "title": "Recent"
+          },
+          "attention": {
+            "$ref": "#/components/schemas/StoreAttentionOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "points",
+          "total",
+          "previous",
+          "delta",
+          "active_orders",
+          "shipped_orders",
+          "draft_orders",
+          "suppliers",
+          "average_order",
+          "out_of_stock",
+          "top_suppliers",
+          "categories",
+          "recent",
+          "attention"
+        ],
+        "title": "StoreDashboardOut",
+        "description": "The store dashboard's contract."
+      },
       "StoreOut": {
         "properties": {
           "id": {
@@ -46511,6 +47425,57 @@
           "next_cursor"
         ],
         "title": "StorePageOut"
+      },
+      "StorePeriod": {
+        "type": "string",
+        "enum": [
+          "7",
+          "30",
+          "90",
+          "all"
+        ],
+        "title": "StorePeriod",
+        "description": "The store dashboard's period, as its query names it."
+      },
+      "StoreRecentOrderOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "supplier": {
+            "type": "string",
+            "title": "Supplier"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "supplier",
+          "amount",
+          "status",
+          "created_at"
+        ],
+        "title": "StoreRecentOrderOut",
+        "description": "The newest purchase order the panel shows."
       },
       "StoreView": {
         "properties": {
@@ -47219,6 +48184,146 @@
         "title": "SubtaskPatchBody",
         "description": "A change of a line by field presence; none of its fields is cleared."
       },
+      "SupplierCatalogueOut": {
+        "properties": {
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "out_of_stock": {
+            "type": "integer",
+            "title": "Out Of Stock"
+          },
+          "fresh_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fresh At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "products",
+          "out_of_stock",
+          "fresh_at"
+        ],
+        "title": "SupplierCatalogueOut",
+        "description": "The catalogue at the latest rebuilt day."
+      },
+      "SupplierDashboardOut": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/SupplierPeriod"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsPointOut"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "total": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total"
+          },
+          "previous": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Previous"
+          },
+          "delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta"
+          },
+          "average_per_day": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Average Per Day"
+          },
+          "average_order": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Average Order"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "margin": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Margin"
+          },
+          "catalogue": {
+            "$ref": "#/components/schemas/SupplierCatalogueOut"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierStatusOut"
+            },
+            "type": "array",
+            "title": "Statuses"
+          },
+          "top_stores": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsPartnerOut"
+            },
+            "type": "array",
+            "title": "Top Stores"
+          },
+          "top_categories": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsCategoryOut"
+            },
+            "type": "array",
+            "title": "Top Categories"
+          },
+          "top_products": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierProductOut"
+            },
+            "type": "array",
+            "title": "Top Products"
+          },
+          "dimensions": {
+            "type": "null",
+            "title": "Dimensions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "points",
+          "total",
+          "previous",
+          "delta",
+          "average_per_day",
+          "average_order",
+          "orders",
+          "margin",
+          "catalogue",
+          "statuses",
+          "top_stores",
+          "top_categories",
+          "top_products"
+        ],
+        "title": "SupplierDashboardOut",
+        "description": "The supplier dashboard's contract."
+      },
       "SupplierOut": {
         "properties": {
           "id": {
@@ -47286,6 +48391,59 @@
         "title": "SupplierOut",
         "description": "The supplier profile a store sees."
       },
+      "SupplierPeriod": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "year"
+        ],
+        "title": "SupplierPeriod",
+        "description": "The supplier dashboard's period, as its query names it."
+      },
+      "SupplierProductOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "sku",
+          "quantity",
+          "amount"
+        ],
+        "title": "SupplierProductOut",
+        "description": "A product sold in the period."
+      },
       "SupplierRefOut": {
         "properties": {
           "id": {
@@ -47304,6 +48462,31 @@
           "name"
         ],
         "title": "SupplierRefOut"
+      },
+      "SupplierStatusOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "count",
+          "amount"
+        ],
+        "title": "SupplierStatusOut",
+        "description": "The count and value of the period's orders in one status."
       },
       "SupplierView": {
         "properties": {

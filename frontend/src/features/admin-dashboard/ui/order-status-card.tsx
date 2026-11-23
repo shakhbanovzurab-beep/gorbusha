@@ -3,24 +3,16 @@ import { compactMoney, integer } from "@/features/store-portal/domain/format";
 
 import type { StatusRow } from "../model/ecosystem-types";
 
-/** One order flow by stage: how many orders and how much money sit at each step. */
-export function OrderStatusCard({
-  title,
-  description,
-  rows,
-}: {
-  title: string;
-  description: string;
-  rows: StatusRow[];
-}) {
+/** The one order funnel by stage: one order is counted once, not once per side. */
+export function OrderStatusCard({ rows }: { rows: StatusRow[] }) {
   const max = Math.max(...rows.map((row) => row.count), 1);
   return (
     <Card className="gap-4 p-5 shadow-xs">
       <CardHeader className="gap-1 p-0">
-        <CardTitle className="font-normal text-sm">{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        <CardTitle className="font-normal text-sm">Заказы по стадиям</CardTitle>
+        <CardDescription>Один поток заказов платформы: магазин и поставщик видят один и тот же заказ.</CardDescription>
       </CardHeader>
-      <ul className="flex flex-col gap-2.5">
+      <ul className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
         {rows.map((row) => {
           const ratio = row.count / max;
           return (

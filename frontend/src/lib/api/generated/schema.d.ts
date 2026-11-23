@@ -1748,6 +1748,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analytics/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier Dashboard
+         * @description Revenue, orders, margin and the catalogue of the period.
+         */
+        get: operations["supplier_dashboard_v1_analytics_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Store Dashboard
+         * @description Spend, supplier orders, the catalogue and what needs attention.
+         */
+        get: operations["store_dashboard_v1_analytics_store_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/ecosystem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ecosystem Dashboard
+         * @description Both bases, one order funnel, the catalogue and what needs attention.
+         */
+        get: operations["ecosystem_dashboard_v1_analytics_ecosystem_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/api-access/{account}/keys": {
         parameters: {
             query?: never;
@@ -6798,6 +6858,43 @@ export interface components {
             connected_services_search?: boolean | null;
         };
         /**
+         * AnalyticsCategoryOut
+         * @description Revenue or catalogue rows of one category.
+         */
+        AnalyticsCategoryOut: {
+            /** Key */
+            key: string;
+            /** Amount */
+            amount: string;
+        };
+        /**
+         * AnalyticsPartnerOut
+         * @description A store or supplier the account traded with.
+         */
+        AnalyticsPartnerOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Orders */
+            orders: number;
+            /** Amount */
+            amount: string;
+        };
+        /**
+         * AnalyticsPointOut
+         * @description One chart point: a business day and its revenue.
+         */
+        AnalyticsPointOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Amount */
+            amount: string;
+        };
+        /**
          * AnswerSourceOut
          * @description A source of an answer, the n-th counting from one: what it is, the space it belongs to
          *     ("Personal" in the person's language or the workspace's name), where inside it and the
@@ -8495,6 +8592,184 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * EcosystemAttentionOut
+         * @description What the operator should look at now.
+         */
+        EcosystemAttentionOut: {
+            /** New Incoming */
+            new_incoming: number;
+            /** Drafts */
+            drafts: number;
+            /** In Transit */
+            in_transit: number;
+            /** Out Of Stock */
+            out_of_stock: number;
+            /** Paused Stores */
+            paused_stores: number;
+        };
+        /**
+         * EcosystemCatalogOut
+         * @description The live catalogue of both homes.
+         */
+        EcosystemCatalogOut: {
+            /** Products */
+            products: number;
+            /** In Stock */
+            in_stock: number;
+            /** Out Of Stock */
+            out_of_stock: number;
+            /** No Stock */
+            no_stock: number;
+            /** Suppliers */
+            suppliers: number;
+            /** Average Price */
+            average_price: string;
+            /** Categories */
+            categories: components["schemas"]["StoreCategoryOut"][];
+        };
+        /**
+         * EcosystemDashboardOut
+         * @description The operator dashboard's contract.
+         */
+        EcosystemDashboardOut: {
+            period: components["schemas"]["EcosystemPeriod"];
+            /** Since */
+            since: string | null;
+            stores: components["schemas"]["EcosystemStoresOut"];
+            suppliers: components["schemas"]["EcosystemSuppliersOut"];
+            orders: components["schemas"]["EcosystemOrdersOut"];
+            catalog: components["schemas"]["EcosystemCatalogOut"];
+            /** Top Stores */
+            top_stores: components["schemas"]["EcosystemTopStoreOut"][];
+            /** Top Suppliers */
+            top_suppliers: components["schemas"]["EcosystemTopSupplierOut"][];
+            attention: components["schemas"]["EcosystemAttentionOut"];
+            /** Recent */
+            recent: components["schemas"]["EcosystemRecentOut"][];
+        };
+        /**
+         * EcosystemOrdersOut
+         * @description The one order funnel: both panels used to count the same orders twice.
+         */
+        EcosystemOrdersOut: {
+            /** Count */
+            count: number;
+            /** Units */
+            units: number;
+            /** Amount */
+            amount: string;
+            /** Statuses */
+            statuses: components["schemas"]["EcosystemStatusOut"][];
+            /** Recent */
+            recent: components["schemas"]["EcosystemRecentOut"][];
+        };
+        /**
+         * EcosystemPeriod
+         * @description The operator dashboard's period.
+         * @enum {string}
+         */
+        EcosystemPeriod: "7d" | "30d" | "90d" | "all";
+        /**
+         * EcosystemRecentOut
+         * @description One of the newest orders, with both sides' names.
+         */
+        EcosystemRecentOut: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Store */
+            store: string;
+            /** Supplier */
+            supplier: string;
+            /** Amount */
+            amount: string;
+            /** Status */
+            status: string;
+            /** Created At */
+            created_at: string;
+        };
+        /**
+         * EcosystemStatusOut
+         * @description One status of the single order funnel.
+         */
+        EcosystemStatusOut: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
+            /** Amount */
+            amount: string;
+        };
+        /**
+         * EcosystemStoresOut
+         * @description The store base and how many joined in the period.
+         */
+        EcosystemStoresOut: {
+            /** Total */
+            total: number;
+            /** Active */
+            active: number;
+            /** Paused */
+            paused: number;
+            /** Pending */
+            pending: number;
+            /** New In Period */
+            new_in_period: number;
+        };
+        /**
+         * EcosystemSuppliersOut
+         * @description The supplier base and how many are verified.
+         */
+        EcosystemSuppliersOut: {
+            /** Total */
+            total: number;
+            /** Verified */
+            verified: number;
+        };
+        /**
+         * EcosystemTopStoreOut
+         * @description A store by purchases in the period.
+         */
+        EcosystemTopStoreOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Plan */
+            plan: string | null;
+            /** Status */
+            status: string;
+            /** Orders */
+            orders: number;
+            /** Revenue */
+            revenue: string;
+        };
+        /**
+         * EcosystemTopSupplierOut
+         * @description A supplier by orders received in the period.
+         */
+        EcosystemTopSupplierOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Rating */
+            rating: number;
+            /** Delivery Days */
+            delivery_days: number;
+            /** Products */
+            products: number;
+            /** Orders */
+            orders: number;
+            /** Amount */
+            amount: string;
         };
         /**
          * EmailChallenge
@@ -14105,6 +14380,62 @@ export interface components {
             /** Leo Removal At */
             leo_removal_at: string | null;
         };
+        /**
+         * StoreAttentionOut
+         * @description What needs the shop's hand today.
+         */
+        StoreAttentionOut: {
+            /** Drafts */
+            drafts: number;
+            /** Shipped */
+            shipped: number;
+            /** Out Of Stock */
+            out_of_stock: number;
+        };
+        /**
+         * StoreCategoryOut
+         * @description One catalogue category and how many products it holds.
+         */
+        StoreCategoryOut: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * StoreDashboardOut
+         * @description The store dashboard's contract.
+         */
+        StoreDashboardOut: {
+            period: components["schemas"]["StorePeriod"];
+            /** Points */
+            points: components["schemas"]["AnalyticsPointOut"][];
+            /** Total */
+            total: string;
+            /** Previous */
+            previous: string;
+            /** Delta */
+            delta: number | null;
+            /** Active Orders */
+            active_orders: number;
+            /** Shipped Orders */
+            shipped_orders: number;
+            /** Draft Orders */
+            draft_orders: number;
+            /** Suppliers */
+            suppliers: number;
+            /** Average Order */
+            average_order: string;
+            /** Out Of Stock */
+            out_of_stock: number;
+            /** Top Suppliers */
+            top_suppliers: components["schemas"]["AnalyticsPartnerOut"][];
+            /** Categories */
+            categories: components["schemas"]["StoreCategoryOut"][];
+            /** Recent */
+            recent: components["schemas"]["StoreRecentOrderOut"][];
+            attention: components["schemas"]["StoreAttentionOut"];
+        };
         /** StoreOut */
         StoreOut: {
             /**
@@ -14127,6 +14458,30 @@ export interface components {
             items: components["schemas"]["StoreOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * StorePeriod
+         * @description The store dashboard's period, as its query names it.
+         * @enum {string}
+         */
+        StorePeriod: "7" | "30" | "90" | "all";
+        /**
+         * StoreRecentOrderOut
+         * @description The newest purchase order the panel shows.
+         */
+        StoreRecentOrderOut: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Supplier */
+            supplier: string;
+            /** Amount */
+            amount: string;
+            /** Status */
+            status: string;
+            /** Created At */
+            created_at: string;
         };
         /** StoreView */
         StoreView: {
@@ -14392,6 +14747,52 @@ export interface components {
             position?: number | null;
         };
         /**
+         * SupplierCatalogueOut
+         * @description The catalogue at the latest rebuilt day.
+         */
+        SupplierCatalogueOut: {
+            /** Products */
+            products: number;
+            /** Out Of Stock */
+            out_of_stock: number;
+            /** Fresh At */
+            fresh_at: string | null;
+        };
+        /**
+         * SupplierDashboardOut
+         * @description The supplier dashboard's contract.
+         */
+        SupplierDashboardOut: {
+            period: components["schemas"]["SupplierPeriod"];
+            /** Points */
+            points: components["schemas"]["AnalyticsPointOut"][];
+            /** Total */
+            total: string;
+            /** Previous */
+            previous: string;
+            /** Delta */
+            delta: number | null;
+            /** Average Per Day */
+            average_per_day: string;
+            /** Average Order */
+            average_order: string;
+            /** Orders */
+            orders: number;
+            /** Margin */
+            margin: string;
+            catalogue: components["schemas"]["SupplierCatalogueOut"];
+            /** Statuses */
+            statuses: components["schemas"]["SupplierStatusOut"][];
+            /** Top Stores */
+            top_stores: components["schemas"]["AnalyticsPartnerOut"][];
+            /** Top Categories */
+            top_categories: components["schemas"]["AnalyticsCategoryOut"][];
+            /** Top Products */
+            top_products: components["schemas"]["SupplierProductOut"][];
+            /** Dimensions */
+            dimensions?: null;
+        };
+        /**
          * SupplierOut
          * @description The supplier profile a store sees.
          */
@@ -14414,6 +14815,28 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * SupplierPeriod
+         * @description The supplier dashboard's period, as its query names it.
+         * @enum {string}
+         */
+        SupplierPeriod: "day" | "week" | "month" | "year";
+        /**
+         * SupplierProductOut
+         * @description A product sold in the period.
+         */
+        SupplierProductOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sku */
+            sku: string | null;
+            /** Quantity */
+            quantity: number;
+            /** Amount */
+            amount: string;
+        };
         /** SupplierRefOut */
         SupplierRefOut: {
             /**
@@ -14423,6 +14846,18 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * SupplierStatusOut
+         * @description The count and value of the period's orders in one status.
+         */
+        SupplierStatusOut: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
+            /** Amount */
+            amount: string;
         };
         /** SupplierView */
         SupplierView: {
@@ -19189,6 +19624,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SaleOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supplier_dashboard_v1_analytics_dashboard_get: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["SupplierPeriod"];
+                employees?: string[] | null;
+                departments?: string[] | null;
+                directions?: string[] | null;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDashboardOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_dashboard_v1_analytics_store_get: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["StorePeriod"];
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreDashboardOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ecosystem_dashboard_v1_analytics_ecosystem_get: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["EcosystemPeriod"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                shosai_admin?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EcosystemDashboardOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

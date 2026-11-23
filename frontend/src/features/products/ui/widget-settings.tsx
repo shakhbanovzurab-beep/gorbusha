@@ -8,9 +8,9 @@ import { type DashboardWidgets, DEFAULT_WIDGETS } from "../model/dashboard-widge
 
 const WIDGETS: { key: keyof DashboardWidgets; label: string }[] = [
   { key: "kpis", label: "Показатели" },
-  { key: "employees", label: "По сотрудникам" },
-  { key: "departments", label: "По отделам" },
-  { key: "directions", label: "По направлениям" },
+  { key: "stores", label: "Топ магазинов" },
+  { key: "categories", label: "По категориям" },
+  { key: "products", label: "Топ товаров" },
 ];
 
 /** Chooses which revenue widgets are shown; the choice is kept in this browser. */
@@ -34,13 +34,14 @@ export function WidgetSettings({
           <p className="font-medium text-sm">Показать на дашборде</p>
           <div className="flex flex-col gap-2">
             {WIDGETS.map((widget) => (
-              <label key={widget.key} className="flex items-center gap-2 text-sm">
+              <div key={widget.key} className="flex items-center gap-2 text-sm">
                 <Checkbox
+                  id={`dashboard-widget-${widget.key}`}
                   checked={widgets[widget.key]}
                   onCheckedChange={(checked) => onChange({ ...widgets, [widget.key]: checked === true })}
                 />
-                {widget.label}
-              </label>
+                <label htmlFor={`dashboard-widget-${widget.key}`}>{widget.label}</label>
+              </div>
             ))}
           </div>
           <Button type="button" variant="ghost" size="sm" onClick={() => onChange(DEFAULT_WIDGETS)}>

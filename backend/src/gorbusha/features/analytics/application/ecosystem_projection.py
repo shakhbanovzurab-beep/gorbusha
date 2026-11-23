@@ -122,67 +122,61 @@ class _Sources:
 
 
 def _home(sources: _Sources) -> HomeEcosystem:
-    day, accounts, orders, market = sources.day, sources.accounts, sources.orders, sources.market
-    products, drafts = sources.products, sources.drafts
     metrics = HomeEcosystem()
-    by_id = {row.org_id: row for row in accounts}
-    metrics.stores = sum(1 for row in accounts if row.kind is AccountKind.STORE)
-    metrics.suppliers = sum(1 for row in accounts if row.kind is AccountKind.SUPPLIER)
-    metrics.new_stores = sum(
-        1
-        for row in accounts
-        if row.kind is AccountKind.STORE
-        and row.created_at is not None
-        and row.created_at.astimezone(UTC).date() == day
-    )
-    metrics.active_stores = sum(
-        1
-        for row in accounts
-        if row.kind is AccountKind.STORE and row.status is AccountStatus.ACTIVE
-    )
-    metrics.paused_stores = sum(
-        1
-        for row in accounts
-        if row.kind is AccountKind.STORE and row.status is AccountStatus.PAUSED
-    )
-    metrics.pending_stores = sum(
-        1
-        for row in accounts
-        if row.kind is AccountKind.STORE and row.status is AccountStatus.PENDING
-    )
-    metrics.verified_suppliers = sum(
-        1
-        for row in accounts
-        if row.kind is AccountKind.SUPPLIER
-        and row.supplier is not None
-        and row.supplier.directory_status.value == "verified"
-    )
+    by_id = {row.org_id: row for row in sources.accounts}
+    _count_accounts(metrics, sources.accounts, sources.day)
+    _catalog(metrics, sources.market)
+    metrics.drafts = sum(sources.drafts.values())
+    for order in sources.orders:
+        _order(metrics, order)
+        _store_row(metrics, by_id.get(order.store_org_id), order)
+        _supplier_row(metrics, by_id.get(order.supplier_org_id), order, sources.products)
+    metrics.recent.sort(key=lambda row: row["created_at"], reverse=True)
+    del metrics.recent[RECENT:]
+    return metrics
+
+
+def _count_accounts(metrics: HomeEcosystem, accounts: Sequence[AccountFacts], day: date) -> None:
+    stores = [row for row in accounts if row.kind is AccountKind.STORE]
+    suppliers = [row for row in accounts if row.kind is AccountKind.SUPPLIER]
+    metrics.stores = len(stores)
+    metrics.suppliers = len(suppliers)
+    metrics.new_stores = sum(1 for row in stores if _created_on(row, day))
+    metrics.active_stores = sum(1 for row in stores if row.status is AccountStatus.ACTIVE)
+    metrics.paused_stores = sum(1 for row in stores if row.status is AccountStatus.PAUSED)
+    metrics.pending_stores = sum(1 for row in stores if row.status is AccountStatus.PENDING)
+    metrics.verified_suppliers = sum(1 for row in suppliers if _verified(row))
+
+
+def _created_on(account: AccountFacts, day: date) -> bool:
+    return account.created_at is not None and account.created_at.astimezone(UTC).date() == day
+
+
+def _verified(account: AccountFacts) -> bool:
+    return account.supplier is not None and account.supplier.directory_status.value == "verified"
+
+
+def _catalog(metrics: HomeEcosystem, market: MarketSnapshot) -> None:
     metrics.products = market.products
     metrics.in_stock = market.in_stock
     metrics.out_of_stock = market.out_of_stock
     metrics.no_stock = market.no_stock
     metrics.average_price = market.average_price
     metrics.categories = dict(market.categories)
-    metrics.drafts = sum(drafts.values())
-    for order in orders:
-        bucket = metrics.statuses.setdefault(order.status, [0, Decimal()])
-        bucket[0] += 1
-        bucket[1] += order.amount
-        if order.status == "cancelled":
-            continue
-        metrics.orders += 1
-        metrics.units += order.units
-        metrics.amount += order.amount
-        if order.status == "sent":
-            metrics.new_incoming += 1
-        if order.status == "shipped":
-            metrics.in_transit += 1
-        _store_row(metrics, by_id.get(order.store_org_id), order)
-        _supplier_row(metrics, by_id.get(order.supplier_org_id), order, products)
-        metrics.recent.append(_recent(order))
-    metrics.recent.sort(key=lambda row: row["created_at"], reverse=True)
-    del metrics.recent[RECENT:]
-    return metrics
+
+
+def _order(metrics: HomeEcosystem, order: OrderSnapshot) -> None:
+    bucket = metrics.statuses.setdefault(order.status, [0, Decimal()])
+    bucket[0] += 1
+    bucket[1] += order.amount
+    if order.status == "cancelled":
+        return
+    metrics.orders += 1
+    metrics.units += order.units
+    metrics.amount += order.amount
+    metrics.new_incoming += 1 if order.status == "sent" else 0
+    metrics.in_transit += 1 if order.status == "shipped" else 0
+    metrics.recent.append(_recent(order))
 
 
 def _store_row(metrics: HomeEcosystem, account: AccountFacts | None, order: OrderSnapshot) -> None:

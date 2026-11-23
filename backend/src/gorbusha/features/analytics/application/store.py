@@ -14,7 +14,7 @@ from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.analytics.application.supplier import Point
-from gorbusha.features.analytics.domain.windows import StorePeriod, store_window
+from gorbusha.features.analytics.domain.windows import StorePeriod, Window, store_window
 from gorbusha.features.analytics.infrastructure.records import AccountDaily
 
 ACTIVE = ("sent", "processing", "packed")
@@ -75,14 +75,15 @@ class StoreDashboardReads:
                     .order_by(AccountDaily.day)
                 )
             )
-        current = [row for row in rows if window.contains(row.day)]
-        previous = [row for row in rows if window.previous_start <= row.day <= window.previous_end]
+        current, previous = _windows(rows, window)
+        latest = current[-1] if current else None
         total = sum((row.purchases for row in current), Decimal())
         before = sum((row.purchases for row in previous), Decimal())
         orders = sum(row.orders for row in current)
-        latest = current[-1] if current else None
         statuses = _status_counts(latest)
         shipped = statuses.get("shipped", 0)
+        draft = _number(latest, "draft_orders")
+        out_of_stock = _number(latest, "out_of_stock")
         suppliers = _merged(current, "top_suppliers", "amount")
         return StoreDashboard(
             period=period,
@@ -92,19 +93,35 @@ class StoreDashboardReads:
             delta=_delta(total, before),
             active_orders=sum(statuses.get(status, 0) for status in ACTIVE),
             shipped_orders=shipped,
-            draft_orders=0 if latest is None else latest.draft_orders,
+            draft_orders=draft,
             suppliers=len(suppliers),
-            average_order=(total / orders).quantize(Decimal("0.01")) if orders else Decimal(),
-            out_of_stock=0 if latest is None else latest.out_of_stock,
+            average_order=_average(total, orders),
+            out_of_stock=out_of_stock,
             top_suppliers=suppliers,
-            categories=() if latest is None else tuple(latest.catalog_categories),
-            recent=() if latest is None else tuple(latest.recent_orders),
-            attention=Attention(
-                drafts=0 if latest is None else latest.draft_orders,
-                shipped=shipped,
-                out_of_stock=0 if latest is None else latest.out_of_stock,
-            ),
+            categories=_items(latest, "catalog_categories"),
+            recent=_items(latest, "recent_orders"),
+            attention=Attention(drafts=draft, shipped=shipped, out_of_stock=out_of_stock),
         )
+
+
+def _windows(
+    rows: Sequence[AccountDaily], window: Window
+) -> tuple[list[AccountDaily], list[AccountDaily]]:
+    current = [row for row in rows if window.contains(row.day)]
+    previous = [row for row in rows if window.previous_start <= row.day <= window.previous_end]
+    return current, previous
+
+
+def _number(latest: AccountDaily | None, field: str) -> int:
+    return 0 if latest is None else int(getattr(latest, field))
+
+
+def _items(latest: AccountDaily | None, field: str) -> tuple[dict[str, Any], ...]:
+    return () if latest is None else tuple(getattr(latest, field))
+
+
+def _average(total: Decimal, orders: int) -> Decimal:
+    return Decimal() if orders == 0 else (total / orders).quantize(Decimal("0.01"))
 
 
 def _status_counts(latest: AccountDaily | None) -> dict[str, int]:

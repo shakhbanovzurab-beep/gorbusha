@@ -27,7 +27,7 @@ export function TopStoresCard({ report }: { report: EcosystemReport }) {
                 <div className="min-w-0">
                   <p className="truncate font-medium text-sm">{store.name}</p>
                   <p className="truncate text-muted-foreground text-xs">
-                    {store.city} · тариф {store.plan}
+                    {store.city || "—"} · {store.status === "active" ? "активен" : store.status}
                   </p>
                 </div>
                 <div className="shrink-0 text-end">

@@ -1,4 +1,4 @@
-import { AlertTriangle, Boxes, ClipboardList, Factory, ShoppingCart, Store } from "lucide-react";
+import { AlertTriangle, Boxes, Factory, ShoppingCart, Store } from "lucide-react";
 
 import { StatCards } from "@/components/stat-cards";
 import { compactMoney, integer } from "@/features/store-portal/domain/format";
@@ -6,7 +6,7 @@ import { pluralizeRu } from "@/lib/plural";
 
 import { DASHBOARD_PERIODS, type EcosystemReport } from "../model/ecosystem-types";
 
-/** The operating numbers of the ecosystem: both bases, both order flows, the catalogue and what needs attention. */
+/** The operating numbers of the ecosystem: both bases, one order funnel, the catalogue and attention. */
 export function EcosystemKpis({ report }: { report: EcosystemReport }) {
   const periodLabel = DASHBOARD_PERIODS.find((period) => period.key === report.period)?.label.toLocaleLowerCase() ?? "";
   const issues =
@@ -35,18 +35,11 @@ export function EcosystemKpis({ report }: { report: EcosystemReport }) {
           icon: Factory,
         },
         {
-          key: "incoming",
-          label: "Заказы магазинов",
-          value: integer(report.incoming.count),
-          hint: `${compactMoney(report.incoming.amount)} · ${integer(report.incoming.units)} шт. · ${periodLabel}`,
+          key: "orders",
+          label: "Заказы",
+          value: integer(report.orders.count),
+          hint: `${compactMoney(report.orders.amount)} · ${integer(report.orders.units)} шт. · ${periodLabel}`,
           icon: ShoppingCart,
-        },
-        {
-          key: "purchases",
-          label: "Закупки магазинов",
-          value: integer(report.purchases.count),
-          hint: `${compactMoney(report.purchases.amount)} · ${integer(report.purchases.units)} шт. · ${periodLabel}`,
-          icon: ClipboardList,
         },
         {
           key: "catalog",
@@ -61,6 +54,13 @@ export function EcosystemKpis({ report }: { report: EcosystemReport }) {
           value: integer(issues),
           hint: `${integer(report.attention.newIncoming)} новых · ${integer(report.attention.drafts)} ${pluralizeRu(report.attention.drafts, ["черновик", "черновика", "черновиков"])} · ${integer(report.attention.inTransit)} в пути`,
           icon: AlertTriangle,
+        },
+        {
+          key: "new-stores",
+          label: "Новые магазины",
+          value: integer(report.stores.newInPeriod),
+          hint: `за ${periodLabel}`,
+          icon: Store,
         },
       ]}
     />

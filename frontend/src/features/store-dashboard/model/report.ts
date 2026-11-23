@@ -1,7 +1,20 @@
-import type { StoreProductRow } from "@/features/store-catalog/model/products";
-import { itemSupplierName, type StoreOrder, storeOrderTotal } from "@/features/store-orders/domain/order";
+import { useQuery } from "@tanstack/react-query";
 
-import { previousSpendTotal, spendPoints } from "../data/spend-history";
+import type { StoreOrderStatus } from "@/features/store-orders/domain/order";
+import { apiClient } from "@/lib/api/app-client";
+import { dataOf } from "@/lib/api/client";
+import type { components } from "@/lib/api/generated/schema";
+
+export type StorePeriod = "7" | "30" | "90" | "all";
+
+export interface RecentPurchase {
+  id: string;
+  number: string;
+  supplier: string;
+  amount: number;
+  status: StoreOrderStatus;
+  createdAt: number;
+}
 
 export interface DashboardReport {
   points: { label: string; amount: number }[];
@@ -16,59 +29,63 @@ export interface DashboardReport {
   outOfStock: number;
   topSuppliers: { name: string; amount: number; orders: number }[];
   categories: { key: string; count: number }[];
-  recent: StoreOrder[];
+  recent: RecentPurchase[];
 }
 
-/** One pass over the shop's orders and the market rows for every number the dashboard shows. */
-export function dashboardReport(orders: StoreOrder[], rows: StoreProductRow[]): DashboardReport {
-  const points = spendPoints();
-  const spend = points.reduce((sum, point) => sum + point.amount, 0);
-  const previousSpend = previousSpendTotal(spend);
-  const countable = orders.filter((order) => order.status !== "cancelled");
-  const amountBySupplier = new Map<string, { amount: number; orders: number }>();
-  for (const order of countable) {
-    const perOrder = new Map<string, number>();
-    for (const item of order.items) {
-      const name = itemSupplierName(order, item);
-      perOrder.set(name, (perOrder.get(name) ?? 0) + item.quantity * item.price);
-    }
-    for (const [name, amount] of perOrder) {
-      const current = amountBySupplier.get(name) ?? { amount: 0, orders: 0 };
-      amountBySupplier.set(name, { amount: current.amount + amount, orders: current.orders + 1 });
-    }
-  }
-  const categories = new Map<string, number>();
-  for (const row of rows) {
-    categories.set(row.product.category, (categories.get(row.product.category) ?? 0) + 1);
-  }
-  const orderSuppliers = [...amountBySupplier.entries()]
-    .map(([name, value]) => ({ name, ...value }))
-    .sort((left, right) => right.amount - left.amount);
-  const orderSpend = orderSuppliers.reduce((sum, supplier) => sum + supplier.amount, 0);
+type Raw = components["schemas"]["StoreDashboardOut"];
 
+const STORE = { "X-Portal-Role": "store" } as const;
+const SHORT_DATE = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" });
+const MONTH = new Intl.DateTimeFormat("ru-RU", { month: "short" });
+
+export const storeDashboardKey = (period: StorePeriod) => ["analytics", "store", period] as const;
+
+/** The shop's dashboard from the server's projected days; one query per period. */
+export function useStoreDashboard(period: StorePeriod) {
+  return useQuery({
+    queryKey: storeDashboardKey(period),
+    queryFn: async () => reportOf(await read(period), period),
+  });
+}
+
+async function read(period: StorePeriod): Promise<Raw> {
+  return dataOf(
+    apiClient.GET("/v1/analytics/store", {
+      headers: STORE,
+      params: { query: { period } },
+    }),
+  );
+}
+
+export function reportOf(raw: Raw, period: StorePeriod): DashboardReport {
+  const formatter = period === "all" ? MONTH : SHORT_DATE;
   return {
-    points,
-    spend,
-    previousSpend,
-    spendDelta: previousSpend > 0 ? ((spend - previousSpend) / previousSpend) * 100 : 0,
-    activeOrders: orders.filter(
-      (order) => order.status === "sent" || order.status === "processing" || order.status === "packed",
-    ).length,
-    shippedOrders: orders.filter((order) => order.status === "shipped").length,
-    draftOrders: orders.filter((order) => order.status === "draft").length,
-    suppliers: new Set(rows.flatMap((row) => row.product.offers.map((offer) => offer.supplierId))).size,
-    averageOrder:
-      countable.length > 0
-        ? Math.round(countable.reduce((sum, order) => sum + storeOrderTotal(order), 0) / countable.length)
-        : 0,
-    outOfStock: rows.filter((row) => (row.stock ?? 0) <= 0).length,
-    topSuppliers: orderSuppliers.slice(0, 4).map((supplier) => ({
-      ...supplier,
-      amount: orderSpend > 0 ? Math.round((supplier.amount / orderSpend) * spend) : 0,
+    points: raw.points.map((point) => ({
+      label: formatter.format(new Date(`${point.day}T00:00:00`)),
+      amount: Number(point.amount),
     })),
-    categories: [...categories.entries()]
-      .map(([key, count]) => ({ key, count }))
-      .sort((left, right) => right.count - left.count),
-    recent: orders.toSorted((left, right) => right.createdAt - left.createdAt).slice(0, 5),
+    spend: Number(raw.total),
+    previousSpend: Number(raw.previous),
+    spendDelta: raw.delta ?? 0,
+    activeOrders: raw.active_orders,
+    shippedOrders: raw.shipped_orders,
+    draftOrders: raw.draft_orders,
+    suppliers: raw.suppliers,
+    averageOrder: Number(raw.average_order),
+    outOfStock: raw.out_of_stock,
+    topSuppliers: raw.top_suppliers.map((row) => ({
+      name: row.name,
+      amount: Number(row.amount),
+      orders: row.orders,
+    })),
+    categories: raw.categories.map((row) => ({ key: row.key, count: row.count })),
+    recent: raw.recent.map((row) => ({
+      id: row.id,
+      number: row.number,
+      supplier: row.supplier,
+      amount: Number(row.amount),
+      status: row.status as StoreOrderStatus,
+      createdAt: Date.parse(row.created_at),
+    })),
   };
 }

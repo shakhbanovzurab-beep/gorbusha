@@ -1,7 +1,10 @@
 import type { CatalogOffer } from "@/features/prices/domain/catalog";
-import type { ProductCategory } from "@/features/prices/domain/categories";
 import type { MarkupKind, MarkupScope } from "@/features/prices/domain/markup";
 import { chipName, countryName } from "@/features/prices/domain/places";
+
+import { CATEGORY_LABELS } from "../model/category-labels";
+
+export { CATEGORY_LABELS };
 
 const MONEY = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
 const INTEGER = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
@@ -12,19 +15,6 @@ export const money = (value: number) => MONEY.format(value);
 export const integer = (value: number) => INTEGER.format(value);
 
 export const shortDate = (iso: string) => SHORT_DATE.format(new Date(iso));
-
-export const CATEGORY_LABELS: Record<ProductCategory, string> = {
-  phones: "Смартфоны",
-  laptops: "Ноутбуки",
-  wearables: "Часы и браслеты",
-  tablets: "Планшеты",
-  glasses: "Очки",
-  audio: "Аудио",
-  desktops: "Десктопы",
-  accessories: "Аксессуары",
-  vr: "VR-гарнитуры",
-  smartHome: "Умный дом",
-};
 
 export const SORT_LABELS = {
   name: "По названию",

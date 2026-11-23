@@ -384,12 +384,19 @@ The `entitlements` shape is reduced to the limits the product enforces; unknown 
 | GET | `/v1/analytics/store` | `?period=7|30|90|all` | `StoreDashboard` |
 | GET | `/v1/analytics/ecosystem` | `?period=7d|30d|90d|all` | `EcosystemDashboard` |
 
-**`SupplierDashboard`:** revenue total/previous/delta/points, average per day, top direction/employee/team
-size (only if the owner defines the dimension), breakdown rows, order counts, catalogue freshness,
-out-of-stock, top stores, top categories/products, margin. **`StoreDashboard`:** spend points/total/previous/
-delta, active/shipped/draft orders, supplier count, average order, out-of-stock, top suppliers, categories,
-recent orders, attention. **`EcosystemDashboard`:** stores/suppliers, one order funnel (the two current cards
-are the same orders), catalogue health, top stores/suppliers, attention, recent flows.
+**`SupplierDashboard`:** `period`, `points[{day, amount}]`, `total`, `previous`, `delta`,
+`average_per_day`, `average_order`, `orders`, `margin`, `catalogue{products, out_of_stock, fresh_at}`,
+`statuses[{key, count, amount}]`, `top_stores[{id, name, orders, amount}]`,
+`top_categories[{key, amount}]`, `top_products[{id, name, sku, quantity, amount}]` and
+`dimensions: null` until the owner defines an employee/department/direction source (GB-D10).
+**`StoreDashboard`:** `period`, `points[{day, amount}]`, `total`, `previous`, `delta`,
+`active_orders`, `shipped_orders`, `draft_orders`, `suppliers`, `average_order`, `out_of_stock`,
+`top_suppliers`, `categories[{key, count}]`, `recent[{id, number, supplier, amount, status,
+created_at}]`, `attention{drafts, shipped, out_of_stock}`. **`EcosystemDashboard`:** `stores`,
+`suppliers`, one `orders` funnel (the two old cards were the same orders), `catalog`, `top_stores`,
+`top_suppliers`, `attention`, `recent`; it is read behind the admin session. Money fields are
+decimal strings; `day` is a business date in `BUSINESS_TIME_ZONE`; the supplier and store routes
+read only the caller's projected rows, the ecosystem route reads the combined EU row.
 
 ## 16. Agent (Leo)
 

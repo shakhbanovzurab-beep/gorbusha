@@ -90,11 +90,16 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
-    """`--update-openapi` and `--update-rules` rewrite the files generated from the code."""
+    """`--update-openapi`, `--update-routes` and `--update-rules` rewrite the generated files."""
     parser.addoption(
         "--update-openapi",
         action="store_true",
         help="rewrite backend/openapi.json from the composed api app",
+    )
+    parser.addoption(
+        "--update-routes",
+        action="store_true",
+        help="rewrite tests/composition/public_routes.json from the composed apps",
     )
     parser.addoption(
         "--update-rules",
