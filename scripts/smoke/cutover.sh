@@ -28,7 +28,9 @@ check() {
 }
 
 check "health" "/v1/health" "200"
-check "openapi is closed" "/openapi.json" "404"
+if [ "${CUTOVER_EXPECT_DOCS_CLOSED:-1}" = "1" ]; then
+  check "openapi is closed" "/openapi.json" "404"
+fi
 if [ -n "$TOKEN" ]; then
   check "account" "/v1/account" "200"
   check "orders" "/v1/orders" "200"
