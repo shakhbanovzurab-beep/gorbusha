@@ -26,6 +26,7 @@ from gorbusha.features.tasks.application.board_access import (
     incoming_board,
     owned_board,
     shown,
+    visible_boards,
 )
 from gorbusha.features.tasks.application.board_views import (
     BoardDetailView,
@@ -76,35 +77,50 @@ class BoardReads:
         self._ports = ports
         self._clock = clock
 
-    def readable(self, viewer: UUID) -> ColumnElement[bool]:
-        """The tasks the person may read now."""
-        return self._ports.get(ACCESS_POLICY).readable(TASK_RESOURCE, Viewer(viewer))
+    def readable(self, viewer: UUID, account_id: UUID | None = None) -> ColumnElement[bool]:
+        """The tasks the person may read now: personal, or the account's."""
+        return self._ports.get(ACCESS_POLICY).readable(
+            TASK_RESOURCE, Viewer(viewer, account_id=account_id)
+        )
 
     async def boards(self, principal: Principal) -> BoardsView:
         """The person's boards, the incoming board landed first."""
         viewer, now = principal.user_id, self._clock()
+        account = principal.account_id
         async with self._transactions.begin(principal.scope()) as session:
-            incoming = await incoming_board(session, viewer)
+            incoming = await incoming_board(session, viewer, account)
             if incoming is not None:
                 await lock_board(session, incoming)
-                await reconcile(session, viewer, (incoming, True), (self.readable(viewer), now))
-            return await self.listing(session, viewer, now)
+                await reconcile(
+                    session,
+                    viewer,
+                    (incoming, True),
+                    (self.readable(viewer, account), now),
+                    account_id=account,
+                )
+            return await self.listing(session, viewer, now, account)
 
-    async def listing(self, session: AsyncSession, viewer: UUID, now: datetime) -> BoardsView:
+    async def listing(
+        self,
+        session: AsyncSession,
+        viewer: UUID,
+        now: datetime,
+        account_id: UUID | None = None,
+    ) -> BoardsView:
         """The boards with their counts and the waiting incoming work, as they are."""
         boards = list(
             await session.scalars(
                 select(BoardRecord)
-                .where(BoardRecord.user_id == viewer)
+                .where(visible_boards(viewer, account_id))
                 .order_by(BoardRecord.created_at, BoardRecord.id)
             )
         )
-        incoming = await incoming_board(session, viewer)
-        counts = await self._counts(session, viewer, now)
+        incoming = await incoming_board(session, viewer, account_id)
+        counts = await self._counts(session, viewer, now, account_id)
         waiting = await session.scalar(
             select(func.count())
             .select_from(TaskRecord)
-            .where(self.readable(viewer), waiting_for(viewer))
+            .where(self.readable(viewer, account_id), waiting_for(viewer))
         )
         items = tuple(summary_of(board, incoming, counts.get(board.id, 0)) for board in boards)
         return BoardsView(items, incoming, waiting or 0)
@@ -112,7 +128,7 @@ class BoardReads:
     async def owned(self, principal: Principal, board_id: UUID) -> None:
         """Whether the board is the person's; 404 otherwise."""
         async with self._transactions.begin(principal.scope(), read_only=True) as session:
-            await owned_board(session, principal.user_id, board_id)
+            await owned_board(session, principal.user_id, board_id, account_id=principal.account_id)
 
     async def detail(self, principal: Principal, board_id: UUID) -> BoardDetailView:
         """The board with its cards, set right first.
@@ -123,10 +139,11 @@ class BoardReads:
         plane (§3.11); the incoming board reads what lands only when something waits.
         """
         viewer, now = principal.user_id, self._clock()
+        account = principal.account_id
         async with self._transactions.begin(principal.scope()) as session:
-            waits = and_(self.readable(viewer), waiting_for(viewer))
+            waits = and_(self.readable(viewer, account), waiting_for(viewer))
             board, incoming, landing, stickers = await board_and_incoming(
-                session, viewer, board_id, waits
+                session, viewer, board_id, waits, account
             )
             columns = list(
                 await session.scalars(
@@ -135,7 +152,7 @@ class BoardReads:
                     .order_by(BoardColumnRecord.position)
                 )
             )
-            rows = await self._cards(session, viewer, board_id, now)
+            rows = await self._cards(session, viewer, board_id, now, account)
             known = (
                 [BoardColumn(c.id, TaskStatus(c.kind), c.position) for c in columns],
                 [(row.task.id, row.column_id, TaskStatus(row.task.status)) for row in rows],
@@ -143,7 +160,7 @@ class BoardReads:
             rules = (self.readable(viewer), now)
             if await reconcile(session, viewer, (board_id, landing), rules, known):
                 await session.refresh(board)
-                rows = await self._cards(session, viewer, board_id, now)
+                rows = await self._cards(session, viewer, board_id, now, account)
             view = await self._view(session, viewer, (board, incoming, columns), (rows, now))
             view = replace(view, stickers=tuple(stickers))
         signed = iter(
@@ -158,7 +175,12 @@ class BoardReads:
         return replace(view, columns=laid)
 
     async def _cards(
-        self, session: AsyncSession, viewer: UUID, board_id: UUID, now: datetime
+        self,
+        session: AsyncSession,
+        viewer: UUID,
+        board_id: UUID,
+        now: datetime,
+        account_id: UUID | None = None,
     ) -> list[PlacedCard]:
         """The board's shown cards in order, each with its column, counts and cover."""
         # Только поля карточки, строками, без учёта объектов ORM: у тысячи задач это заметно.
@@ -166,8 +188,9 @@ class BoardReads:
             select(*CARD_COLUMNS, PLACED.column_id, *counted_columns(), card_values_json(board_id))
             .join(PLACED, PLACED.task_id == TaskRecord.id)
             .where(
-                PLACED.user_id == viewer, PLACED.board_id == board_id,
-                self.readable(viewer), shown(now),
+                PLACED.board_id == board_id,
+                self.readable(viewer, account_id),
+                shown(now),
             )
             .order_by(PLACED.rank)
         )  # fmt: skip
@@ -201,11 +224,17 @@ class BoardReads:
         summary = summary_of(record, record.id if incoming else None, len(rows))
         return BoardDetailView(summary, heads, record.revision, now)
 
-    async def _counts(self, session: AsyncSession, viewer: UUID, now: datetime) -> dict[UUID, int]:
+    async def _counts(
+        self,
+        session: AsyncSession,
+        viewer: UUID,
+        now: datetime,
+        account_id: UUID | None = None,
+    ) -> dict[UUID, int]:
         rows = await session.execute(
             select(PLACED.board_id, func.count())
             .join(TaskRecord, TaskRecord.id == PLACED.task_id)
-            .where(PLACED.user_id == viewer, self.readable(viewer), shown(now))
+            .where(self.readable(viewer, account_id), shown(now))
             .group_by(PLACED.board_id)
         )
         return {board_id: count for board_id, count in rows}

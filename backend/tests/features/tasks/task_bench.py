@@ -47,10 +47,12 @@ from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE, T
 from gorbusha.features.tasks.module import TASKS
 from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
 from gorbusha.features.workspaces.contracts import (
+    ACCOUNT_READER,
     ACCESS_POLICY,
     MEMBERSHIP_READER,
     WORKSPACE_READER,
 )
+from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.infrastructure.membership_reader import (
     MembershipDirectory,
@@ -223,6 +225,7 @@ def install_ports(
             AUTHENTICATOR.bind(BearerOfTheTest()),
             ENTITLEMENTS.bind(files.uploads.plan),
             HELD_OBJECTS.bind(files.held),
+            ACCOUNT_READER.bind(AccountDirectory()),
             ACCESS_POLICY.bind(
                 WorkspaceAccessPolicy(
                     OUTBOX, WorkspaceAuditLog(), (MEETING_RESOURCE, TASK_RESOURCE)

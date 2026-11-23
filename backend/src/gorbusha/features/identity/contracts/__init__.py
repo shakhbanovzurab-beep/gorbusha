@@ -36,10 +36,12 @@ class Principal:
     token_version: int
     # Сессия (семейство refresh) устройства; None у токенов черновика.
     family_id: UUID | None = None
+    # The account a panel route acts for (G8.2); None outside an account-scoped route.
+    account_id: UUID | None = None
 
     def scope(self) -> TenancyScope:
         """The tenancy scope of the person's own transactions, in their home."""
-        return TenancyScope(home=self.home, user_id=self.user_id)
+        return TenancyScope(home=self.home, user_id=self.user_id, org_id=self.account_id)
 
 
 class AdminGate(Protocol):

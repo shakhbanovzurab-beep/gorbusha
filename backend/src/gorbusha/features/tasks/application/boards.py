@@ -86,8 +86,12 @@ class BoardWrites:
                 if language is None:
                     profile = await self._ports.get(ACCOUNT_PROFILE_READER).profile(session, viewer)
                     language = None if profile is None else normalize_language(profile.language)
-                board = await board_made(session, viewer, made, (language, now))
-                return summary_of(board, await incoming_board(session, viewer), 0)
+                board = await board_made(
+                    session, viewer, made, (language, now), principal.account_id
+                )
+                return summary_of(
+                    board, await incoming_board(session, viewer, principal.account_id), 0
+                )
         except BoardRuleError as error:
             raise board_failure(error) from error
 
@@ -98,8 +102,8 @@ class BoardWrites:
         viewer, now = principal.user_id, self._clock()
         try:
             async with self._transactions.begin(principal.scope()) as session:
-                await board_changed(session, viewer, board_id, (*change, now))
-                listing = await self._reads.listing(session, viewer, now)
+                await board_changed(session, viewer, board_id, (*change, now), principal.account_id)
+                listing = await self._reads.listing(session, viewer, now, principal.account_id)
         except BoardRuleError as error:
             raise board_failure(error) from error
         return next(item for item in listing.items if item.id == board_id)
@@ -107,15 +111,23 @@ class BoardWrites:
     async def delete(self, principal: Principal, board_id: UUID) -> None:
         """Delete the board and the hand-made personal tasks on it (TK-D6)."""
         async with self._transactions.begin(principal.scope()) as session:
-            await board_deleted(session, self._outbox, principal.user_id, board_id)
+            await board_deleted(
+                session, self._outbox, principal.user_id, board_id, principal.account_id
+            )
         await self._releases.owner(principal.scope())
 
     async def set_incoming(self, principal: Principal, board_id: UUID | None) -> BoardsView:
         """Choose the board incoming work lands on, or none; what waits lands at once."""
         viewer, now = principal.user_id, self._clock()
         async with self._transactions.begin(principal.scope()) as session:
-            await incoming_chosen(session, viewer, board_id, (self._reads.readable(viewer), now))
-            return await self._reads.listing(session, viewer, now)
+            await incoming_chosen(
+                session,
+                viewer,
+                board_id,
+                (self._reads.readable(viewer, principal.account_id), now),
+                principal.account_id,
+            )
+            return await self._reads.listing(session, viewer, now, principal.account_id)
 
     async def lay_out(
         self, principal: Principal, board_id: UUID, layout: Sequence[LayoutColumn]
@@ -123,8 +135,10 @@ class BoardWrites:
         """Reorder and rename the board's columns and cards, if they are the ones it shows."""
         viewer, now = principal.user_id, self._clock()
         async with self._transactions.begin(principal.scope()) as session:
-            board = await owned_board(session, viewer, board_id, lock=True)
-            placed = await self._placed(session, viewer, board_id, now)
+            board = await owned_board(
+                session, viewer, board_id, account_id=principal.account_id, lock=True
+            )
+            placed = await self._placed(session, viewer, board_id, now, principal.account_id)
             try:
                 checked = checked_layout(
                     [
@@ -140,7 +154,12 @@ class BoardWrites:
             board.updated_at = now
 
     async def _placed(
-        self, session: AsyncSession, viewer: UUID, board_id: UUID, now: datetime
+        self,
+        session: AsyncSession,
+        viewer: UUID,
+        board_id: UUID,
+        now: datetime,
+        account_id: UUID | None = None,
     ) -> dict[UUID, tuple[list[UUID], list[UUID]]]:
         """Each column's shown cards and the rest, in their order."""
         columns = await session.scalars(
@@ -149,10 +168,10 @@ class BoardWrites:
             .order_by(BoardColumnRecord.position)
         )
         placed: dict[UUID, tuple[list[UUID], list[UUID]]] = {c: ([], []) for c in columns}
-        visible = select(TaskRecord.id).where(self._reads.readable(viewer), shown(now))
+        visible = select(TaskRecord.id).where(self._reads.readable(viewer, account_id), shown(now))
         rows = await session.execute(
             select(PLACED.column_id, PLACED.task_id, PLACED.task_id.in_(visible))
-            .where(PLACED.user_id == viewer, PLACED.board_id == board_id)
+            .where(PLACED.board_id == board_id)
             .order_by(PLACED.rank)
         )
         for column_id, task_id, seen in rows:

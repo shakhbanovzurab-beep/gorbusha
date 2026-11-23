@@ -79,7 +79,11 @@ class Columns:
         try:
             async with self._transactions.begin(principal.scope()) as session:
                 column = await column_added(
-                    session, principal.user_id, (board_id, new), self._clock()
+                    session,
+                    principal.user_id,
+                    (board_id, new),
+                    self._clock(),
+                    principal.account_id,
                 )
                 return column_of(column)
         except BoardRuleError as error:
@@ -92,7 +96,11 @@ class Columns:
         try:
             async with self._transactions.begin(principal.scope()) as session:
                 column = await column_changed(
-                    session, principal.user_id, (board_id, column_id, change), self._clock()
+                    session,
+                    principal.user_id,
+                    (board_id, column_id, change),
+                    self._clock(),
+                    principal.account_id,
                 )
                 return column_of(column)
         except BoardRuleError as error:
@@ -103,27 +111,41 @@ class Columns:
         try:
             async with self._transactions.begin(principal.scope()) as session:
                 await column_removed(
-                    session, principal.user_id, (board_id, column_id), self._clock()
+                    session,
+                    principal.user_id,
+                    (board_id, column_id),
+                    self._clock(),
+                    principal.account_id,
                 )
         except BoardRuleError as error:
             raise board_failure(error) from error
 
 
 async def column_added(
-    session: AsyncSession, viewer: UUID, adding: tuple[UUID, NewColumn], now: datetime
+    session: AsyncSession,
+    viewer: UUID,
+    adding: tuple[UUID, NewColumn],
+    now: datetime,
+    account_id: UUID | None = None,
 ) -> BoardColumnRecord:
     """The new column at its position in the caller's transaction; `BoardRuleError` past the
     rules."""
     board_id, new = adding
     title = checked_column_title(new.title)
-    board = await owned_board(session, viewer, board_id, lock=True)
+    board = await owned_board(session, viewer, board_id, account_id=account_id, lock=True)
     order = await _columns(session, board_id)
     check_column_room(len(order))
     column = COLUMNS(
-        id=new_id(), board_id=board_id, user_id=viewer, title=title, kind=new.kind.value,
-        position=len(order), color=None if new.color is None else new.color.value,
+        id=new_id(),
+        board_id=board_id,
+        user_id=viewer,
+        org_id=board.org_id,
+        title=title,
+        kind=new.kind.value,
+        position=len(order),
+        color=None if new.color is None else new.color.value,
         collapsed=False,
-    )  # fmt: skip
+    )
     session.add(column)
     await session.flush()
     order.insert(min(max(new.position, 0), len(order)), column)
@@ -137,11 +159,12 @@ async def column_changed(
     viewer: UUID,
     changing: tuple[UUID, UUID, ColumnChange],
     now: datetime,
+    account_id: UUID | None = None,
 ) -> BoardColumnRecord:
     """The column renamed, recoloured, collapsed or moved in the caller's transaction."""
     board_id, column_id, change = changing
     title = None if change.title is None else checked_column_title(change.title)
-    board = await owned_board(session, viewer, board_id, lock=True)
+    board = await owned_board(session, viewer, board_id, account_id=account_id, lock=True)
     order = await _columns(session, board_id)
     column = next((found for found in order if found.id == column_id), None)
     if column is None:
@@ -161,12 +184,16 @@ async def column_changed(
 
 
 async def column_removed(
-    session: AsyncSession, viewer: UUID, removing: tuple[UUID, UUID], now: datetime
+    session: AsyncSession,
+    viewer: UUID,
+    removing: tuple[UUID, UUID],
+    now: datetime,
+    account_id: UUID | None = None,
 ) -> None:
     """Remove the column in the caller's transaction; its cards go on top of the next column
     of its kind, and the last column of a kind stays (`BoardRuleError`)."""
     board_id, column_id = removing
-    board = await owned_board(session, viewer, board_id, lock=True)
+    board = await owned_board(session, viewer, board_id, account_id=account_id, lock=True)
     order = await _columns(session, board_id)
     column = next((found for found in order if found.id == column_id), None)
     if column is None:

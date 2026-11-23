@@ -12,13 +12,14 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, delete, func, select, update
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.tasks.application.board_access import visible_boards
 from gorbusha.features.tasks.application.sticker_views import (
     OwnedStickerView,
     StickerView,
@@ -58,19 +59,27 @@ def not_found() -> AppError:
     return AppError("sticker_not_found", HTTPStatus.NOT_FOUND)
 
 
-def own(viewer: UUID) -> ColumnElement[bool]:
-    """The person's own stickers, not a workspace's."""
-    return and_(STICKERS.user_id == viewer, STICKERS.org_id.is_(None))
+def own(viewer: UUID, account_id: UUID | None = None) -> ColumnElement[bool]:
+    """The person's own stickers and, in an account's context, the account's."""
+    personal = and_(STICKERS.user_id == viewer, STICKERS.org_id.is_(None))
+    if account_id is None:
+        return personal
+    return or_(personal, STICKERS.org_id == account_id)
 
 
 async def owned_sticker(
-    session: AsyncSession, viewer: UUID, sticker_id: UUID, *, lock: bool = False
+    session: AsyncSession,
+    viewer: UUID,
+    sticker_id: UUID,
+    *,
+    account_id: UUID | None = None,
+    lock: bool = False,
 ) -> StickerView:
-    """The person's sticker with its states; 404 otherwise."""
+    """The person's sticker, or the account's, with its states; 404 otherwise."""
     statement = select(
         STICKERS.id, STICKERS.kind, STICKERS.name, STICKERS.user_id, STICKERS.org_id,
         states_json(),
-    ).where(STICKERS.id == sticker_id, own(viewer))  # fmt: skip
+    ).where(STICKERS.id == sticker_id, own(viewer, account_id))  # fmt: skip
     row = (await session.execute(statement.with_for_update() if lock else statement)).first()
     if row is None:
         raise not_found()
@@ -134,22 +143,22 @@ class Stickers:
 
     async def owned(self, principal: Principal) -> list[OwnedStickerView]:
         """The person's stickers with the boards they are on and their usage."""
-        viewer = principal.user_id
+        viewer, account = principal.user_id, principal.account_id
         async with self._transactions.begin(principal.scope(), read_only=True) as session:
             rows = await session.execute(
                 select(
                     STICKERS.id, STICKERS.kind, STICKERS.name, STICKERS.user_id, STICKERS.org_id,
                     states_json(),
                 )
-                .where(own(viewer))
+                .where(own(viewer, account))
                 .order_by(STICKERS.created_at, STICKERS.id)
             )  # fmt: skip
             stickers = [
                 sticker_of({"id": i, "kind": k, "name": n, "user_id": u, "org_id": o, "states": s})
                 for i, k, n, u, o, s in rows
             ]
-            boards = await self._boards(session, viewer)
-            usage = await self._usage(session, viewer)
+            boards = await self._boards(session, viewer, account)
+            usage = await self._usage(session, viewer, account)
         return [
             OwnedStickerView(s, tuple(boards.get(s.id, ())), usage.get(s.id, UsageView(0)))
             for s in stickers
@@ -168,9 +177,11 @@ class Stickers:
             states = None if raw_states is None else checked_states(raw_states)
         except StickerRuleError as error:
             raise sticker_failure(error) from error
-        viewer = principal.user_id
+        viewer, account = principal.user_id, principal.account_id
         async with self._transactions.begin(principal.scope()) as session:
-            sticker = await owned_sticker(session, viewer, sticker_id, lock=True)
+            sticker = await owned_sticker(
+                session, viewer, sticker_id, account_id=account, lock=True
+            )
             if name is not None:
                 await session.execute(
                     update(STICKERS).where(STICKERS.id == sticker_id).values(name=name)
@@ -178,22 +189,28 @@ class Stickers:
             if states is not None and sticker.kind is StickerKind.STATES:
                 await write_states(session, sticker, states)
             await touch_boards_of(session, sticker_id, self._clock())
-            return await owned_sticker(session, viewer, sticker_id)
+            return await owned_sticker(session, viewer, sticker_id, account_id=account)
 
     async def delete(self, principal: Principal, sticker_id: UUID) -> None:
         """Delete the sticker: off every board, its values gone from every task."""
         async with self._transactions.begin(principal.scope()) as session:
-            await owned_sticker(session, principal.user_id, sticker_id, lock=True)
+            await owned_sticker(
+                session,
+                principal.user_id,
+                sticker_id,
+                account_id=principal.account_id,
+                lock=True,
+            )
             await touch_boards_of(session, sticker_id, self._clock())
             await session.execute(delete(STICKERS).where(STICKERS.id == sticker_id))
 
     async def _boards(
-        self, session: AsyncSession, viewer: UUID
+        self, session: AsyncSession, viewer: UUID, account_id: UUID | None
     ) -> dict[UUID, list[tuple[UUID, str]]]:
         rows = await session.execute(
             select(BoardStickerRecord.sticker_id, BoardRecord.id, BoardRecord.name)
             .join(BoardRecord, BoardRecord.id == BoardStickerRecord.board_id)
-            .where(BoardRecord.user_id == viewer)
+            .where(visible_boards(viewer, account_id))
             .order_by(BoardRecord.created_at)
         )
         found: defaultdict[UUID, list[tuple[UUID, str]]] = defaultdict(list)
@@ -201,12 +218,14 @@ class Stickers:
             found[sticker_id].append((board_id, name))
         return found
 
-    async def _usage(self, session: AsyncSession, viewer: UUID) -> dict[UUID, UsageView]:
+    async def _usage(
+        self, session: AsyncSession, viewer: UUID, account_id: UUID | None
+    ) -> dict[UUID, UsageView]:
         values = TaskStickerValueRecord
         rows = await session.execute(
             select(values.sticker_id, values.state_id, func.count())
             .join(STICKERS, STICKERS.id == values.sticker_id)
-            .where(own(viewer))
+            .where(own(viewer, account_id))
             .group_by(values.sticker_id, values.state_id)
         )
         tasks: defaultdict[UUID, int] = defaultdict(int)

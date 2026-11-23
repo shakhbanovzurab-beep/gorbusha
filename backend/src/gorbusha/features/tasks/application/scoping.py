@@ -110,7 +110,7 @@ async def lock_boards_of(session: AsyncSession, viewer: UUID, task_ids: Collecti
     other in a circle. Boards go in the order of their ids.
     """
     boards = select(TaskPlacementRecord.board_id).where(
-        TaskPlacementRecord.user_id == viewer, TaskPlacementRecord.task_id.in_(list(task_ids))
+        TaskPlacementRecord.task_id.in_(list(task_ids))
     )
     await session.execute(
         select(BoardRecord.id)
@@ -161,7 +161,7 @@ async def raise_revisions(
     if not task_ids:
         return
     boards = select(TaskPlacementRecord.board_id).where(
-        TaskPlacementRecord.user_id == viewer, TaskPlacementRecord.task_id.in_(list(task_ids))
+        TaskPlacementRecord.task_id.in_(list(task_ids))
     )
     await session.execute(
         update(BoardRecord)

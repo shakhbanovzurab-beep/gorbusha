@@ -106,12 +106,16 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_tasks_router((reads, writes, edits), ports),
             build_threads_router(threads, ports),
             build_attachments_router(Attachments(transactions, ports), ports),
-            build_boards_router(boards, ports),
+            build_boards_router(boards, transactions, ports),
             build_board_parts_router(
-                (Columns(transactions), Cards(transactions, ports, (writes, edits))), ports
+                (Columns(transactions), Cards(transactions, ports, (writes, edits))),
+                transactions,
+                ports,
             ),
-            build_stickers_router((Stickers(transactions), BoardStickers(transactions)), ports),
-            build_values_router(Values(transactions, ports), ports),
+            build_stickers_router(
+                (Stickers(transactions), BoardStickers(transactions)), transactions, ports
+            ),
+            build_values_router(Values(transactions, ports), transactions, ports),
             build_clocks_router(Clocks(transactions, ports), ports),
         ),
         task_handlers=task_handlers(releases),

@@ -114,7 +114,7 @@ class Cards:
             raise rule_failure(error) from error
         viewer, now = principal.user_id, self._clock()
         async with self._transactions.begin(scope_in(principal, None)) as session:
-            await owned_board(session, viewer, board_id, lock=True)
+            await owned_board(session, viewer, board_id, account_id=principal.account_id, lock=True)
             kind = await column_kind(session, board_id, new.column_id)
             if kind is not TaskStatus.DONE:
                 await _room(session, viewer, board_id)
@@ -146,9 +146,11 @@ class Cards:
         viewer, now = principal.user_id, self._clock()
         scope = await self._scoping.space_of(principal, task_id)
         async with self._transactions.begin(scope) as session:
-            await owned_board(session, viewer, board_id, lock=True)
-            placed = await session.get(PLACED, (viewer, task_id))
-            if placed is None or placed.board_id != board_id:
+            await owned_board(session, viewer, board_id, account_id=principal.account_id, lock=True)
+            placed = await session.scalar(
+                select(PLACED).where(PLACED.board_id == board_id, PLACED.task_id == task_id)
+            )
+            if placed is None:
                 raise TaskNotFoundError
             record = await locked_task(session, self._ports, viewer, task_id)
             before = TaskStatus(record.status)
@@ -178,8 +180,10 @@ class Cards:
         self, session: AsyncSession, viewer: UUID, board_id: UUID, task_id: UUID
     ) -> TaskRecord:
         """The card to copy: on this board, and the person's own."""
-        placed = await session.get(PLACED, (viewer, task_id))
-        if placed is None or placed.board_id != board_id:
+        placed = await session.scalar(
+            select(PLACED).where(PLACED.board_id == board_id, PLACED.task_id == task_id)
+        )
+        if placed is None:
             raise TaskNotFoundError
         source = await locked_task(session, self._ports, viewer, task_id, lock=False)
         if source.org_id is not None:
@@ -206,7 +210,6 @@ async def _room(session: AsyncSession, viewer: UUID, board_id: UUID) -> None:
         .select_from(PLACED)
         .join(TaskRecord, TaskRecord.id == PLACED.task_id)
         .where(
-            PLACED.user_id == viewer,
             PLACED.board_id == board_id,
             TaskRecord.status != TaskStatus.DONE.value,
         )

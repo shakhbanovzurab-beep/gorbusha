@@ -218,7 +218,7 @@ async def _placements(
     rows = await session.execute(
         select(
             TaskPlacementRecord.task_id, TaskPlacementRecord.board_id, TaskPlacementRecord.column_id
-        ).where(TaskPlacementRecord.user_id == viewer, among(TaskPlacementRecord.task_id, task_ids))
+        ).where(among(TaskPlacementRecord.task_id, task_ids))
     )
     return {task_id: (board_id, column_id) for task_id, board_id, column_id in rows}
 

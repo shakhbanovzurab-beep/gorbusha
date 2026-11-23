@@ -59,10 +59,13 @@ class BoardRecord(ModelBase):
         CheckConstraint(f"icon IN ({ICONS})", name="icon_known"),
         CheckConstraint("revision >= 1", name="revision_positive"),
         Index("ix_boards_user", "user_id", "created_at"),
+        Index("ix_boards_org", "org_id", postgresql_where=text("org_id IS NOT NULL")),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     user_id: Mapped[UUID] = mapped_column(Uuid)
+    # An account board is shared by its members; a personal board keeps org_id empty.
+    org_id: Mapped[UUID | None] = mapped_column(Uuid)
     name: Mapped[str] = mapped_column(Text)
     icon: Mapped[str] = mapped_column(Text)
     revision: Mapped[int] = mapped_column(BigInteger, server_default="1")
@@ -96,11 +99,13 @@ class BoardColumnRecord(ModelBase):
         # Ключ для карточек: колонка карточки — колонка её доски.
         UniqueConstraint("board_id", "id", name="uq_board_columns_board_column"),
         Index("ix_board_columns_user", "user_id"),
+        Index("ix_board_columns_org", "org_id", postgresql_where=text("org_id IS NOT NULL")),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     board_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("boards.id", ondelete="CASCADE"))
     user_id: Mapped[UUID] = mapped_column(Uuid)
+    org_id: Mapped[UUID | None] = mapped_column(Uuid)
     title: Mapped[str] = mapped_column(Text)
     kind: Mapped[str] = mapped_column(Text)
     position: Mapped[int] = mapped_column(Integer)
@@ -131,9 +136,16 @@ class TaskPlacementRecord(ModelBase):
             initially="DEFERRED",
         ),
         Index("ix_task_placements_task", "task_id"),
+        Index(
+            "ix_task_placements_org_board",
+            "org_id",
+            "board_id",
+            postgresql_where=text("org_id IS NOT NULL"),
+        ),
     )
 
     user_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID | None] = mapped_column(Uuid)
     task_id: Mapped[UUID] = mapped_column(
         Uuid, ForeignKey("tasks.id", ondelete="CASCADE"), primary_key=True
     )

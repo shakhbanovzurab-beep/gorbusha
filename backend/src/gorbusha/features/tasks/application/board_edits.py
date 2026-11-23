@@ -56,6 +56,7 @@ async def board_made(
     viewer: UUID,
     made: tuple[str, BoardIcon, BoardTemplate | Sequence[tuple[str, TaskStatus]]],
     at: tuple[str | None, datetime],
+    account_id: UUID | None = None,
 ) -> BoardRecord:
     """A new board of the person with its template's columns in the language, or with its own
     columns; `BoardRuleError` for a name, a column or a count past the rules."""
@@ -69,22 +70,35 @@ async def board_made(
     )
     await hold_settings(session, viewer)
     held = await session.scalar(
-        select(func.count()).select_from(BoardRecord).where(BoardRecord.user_id == viewer)
+        select(func.count())
+        .select_from(BoardRecord)
+        .where(BoardRecord.org_id == account_id if account_id else BoardRecord.user_id == viewer)
     )
     check_board_room(held or 0)
     board = BoardRecord(
-        id=new_id(), user_id=viewer, name=name, icon=icon.value, revision=1,
-        created_at=now, updated_at=now,
-    )  # fmt: skip
+        id=new_id(),
+        user_id=viewer,
+        org_id=account_id,
+        name=name,
+        icon=icon.value,
+        revision=1,
+        created_at=now,
+        updated_at=now,
+    )
     session.add(board)
     await session.flush()
     session.add_all(
         BoardColumnRecord(
-            id=new_id(), board_id=board.id, user_id=viewer, title=title, kind=kind.value,
+            id=new_id(),
+            board_id=board.id,
+            user_id=viewer,
+            org_id=account_id,
+            title=title,
+            kind=kind.value,
             position=position,
         )
         for position, (title, kind) in enumerate(chosen)
-    )  # fmt: skip
+    )
     await session.flush()
     return board
 
@@ -94,11 +108,12 @@ async def board_changed(
     viewer: UUID,
     board_id: UUID,
     change: tuple[str | None, BoardIcon | None, datetime],
+    account_id: UUID | None = None,
 ) -> BoardRecord:
     """The board renamed or with another icon; `BoardRuleError` for a name past the rules."""
     raw_name, icon, now = change
     name = None if raw_name is None else checked_board_name(raw_name)
-    board = await owned_board(session, viewer, board_id, lock=True)
+    board = await owned_board(session, viewer, board_id, account_id=account_id, lock=True)
     board.name = name or board.name
     board.icon = board.icon if icon is None else icon.value
     board.revision += 1
@@ -108,21 +123,26 @@ async def board_changed(
 
 
 async def board_deleted(
-    session: AsyncSession, outbox: EventOutbox, viewer: UUID, board_id: UUID
+    session: AsyncSession,
+    outbox: EventOutbox,
+    viewer: UUID,
+    board_id: UUID,
+    account_id: UUID | None = None,
 ) -> None:
     """Delete the board with the hand-made personal tasks on it (TK-D6); the caller gives
     their attachments back to files after the commit."""
-    await owned_board(session, viewer, board_id, lock=True)
+    await owned_board(session, viewer, board_id, account_id=account_id, lock=True)
     made_here = await session.scalars(
         select(TaskRecord)
         .join(PLACED, PLACED.task_id == TaskRecord.id)
         .where(
-            PLACED.user_id == viewer, PLACED.board_id == board_id,
-            TaskRecord.user_id == viewer, TaskRecord.org_id.is_(None),
+            PLACED.board_id == board_id,
+            TaskRecord.user_id == viewer,
+            TaskRecord.org_id.is_(None),
             TaskRecord.source == TaskSource.MANUAL.value,
         )
         .with_for_update(of=TaskRecord)
-    )  # fmt: skip
+    )
     for task in made_here.all():
         await outbox.add(session, deleted_of(task))
         await session.delete(task)
@@ -135,11 +155,12 @@ async def incoming_chosen(
     viewer: UUID,
     board_id: UUID | None,
     reading: tuple[ColumnElement[bool], datetime],
+    account_id: UUID | None = None,
 ) -> None:
     """Choose the board incoming work lands on, or none; what waits lands at once."""
     readable, now = reading
     if board_id is not None:
-        await owned_board(session, viewer, board_id, lock=True)
+        await owned_board(session, viewer, board_id, account_id=account_id, lock=True)
     await hold_settings(session, viewer)
     await session.execute(
         update(TaskSettingsRecord)
@@ -147,4 +168,4 @@ async def incoming_chosen(
         .values(incoming_board_id=board_id, updated_at=now)
     )
     if board_id is not None:
-        await reconcile(session, viewer, (board_id, True), (readable, now))
+        await reconcile(session, viewer, (board_id, True), (readable, now), account_id=account_id)

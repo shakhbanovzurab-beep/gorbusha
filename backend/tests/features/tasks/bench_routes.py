@@ -77,11 +77,13 @@ def task_routers(
         build_tasks_router(services, ports),
         build_threads_router(threads, ports),
         build_attachments_router(Attachments(transactions, ports, clock), ports),
-        build_boards_router(boards, ports),
-        build_board_parts_router((Columns(transactions, clock), cards), ports),
+        build_boards_router(boards, transactions, ports),
+        build_board_parts_router((Columns(transactions, clock), cards), transactions, ports),
         build_stickers_router(
-            (Stickers(transactions, clock), BoardStickers(transactions, clock)), ports
+            (Stickers(transactions, clock), BoardStickers(transactions, clock)),
+            transactions,
+            ports,
         ),
-        build_values_router(Values(transactions, ports, clock), ports),
+        build_values_router(Values(transactions, ports, clock), transactions, ports),
         build_clocks_router(Clocks(transactions, ports, clock), ports),
     )

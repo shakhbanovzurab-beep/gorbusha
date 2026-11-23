@@ -14,10 +14,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response
 
+from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import Principal, bearer_principal
+from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.tasks.application.cards import CardChange, Cards, NewCard
 from gorbusha.features.tasks.application.columns import ColumnChange, Columns, NewColumn
+from gorbusha.features.tasks.channels.http.access import board_principal
 from gorbusha.features.tasks.channels.http.board_models import (
     CardCreateBody,
     CardPatchBody,
@@ -52,11 +54,13 @@ def card_change_of(body: CardPatchBody) -> CardChange:
     )
 
 
-def build_board_parts_router(services: tuple[Columns, Cards], ports: PortDirectory) -> APIRouter:
+def build_board_parts_router(
+    services: tuple[Columns, Cards], transactions: HomeTransactions, ports: PortDirectory
+) -> APIRouter:
     """The routes of boards' columns and cards."""
     columns, cards = services
     router = APIRouter(prefix="/v1/boards/{board_id}", tags=["boards"])
-    person = Annotated[Principal, Depends(bearer_principal(ports))]
+    person = Annotated[Principal, Depends(board_principal(transactions, ports))]
 
     @router.post("/columns", status_code=HTTPStatus.CREATED)
     async def create_column(

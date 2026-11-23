@@ -105,9 +105,7 @@ async def _place_like(
     """Top of the first to-do column of the board the done task sits on for the completer;
     the board and column, or None when it sits on none."""
     board_id = await session.scalar(
-        select(TaskPlacementRecord.board_id).where(
-            TaskPlacementRecord.user_id == viewer, TaskPlacementRecord.task_id == done_id
-        )
+        select(TaskPlacementRecord.board_id).where(TaskPlacementRecord.task_id == done_id)
     )
     if board_id is None:
         return None

@@ -34,27 +34,35 @@ from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
 PLACED = TaskPlacementRecord
 
 
-def waiting_for(viewer: UUID) -> ColumnElement[bool]:
+def waiting_for(viewer: UUID, account_id: UUID | None = None) -> ColumnElement[bool]:
     """Open tasks that came to the person or that they made, on none of their boards."""
+    on_my_boards = PLACED.task_id == TaskRecord.id
+    if account_id is not None:
+        on_my_boards = and_(
+            on_my_boards, or_(PLACED.user_id == viewer, PLACED.org_id == account_id)
+        )
+    else:
+        on_my_boards = and_(on_my_boards, PLACED.user_id == viewer)
     return and_(
         TaskRecord.status != TaskStatus.DONE.value,
         or_(
             and_(TaskRecord.org_id.is_not(None), TaskRecord.assignee_user_id == viewer),
             and_(TaskRecord.org_id.is_(None), TaskRecord.user_id == viewer),
         ),
-        ~exists().where(PLACED.user_id == viewer, PLACED.task_id == TaskRecord.id),
+        ~exists().where(on_my_boards),
     )
 
 
 type Sitting = Sequence[tuple[UUID, UUID, TaskStatus]]
 
 
-async def reconcile(
+async def reconcile(  # noqa: PLR0913, PLR0917
     session: AsyncSession,
     viewer: UUID,
     board: tuple[UUID, bool],
     rules: tuple[ColumnElement[bool], datetime],
     known: tuple[Sequence[BoardColumn], Sitting] | None = None,
+    account_id: UUID | None = None,
 ) -> bool:
     """Align the board's cards with their statuses and land what waits on the incoming board;
     whether anything moved. The caller holds the board's lock; `rules` is the readable
@@ -74,7 +82,7 @@ async def reconcile(
     if incoming:
         waiting = await session.execute(
             select(TaskRecord.id, TaskRecord.status)
-            .where(readable, waiting_for(viewer))
+            .where(readable, waiting_for(viewer, account_id))
             .order_by(TaskRecord.created_at.desc(), TaskRecord.id)
             .limit(BOARD_OPEN_CARDS_MAX)
         )
@@ -103,7 +111,7 @@ async def _read(
     rows = await session.execute(
         select(PLACED.task_id, PLACED.column_id, TaskRecord.status)
         .join(TaskRecord, TaskRecord.id == PLACED.task_id)
-        .where(PLACED.user_id == viewer, PLACED.board_id == board_id, readable)
+        .where(PLACED.board_id == board_id, readable)
     )
     return columns, [
         (task_id, column_id, TaskStatus(status)) for task_id, column_id, status in rows
@@ -111,19 +119,23 @@ async def _read(
 
 
 async def landing_spots(
-    session: AsyncSession, viewer: UUID, task_ids: Sequence[UUID], readable: ColumnElement[bool]
+    session: AsyncSession,
+    viewer: UUID,
+    task_ids: Sequence[UUID],
+    readable: ColumnElement[bool],
+    account_id: UUID | None = None,
 ) -> dict[UUID, tuple[UUID, UUID]]:
     """Where the next read of the incoming board puts each of these tasks that waits for it:
     the board and the first column of the task's status."""
     if not task_ids:
         return {}
-    board_id = await incoming_board(session, viewer)
+    board_id = await incoming_board(session, viewer, account_id)
     if board_id is None:
         return {}
     columns = await board_columns(session, board_id)
     waiting = await session.execute(
         select(TaskRecord.id, TaskRecord.status).where(
-            TaskRecord.id.in_(task_ids), readable, waiting_for(viewer)
+            TaskRecord.id.in_(task_ids), readable, waiting_for(viewer, account_id)
         )
     )
     spots = {}

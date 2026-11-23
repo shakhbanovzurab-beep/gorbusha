@@ -18,11 +18,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Response
 from pydantic import Field
 
+from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import Principal, bearer_principal
+from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.tasks.application.board_stickers import BoardStickers, NewSticker
 from gorbusha.features.tasks.application.stickers import Stickers
 from gorbusha.features.tasks.application.values import Values
+from gorbusha.features.tasks.channels.http.access import board_principal
 from gorbusha.features.tasks.channels.http.board_models import StickersOut
 from gorbusha.features.tasks.channels.http.card_models import StickerValue
 from gorbusha.features.tasks.channels.http.detail_models import CustomStickerOut
@@ -117,12 +119,14 @@ def value_of(body: StateValueBody | NumberValueBody | TextValueBody) -> rules.St
 
 
 def build_stickers_router(
-    services: tuple[Stickers, BoardStickers], ports: PortDirectory
+    services: tuple[Stickers, BoardStickers],
+    transactions: HomeTransactions,
+    ports: PortDirectory,
 ) -> APIRouter:
     """The routes of stickers and their places on boards."""
     stickers, placed = services
     router = APIRouter(tags=["stickers"])
-    person = Annotated[Principal, Depends(bearer_principal(ports))]
+    person = Annotated[Principal, Depends(board_principal(transactions, ports))]
 
     @router.get("/v1/stickers")
     async def list_stickers(principal: person) -> StickersOut:
@@ -181,10 +185,12 @@ def build_stickers_router(
     return router
 
 
-def build_values_router(values: Values, ports: PortDirectory) -> APIRouter:
+def build_values_router(
+    values: Values, transactions: HomeTransactions, ports: PortDirectory
+) -> APIRouter:
     """The routes of tasks' values."""
     router = APIRouter(tags=["stickers"])
-    person = Annotated[Principal, Depends(bearer_principal(ports))]
+    person = Annotated[Principal, Depends(board_principal(transactions, ports))]
 
     @router.put("/v1/tasks/{task_id}/values/{sticker_id}")
     async def set_value(

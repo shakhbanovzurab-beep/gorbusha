@@ -79,11 +79,15 @@ class BoardStickers:
         viewer = principal.user_id
         try:
             async with self._transactions.begin(principal.scope()) as session:
-                board = await owned_board(session, viewer, board_id, lock=True)
+                board = await owned_board(
+                    session, viewer, board_id, account_id=principal.account_id, lock=True
+                )
                 if isinstance(placed, NewSticker):
-                    sticker_id = await _made(session, viewer, placed)
+                    sticker_id = await _made(session, viewer, placed, board.org_id)
                 else:
-                    sticker_id = (await owned_sticker(session, viewer, placed)).id
+                    sticker_id = (
+                        await owned_sticker(session, viewer, placed, account_id=board.org_id)
+                    ).id
                 spot = await _spot(session, board_id, sticker_id)
                 if spot is None:
                     held = await session.scalar(
@@ -93,12 +97,16 @@ class BoardStickers:
                         raise StickerRuleError(StickerRule.BOARD_STICKERS_FULL)
                     spot = PLACED(
                         id=new_id(),
-                        board_id=board_id, sticker_id=sticker_id, user_id=viewer, visible=True,
+                        board_id=board_id,
+                        sticker_id=sticker_id,
+                        user_id=viewer,
+                        org_id=board.org_id,
+                        visible=True,
                         position=held or 0,
-                    )  # fmt: skip
+                    )
                     session.add(spot)
                 _touched(board, self._clock())
-                sticker = await owned_sticker(session, viewer, sticker_id)
+                sticker = await owned_sticker(session, viewer, sticker_id, account_id=board.org_id)
                 return BoardStickerView(sticker, spot.visible)
         except StickerRuleError as error:
             raise sticker_failure(error) from error
@@ -116,7 +124,9 @@ class BoardStickers:
             raise invalid()
         viewer = principal.user_id
         async with self._transactions.begin(principal.scope()) as session:
-            board = await owned_board(session, viewer, board_id, lock=True)
+            board = await owned_board(
+                session, viewer, board_id, account_id=principal.account_id, lock=True
+            )
             if system is not None:
                 if visible is not None:
                     board.system_stickers = {**board.system_stickers, system.value: visible}
@@ -136,7 +146,8 @@ class BoardStickers:
                 spot.visible = visible
             _touched(board, self._clock())
             return BoardStickerView(
-                await owned_sticker(session, viewer, spot.sticker_id), spot.visible
+                await owned_sticker(session, viewer, spot.sticker_id, account_id=board.org_id),
+                spot.visible,
             )
 
     async def remove(self, principal: Principal, board_id: UUID, raw_id: str) -> None:
@@ -144,7 +155,9 @@ class BoardStickers:
         if raw_id in set(SystemSticker):
             raise AppError("system_sticker", HTTPStatus.CONFLICT)
         async with self._transactions.begin(principal.scope()) as session:
-            board = await owned_board(session, principal.user_id, board_id, lock=True)
+            board = await owned_board(
+                session, principal.user_id, board_id, account_id=principal.account_id, lock=True
+            )
             gone = await session.scalar(
                 delete(PLACED)
                 .where(PLACED.board_id == board_id, PLACED.sticker_id == _uuid(raw_id))
@@ -160,18 +173,22 @@ class BoardStickers:
             _touched(board, self._clock())
 
 
-async def _made(session: AsyncSession, viewer: UUID, new: NewSticker) -> UUID:
-    """A new sticker of the person, within their 100."""
+async def _made(session: AsyncSession, viewer: UUID, new: NewSticker, org_id: UUID | None) -> UUID:
+    """A new sticker of the person's or their account's, within their 100."""
     name = checked_name(new.name)
     states = checked_states(list(new.states)) if new.kind is StickerKind.STATES else []
-    held = await session.scalar(select(func.count()).select_from(StickerRecord).where(own(viewer)))
+    held = await session.scalar(
+        select(func.count()).select_from(StickerRecord).where(own(viewer, org_id))
+    )
     if (held or 0) >= STICKERS_MAX:
         raise StickerRuleError(StickerRule.STICKERS_FULL)
-    sticker = StickerRecord(id=new_id(), user_id=viewer, kind=new.kind.value, name=name)
+    sticker = StickerRecord(
+        id=new_id(), user_id=viewer, org_id=org_id, kind=new.kind.value, name=name
+    )
     session.add(sticker)
     await session.flush()
     if states:
-        made = await owned_sticker(session, viewer, sticker.id)
+        made = await owned_sticker(session, viewer, sticker.id, account_id=org_id)
         await write_states(session, made, states)
     return sticker.id
 

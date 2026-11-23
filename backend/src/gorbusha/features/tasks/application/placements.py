@@ -30,6 +30,11 @@ from gorbusha.features.tasks.infrastructure.board_records import (
 )
 
 
+async def board_org(session: AsyncSession, board_id: UUID) -> UUID | None:
+    """The account of an account board; None for a personal board."""
+    return await session.scalar(select(BoardRecord.org_id).where(BoardRecord.id == board_id))
+
+
 async def lock_board(session: AsyncSession, board_id: UUID) -> None:
     """Take the board's row lock: writes to one board go one after another."""
     await session.execute(
@@ -94,12 +99,15 @@ async def place(
         order.insert(min(max(spot.position, 0), len(order)), task_id)
         await _respace(session, spot, order)
         rank = dict(zip(order, spaced_ranks(len(order)), strict=True))[task_id]
-    placed = await session.get(TaskPlacementRecord, (viewer, task_id))
+    placed = await session.scalar(
+        select(TaskPlacementRecord).where(TaskPlacementRecord.task_id == task_id)
+    )
     if placed is None:
         session.add(
             TaskPlacementRecord(
                 user_id=viewer,
                 task_id=task_id,
+                org_id=await board_org(session, spot.board_id),
                 board_id=spot.board_id,
                 column_id=spot.column_id,
                 rank=rank,
@@ -159,14 +167,21 @@ async def _put(
     session: AsyncSession, viewer: UUID, task_id: UUID, spot: CardSpot, at: tuple[str, datetime]
 ) -> None:
     rank, now = at
-    placed = await session.get(TaskPlacementRecord, (viewer, task_id))
+    placed = await session.scalar(
+        select(TaskPlacementRecord).where(TaskPlacementRecord.task_id == task_id)
+    )
     if placed is None:
         session.add(
             TaskPlacementRecord(
-                user_id=viewer, task_id=task_id, board_id=spot.board_id,
-                column_id=spot.column_id, rank=rank, placed_at=now,
+                user_id=viewer,
+                task_id=task_id,
+                org_id=await board_org(session, spot.board_id),
+                board_id=spot.board_id,
+                column_id=spot.column_id,
+                rank=rank,
+                placed_at=now,
             )
-        )  # fmt: skip
+        )
         return
     placed.board_id, placed.column_id, placed.rank, placed.placed_at = (
         spot.board_id, spot.column_id, rank, now,

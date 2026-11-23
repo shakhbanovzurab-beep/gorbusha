@@ -170,7 +170,9 @@ async def move_card(
     kind = await column_kind(session, spot.board_id, spot.column_id)
     before = TaskStatus(record.status)
     status = status_after_move(before, kind)
-    placed = await session.get(TaskPlacementRecord, (viewer, record.id))
+    placed = await session.scalar(
+        select(TaskPlacementRecord).where(TaskPlacementRecord.task_id == record.id)
+    )
     source = None
     if placed is not None:
         columns = await board_columns(session, placed.board_id)

@@ -14,12 +14,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Response
 
+from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.i18n.locales import parse_accept_language
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import Principal, bearer_principal
+from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.tasks.application.board_reads import BoardReads
 from gorbusha.features.tasks.application.boards import BoardWrites
+from gorbusha.features.tasks.channels.http.access import board_principal
 from gorbusha.features.tasks.channels.http.board_models import (
     BoardCreateBody,
     BoardDetailOut,
@@ -41,20 +43,25 @@ from gorbusha.features.tasks.channels.http.shapes import invalid
 
 
 def build_boards_router(
-    services: tuple[BoardReads, BoardWrites], ports: PortDirectory
+    services: tuple[BoardReads, BoardWrites],
+    transactions: HomeTransactions,
+    ports: PortDirectory,
 ) -> APIRouter:
     """The routes of the person's boards."""
     router = APIRouter(prefix="/v1/boards", tags=["boards"])
-    _list_routes(router, services, ports)
-    _board_routes(router, services, ports)
+    _list_routes(router, services, transactions, ports)
+    _board_routes(router, services, transactions, ports)
     return router
 
 
 def _list_routes(
-    router: APIRouter, services: tuple[BoardReads, BoardWrites], ports: PortDirectory
+    router: APIRouter,
+    services: tuple[BoardReads, BoardWrites],
+    transactions: HomeTransactions,
+    ports: PortDirectory,
 ) -> None:
     reads, writes = services
-    person = Annotated[Principal, Depends(bearer_principal(ports))]
+    person = Annotated[Principal, Depends(board_principal(transactions, ports))]
 
     @router.get("")
     async def list_boards(principal: person) -> BoardsOut:
@@ -91,10 +98,13 @@ def _list_routes(
 
 
 def _board_routes(
-    router: APIRouter, services: tuple[BoardReads, BoardWrites], ports: PortDirectory
+    router: APIRouter,
+    services: tuple[BoardReads, BoardWrites],
+    transactions: HomeTransactions,
+    ports: PortDirectory,
 ) -> None:
     reads, writes = services
-    person = Annotated[Principal, Depends(bearer_principal(ports))]
+    person = Annotated[Principal, Depends(board_principal(transactions, ports))]
 
     @router.get("/{board_id}")
     async def read_board(principal: person, board_id: UUID) -> BoardDetailOut:

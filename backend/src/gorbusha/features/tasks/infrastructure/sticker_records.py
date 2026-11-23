@@ -93,12 +93,16 @@ class BoardStickerRecord(ModelBase):
         UniqueConstraint("board_id", "sticker_id", name="uq_board_stickers_placed"),
         Index("ix_board_stickers_sticker", "sticker_id"),
         Index("ix_board_stickers_user", "user_id"),
+        Index(
+            "ix_board_stickers_org", "org_id", postgresql_where=text("org_id IS NOT NULL")
+        ),
     )  # fmt: skip
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     board_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("boards.id", ondelete="CASCADE"))
     sticker_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("stickers.id", ondelete="CASCADE"))
     user_id: Mapped[UUID] = mapped_column(Uuid)
+    org_id: Mapped[UUID | None] = mapped_column(Uuid)
     visible: Mapped[bool] = mapped_column(Boolean, server_default=true())
     position: Mapped[int] = mapped_column(SmallInteger)
 
