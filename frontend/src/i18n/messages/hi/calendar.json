@@ -44,5 +44,6 @@
   "details": "{title} — {when}",
   "detailsCopied": "इवेंट की जानकारी कॉपी की गई",
   "detailsCopyFailed": "इवेंट की जानकारी कॉपी नहीं की जा सकी।",
-  "deleted": "“{title}” मिटाया गया"
+  "deleted": "“{title}” मिटाया गया",
+  "saveFailed": "ईवेंट सेव नहीं किया जा सका"
 }

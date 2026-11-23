@@ -44,5 +44,6 @@
   "details": "{title} — {when}",
   "detailsCopied": "Сведения о событии скопированы",
   "detailsCopyFailed": "Не удалось скопировать сведения о событии",
-  "deleted": "Событие «{title}» удалено"
+  "deleted": "Событие «{title}» удалено",
+  "saveFailed": "Не удалось сохранить событие"
 }

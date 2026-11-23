@@ -44,5 +44,6 @@
   "details": "{title} — {when}",
   "detailsCopied": "تم نسخ تفاصيل الحدث",
   "detailsCopyFailed": "تعذر نسخ تفاصيل الحدث",
-  "deleted": "تم حذف «{title}»"
+  "deleted": "تم حذف «{title}»",
+  "saveFailed": "تعذّر حفظ الحدث"
 }

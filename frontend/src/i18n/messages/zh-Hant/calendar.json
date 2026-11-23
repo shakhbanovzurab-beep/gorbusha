@@ -44,5 +44,6 @@
   "details": "{title} — {when}",
   "detailsCopied": "已複製活動詳細資料",
   "detailsCopyFailed": "無法複製活動詳細資料",
-  "deleted": "已刪除「{title}」"
+  "deleted": "已刪除「{title}」",
+  "saveFailed": "無法儲存活動"
 }

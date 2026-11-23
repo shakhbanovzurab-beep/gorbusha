@@ -44,5 +44,6 @@
   "details": "{title} — {when}",
   "detailsCopied": "Dettagli dell’evento copiati",
   "detailsCopyFailed": "Impossibile copiare i dettagli dell’evento",
-  "deleted": "«{title}» eliminato"
+  "deleted": "«{title}» eliminato",
+  "saveFailed": "Impossibile salvare l’evento"
 }

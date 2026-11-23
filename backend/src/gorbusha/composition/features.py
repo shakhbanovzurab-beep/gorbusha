@@ -20,6 +20,7 @@ from gorbusha.features.alerting.module import ALERTING
 from gorbusha.features.analytics.module import ANALYTICS
 from gorbusha.features.api_access.module import API_ACCESS
 from gorbusha.features.billing.module import BILLING
+from gorbusha.features.calendar.module import CALENDAR
 from gorbusha.features.capture.module import CAPTURE
 from gorbusha.features.catalog.module import CATALOG
 from gorbusha.features.connectors.module import CONNECTORS
@@ -47,6 +48,7 @@ FEATURES: tuple[FeatureModule, ...] = (
     API_ACCESS,
     MESSAGING,
     SUPPORT,
+    CALENDAR,
     BILLING,
     FILES,
     NOTES,

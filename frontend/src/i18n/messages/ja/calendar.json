@@ -44,5 +44,6 @@
   "details": "{title} — {when}",
   "detailsCopied": "予定の詳細をコピーしました",
   "detailsCopyFailed": "予定の詳細をコピーできませんでした",
-  "deleted": "「{title}」を削除しました"
+  "deleted": "「{title}」を削除しました",
+  "saveFailed": "予定を保存できませんでした"
 }

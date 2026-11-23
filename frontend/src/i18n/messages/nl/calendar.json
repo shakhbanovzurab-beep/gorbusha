@@ -44,5 +44,6 @@
   "details": "{title} — {when}",
   "detailsCopied": "Afspraakdetails gekopieerd",
   "detailsCopyFailed": "Kan de afspraakdetails niet kopiëren",
-  "deleted": "‘{title}’ verwijderd"
+  "deleted": "‘{title}’ verwijderd",
+  "saveFailed": "De afspraak kon niet worden opgeslagen"
 }

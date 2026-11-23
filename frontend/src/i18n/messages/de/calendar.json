@@ -44,5 +44,6 @@
   "details": "{title} – {when}",
   "detailsCopied": "Termindetails kopiert",
   "detailsCopyFailed": "Termindetails konnten nicht kopiert werden",
-  "deleted": "„{title}“ gelöscht"
+  "deleted": "„{title}“ gelöscht",
+  "saveFailed": "Termin konnte nicht gespeichert werden"
 }

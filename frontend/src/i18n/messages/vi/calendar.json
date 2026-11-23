@@ -44,5 +44,6 @@
   "details": "{title} — {when}",
   "detailsCopied": "Đã sao chép chi tiết sự kiện",
   "detailsCopyFailed": "Không thể sao chép chi tiết sự kiện",
-  "deleted": "Đã xóa “{title}”"
+  "deleted": "Đã xóa “{title}”",
+  "saveFailed": "Không lưu được sự kiện"
 }

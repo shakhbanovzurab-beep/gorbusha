@@ -44,5 +44,6 @@
   "details": "{title} — {when}",
   "detailsCopied": "Etkinlik ayrıntıları kopyalandı",
   "detailsCopyFailed": "Etkinlik ayrıntıları kopyalanamadı",
-  "deleted": "“{title}” silindi"
+  "deleted": "“{title}” silindi",
+  "saveFailed": "Etkinlik kaydedilemedi"
 }

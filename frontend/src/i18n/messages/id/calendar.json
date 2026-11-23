@@ -44,5 +44,6 @@
   "details": "{title} — {when}",
   "detailsCopied": "Detail acara disalin",
   "detailsCopyFailed": "Tidak dapat menyalin detail acara",
-  "deleted": "“{title}” dihapus"
+  "deleted": "“{title}” dihapus",
+  "saveFailed": "Acara tidak dapat disimpan"
 }

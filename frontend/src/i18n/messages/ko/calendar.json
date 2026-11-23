@@ -44,5 +44,6 @@
   "details": "{title} — {when}",
   "detailsCopied": "일정 세부 정보를 복사했어요",
   "detailsCopyFailed": "일정 세부 정보를 복사하지 못했어요",
-  "deleted": "“{title}” 일정을 삭제했어요"
+  "deleted": "“{title}” 일정을 삭제했어요",
+  "saveFailed": "일정을 저장하지 못했습니다"
 }
