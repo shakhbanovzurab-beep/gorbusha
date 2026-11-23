@@ -67,7 +67,7 @@ export function WhiteboardCanvas({
   const theme = usePreferencesStore((state) => state.resolvedThemeMode);
   const container = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
-  const known = useRef(-1);
+  const known = useRef(getSceneVersion(elementsOf(initial)));
   const scene = initial;
 
   useEffect(() => {

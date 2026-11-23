@@ -76,6 +76,7 @@ class WhiteboardSessions:
         pubsub = self._valkey.pubsub(ignore_subscribe_messages=True)
         await pubsub.subscribe(topic(board_id))
         listener = asyncio.create_task(self._listen(socket, pubsub))
+        await self._presence(board_id)
         try:
             await self._frames(socket, board_id, principal.user_id)
         finally:

@@ -93,5 +93,6 @@
     "send": "Senden",
     "sent": "E-Mail gesendet",
     "failed": "Empfänger, Betreff und Text angeben"
-  }
+  },
+  "title": "E-Mail"
 }

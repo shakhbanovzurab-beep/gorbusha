@@ -93,5 +93,6 @@
     "send": "Kirim",
     "sent": "Email terkirim",
     "failed": "Isi penerima, subjek, dan pesan"
-  }
+  },
+  "title": "Email"
 }

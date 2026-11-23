@@ -93,5 +93,6 @@
     "send": "Invia",
     "sent": "Email inviata",
     "failed": "Indica destinatario, oggetto e messaggio"
-  }
+  },
+  "title": "Posta"
 }

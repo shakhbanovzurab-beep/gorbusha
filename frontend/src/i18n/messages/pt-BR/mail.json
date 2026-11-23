@@ -93,5 +93,6 @@
     "send": "Enviar",
     "sent": "E-mail enviado",
     "failed": "Informe destinatário, assunto e mensagem"
-  }
+  },
+  "title": "E-mail"
 }

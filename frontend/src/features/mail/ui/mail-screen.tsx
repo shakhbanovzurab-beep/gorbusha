@@ -71,7 +71,7 @@ export function MailScreen() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <header className="flex flex-wrap items-center gap-2">
-        <h1 className="me-auto font-semibold text-2xl tracking-tight">{t("nav.inbox")}</h1>
+        <h1 className="me-auto font-semibold text-2xl tracking-tight">{t("title")}</h1>
         <div className="relative">
           <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input

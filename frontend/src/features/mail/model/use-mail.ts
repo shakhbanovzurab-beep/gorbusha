@@ -18,7 +18,11 @@ export function useMailFolders() {
 }
 
 export function useMailMessages(folder: string | null, query: string) {
-  return useQuery({ queryKey: keys.messages(folder, query), queryFn: () => mailApi.messages(folder, query) });
+  return useQuery({
+    queryKey: keys.messages(folder, query),
+    queryFn: () => mailApi.messages(folder, query),
+    enabled: folder !== null,
+  });
 }
 
 export function useMailMessage(id: string | null) {

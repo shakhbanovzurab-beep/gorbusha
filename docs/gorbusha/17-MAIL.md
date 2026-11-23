@@ -41,5 +41,9 @@ password.
   and status, never the password.
 - Deleting the organization cascades its mailbox row; the provider mailbox is disabled by a
   later lifecycle step rather than deleted in the same request.
-- Full inbox, folders, search, reading, replies and attachments are the next package; this
-  one makes the mailbox exist and connect seamlessly.
+- The cabinet's Mail section reads folders and messages from IMAP, searches them, opens
+  sandboxed HTML, downloads attachments, marks seen/starred and sends through SMTP; reply
+  prefills the original. The screen syncs on open and on refresh.
+- Compose currently sends a text body; attaching a File Manager file is the next step.
+  Drafts and an explicit archive/move action are also next. Incoming attachments are fully
+  stored and downloadable.

@@ -7,7 +7,7 @@ export function Component() {
   const t = useTranslations("mail");
   return (
     <>
-      <PageMeta title={t("nav.inbox")} />
+      <PageMeta title={t("title")} />
       <MailScreen />
     </>
   );

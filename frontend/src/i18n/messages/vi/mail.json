@@ -93,5 +93,6 @@
     "send": "Gửi",
     "sent": "Đã gửi thư",
     "failed": "Nhập người nhận, tiêu đề và nội dung"
-  }
+  },
+  "title": "Thư"
 }

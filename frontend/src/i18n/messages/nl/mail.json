@@ -93,5 +93,6 @@
     "send": "Verzenden",
     "sent": "E-mail verzonden",
     "failed": "Vul ontvanger, onderwerp en bericht in"
-  }
+  },
+  "title": "E-mail"
 }

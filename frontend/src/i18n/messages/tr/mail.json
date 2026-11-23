@@ -93,5 +93,6 @@
     "send": "Gönder",
     "sent": "E-posta gönderildi",
     "failed": "Alıcı, konu ve mesaj girin"
-  }
+  },
+  "title": "E-posta"
 }
