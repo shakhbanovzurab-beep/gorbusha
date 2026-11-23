@@ -11,6 +11,7 @@
     gorbusha email check --to ADDRESS    send a check mail of each kind through SMTP
     gorbusha identity admin-password-hash   print the bcrypt hash of the admin's password
     gorbusha observability debug --user ID --reason TEXT   DEBUG lines of one account for a while
+    gorbusha analytics rebuild --days N   rebuild and reconcile the dashboard projection
     gorbusha files bucket-rules [--home ru|eu]   put ADR 0055's bucket lifecycle and CORS rules
     gorbusha agent eval [--scripted] [--scenario ID] [--language CODE] [--record REASON]
                                    Leo's evaluation suites, in development only
@@ -39,6 +40,7 @@ from gorbusha.composition.agent_eval_command import (
 )
 from gorbusha.composition.ai_command import KillSwitchAction, KillSwitchCommand, run_kill_switch
 from gorbusha.composition.ai_rebuild import run_rebuild
+from gorbusha.composition.analytics_command import run_analytics_rebuild
 from gorbusha.composition.decisions_command import add_decisions, decisions_command, run_decisions
 from gorbusha.composition.email_command import MailCheckCommand, run_mail_check
 from gorbusha.composition.files_command import run_bucket_rules
@@ -97,6 +99,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_observability(roles)
     add_agent(roles)
     add_decisions(roles)
+    add_analytics(roles)
     files = roles.add_parser(ProcessRole.FILES.value, help="operator commands of the buckets")
     bucket_tools = files.add_subparsers(dest="tool", required=True, metavar="TOOL")
     rules = bucket_tools.add_parser(
@@ -125,6 +128,19 @@ def add_observability(roles: argparse._SubParsersAction[argparse.ArgumentParser]
     )  # fmt: skip
     debug.add_argument("--reason", help="why, for switching on; written to the log")
     debug.add_argument("--off", action="store_true", help="end the switch now")
+
+
+def add_analytics(roles: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """`gorbusha analytics rebuild`: rebuild and reconcile the dashboards (G6.5)."""
+    analytics = roles.add_parser(
+        ProcessRole.ANALYTICS.value, help="operator commands of the dashboard projection"
+    )
+    tools = analytics.add_subparsers(dest="tool", required=True, metavar="TOOL")
+    rebuild = tools.add_parser("rebuild", help="rebuild the last days and reconcile them")
+    rebuild.add_argument(
+        "--days", type=int, default=30, choices=range(1, 366), metavar="1..365",
+        help="how many business days, today included",
+    )  # fmt: skip
 
 
 def add_agent(roles: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -240,6 +256,7 @@ def command(arguments: argparse.Namespace, environ: Mapping[str, str]) -> Corout
             | ProcessRole.EMAIL
             | ProcessRole.IDENTITY
             | ProcessRole.FILES
+            | ProcessRole.ANALYTICS
         ):
             return one_shot(role, arguments, environ)
 
@@ -270,6 +287,8 @@ def one_shot(
     if role is ProcessRole.FILES:
         homes = list(Home) if arguments.home is None else [Home(arguments.home)]
         return run_bucket_rules(environ, homes)
+    if role is ProcessRole.ANALYTICS:
+        return run_analytics_rebuild(environ, arguments.days)
     return ai_command(arguments, environ)
 
 

@@ -29,7 +29,7 @@ derived read model, and every number can be rebuilt from orders, catalogue and s
    admin session, reads a combined EU row rebuilt from both homes. One order funnel replaced
    the two duplicate cards; an order is counted once even though both its store and supplier
    see it in their own homes.
-6. **Rebuild and reconciliation.** A nightly job rebuilds the last 30 days per home, then
+6. **Rebuild and reconciliation.** `gorbusha analytics rebuild --days N` rebuilds and reconciles on demand; a nightly job rebuilds the last 30 days per home, then
    compares each day's store purchases/revenue and supplier revenue with the source. A
    disagreement increments `shosai_analytics_projection_drift_total`, writes
    `analytics_projection_state` with `state=drift`, emits `analytics.projection.drift`

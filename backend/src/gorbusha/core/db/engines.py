@@ -82,6 +82,10 @@ DATABASE_PROFILES: Final[Mapping[ProcessRole, DatabaseProfile]] = MappingProxyTy
             sweeps=True,
             sweeps_read_only=True,
         ),
+        # Пересборка витрин: читает оба дома и пишет производные строки обходом.
+        ProcessRole.ANALYTICS: DatabaseProfile(
+            pool_size=2, statement_timeout=timedelta(minutes=5), sweeps=True
+        ),
     }
 )
 

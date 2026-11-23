@@ -21,6 +21,7 @@ USAGE_ERROR = 2
         (["migrate", "current"], "migrate"),
         (["observability", "debug"], "observability"),
         (["agent", "eval", "--scripted"], "agent"),
+        (["analytics", "rebuild"], "analytics"),
     ],
 )
 async def test_each_role_is_a_subcommand(argv: list[str], role: str) -> None:
@@ -30,6 +31,17 @@ async def test_each_role_is_a_subcommand(argv: list[str], role: str) -> None:
     coroutine.close()
 
     assert arguments.role == role
+
+
+def test_the_rebuild_command_takes_a_window_of_days() -> None:
+    parser = build_parser()
+
+    assert parser.parse_args(["analytics", "rebuild"]).days == 30
+    assert parser.parse_args(["analytics", "rebuild", "--days", "7"]).days == 7
+    for days in ("0", "366"):
+        with pytest.raises(SystemExit) as raised:
+            parser.parse_args(["analytics", "rebuild", "--days", days])
+        assert raised.value.code == USAGE_ERROR
 
 
 def test_a_worker_takes_one_known_queue() -> None:
