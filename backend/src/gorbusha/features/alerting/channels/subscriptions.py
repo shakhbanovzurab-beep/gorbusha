@@ -20,11 +20,13 @@ from gorbusha.features.alerting.channels.tasks import POST_ALERT, AlertPayload
 from gorbusha.features.alerting.domain.alerts import (
     BusinessAlert,
     account_deleted,
+    analytics_drift,
     model_tier_proposed,
     model_unlisted,
     sales_inquiry,
     spend_exceeded,
 )
+from gorbusha.features.analytics.contracts import ProjectionDrift
 from gorbusha.features.billing.contracts.events import SalesInquiryReceived
 from gorbusha.features.identity.contracts import AccountDeleted
 from gorbusha.features.studio.contracts.events import DisabledBy, ModelDisabled, ModelTierProposed
@@ -89,6 +91,14 @@ class BusinessAlerts:
         event = received.event
         await self.raise_alert(received, sales_inquiry(self._site, event.user_id, event.team_size))
 
+    async def analytics_drift(
+        self, session: AsyncSession, received: ReceivedEvent[ProjectionDrift]
+    ) -> None:
+        """A ticket when a projected day disagreed with its source."""
+        del session
+        event = received.event
+        await self.raise_alert(received, analytics_drift(self._site, event.day, event.accounts))
+
     async def model_disabled(
         self, session: AsyncSession, received: ReceivedEvent[ModelDisabled]
     ) -> None:
@@ -131,6 +141,13 @@ class BusinessAlerts:
                 queue=TaskQueue.DEFAULT,
                 deadline=DEADLINE,
                 handle=self.sales_inquiry,
+            ),
+            EventSubscription(
+                consumer="alerting.analytics_drift_ticket",
+                event=ProjectionDrift,
+                queue=TaskQueue.DEFAULT,
+                deadline=DEADLINE,
+                handle=self.analytics_drift,
             ),
             EventSubscription(
                 consumer="alerting.model_unlisted_ticket",

@@ -13,6 +13,10 @@ from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.analytics.application.ecosystem import EcosystemDashboardReads
 from gorbusha.features.analytics.application.ecosystem_projection import EcosystemProjector
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
+from gorbusha.features.analytics.application.reconcile import (
+    AnalyticsReconciler,
+    ReconcilerParts,
+)
 from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
 from gorbusha.features.analytics.channels.http.ecosystem import build_ecosystem_router
@@ -24,6 +28,8 @@ from gorbusha.features.analytics.channels.tasks import (
     AnalyticsRebuild,
     task_handlers,
 )
+from gorbusha.features.analytics.contracts import ProjectionDrift
+from gorbusha.features.analytics.infrastructure.metrics import AnalyticsMetrics
 from gorbusha.features.analytics.infrastructure.records import ANALYTICS_MODELS
 
 
@@ -33,6 +39,12 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     business = services.settings.calendar.business
     projector = AnalyticsProjector(services.transactions, services.ports, business)
     ecosystem = EcosystemProjector(services.transactions, services.ports, business)
+    reconciler = AnalyticsReconciler(
+        services.transactions,
+        services.ports,
+        ReconcilerParts(projector, services.outbox, AnalyticsMetrics(services.registry)),
+        business,
+    )
     yield FeatureParts(
         http_routers=(
             build_supplier_router(
@@ -51,7 +63,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         ),
         subscriptions=subscriptions(business),
         task_handlers=task_handlers(
-            AnalyticsRebuild(services.transactions, projector, ecosystem, business)
+            AnalyticsRebuild(services.transactions, projector, ecosystem, reconciler, business)
         ),
         periodic_jobs=PERIODIC_JOBS,
     )
@@ -61,4 +73,5 @@ ANALYTICS: Final = FeatureModule(
     name="analytics",
     build=build,
     models=ANALYTICS_MODELS,
+    events=(ProjectionDrift,),
 )

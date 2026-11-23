@@ -21,14 +21,14 @@ from gorbusha.features.analytics.channels.http.access import AnalyticsAccess, re
 from gorbusha.features.analytics.domain.windows import SupplierPeriod
 
 
-class PointOut(BaseModel):
+class AnalyticsPointOut(BaseModel):
     """One chart point: a business day and its revenue."""
 
     day: date
     amount: Decimal
 
 
-class CatalogueOut(BaseModel):
+class SupplierCatalogueOut(BaseModel):
     """The catalogue at the latest rebuilt day."""
 
     products: int
@@ -36,7 +36,7 @@ class CatalogueOut(BaseModel):
     fresh_at: datetime | None
 
 
-class StatusRowOut(BaseModel):
+class SupplierStatusOut(BaseModel):
     """The count and value of the period's orders in one status."""
 
     key: str
@@ -44,7 +44,7 @@ class StatusRowOut(BaseModel):
     amount: Decimal
 
 
-class PartnerOut(BaseModel):
+class AnalyticsPartnerOut(BaseModel):
     """A store or supplier the account traded with."""
 
     id: str
@@ -53,14 +53,14 @@ class PartnerOut(BaseModel):
     amount: Decimal
 
 
-class CategoryOut(BaseModel):
+class AnalyticsCategoryOut(BaseModel):
     """Revenue or catalogue rows of one category."""
 
     key: str
     amount: Decimal
 
 
-class ProductOut(BaseModel):
+class SupplierProductOut(BaseModel):
     """A product sold in the period."""
 
     id: str
@@ -74,7 +74,7 @@ class SupplierDashboardOut(BaseModel):
     """The supplier dashboard's contract."""
 
     period: SupplierPeriod
-    points: list[PointOut]
+    points: list[AnalyticsPointOut]
     total: Decimal
     previous: Decimal
     delta: float | None
@@ -82,11 +82,11 @@ class SupplierDashboardOut(BaseModel):
     average_order: Decimal
     orders: int
     margin: Decimal
-    catalogue: CatalogueOut
-    statuses: list[StatusRowOut]
-    top_stores: list[PartnerOut]
-    top_categories: list[CategoryOut]
-    top_products: list[ProductOut]
+    catalogue: SupplierCatalogueOut
+    statuses: list[SupplierStatusOut]
+    top_stores: list[AnalyticsPartnerOut]
+    top_categories: list[AnalyticsCategoryOut]
+    top_products: list[SupplierProductOut]
     dimensions: None = None
 
 
@@ -94,7 +94,7 @@ def dashboard_of(facts: SupplierDashboard) -> SupplierDashboardOut:
     """The application's facts as the route's contract."""
     return SupplierDashboardOut(
         period=facts.period,
-        points=[PointOut(day=point.day, amount=point.amount) for point in facts.points],
+        points=[AnalyticsPointOut(day=point.day, amount=point.amount) for point in facts.points],
         total=facts.total,
         previous=facts.previous,
         delta=facts.delta,
@@ -102,17 +102,18 @@ def dashboard_of(facts: SupplierDashboard) -> SupplierDashboardOut:
         average_order=facts.average_order,
         orders=facts.orders,
         margin=facts.margin,
-        catalogue=CatalogueOut(
+        catalogue=SupplierCatalogueOut(
             products=facts.catalogue.products,
             out_of_stock=facts.catalogue.out_of_stock,
             fresh_at=facts.catalogue.fresh_at,
         ),
         statuses=[
-            StatusRowOut(key=row.key, count=row.count, amount=row.amount) for row in facts.statuses
+            SupplierStatusOut(key=row.key, count=row.count, amount=row.amount)
+            for row in facts.statuses
         ],
-        top_stores=[PartnerOut(**_partner(row)) for row in facts.top_stores],
-        top_categories=[CategoryOut(**_category(row)) for row in facts.top_categories],
-        top_products=[ProductOut(**_product(row)) for row in facts.top_products],
+        top_stores=[AnalyticsPartnerOut(**_partner(row)) for row in facts.top_stores],
+        top_categories=[AnalyticsCategoryOut(**_category(row)) for row in facts.top_categories],
+        top_products=[SupplierProductOut(**_product(row)) for row in facts.top_products],
     )
 
 

@@ -23,6 +23,7 @@ from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.payloads import TaskPayload
 from gorbusha.features.alerting.channels.subscriptions import BusinessAlerts
 from gorbusha.features.alerting.channels.tasks import POST_ALERT, AlertPayload
+from gorbusha.features.analytics.contracts import ProjectionDrift
 from gorbusha.features.billing.contracts.events import SalesInquiryReceived
 from gorbusha.features.identity.contracts import AccountDeleted
 from gorbusha.features.studio.contracts.events import STUDIO_EVENTS
@@ -52,6 +53,7 @@ def resources(homes: DatabaseAccess, alerts: BusinessAlerts) -> EventResources:
         UserSpendExceeded,
         AccountDeleted,
         SalesInquiryReceived,
+        ProjectionDrift,
         *STUDIO_EVENTS,
     ]
     return EventResources(

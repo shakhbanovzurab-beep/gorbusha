@@ -10,18 +10,21 @@ from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.store import StoreDashboard, StoreDashboardReads
 from gorbusha.features.analytics.channels.http.access import AnalyticsAccess, require_store
-from gorbusha.features.analytics.channels.http.supplier import PartnerOut, PointOut
+from gorbusha.features.analytics.channels.http.supplier import (
+    AnalyticsPartnerOut,
+    AnalyticsPointOut,
+)
 from gorbusha.features.analytics.domain.windows import StorePeriod
 
 
-class CategoryCountOut(BaseModel):
+class StoreCategoryOut(BaseModel):
     """One catalogue category and how many products it holds."""
 
     key: str
     count: int
 
 
-class RecentOrderOut(BaseModel):
+class StoreRecentOrderOut(BaseModel):
     """The newest purchase order the panel shows."""
 
     id: str
@@ -32,7 +35,7 @@ class RecentOrderOut(BaseModel):
     created_at: str
 
 
-class AttentionOut(BaseModel):
+class StoreAttentionOut(BaseModel):
     """What needs the shop's hand today."""
 
     drafts: int
@@ -44,7 +47,7 @@ class StoreDashboardOut(BaseModel):
     """The store dashboard's contract."""
 
     period: StorePeriod
-    points: list[PointOut]
+    points: list[AnalyticsPointOut]
     total: Decimal
     previous: Decimal
     delta: float | None
@@ -54,17 +57,17 @@ class StoreDashboardOut(BaseModel):
     suppliers: int
     average_order: Decimal
     out_of_stock: int
-    top_suppliers: list[PartnerOut]
-    categories: list[CategoryCountOut]
-    recent: list[RecentOrderOut]
-    attention: AttentionOut
+    top_suppliers: list[AnalyticsPartnerOut]
+    categories: list[StoreCategoryOut]
+    recent: list[StoreRecentOrderOut]
+    attention: StoreAttentionOut
 
 
 def dashboard_of(facts: StoreDashboard) -> StoreDashboardOut:
     """The application's facts as the route's contract."""
     return StoreDashboardOut(
         period=facts.period,
-        points=[PointOut(day=point.day, amount=point.amount) for point in facts.points],
+        points=[AnalyticsPointOut(day=point.day, amount=point.amount) for point in facts.points],
         total=facts.total,
         previous=facts.previous,
         delta=facts.delta,
@@ -74,10 +77,10 @@ def dashboard_of(facts: StoreDashboard) -> StoreDashboardOut:
         suppliers=facts.suppliers,
         average_order=facts.average_order,
         out_of_stock=facts.out_of_stock,
-        top_suppliers=[PartnerOut(**_partner(row)) for row in facts.top_suppliers],
+        top_suppliers=[AnalyticsPartnerOut(**_partner(row)) for row in facts.top_suppliers],
         categories=[_category(row) for row in facts.categories],
         recent=[_recent(row) for row in facts.recent],
-        attention=AttentionOut(
+        attention=StoreAttentionOut(
             drafts=facts.attention.drafts,
             shipped=facts.attention.shipped,
             out_of_stock=facts.attention.out_of_stock,
@@ -112,12 +115,12 @@ def _partner(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _category(row: dict[str, Any]) -> CategoryCountOut:
-    return CategoryCountOut(key=str(row["key"]), count=int(row.get("count", 0)))
+def _category(row: dict[str, Any]) -> StoreCategoryOut:
+    return StoreCategoryOut(key=str(row["key"]), count=int(row.get("count", 0)))
 
 
-def _recent(row: dict[str, Any]) -> RecentOrderOut:
-    return RecentOrderOut(
+def _recent(row: dict[str, Any]) -> StoreRecentOrderOut:
+    return StoreRecentOrderOut(
         id=str(row["id"]),
         number=str(row.get("number", "")),
         supplier=str(row.get("supplier", "")),

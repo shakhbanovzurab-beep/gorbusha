@@ -146,3 +146,20 @@ def model_tier_proposed(site: str, model_id: str, confirmed: str, proposed: str)
         runbook="studio-tier-proposed",
         admin_card=ai_models_screen(site),
     )
+
+
+def analytics_drift(site: str, day: date, accounts: int) -> BusinessAlert:
+    """The projection disagreed with orders or sales: a ticket to look at the dashboard."""
+    return BusinessAlert(
+        kind="analytics.projection.drift",
+        name="AnalyticsProjectionDrift",
+        severity=Severity.TICKET,
+        summary=f"Витрина за {day:%d.%m} расходится с заказами у {accounts} аккаунтов",
+        description=(
+            "Ночная сверка нашла аккаунты, чьи дневные числа в витрине не совпали с заказами "
+            "или продажами. День уже пересобран из источника; это сообщение нужно, чтобы "
+            "проверить, не теряются ли события и не удаляют ли данные в обход API."
+        ),
+        runbook="analytics-projection-drift",
+        admin_card=f"{site.rstrip('/')}/admin/dashboard",
+    )

@@ -528,6 +528,15 @@ The slice `alerting` posts these to Alertmanager from events, not from Prometheu
 
 **Fix.** Admin › AI models: confirm the proposal — the model counts in its new tier from that moment — or decline it, and it is not proposed again while the price stays on the same side of the line.
 
+<a id="analytics-projection-drift"></a>
+### AnalyticsProjectionDrift — `analytics.projection.drift`, ticket
+
+**Means.** The nightly reconciliation compared a business day's projected account rows with orders and sales and found accounts whose numbers disagreed. The day was rebuilt from source before this message; the message is about the disagreement, not about a stale screen. A source row deleted outside the API, an event that never arrived, or a rebuild that ran between two writes explains it.
+
+**Look.** Admin › Dashboard: both bases, the one order funnel, the catalogue and the attention block for the day in the message. A single account without events but with source rows points at a producer; many accounts at once point at a failed rebuild or a direct database edit.
+
+**Fix.** The next nightly run or `analytics.pending.refresh` rebuilds the day again; if the message repeats for the same day, check the producer's outbox rows and the task dead-letter monitor. Do not edit the projection by hand: the next rebuild replaces it.
+
 ## Heartbeat
 
 <a id="watchdog"></a>

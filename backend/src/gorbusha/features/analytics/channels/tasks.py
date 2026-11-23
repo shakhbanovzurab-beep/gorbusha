@@ -16,6 +16,7 @@ from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.analytics.application.ecosystem_projection import EcosystemProjector
 from gorbusha.features.analytics.application.pending import clear_pending, pending_days
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
+from gorbusha.features.analytics.application.reconcile import AnalyticsReconciler
 
 NIGHTLY_DAYS = 30
 PENDING_LIMIT = 10
@@ -70,11 +71,13 @@ class AnalyticsRebuild:
         transactions: HomeTransactions,
         projector: AnalyticsProjector,
         ecosystem: EcosystemProjector,
+        reconciler: AnalyticsReconciler,
         business: BusinessCalendar,
     ) -> None:
         self._transactions = transactions
         self._projector = projector
         self._ecosystem = ecosystem
+        self._reconciler = reconciler
         self._business = business
 
     async def refresh(self, home: Home) -> int:
@@ -101,6 +104,7 @@ class AnalyticsRebuild:
         results = await self._projector.rebuild_range(
             home, today - timedelta(days=NIGHTLY_DAYS - 1), today
         )
+        await self._reconciler.reconcile_range(home, NIGHTLY_DAYS)
         return len(results)
 
     async def refresh_ecosystem(self) -> int:
