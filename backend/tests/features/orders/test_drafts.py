@@ -1,0 +1,192 @@
+"""A store's draft through the application service (G2.2)."""
+
+import uuid
+from decimal import Decimal
+
+import pytest
+
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.catalog.application.market_stock import MarketStockService
+from gorbusha.features.catalog.contracts.market import MARKET_STOCK
+from gorbusha.features.catalog.infrastructure.records import CatalogProduct, MarketListing
+from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.orders.application.drafts import AddLine, DraftPatch, Drafts
+from gorbusha.features.orders.channels.http.access import require_store
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER
+from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
+from gorbusha.features.workspaces.infrastructure.organization_records import (
+    Membership,
+    Organization,
+)
+from tests.harness.database_access import DatabaseAccess
+from tests.harness.run_slot import RunSlot
+
+
+async def seed(
+    homes: DatabaseAccess,
+) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID]:
+    store_user, store = uuid.uuid4(), uuid.uuid4()
+    supplier_user, supplier, product = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    async with homes.transactions.begin(TenancyScope(Home.RU, store_user, store)) as session:
+        session.add(
+            Organization(
+                id=store,
+                slug=f"store-{store.hex[:8]}",
+                name="Магазин",
+                kind="store",
+                created_by=store_user,
+            )
+        )
+        await session.flush()
+        session.add(
+            Membership(
+                id=uuid.uuid4(),
+                org_id=store,
+                user_id=store_user,
+                role="owner",
+                job_title="head",
+            )
+        )
+    async with homes.transactions.begin(TenancyScope(Home.RU, supplier_user, supplier)) as session:
+        session.add(
+            Organization(
+                id=supplier,
+                slug=f"supplier-{supplier.hex[:8]}",
+                name="Поставщик",
+                kind="supplier",
+                created_by=supplier_user,
+            )
+        )
+        await session.flush()
+        session.add(
+            Membership(
+                id=uuid.uuid4(),
+                org_id=supplier,
+                user_id=supplier_user,
+                role="owner",
+                job_title="head",
+            )
+        )
+        session.add(
+            CatalogProduct(
+                id=product,
+                org_id=supplier,
+                key="Apple|iphone 15",
+                name="iPhone 15",
+                brand="Apple",
+                category="phones",
+            )
+        )
+        await session.flush()
+        session.add(
+            MarketListing(
+                id=uuid.uuid4(),
+                org_id=supplier,
+                product_id=product,
+                best_offer_id=uuid.uuid4(),
+                name="iPhone 15",
+                brand="Apple",
+                purchase_price=Decimal("1000"),
+                sale_price=Decimal("1200"),
+                stock=5,
+                sku="A-1",
+                category="phones",
+            )
+        )
+    return store, store_user, supplier, supplier_user, product
+
+
+def draft_service(homes: DatabaseAccess) -> Drafts:
+    directory = PortDirectory()
+    market = MarketStockService(homes.transactions, directory)
+    directory.install(
+        [
+            ACCOUNT_READER.bind(AccountDirectory()),
+            MARKET_STOCK.bind(market),
+        ]
+    )
+    return Drafts(homes.transactions, directory)
+
+
+async def test_a_draft_quotes_the_market_and_merges_the_same_line(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store, user, supplier, _, product = await seed(homes)
+    drafts = draft_service(homes)
+
+    created = await drafts.create(Home.RU, store, user)
+    first = await drafts.add_items(Home.RU, store, created.id, [AddLine(supplier, product, 2)])
+    second = await drafts.add_items(Home.RU, store, created.id, [AddLine(supplier, product, 1)])
+
+    assert len(first.items) == 1
+    assert first.items[0].supplier_name == "Поставщик"
+    assert first.items[0].price == Decimal("1200")
+    assert second.items[0].quantity == 3
+    assert second.total == Decimal("3600")
+
+
+async def test_a_draft_can_change_quantity_and_comment_and_remove_a_line(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store, user, supplier, _, product = await seed(homes)
+    drafts = draft_service(homes)
+    created = await drafts.create(Home.RU, store, user)
+    added = await drafts.add_items(Home.RU, store, created.id, [AddLine(supplier, product, 1)])
+
+    patched = await drafts.patch(
+        Home.RU, store, created.id, DraftPatch(comment="Позвонить", delivery="pickup")
+    )
+    changed = await drafts.set_quantity(Home.RU, store, created.id, added.items[0].id, 7)
+    removed = await drafts.remove_item(Home.RU, store, created.id, added.items[0].id)
+
+    assert (patched.comment, patched.delivery) == ("Позвонить", "pickup")
+    assert changed.items[0].quantity == 7
+    assert removed.items == ()
+
+
+async def test_a_foreign_store_does_not_see_the_draft(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store, user, _, _, _ = await seed(homes)
+    drafts = draft_service(homes)
+    created = await drafts.create(Home.RU, store, user)
+
+    with pytest.raises(AppError) as raised:
+        await drafts.get(Home.RU, uuid.uuid4(), created.id)
+
+    assert raised.value.code == "draft_not_found"
+
+
+async def test_a_missing_listing_is_refused(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+    del run_slot
+    store, user, supplier, _, _ = await seed(homes)
+    drafts = draft_service(homes)
+    created = await drafts.create(Home.RU, store, user)
+
+    with pytest.raises(AppError) as raised:
+        await drafts.add_items(Home.RU, store, created.id, [AddLine(supplier, uuid.uuid4(), 1)])
+
+    assert raised.value.code == "listing_not_found"
+
+
+async def test_a_supplier_is_refused_by_the_draft_gate(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    _, _, _, supplier_user, _ = await seed(homes)
+    directory = PortDirectory()
+    directory.install([ACCOUNT_READER.bind(AccountDirectory())])
+
+    with pytest.raises(AppError) as raised:
+        await require_store(homes.transactions, directory)(
+            person=Principal(user_id=supplier_user, home=Home.RU, token_version=1),
+            portal_role=None,
+        )
+
+    assert raised.value.code == "store_only"

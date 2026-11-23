@@ -7,3 +7,11 @@ from gorbusha.features.catalog.contracts.events import (
 )
 
 __all__ = ["CATALOG_EVENTS", "PriceChanged", "PriceListUpdated"]
+
+from gorbusha.features.catalog.contracts.market import (
+    MARKET_STOCK,
+    MarketQuote,
+    MarketStock,
+)
+
+__all__ += ["MARKET_STOCK", "MarketQuote", "MarketStock"]

@@ -6,10 +6,13 @@ from typing import Final
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.orders.application.account_data import (
     ORDERS_ACCOUNT_DATA,
     OrdersAccountData,
 )
+from gorbusha.features.orders.application.drafts import Drafts
+from gorbusha.features.orders.channels.http.drafts import build_drafts_router
 from gorbusha.features.orders.infrastructure.records import ORDERS_MODELS
 
 
@@ -17,7 +20,14 @@ from gorbusha.features.orders.infrastructure.records import ORDERS_MODELS
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The slice has no routes or tasks yet; step 2 adds the draft API."""
     yield FeatureParts(
-        provides=(ACCOUNT_DATA_HANDLERS.bind(OrdersAccountData(services.transactions)),)
+        http_routers=(
+            build_drafts_router(
+                Drafts(services.transactions, services.ports),
+                services.transactions,
+                services.ports,
+            ),
+        ),
+        provides=(ACCOUNT_DATA_HANDLERS.bind(OrdersAccountData(services.transactions)),),
     )
 
 
@@ -26,4 +36,5 @@ ORDERS: Final = FeatureModule(
     build=build,
     models=ORDERS_MODELS,
     account_data=(ORDERS_ACCOUNT_DATA,),
+    requires=(MARKET_STOCK,),
 )

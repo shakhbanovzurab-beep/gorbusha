@@ -15,6 +15,7 @@ from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.exports import CatalogExports
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.application.market_reads import MarketReads
+from gorbusha.features.catalog.application.market_stock import MarketStockService
 from gorbusha.features.catalog.application.markup import Markup
 from gorbusha.features.catalog.application.price_lists import PriceLists
 from gorbusha.features.catalog.application.recompute import RecomputeListings
@@ -30,6 +31,7 @@ from gorbusha.features.catalog.channels.http.query import build_query_router
 from gorbusha.features.catalog.channels.http.views import build_views_router
 from gorbusha.features.catalog.channels.tasks import task_handlers
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
+from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.infrastructure.records import CATALOG_MODELS
 from gorbusha.features.files.contracts import UPLOADS
 
@@ -73,6 +75,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         ),
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions, services.objects)),
+            MARKET_STOCK.bind(MarketStockService(services.transactions, services.ports)),
         ),
     )
 

@@ -80,6 +80,7 @@ class OrderDraftItem(ModelBase):
         CheckConstraint("quantity BETWEEN 1 AND 9999", name="quantity_range"),
         CheckConstraint("price >= 0", name="price_not_negative"),
         CheckConstraint("length(currency) = 3", name="currency_length"),
+        CheckConstraint("length(supplier_name) BETWEEN 0 AND 120", name="supplier_name_length"),
         UniqueConstraint(
             "draft_id", "supplier_org_id", "product_id", name="uq_order_draft_items_line"
         ),
@@ -90,6 +91,7 @@ class OrderDraftItem(ModelBase):
     org_id: Mapped[UUID] = org_id()
     draft_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("order_drafts.id", ondelete="CASCADE"))
     supplier_org_id: Mapped[UUID] = mapped_column(Uuid)
+    supplier_name: Mapped[str] = mapped_column(Text, server_default="")
     product_id: Mapped[UUID] = mapped_column(Uuid)
     name: Mapped[str] = mapped_column(Text)
     sku: Mapped[str | None] = mapped_column(Text)
