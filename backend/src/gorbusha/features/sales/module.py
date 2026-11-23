@@ -6,10 +6,12 @@ from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.sales.application.ingest import SalesIngest
+from gorbusha.features.sales.application.open_sales import OpenSaleService
 from gorbusha.features.sales.application.reads import SalesReads
 from gorbusha.features.sales.channels.http.ingest import build_ingest_router
 from gorbusha.features.sales.channels.http.sales import build_sales_router
 from gorbusha.features.sales.contracts.events import SALES_EVENTS
+from gorbusha.features.sales.contracts.open import OPEN_SALES
 from gorbusha.features.sales.infrastructure.records import SALES_MODELS
 
 
@@ -27,6 +29,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 services.ports,
             ),
         ),
+        provides=(OPEN_SALES.bind(OpenSaleService(services.transactions)),),
     )
 
 

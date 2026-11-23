@@ -1,0 +1,294 @@
+"""The catalogue's open projections over the safe market views (G5.2)."""
+
+import base64
+import binascii
+from typing import Any
+from uuid import UUID
+
+import sqlalchemy as sa
+from sqlalchemy import Row, func, select
+
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.catalog.application.market_query import MARKET, MARKET_OFFER
+from gorbusha.features.catalog.contracts.open import (
+    OpenPrice,
+    OpenProduct,
+    OpenProductFilter,
+    OpenProductPage,
+    OpenSku,
+    OpenStock,
+    OpenSupplier,
+)
+from gorbusha.features.catalog.infrastructure.records import (
+    CatalogProduct,
+    MarketListing,
+)
+
+MAX_LIMIT = 200
+
+
+class OpenCatalogService:
+    """Reads the market for a store and the supplier's own rows for a supplier."""
+
+    def __init__(self, transactions: HomeTransactions) -> None:
+        self._transactions = transactions
+
+    async def products(
+        self,
+        home: Home,
+        org_id: UUID,
+        kind: str,
+        filters: OpenProductFilter,
+    ) -> OpenProductPage:
+        size = max(1, min(filters.limit, MAX_LIMIT))
+        ranked = select(
+            MARKET.c.listing_id,
+            MARKET.c.catalog_product_id,
+            MARKET.c.name,
+            MARKET.c.brand,
+            MARKET.c.sale_price,
+            MARKET.c.currency,
+            MARKET.c.stock,
+            MARKET.c.sku,
+            MARKET.c.supplier_id,
+            MARKET.c.supplier_name,
+            MARKET.c.updated_at,
+            func.row_number()
+            .over(
+                partition_by=MARKET.c.catalog_product_id,
+                order_by=(MARKET.c.sale_price, MARKET.c.listing_id),
+            )
+            .label("rank"),
+        ).subquery("ranked")
+        conditions: list[Any] = [ranked.c.rank == 1]
+        if kind == "supplier":
+            conditions.append(ranked.c.supplier_id == org_id)
+        elif filters.supplier_id is not None:
+            conditions.append(ranked.c.supplier_id == filters.supplier_id)
+        if filters.query:
+            pattern = f"%{filters.query.replace('%', '\\%').replace('_', '\\_')}%"
+            conditions.append(
+                sa.or_(
+                    ranked.c.name.ilike(pattern, escape="\\"),
+                    ranked.c.brand.ilike(pattern, escape="\\"),
+                    ranked.c.sku.ilike(pattern, escape="\\"),
+                )
+            )
+        if filters.category:
+            conditions.append(
+                ranked.c.catalog_product_id.in_(
+                    select(CatalogProduct.id).where(CatalogProduct.category == filters.category)
+                )
+            )
+        after = _cursor(filters.cursor)
+        if after is not None:
+            name, listing_id = after
+            conditions.append(
+                sa.or_(
+                    ranked.c.name > name,
+                    sa.and_(ranked.c.name == name, ranked.c.listing_id > listing_id),
+                )
+            )
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=True
+        ) as session:
+            rows = (
+                await session.execute(
+                    select(ranked)
+                    .where(*conditions)
+                    .order_by(ranked.c.name, ranked.c.listing_id)
+                    .limit(size + 1)
+                )
+            ).all()
+        extra = len(rows) > size
+        rows = rows[:size]
+        items = tuple(_product(row) for row in rows)
+        next_cursor = _encode(rows[-1].name, rows[-1].listing_id) if extra and rows else None
+        return OpenProductPage(items, next_cursor)
+
+    async def stock(
+        self, home: Home, org_id: UUID, kind: str, skus: tuple[str, ...]
+    ) -> tuple[OpenStock, ...]:
+        wanted = tuple(dict.fromkeys(sku.strip() for sku in skus if sku.strip()))
+        if not wanted:
+            return ()
+        conditions: list[Any] = [MARKET.c.sku.in_(wanted)]
+        if kind == "supplier":
+            conditions.append(MARKET.c.supplier_id == org_id)
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=True
+        ) as session:
+            rows = (
+                await session.execute(
+                    select(MARKET.c.sku, MARKET.c.stock, MARKET.c.updated_at)
+                    .where(*conditions)
+                    .order_by(MARKET.c.sale_price, MARKET.c.listing_id)
+                )
+            ).all()
+        found: dict[str, OpenStock] = {}
+        for sku, stock, updated_at in rows:
+            if sku not in found:
+                found[sku] = OpenStock(sku, stock, updated_at)
+        return tuple(found[sku] for sku in wanted if sku in found)
+
+    async def prices(
+        self, home: Home, org_id: UUID, kind: str, *, limit: int = 50, cursor: str | None = None
+    ) -> tuple[tuple[OpenPrice, ...], str | None]:
+        size = max(1, min(limit, MAX_LIMIT))
+        conditions: list[Any] = []
+        if kind == "supplier":
+            conditions.append(MARKET_OFFER.c.supplier_id == org_id)
+        after = _price_cursor(cursor)
+        if after is not None:
+            offer_id = after
+            conditions.append(MARKET_OFFER.c.offer_id > offer_id)
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=True
+        ) as session:
+            rows = (
+                await session.execute(
+                    select(
+                        MARKET_OFFER.c.sku,
+                        MARKET_OFFER.c.price,
+                        MARKET_OFFER.c.supplier_id,
+                        MARKET_OFFER.c.uploaded_at,
+                        MARKET_OFFER.c.offer_id,
+                    )
+                    .where(*conditions)
+                    .order_by(MARKET_OFFER.c.offer_id)
+                    .limit(size + 1)
+                )
+            ).all()
+        extra = len(rows) > size
+        rows = rows[:size]
+        items = tuple(
+            OpenPrice(row.sku, row.price, row.supplier_id, row.uploaded_at) for row in rows
+        )
+        return items, _encode_price(rows[-1].offer_id) if extra and rows else None
+
+    async def suppliers(
+        self, home: Home, *, limit: int = 50, cursor: str | None = None
+    ) -> tuple[tuple[OpenSupplier, ...], str | None]:
+        size = max(1, min(limit, MAX_LIMIT))
+        distinct = (
+            select(
+                MARKET.c.supplier_id,
+                func.min(MARKET.c.supplier_name).label("supplier_name"),
+                func.min(MARKET.c.supplier_city).label("supplier_city"),
+                func.min(MARKET.c.supplier_rating).label("supplier_rating"),
+                func.min(MARKET.c.delivery_days).label("delivery_days"),
+                func.min(MARKET.c.min_order).label("min_order"),
+            )
+            .group_by(MARKET.c.supplier_id)
+            .subquery("suppliers")
+        )
+        conditions: list[Any] = []
+        after = _cursor(cursor)
+        if after is not None:
+            name, supplier_id = after
+            conditions.append(
+                sa.or_(
+                    distinct.c.supplier_name > name,
+                    sa.and_(
+                        distinct.c.supplier_name == name,
+                        distinct.c.supplier_id > supplier_id,
+                    ),
+                )
+            )
+        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+            rows = (
+                await session.execute(
+                    select(distinct)
+                    .where(*conditions)
+                    .order_by(distinct.c.supplier_name, distinct.c.supplier_id)
+                    .limit(size + 1)
+                )
+            ).all()
+        extra = len(rows) > size
+        rows = rows[:size]
+        items = tuple(
+            OpenSupplier(
+                row.supplier_id,
+                row.supplier_name,
+                row.supplier_city,
+                row.supplier_rating,
+                row.delivery_days,
+                row.min_order,
+            )
+            for row in rows
+        )
+        return items, _encode(rows[-1].supplier_name, rows[-1].supplier_id) if extra else None
+
+    async def skus(
+        self, home: Home, supplier_id: UUID, skus: tuple[str, ...]
+    ) -> dict[str, OpenSku]:
+        wanted = tuple(dict.fromkeys(sku.strip() for sku in skus if sku.strip()))
+        if not wanted:
+            return {}
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=supplier_id), read_only=True
+        ) as session:
+            rows = (
+                await session.execute(
+                    select(
+                        MarketListing.sku,
+                        MarketListing.product_id,
+                        MarketListing.name,
+                        MarketListing.sale_price,
+                        MarketListing.currency,
+                    ).where(
+                        MarketListing.org_id == supplier_id,
+                        MarketListing.sku.in_(wanted),
+                    )
+                )
+            ).all()
+        return {
+            row.sku: OpenSku(row.product_id, row.name, row.sale_price, row.currency)
+            for row in rows
+            if row.sku is not None
+        }
+
+
+def _product(row: Row[tuple[object, ...]]) -> OpenProduct:
+    return OpenProduct(
+        product_id=row.catalog_product_id,
+        sku=row.sku,
+        name=row.name,
+        brand=row.brand,
+        price=row.sale_price,
+        currency=row.currency,
+        stock=row.stock,
+        supplier_id=row.supplier_id,
+        supplier_name=row.supplier_name,
+        updated_at=row.updated_at,
+    )
+
+
+def _encode(name: str, identifier: UUID) -> str:
+    return base64.urlsafe_b64encode(f"{name}|{identifier}".encode()).decode().rstrip("=")
+
+
+def _cursor(value: str | None) -> tuple[str, UUID] | None:
+    if not value:
+        return None
+    try:
+        raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4)).decode()
+        name, identifier = raw.split("|", 1)
+        return name, UUID(identifier)
+    except (ValueError, UnicodeDecodeError, binascii.Error) as error:
+        raise ValueError("cursor") from error
+
+
+def _encode_price(identifier: UUID) -> str:
+    return base64.urlsafe_b64encode(str(identifier).encode()).decode().rstrip("=")
+
+
+def _price_cursor(value: str | None) -> UUID | None:
+    if not value:
+        return None
+    try:
+        return UUID(base64.urlsafe_b64decode(value + "=" * (-len(value) % 4)).decode())
+    except (ValueError, UnicodeDecodeError, binascii.Error) as error:
+        raise ValueError("cursor") from error

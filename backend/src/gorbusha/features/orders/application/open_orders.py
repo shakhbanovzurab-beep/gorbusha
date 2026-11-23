@@ -1,0 +1,182 @@
+"""The open API's order projections (G5.2)."""
+
+import base64
+import binascii
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+import sqlalchemy as sa
+from sqlalchemy import Row, func, select
+
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.orders.contracts.open import (
+    OpenOrder,
+    OpenOrderChange,
+    OpenOrderDraft,
+    OpenOrderFilter,
+    OpenOrderPage,
+    OpenStore,
+)
+from gorbusha.features.orders.infrastructure.records import Order, OrderItem
+
+MAX_LIMIT = 200
+
+
+class OpenOrderService:
+    """Reads one side's orders and the supplier's client stores."""
+
+    def __init__(self, transactions: HomeTransactions) -> None:
+        self._transactions = transactions
+
+    async def list(
+        self,
+        home: Home,
+        org_id: UUID,
+        kind: str,
+        filters: OpenOrderFilter,
+    ) -> OpenOrderPage:
+        size = max(1, min(filters.limit, MAX_LIMIT))
+        side = Order.org_id == org_id if kind == "store" else Order.supplier_org_id == org_id
+        conditions: list[Any] = [side]
+        if filters.status:
+            conditions.append(Order.status == filters.status)
+        if filters.since is not None:
+            conditions.append(Order.created_at >= filters.since)
+        after = _cursor(filters.cursor)
+        if after is not None:
+            at, order_id = after
+            conditions.append(
+                sa.or_(
+                    Order.created_at < at,
+                    sa.and_(Order.created_at == at, Order.id < order_id),
+                )
+            )
+        total = func.coalesce(func.sum(OrderItem.price * OrderItem.quantity), 0).label("total")
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=True
+        ) as session:
+            rows = (
+                await session.execute(
+                    select(Order, total)
+                    .outerjoin(OrderItem, OrderItem.order_id == Order.id)
+                    .where(*conditions)
+                    .group_by(Order.id)
+                    .order_by(Order.created_at.desc(), Order.id.desc())
+                    .limit(size + 1)
+                )
+            ).all()
+        extra = len(rows) > size
+        rows = rows[:size]
+        items = tuple(_order(row.Order, Decimal(row.total)) for row in rows)
+        return OpenOrderPage(items, _encode_order(rows[-1].Order) if extra and rows else None)
+
+    async def stores(
+        self, home: Home, supplier_id: UUID, *, limit: int = 50, cursor: str | None = None
+    ) -> tuple[tuple[OpenStore, ...], str | None]:
+        size = max(1, min(limit, MAX_LIMIT))
+        border = datetime.now(UTC) - timedelta(days=30)
+        total = func.coalesce(func.sum(OrderItem.price * OrderItem.quantity), 0).label("total")
+        grouped = (
+            select(
+                Order.org_id.label("store_id"),
+                Order.store_name,
+                Order.store_city,
+                func.count(func.distinct(Order.id)).label("orders"),
+                total,
+            )
+            .join(OrderItem, OrderItem.order_id == Order.id)
+            .where(Order.supplier_org_id == supplier_id, Order.created_at >= border)
+            .group_by(Order.org_id, Order.store_name, Order.store_city)
+            .subquery("stores")
+        )
+        conditions: list[Any] = []
+        after = _cursor(cursor)
+        if after is not None:
+            name, store_id = after
+            conditions.append(
+                sa.or_(
+                    grouped.c.store_name > name,
+                    sa.and_(grouped.c.store_name == name, grouped.c.store_id > store_id),
+                )
+            )
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=supplier_id), read_only=True
+        ) as session:
+            rows = (
+                await session.execute(
+                    select(grouped)
+                    .where(*conditions)
+                    .order_by(grouped.c.store_name, grouped.c.store_id)
+                    .limit(size + 1)
+                )
+            ).all()
+        extra = len(rows) > size
+        rows = rows[:size]
+        items = tuple(
+            OpenStore(
+                row.store_id,
+                row.store_name,
+                row.store_city,
+                int(row.orders),
+                Decimal(row.total),
+            )
+            for row in rows
+        )
+        return items, _encode_store(rows[-1]) if extra and rows else None
+
+    async def transition(
+        self,
+        home: Home,
+        org_id: UUID,
+        kind: str,
+        user_id: UUID,
+        change: OpenOrderChange,
+    ) -> OpenOrder:
+        del home, org_id, kind, user_id, change
+        raise NotImplementedError
+
+    async def create(self, home: Home, org_id: UUID, draft: OpenOrderDraft) -> OpenOrder:
+        del home, org_id, draft
+        raise NotImplementedError
+
+
+def _order(row: Order, total: Decimal) -> OpenOrder:
+    return OpenOrder(
+        row.id,
+        row.number,
+        row.org_id,
+        row.supplier_org_id,
+        row.status,
+        total,
+        "RUB",
+        row.created_at,
+        row.updated_at,
+    )
+
+
+def _encode_order(row: Order) -> str:
+    raw = f"{row.created_at.isoformat()}|{row.id}"
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def _encode_store(row: Row[tuple[object, ...]]) -> str:
+    raw = f"{row.store_name}|{row.store_id}"
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def _cursor(value: str | None) -> tuple[Any, ...] | None:
+    if not value:
+        return None
+    try:
+        raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4)).decode()
+        left, right = raw.split("|", 1)
+        try:
+            return datetime.fromisoformat(left), UUID(right)
+        except ValueError:
+            return left, UUID(right)
+    except (UnicodeDecodeError, binascii.Error) as error:
+        raise ValueError("cursor") from error

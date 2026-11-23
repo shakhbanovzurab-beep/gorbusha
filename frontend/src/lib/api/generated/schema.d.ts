@@ -1735,7 +1735,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Sales */
+        get: operations["list_sales_v1_open_sales_get"];
         put?: never;
         /**
          * Record Sale
@@ -1830,6 +1831,108 @@ export interface paths {
          * @description Stop a key at once; every following call of it is refused.
          */
         post: operations["revoke_key_v1_api_access__account__keys__key_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/open/catalog/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Products */
+        get: operations["products_v1_open_catalog_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/open/catalog/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock */
+        get: operations["stock_v1_open_catalog_stock_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/open/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prices */
+        get: operations["prices_v1_open_prices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/open/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suppliers */
+        get: operations["suppliers_v1_open_suppliers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/open/stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stores */
+        get: operations["stores_v1_open_stores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/open/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Orders */
+        get: operations["list_orders_v1_open_orders_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10889,6 +10992,49 @@ export interface components {
              */
             uploaded_at: string;
         };
+        /** OpenOrderOut */
+        OpenOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /**
+             * Store Id
+             * Format: uuid
+             */
+            store_id: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Status */
+            status: string;
+            /** Total */
+            total: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** OpenOrderPageOut */
+        OpenOrderPageOut: {
+            /** Items */
+            items: components["schemas"]["OpenOrderOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /**
          * OpenSaleIn
          * @description A sale from a store's external channel.
@@ -10911,6 +11057,39 @@ export interface components {
             occurred_at?: string | null;
             /** Items */
             items: components["schemas"]["SaleLineIn"][];
+        };
+        /** OpenSaleOut */
+        OpenSaleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /**
+             * Store Id
+             * Format: uuid
+             */
+            store_id: string;
+            /** Channel */
+            channel: string;
+            /** Status */
+            status: string;
+            /** Total */
+            total: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
+        /** OpenSalePageOut */
+        OpenSalePageOut: {
+            /** Items */
+            items: components["schemas"]["OpenSaleOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /**
          * OrderEventOut
@@ -11279,6 +11458,31 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** PartnerOut */
+        PartnerOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Rating */
+            rating?: string | null;
+            /** Delivery Days */
+            delivery_days?: number | null;
+            /** Min Order */
+            min_order?: number | null;
+        };
+        /** PartnerPageOut */
+        PartnerPageOut: {
+            /** Items */
+            items: components["schemas"]["PartnerOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /**
          * PassOut
          * @description A renewed room pass.
@@ -11628,6 +11832,30 @@ export interface components {
          * @enum {string}
          */
         PriceListStatus: "processing" | "ready" | "failed";
+        /** PriceOut */
+        PriceOut: {
+            /** Sku */
+            sku: string | null;
+            /** Price */
+            price: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PricePageOut */
+        PricePageOut: {
+            /** Items */
+            items: components["schemas"]["PriceOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /**
          * PriceSet
          * @description A period's price in minor units in every currency.
@@ -11675,6 +11903,39 @@ export interface components {
             storage: string | null;
             /** Category */
             category: string;
+        };
+        /** ProductOut */
+        ProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sku */
+            sku: string | null;
+            /** Name */
+            name: string;
+            /** Brand */
+            brand: string;
+            /** Price */
+            price: string;
+            /** Currency */
+            currency: string;
+            /** Stock */
+            stock: number | null;
+            supplier: components["schemas"]["SupplierRefOut"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ProductPageOut */
+        ProductPageOut: {
+            /** Items */
+            items: components["schemas"]["ProductOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /**
          * PromoCodesView
@@ -13394,6 +13655,23 @@ export interface components {
          * @enum {string}
          */
         StockFilter: "all" | "in" | "out";
+        /** StockOut */
+        StockOut: {
+            /** Sku */
+            sku: string | null;
+            /** Stock */
+            stock: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** StockPageOut */
+        StockPageOut: {
+            /** Items */
+            items: components["schemas"]["StockOut"][];
+        };
         /**
          * StopwatchOut
          * @description The stopwatch: closed time, per column, and since when it runs, if it runs.
@@ -13444,6 +13722,29 @@ export interface components {
             leo_over_limit_since: string | null;
             /** Leo Removal At */
             leo_removal_at: string | null;
+        };
+        /** StoreOut */
+        StoreOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Orders 30D */
+            orders_30d: number;
+            /** Total 30D */
+            total_30d: string;
+        };
+        /** StorePageOut */
+        StorePageOut: {
+            /** Items */
+            items: components["schemas"]["StoreOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** StoreView */
         StoreView: {
@@ -13730,6 +14031,16 @@ export interface components {
             min_order: number | null;
             /** Status */
             status: string;
+        };
+        /** SupplierRefOut */
+        SupplierRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** SupplierView */
         SupplierView: {
@@ -18376,6 +18687,41 @@ export interface operations {
             };
         };
     };
+    list_sales_v1_open_sales_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenSalePageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     record_sale_v1_open_sales_post: {
         parameters: {
             query?: never;
@@ -18616,6 +18962,214 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KeyOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    products_v1_open_catalog_products_get: {
+        parameters: {
+            query?: {
+                query?: string | null;
+                supplier_id?: string | null;
+                category?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stock_v1_open_catalog_stock_get: {
+        parameters: {
+            query?: {
+                sku?: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockPageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    prices_v1_open_prices_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricePageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    suppliers_v1_open_suppliers_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerPageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stores_v1_open_stores_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_orders_v1_open_orders_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                since?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenOrderPageOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

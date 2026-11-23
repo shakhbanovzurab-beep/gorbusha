@@ -10,5 +10,8 @@ against the account kind, and `team` is required to manage the account's keys. A
 SECURITY DEFINER function finds a key by prefix before any account scope exists; every
 accepted call touches the key in its account's scope.
 
-The open API, rate limits and request log, webhooks, Telegram and the playground arrive in
-the following steps.
+G5.2 adds the read side of `/v1/open`: products with the best offer, stock by SKU, purchase
+prices, the supplier directory, one side's orders, the supplier's client stores and a store's
+sales. Each route checks the key's scope; a store and a supplier see different projections.
+The open catalogue reads the same safe market views as the cabinet, so markup and internal
+ids never leave the platform.

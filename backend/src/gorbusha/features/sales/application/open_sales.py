@@ -1,0 +1,88 @@
+"""The open API's sale rows (G5.2)."""
+
+import base64
+import binascii
+from datetime import datetime
+from uuid import UUID
+
+import sqlalchemy as sa
+
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.sales.contracts.open import OpenSale, OpenSalePage
+from gorbusha.features.sales.infrastructure.records import Sale
+
+MAX_LIMIT = 200
+
+
+class OpenSaleService:
+    """Reads a store's sales by its external cursor."""
+
+    def __init__(self, transactions: HomeTransactions) -> None:
+        self._transactions = transactions
+
+    async def list(
+        self,
+        home: Home,
+        org_id: UUID,
+        *,
+        since: datetime | None = None,
+        limit: int = 50,
+        cursor: str | None = None,
+    ) -> OpenSalePage:
+        size = max(1, min(limit, MAX_LIMIT))
+        conditions = [Sale.org_id == org_id]
+        if since is not None:
+            conditions.append(Sale.occurred_at >= since)
+        after = _cursor(cursor)
+        if after is not None:
+            at, sale_id = after
+            conditions.append(
+                sa.or_(
+                    Sale.occurred_at < at,
+                    sa.and_(Sale.occurred_at == at, Sale.id < sale_id),
+                )
+            )
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=True
+        ) as session:
+            rows = list(
+                await session.scalars(
+                    sa.select(Sale)
+                    .where(*conditions)
+                    .order_by(Sale.occurred_at.desc(), Sale.id.desc())
+                    .limit(size + 1)
+                )
+            )
+        extra = len(rows) > size
+        rows = rows[:size]
+        items = tuple(
+            OpenSale(
+                row.id,
+                row.number,
+                row.org_id,
+                row.channel,
+                row.status,
+                row.total,
+                row.occurred_at,
+            )
+            for row in rows
+        )
+        return OpenSalePage(items, _encode(rows[-1]) if extra and rows else None)
+
+
+def _encode(row: Sale) -> str:
+    raw = f"{row.occurred_at.isoformat()}|{row.id}"
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def _cursor(value: str | None) -> tuple[datetime, UUID] | None:
+    if not value:
+        return None
+    try:
+        raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4)).decode()
+        at, sale_id = raw.split("|", 1)
+        return datetime.fromisoformat(at), UUID(sale_id)
+    except (ValueError, UnicodeDecodeError, binascii.Error) as error:
+        raise ValueError("cursor") from error

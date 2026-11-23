@@ -5,21 +5,43 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.api_access.application.authentication import ApiKeyAuthenticator
 from gorbusha.features.api_access.application.keys import ApiKeys
 from gorbusha.features.api_access.channels.http.keys import build_keys_router
+from gorbusha.features.api_access.channels.http.open_reads import (
+    build_open_catalog_router,
+    build_open_orders_router,
+    build_open_prices_router,
+    build_open_sales_router,
+    build_open_stores_router,
+)
 from gorbusha.features.api_access.infrastructure.records import API_ACCESS_MODELS
+from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
+from gorbusha.features.orders.contracts.open import OPEN_ORDERS
+from gorbusha.features.sales.contracts.open import OPEN_SALES
 
 
 @asynccontextmanager
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Keys first; the open API, logs, webhooks and the bot follow."""
+    authenticator = ApiKeyAuthenticator(services.transactions, services.ports)
     yield FeatureParts(
         http_routers=(
             build_keys_router(
                 ApiKeys(services.transactions), services.transactions, services.ports
             ),
+            build_open_catalog_router(authenticator, services.ports),
+            build_open_prices_router(authenticator, services.ports),
+            build_open_stores_router(authenticator, services.ports),
+            build_open_orders_router(authenticator, services.ports),
+            build_open_sales_router(authenticator, services.ports),
         ),
     )
 
 
-API_ACCESS: Final = FeatureModule(name="api_access", build=build, models=API_ACCESS_MODELS)
+API_ACCESS: Final = FeatureModule(
+    name="api_access",
+    build=build,
+    models=API_ACCESS_MODELS,
+    requires=(OPEN_CATALOG, OPEN_ORDERS, OPEN_SALES),
+)

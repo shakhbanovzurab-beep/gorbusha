@@ -13,5 +13,26 @@ from gorbusha.features.catalog.contracts.market import (
     MarketQuote,
     MarketStock,
 )
+from gorbusha.features.catalog.contracts.open import (
+    OPEN_CATALOG,
+    OpenCatalog,
+    OpenPrice,
+    OpenProduct,
+    OpenProductPage,
+    OpenSku,
+    OpenStock,
+    OpenSupplier,
+)
 
 __all__ += ["MARKET_STOCK", "MarketQuote", "MarketStock"]
+
+__all__ += [
+    "OPEN_CATALOG",
+    "OpenCatalog",
+    "OpenPrice",
+    "OpenProduct",
+    "OpenProductPage",
+    "OpenSku",
+    "OpenStock",
+    "OpenSupplier",
+]
