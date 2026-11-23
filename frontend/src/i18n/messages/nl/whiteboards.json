@@ -10,5 +10,10 @@
   "saving": "Opslaan…",
   "failed": "Opslaan mislukt",
   "tooLarge": "Bord is te groot",
-  "back": "Terug naar borden"
+  "back": "Terug naar borden",
+  "templates": {
+    "blank": "Leeg",
+    "flow": "Stroomdiagram",
+    "retro": "Retro"
+  }
 }

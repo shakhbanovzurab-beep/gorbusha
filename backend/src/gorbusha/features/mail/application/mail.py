@@ -376,13 +376,19 @@ class Mail:
         if not readers:
             raise AppError("attachments_unavailable", HTTPStatus.CONFLICT)
         message = message_from_bytes(raw, policy=policy.default)
+        viewer = Viewer(user_id, account_id=org_id)
+        async with self._transactions.begin(
+            TenancyScope(home, user_id, org_id), read_only=True
+        ) as session:
+            facts = await readers[0].facts(session, viewer, list(file_ids))
         total = 0
         for file_id in file_ids[:MAX_ATTACHMENTS]:
+            found = facts.get(file_id)
+            if found is None:
+                raise AppError("file_not_found", HTTPStatus.NOT_FOUND)
             try:
-                async with readers[0].open(
-                    home, Viewer(user_id, account_id=org_id), file_id
-                ) as stream:
-                    content_type = stream.info.content_type or "application/octet-stream"
+                async with readers[0].open(home, viewer, file_id) as stream:
+                    content_type = found.content_type or "application/octet-stream"
                     data = b""
                     async for chunk in stream.chunks(MAX_ATTACHMENT_BYTES):
                         data += chunk
@@ -400,7 +406,7 @@ class Mail:
                 data,
                 maintype=maintype or "application",
                 subtype=subtype or "octet-stream",
-                filename=f"file-{file_id}",
+                filename=found.name,
             )
         return message.as_bytes()
 

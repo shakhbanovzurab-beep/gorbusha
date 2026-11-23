@@ -10,16 +10,18 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { MailDetail, SendMail } from "../domain/contract";
+import { useAttachableFiles } from "../model/use-mail";
 
 export type Draft = {
   to: string;
   cc: string;
   subject: string;
   text: string;
+  attachments: string[];
 };
 
 export function emptyDraft(): Draft {
-  return { to: "", cc: "", subject: "", text: "" };
+  return { to: "", cc: "", subject: "", text: "", attachments: [] };
 }
 
 export function replyDraft(message: MailDetail): Draft {
@@ -33,6 +35,7 @@ export function replyDraft(message: MailDetail): Draft {
     cc: "",
     subject,
     text: `\n\n${quoted}`,
+    attachments: [],
   };
 }
 
@@ -52,7 +55,9 @@ export function ComposeDialog({
   onSend: (body: SendMail) => void;
 }) {
   const t = useTranslations("mail");
+  const files = useAttachableFiles();
   const [error, setError] = useState<string | null>(null);
+  const [showFiles, setShowFiles] = useState(false);
 
   useEffect(() => {
     if (open) setError(null);
@@ -75,6 +80,7 @@ export function ComposeDialog({
         .filter(Boolean),
       subject: draft.subject.trim(),
       text: draft.text,
+      attachment_file_ids: draft.attachments,
     });
   };
 
@@ -109,6 +115,33 @@ export function ComposeDialog({
           aria-label={t("compose.body")}
           className="min-h-64 resize-y"
         />
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Button variant="outline" size="sm" type="button" onClick={() => setShowFiles((open) => !open)}>
+            {t("replyBar.attachFile")}
+            {draft.attachments.length > 0 ? ` (${draft.attachments.length})` : ""}
+          </Button>
+          {showFiles ? (
+            <div className="max-h-40 w-full overflow-auto rounded-lg border p-2">
+              {(files.data?.files ?? []).slice(0, 50).map((file) => (
+                <label key={file.id} className="flex items-center gap-2 py-0.5">
+                  <input
+                    type="checkbox"
+                    checked={draft.attachments.includes(file.id)}
+                    onChange={() =>
+                      onDraft({
+                        ...draft,
+                        attachments: draft.attachments.includes(file.id)
+                          ? draft.attachments.filter((id) => id !== file.id)
+                          : [...draft.attachments, file.id].slice(0, 20),
+                      })
+                    }
+                  />
+                  <span className="truncate">{file.name}</span>
+                </label>
+              ))}
+            </div>
+          ) : null}
+        </div>
         {error ? <p className="text-destructive text-sm">{error}</p> : null}
         <div className="flex justify-end">
           <Button disabled={sending} onClick={send}>

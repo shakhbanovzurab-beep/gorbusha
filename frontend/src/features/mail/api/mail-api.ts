@@ -39,5 +39,5 @@ export const mailApi = {
       }),
     ),
   send: (body: SendMail): Promise<{ status: string }> =>
-    dataOf(apiClient.POST("/v1/mail/send", { headers: panel(), body: { ...body, cc: body.cc } })),
+    dataOf(apiClient.POST("/v1/mail/send", { headers: panel(), body: body })),
 };

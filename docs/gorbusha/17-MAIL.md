@@ -44,6 +44,5 @@ password.
 - The cabinet's Mail section reads folders and messages from IMAP, searches them, opens
   sandboxed HTML, downloads attachments, marks seen/starred and sends through SMTP; reply
   prefills the original. The screen syncs on open and on refresh.
-- Compose currently sends a text body; attaching a File Manager file is the next step.
-  Drafts and an explicit archive/move action are also next. Incoming attachments are fully
-  stored and downloadable.
+- Compose can attach File Manager files; incoming attachments are stored and downloadable.
+  Drafts and an explicit archive/move action are the remaining mail work.

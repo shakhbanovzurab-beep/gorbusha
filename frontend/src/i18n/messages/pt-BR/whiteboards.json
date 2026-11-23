@@ -10,5 +10,10 @@
   "saving": "Salvando…",
   "failed": "Não foi possível salvar",
   "tooLarge": "A lousa é grande demais",
-  "back": "Voltar às lousas"
+  "back": "Voltar às lousas",
+  "templates": {
+    "blank": "Em branco",
+    "flow": "Fluxograma",
+    "retro": "Retrô"
+  }
 }

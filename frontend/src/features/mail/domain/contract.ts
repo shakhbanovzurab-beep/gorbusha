@@ -42,6 +42,7 @@ export type SendMail = {
   subject: string;
   text: string;
   html?: string | null;
+  attachment_file_ids?: string[];
 };
 
 export type Flags = { seen?: boolean; starred?: boolean; deleted?: boolean };

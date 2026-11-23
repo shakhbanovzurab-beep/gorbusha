@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { filesApi } from "@/features/file-manager/api/files-api";
+
 import { mailApi } from "../api/mail-api";
 import type { Flags, SendMail } from "../domain/contract";
 
@@ -70,4 +72,8 @@ export function useSendMail() {
 export async function downloadAttachment(id: string) {
   const link = await mailApi.attachment(id);
   window.open(link.url, "_blank", "noopener,noreferrer");
+}
+
+export function useAttachableFiles() {
+  return useQuery({ queryKey: ["mail", "files"], queryFn: filesApi.list });
 }

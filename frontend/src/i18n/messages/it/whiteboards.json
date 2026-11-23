@@ -10,5 +10,10 @@
   "saving": "Salvataggio…",
   "failed": "Impossibile salvare",
   "tooLarge": "Bacheca troppo grande",
-  "back": "Torna alle lavagne"
+  "back": "Torna alle lavagne",
+  "templates": {
+    "blank": "Vuota",
+    "flow": "Diagramma di flusso",
+    "retro": "Retro"
+  }
 }
