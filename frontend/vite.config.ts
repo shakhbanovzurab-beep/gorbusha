@@ -42,6 +42,10 @@ export default defineConfig(({ mode }) => ({
               target: process.env.BACKEND_WS_URL ?? "http://localhost:8001",
               ws: true,
             },
+            "^/v1/whiteboards/[^/]+/live$": {
+              target: process.env.BACKEND_WS_URL ?? "http://localhost:8001",
+              ws: true,
+            },
             "/v1": { target: process.env.BACKEND_URL ?? "http://localhost:8000", ws: true },
             // Скачивания как через edge (FL-D9): /dl/{дом}/… уходит в бакет тем же запросом.
             "^/dl/(ru|eu)/": {

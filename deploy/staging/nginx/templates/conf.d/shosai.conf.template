@@ -228,6 +228,21 @@ server {
 
     # API: подключение 2 с, ответ 30 с, один повтор только для идемпотентных методов (§4.3).
     # Часть записи встречи — до 32 МБ: слайс встреч задаёт размер части не больше.
+    # Доска кабинета: тот же шлюз ws, что у сообщений; обычные маршруты /v1/whiteboards — API.
+    location ~ ^/v1/whiteboards/[^/]+/live$ {
+        otel_trace $shosai_otel_trace;
+        otel_trace_context inject;
+        proxy_pass http://shosai_ws;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $shosai_connection_upgrade;
+        include /etc/nginx/shosai/proxy-headers.conf;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+    }
+
     location /v1/ {
         otel_trace $shosai_otel_trace;
         otel_trace_context inject;
