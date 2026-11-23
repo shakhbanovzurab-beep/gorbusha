@@ -47,7 +47,9 @@ async def counts(homes: DatabaseAccess, scope: TenancyScope) -> list[int]:
         ]
 
 
-async def test_a_room_and_what_it_keeps_are_its_owners_only(homes: DatabaseAccess) -> None:
+async def test_a_personal_room_is_its_owners_and_an_account_room_is_the_accounts(
+    homes: DatabaseAccess,
+) -> None:
     owner, other, org = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     await add_room(homes, room_row(owner))
     await add_room(homes, room_row(owner, org))
@@ -55,12 +57,14 @@ async def test_a_room_and_what_it_keeps_are_its_owners_only(homes: DatabaseAcces
     assert await counts(homes, TenancyScope(Home.RU, owner, org)) == [2, 2, 2, 2, 2, 2]
     # Комната пространства не видна из личного пространства без членства (inv-14).
     assert await counts(homes, TenancyScope(Home.RU, owner)) == [1, 1, 1, 1, 1, 1]
-    # Другой человек того же пространства не видит чужих комнат.
-    assert await counts(homes, TenancyScope(Home.RU, other, org)) == [0, 0, 0, 0, 0, 0]
-    # Писать за владельца нельзя и в его пространстве.
+    # Личная комната другому человеку не видна.
+    assert await counts(homes, TenancyScope(Home.RU, other)) == [0, 0, 0, 0, 0, 0]
+    # Комнату аккаунта видят его участники: транзакция компании их и представляет.
+    assert await counts(homes, TenancyScope(Home.RU, other, org)) == [1, 1, 1, 1, 1, 1]
+    # Писать чужую личную комнату нельзя.
     with pytest.raises(DBAPIError, match="row-level security"):
-        async with homes.transactions.begin(TenancyScope(Home.RU, other, org)) as session:
-            session.add(room_row(owner, org))
+        async with homes.transactions.begin(TenancyScope(Home.RU, other)) as session:
+            session.add(room_row(owner))
 
 
 @pytest.mark.parametrize(

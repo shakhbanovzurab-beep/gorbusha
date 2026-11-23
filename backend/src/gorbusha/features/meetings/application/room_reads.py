@@ -14,7 +14,7 @@ from typing import Final, cast
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import Table, exists, select
+from sqlalchemy import Table, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.pagination.cursor import CursorCodec
@@ -75,10 +75,18 @@ def room_of(record: RoomRecord) -> Room:
 
 
 async def owned_room(
-    session: AsyncSession, owner_id: UUID, room_id: UUID, *, lock: bool = False
+    session: AsyncSession,
+    owner_id: UUID,
+    room_id: UUID,
+    *,
+    account_id: UUID | None = None,
+    lock: bool = False,
 ) -> RoomRecord:
-    """The owner's room; `RoomNotFoundError` for any other."""
-    query = select(RoomRecord).where(RoomRecord.id == room_id, RoomRecord.owner_id == owner_id)
+    """A room the person may use: their own or the account's; 404 for any other."""
+    visible = RoomRecord.owner_id == owner_id
+    if account_id is not None:
+        visible = or_(visible, RoomRecord.org_id == account_id)
+    query = select(RoomRecord).where(RoomRecord.id == room_id, visible)
     record = await session.scalar(query.with_for_update() if lock else query)
     if record is None:
         raise RoomNotFoundError
@@ -115,16 +123,23 @@ async def room_view(session: AsyncSession, record: RoomRecord) -> RoomView:
 
 
 async def live_rooms(
-    session: AsyncSession, owner_id: UUID, org_id: UUID | None, page: PageRequest
+    session: AsyncSession,
+    owner_id: UUID,
+    org_id: UUID | None,
+    page: PageRequest,
+    account_id: UUID | None = None,
 ) -> tuple[list[RoomView], str | None]:
     """A page of the owner's rooms in the space with a call going on, latest call first."""
     after = None if page.cursor is None else LIVE_CURSOR.decode(page.cursor)
     space = RoomRecord.org_id.is_(None) if org_id is None else RoomRecord.org_id == org_id
+    visible = RoomRecord.owner_id == owner_id
+    if account_id is not None:
+        visible = or_(visible, RoomRecord.org_id == account_id)
     statement = (
         select(RoomCallRecord)
         .join(RoomRecord, RoomCallRecord.room_id == RoomRecord.id)
         .where(
-            RoomRecord.owner_id == owner_id,
+            visible,
             RoomRecord.state == RoomState.OPEN.value,
             RoomCallRecord.state == CallState.LIVE.value,
             space,

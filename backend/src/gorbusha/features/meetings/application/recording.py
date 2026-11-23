@@ -85,10 +85,12 @@ class Recordings:
         left = await self._ports.get(WRITTEN_FILES).bytes_left(person.home, person.user_id)
         running = len(await self._server.egresses())
         async with self._transactions.begin(person.scope(), read_only=True) as session:
-            room = await owned_room(session, person.user_id, room_id)
+            room = await owned_room(session, person.user_id, room_id, account_id=person.account_id)
         scope = TenancyScope(person.home, person.user_id, room.org_id)
         async with self._transactions.begin(scope) as session:
-            room = await owned_room(session, person.user_id, room_id, lock=True)
+            room = await owned_room(
+                session, person.user_id, room_id, account_id=person.account_id, lock=True
+            )
             active = await self._active(session, room_id)
             refusal = start_refusal(
                 StartFacts(
@@ -130,7 +132,7 @@ class Recordings:
     async def stop(self, person: Person, room_id: UUID) -> RoomRecordingRecord:
         """Stop the room's recording; one already ending is answered as it is."""
         async with self._transactions.begin(person.scope(), read_only=True) as session:
-            room = await owned_room(session, person.user_id, room_id)
+            room = await owned_room(session, person.user_id, room_id, account_id=person.account_id)
             active = await self._active(session, room_id)
         if active is None:
             raise AppError("recording_not_active", HTTPStatus.CONFLICT)

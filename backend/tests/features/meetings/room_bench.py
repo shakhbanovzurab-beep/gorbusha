@@ -50,7 +50,15 @@ from gorbusha.features.meetings.channels.http.joining import build_joining_route
 from gorbusha.features.meetings.channels.http.rooms import build_rooms_router
 from gorbusha.features.meetings.domain.joining import Grants
 from gorbusha.features.meetings.infrastructure.room_passes import RoomPasses
-from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER
+from gorbusha.features.workspaces.contracts import (
+    ACCOUNT_READER,
+    MEMBERSHIP_READER,
+    AccountKind,
+    AccountMembership,
+    AccountStatus,
+    Permission,
+)
+from gorbusha.features.workspaces.domain.accounts import JobTitle
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
 from tests.features.memory.facts_api_bench import Spaces
@@ -220,6 +228,27 @@ class People:
     named: dict[uuid.UUID, str] = field(default_factory=dict)
     paid: bool = True
     file_manager_gb: int | None = None
+    account_of: dict[uuid.UUID, uuid.UUID] = field(default_factory=dict)
+
+    async def memberships(
+        self, session: AsyncSession, user_id: uuid.UUID
+    ) -> tuple[AccountMembership, ...]:
+        """The accounts the test put the person in, as their head."""
+        del session
+        org = self.account_of.get(user_id)
+        if org is None:
+            return ()
+        return (
+            AccountMembership(
+                org_id=org,
+                membership_id=uuid.uuid4(),
+                kind=AccountKind.SUPPLIER,
+                status=AccountStatus.ACTIVE,
+                job_title=JobTitle.HEAD,
+                is_owner=True,
+                permissions=frozenset(Permission),
+            ),
+        )
 
     async def snapshot(self, home: Home, user_id: uuid.UUID) -> EntitlementSnapshot:
         """A plan with the test's ceiling."""
@@ -273,6 +302,7 @@ async def rooms_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[Roo
             MEMBERSHIP_READER.bind(spaces),
             ENTITLEMENTS.bind(people),
             ACCOUNT_PROFILE_READER.bind(people),
+            ACCOUNT_READER.bind(people),
         ]
     )
     registry = CollectorRegistry()
@@ -282,7 +312,12 @@ async def rooms_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[Roo
     desk = JoinDesk(homes.transactions, (sfu, passes, ports), PLATFORM_CEILING, lambda: NOW)
     limiter = RateLimiter(valkey, KeyValueMetrics(registry))
     routers = (
-        build_rooms_router((book, Removals(homes.transactions, sfu, passes)), ports, ORIGIN),
+        build_rooms_router(
+            (book, Removals(homes.transactions, sfu, passes)),
+            homes.transactions,
+            ports,
+            ORIGIN,
+        ),
         build_joining_router(desk, PassCheck(homes.transactions, passes), ports, limiter),
         build_chat_router(
             Chat(homes.transactions, (effects, limiter, sfu), lambda: NOW),

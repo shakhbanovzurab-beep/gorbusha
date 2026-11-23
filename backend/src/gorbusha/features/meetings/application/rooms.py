@@ -134,39 +134,50 @@ class RoomBook:
             clean = checked_title(title)
         except RoomRuleError as error:
             raise rule_failure(error) from error
-        scope = TenancyScope(principal.home, principal.user_id, workspace_id)
+        space = workspace_id if workspace_id is not None else principal.account_id
+        scope = TenancyScope(principal.home, principal.user_id, space)
         effect = EffectKey(
             ROOM_CREATES,
             account_key(principal.user_id, client_key),
-            fingerprint_of(NewRoomPrint(title=clean, workspace_id=workspace_id)),
+            fingerprint_of(NewRoomPrint(title=clean, workspace_id=space)),
         )
         async with self._transactions.begin(scope) as session:
             if workspace_id is not None:
                 await self._member_of(session, principal, workspace_id)
 
             async def first() -> RoomMade:
-                record = await open_room(session, principal, clean, workspace_id)
+                record = await open_room(session, principal, clean, space)
                 return RoomMade(room_id=record.id)
 
             made = await self._effects.once(session, effect, RoomMade, first)
-            record = await owned_room(session, principal.user_id, made.outcome.room_id)
+            record = await owned_room(
+                session, principal.user_id, made.outcome.room_id, account_id=principal.account_id
+            )
             return await room_view(session, record)
 
     async def live(
         self, principal: Principal, workspace_id: UUID | None, page: PageRequest
     ) -> tuple[list[RoomView], str | None]:
         """A page of the person's rooms in the space with a call going on."""
-        scope = TenancyScope(principal.home, principal.user_id, workspace_id)
+        space = workspace_id if workspace_id is not None else principal.account_id
+        scope = TenancyScope(principal.home, principal.user_id, space)
         async with self._transactions.begin(scope, read_only=True) as session:
             if workspace_id is not None:
                 await self._member_of(session, principal, workspace_id)
-            views, cursor = await live_rooms(session, principal.user_id, workspace_id, page)
+            views, cursor = await live_rooms(
+                session, principal.user_id, space, page, principal.account_id
+            )
         return await with_counts(self._server, views), cursor
 
     async def read(self, principal: Principal, room_id: UUID) -> RoomView:
         """The person's room with its call, if one goes on."""
         async with self._transactions.begin(principal.scope(), read_only=True) as session:
-            view = await room_view(session, await owned_room(session, principal.user_id, room_id))
+            view = await room_view(
+                session,
+                await owned_room(
+                    session, principal.user_id, room_id, account_id=principal.account_id
+                ),
+            )
         return (await with_counts(self._server, [view]))[0]
 
     async def change(self, principal: Principal, room_id: UUID, change: RoomChange) -> RoomView:
@@ -174,7 +185,9 @@ class RoomBook:
         space = await self.space_of(principal, room_id)
         scope = TenancyScope(principal.home, principal.user_id, space)
         async with self._transactions.begin(scope) as session:
-            record = await owned_room(session, principal.user_id, room_id, lock=True)
+            record = await owned_room(
+                session, principal.user_id, room_id, account_id=principal.account_id, lock=True
+            )
             if record.state != RoomState.OPEN.value:
                 raise AppError("room_closed", HTTPStatus.CONFLICT)
             if change.title is not None:
@@ -200,7 +213,9 @@ class RoomBook:
         space = await self.space_of(principal, room_id)
         scope = TenancyScope(principal.home, principal.user_id, space)
         async with self._transactions.begin(scope) as session:
-            record = await owned_room(session, principal.user_id, room_id, lock=True)
+            record = await owned_room(
+                session, principal.user_id, room_id, account_id=principal.account_id, lock=True
+            )
             await close_room(session, record, self._clock())
             view = await room_view(session, record)
         await self.end_in_sfu(record.lk_room_name)
@@ -224,4 +239,8 @@ class RoomBook:
     async def space_of(self, principal: Principal, room_id: UUID) -> UUID | None:
         """The space of the person's room: a workspace, or None for Personal; `room_not_found`."""
         async with self._transactions.begin(principal.scope(), read_only=True) as session:
-            return (await owned_room(session, principal.user_id, room_id)).org_id
+            return (
+                await owned_room(
+                    session, principal.user_id, room_id, account_id=principal.account_id
+                )
+            ).org_id

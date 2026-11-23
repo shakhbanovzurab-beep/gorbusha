@@ -16,13 +16,15 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.idempotency.http import IdempotencyKeyHeader
 from gorbusha.core.pagination.page import PageParameters
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import Principal, bearer_principal
+from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.meetings.application.removals import Removals
 from gorbusha.features.meetings.application.room_reads import RoomView
 from gorbusha.features.meetings.application.rooms import RoomBook, RoomChange
+from gorbusha.features.meetings.channels.http.access import room_principal
 from gorbusha.features.meetings.domain.invites import room_link
 from gorbusha.features.meetings.domain.rooms import TITLE_MAX, RoomState
 
@@ -106,12 +108,15 @@ def room_out(view: RoomView, origin: str) -> RoomOut:
 
 
 def build_rooms_router(
-    services: tuple[RoomBook, Removals], ports: PortDirectory, origin: str
+    services: tuple[RoomBook, Removals],
+    transactions: HomeTransactions,
+    ports: PortDirectory,
+    origin: str,
 ) -> APIRouter:
     """The owner's rooms, their participants and hands."""
     book, removals = services
     router = APIRouter(prefix="/v1/meetings/rooms", tags=["meetings"])
-    signed_in = Annotated[Principal, Depends(bearer_principal(ports))]
+    signed_in = Annotated[Principal, Depends(room_principal(transactions, ports))]
 
     @router.post("", status_code=HTTPStatus.CREATED)
     async def create_meeting_room(

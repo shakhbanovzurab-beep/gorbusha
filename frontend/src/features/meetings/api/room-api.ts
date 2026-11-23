@@ -11,23 +11,36 @@ export type OwnedRoom = components["schemas"]["RoomOut"];
 // Своих звонков одновременно у человека немного; больше страницы раздел не показывает.
 const LIVE_ROOMS = 20;
 
+const panel = () =>
+  ({
+    "X-Portal-Role": window.location.pathname.startsWith("/store") ? "store" : "supplier",
+  }) as const;
+
 export const roomApi = {
   /** Вход по ссылке: гость называет себя, вошедший человек входит под именем профиля. */
   join: (token: string, name: string | null, device: WebDevice): Promise<JoinedRoom> =>
     dataOf(
       apiClient.POST("/v1/meetings/join/{token}", {
+        headers: panel(),
         params: { path: { token } },
         body: { ...(name === null ? {} : { name }), device },
       }),
     ),
   /** Свои комнаты Личного пространства, где сейчас идёт звонок (Live раздела). */
   live: (): Promise<OwnedRoom[]> =>
-    dataOf(apiClient.GET("/v1/meetings/rooms", { params: { query: { state: "live", limit: LIVE_ROOMS } } })).then(
-      (page) => page.items,
-    ),
+    dataOf(
+      apiClient.GET("/v1/meetings/rooms", {
+        headers: panel(),
+        params: { query: { state: "live", limit: LIVE_ROOMS } },
+      }),
+    ).then((page) => page.items),
   /** «Новая встреча» сейчас: комната в Личном пространстве, один раз на ключ. */
   open: (idempotencyKey: string): Promise<OwnedRoom> =>
     dataOf(
-      apiClient.POST("/v1/meetings/rooms", { params: { header: { "Idempotency-Key": idempotencyKey } }, body: {} }),
+      apiClient.POST("/v1/meetings/rooms", {
+        headers: panel(),
+        params: { header: { "Idempotency-Key": idempotencyKey } },
+        body: {},
+      }),
     ),
 };

@@ -173,7 +173,13 @@ class MeetingTools:
         scope = TenancyScope(principal.home, principal.user_id, effect.org_id)
         try:
             async with self._transactions.begin(scope) as session:
-                record = await owned_room(session, principal.user_id, room_id, lock=True)
+                record = await owned_room(
+                    session,
+                    principal.user_id,
+                    room_id,
+                    account_id=principal.account_id,
+                    lock=True,
+                )
 
                 async def closed() -> CallEnded:
                     await close_room(session, record, self._clock())

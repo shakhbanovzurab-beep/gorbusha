@@ -116,9 +116,9 @@ async def build_meetings(services: CoreServices) -> AsyncIterator[FeatureParts]:
         check = PassCheck(transactions, passes)
         yield FeatureParts(
             http_routers=(
-                build_rooms_router((book, removals), ports, origin),
+                build_rooms_router((book, removals), transactions, ports, origin),
                 build_webhook_router(server, (calls, recordings), metrics),
-                build_recording_router(recordings, ports),
+                build_recording_router(recordings, transactions, ports),
                 build_chat_router(
                     Chat(transactions, (services.effects, services.rate_limiter, server)),
                     PassCheck(transactions, passes),

@@ -184,3 +184,36 @@ async def test_switching_notes_in_a_live_call_changes_the_mark_first(
     assert switched.json()["notes_on"] is False
     marks = [json.loads(value)["marks"] for value in rooms_bench.sfu.metadata.values()]
     assert {"notes": False, "recording": False} in marks
+
+
+async def test_an_account_room_is_shared_by_the_accounts_members(
+    rooms_bench: RoomsBench,
+) -> None:
+    org, owner, mate, stranger = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    rooms_bench.people.account_of.update({owner: org, mate: org})
+    panel = {"X-Portal-Role": "supplier"}
+    opened = await rooms_bench.http.post(
+        "/v1/meetings/rooms",
+        json={"title": "Созвон аккаунта"},
+        headers={**rooms_bench.bearer(owner), **panel, "Idempotency-Key": uuid.uuid4().hex},
+    )
+    assert opened.status_code == 201, opened.text
+    room = opened.json()
+    assert room["workspace_id"] == str(org)
+    await start_call(rooms_bench, owner, room)
+
+    live = await rooms_bench.http.get(
+        "/v1/meetings/rooms", headers={**rooms_bench.bearer(mate), **panel}
+    )
+    renamed = await rooms_bench.http.patch(
+        f"/v1/meetings/rooms/{room['id']}",
+        json={"title": "Созвон команды"},
+        headers={**rooms_bench.bearer(mate), **panel},
+    )
+    outside = await rooms_bench.http.get(
+        f"/v1/meetings/rooms/{room['id']}", headers={**rooms_bench.bearer(stranger), **panel}
+    )
+
+    assert [item["id"] for item in live.json()["items"]] == [room["id"]]
+    assert (renamed.status_code, renamed.json()["title"]) == (200, "Созвон команды")
+    assert (outside.status_code, code_of(outside)) == (404, "account_not_found")

@@ -99,4 +99,4 @@ class Removals:
 
     async def _room(self, person: Person, room_id: UUID) -> RoomRecord:
         async with self._transactions.begin(person.scope(), read_only=True) as session:
-            return await owned_room(session, person.user_id, room_id)
+            return await owned_room(session, person.user_id, room_id, account_id=person.account_id)

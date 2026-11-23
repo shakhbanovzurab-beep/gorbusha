@@ -90,12 +90,17 @@ export const meetingsResource = inDomain(
   ),
 );
 
-/** The shop's meetings: the same screen with the shop's own sample calls and no notes recordings. */
+/** The shop's meetings: the account's live rooms on the API, its samples on the mock. */
 const storeMeetingsResource = inDomain(
   "meetings",
   createPollingResource(
-    async () => (await import("../data/store-meetings")).demoStoreMeetings(),
-    () => false,
+    async () => {
+      if (!ROOMS_SERVED || MOCK_API) {
+        return (await import("../data/store-meetings")).demoStoreMeetings();
+      }
+      return (await roomApi.live()).map(meetingOfRoom);
+    },
+    (meetings) => meetings.some((meeting) => meeting.endless === true),
   ),
 );
 
