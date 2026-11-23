@@ -21,6 +21,10 @@ from gorbusha.features.orders.channels.http.orders import build_orders_router
 from gorbusha.features.orders.channels.tasks import PERIODIC_JOBS, task_handlers
 from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS
+from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS
+from gorbusha.features.orders.infrastructure.analytics_reader import (
+    ORDERS_ANALYTICS_READER,
+)
 from gorbusha.features.orders.infrastructure.records import ORDERS_MODELS
 
 
@@ -50,6 +54,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             OPEN_ORDERS.bind(
                 OpenOrderService(services.transactions, services.ports, services.outbox)
             ),
+            ORDERS_ANALYTICS.bind(ORDERS_ANALYTICS_READER),
         ),
     )
 

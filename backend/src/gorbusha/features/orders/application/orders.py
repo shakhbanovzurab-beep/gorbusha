@@ -142,6 +142,7 @@ class OrdersView:
                     from_status=current.value,
                     to_status=wanted.value,
                     actor_side=side.value,
+                    created_at=order.created_at,
                 ),
             )
             await session.flush()

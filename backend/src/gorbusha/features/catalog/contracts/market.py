@@ -23,6 +23,7 @@ class MarketQuote:
     name: str
     sku: str | None
     price: Decimal
+    purchase_price: Decimal
     available: int | None
     currency: str
 

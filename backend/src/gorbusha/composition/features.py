@@ -17,6 +17,7 @@ from gorbusha.core.events.domain_event import DomainEvent
 from gorbusha.core.features import FeatureModule
 from gorbusha.features.agent.module import AGENT
 from gorbusha.features.alerting.module import ALERTING
+from gorbusha.features.analytics.module import ANALYTICS
 from gorbusha.features.api_access.module import API_ACCESS
 from gorbusha.features.billing.module import BILLING
 from gorbusha.features.capture.module import CAPTURE
@@ -41,6 +42,7 @@ FEATURES: tuple[FeatureModule, ...] = (
     CATALOG,
     ORDERS,
     SALES,
+    ANALYTICS,
     API_ACCESS,
     MESSAGING,
     BILLING,

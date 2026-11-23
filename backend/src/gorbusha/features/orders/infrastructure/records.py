@@ -162,6 +162,8 @@ class OrderItem(ModelBase):
     sku: Mapped[str | None] = mapped_column(Text)
     quantity: Mapped[int] = mapped_column(Integer)
     price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    # The supplier's purchase price when the order was sent; zero for orders written earlier.
+    cost: Mapped[Decimal] = mapped_column(Numeric(14, 2), server_default="0")
     currency: Mapped[str] = mapped_column(Text, server_default="RUB")
     created_at: Mapped[datetime] = moment(default_now=True)
 

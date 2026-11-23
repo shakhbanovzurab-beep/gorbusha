@@ -125,6 +125,7 @@ class AccountFacts:
     plan_id: UUID | None
     supplier: SupplierFacts | None
     store: StoreFacts | None
+    created_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -231,6 +232,10 @@ class AccountReader(Protocol):
 
     async def account(self, session: AsyncSession, org_id: UUID) -> AccountFacts | None:
         """One account with its kind profile, or None when it does not exist."""
+        ...
+
+    async def all_accounts(self, session: AsyncSession) -> tuple[AccountFacts, ...]:
+        """Every account of the home, for a platform-wide derived projection."""
         ...
 
 

@@ -34,6 +34,10 @@ from gorbusha.features.catalog.channels.tasks import task_handlers
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
+from gorbusha.features.catalog.contracts.analytics import CATALOG_ANALYTICS
+from gorbusha.features.catalog.infrastructure.analytics_reader import (
+    CATALOG_ANALYTICS_READER,
+)
 from gorbusha.features.catalog.infrastructure.records import CATALOG_MODELS
 from gorbusha.features.files.contracts import UPLOADS
 
@@ -79,6 +83,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions, services.objects)),
             MARKET_STOCK.bind(MarketStockService(services.transactions, services.ports)),
             OPEN_CATALOG.bind(OpenCatalogService(services.transactions)),
+            CATALOG_ANALYTICS.bind(CATALOG_ANALYTICS_READER),
         ),
     )
 

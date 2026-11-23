@@ -1,5 +1,6 @@
 """The order facts other slices may subscribe to (G2.5)."""
 
+from datetime import datetime
 from typing import ClassVar
 from uuid import UUID
 
@@ -16,6 +17,8 @@ class OrderCreated(DomainEvent):
     store_org_id: UUID
     supplier_org_id: UUID
     status: EventCode
+    # The order's business day; a consumer projects the day the order was made, not the event's.
+    created_at: datetime | None = None
 
 
 class OrderStatusChanged(DomainEvent):
@@ -30,6 +33,8 @@ class OrderStatusChanged(DomainEvent):
     from_status: EventCode | None
     to_status: EventCode
     actor_side: EventCode
+    # The order's own creation moment, so a late status change rebuilds the right day.
+    created_at: datetime | None = None
 
 
 ORDERS_EVENTS: tuple[type[DomainEvent], ...] = (OrderCreated, OrderStatusChanged)

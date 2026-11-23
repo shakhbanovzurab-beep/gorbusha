@@ -58,6 +58,7 @@ class MarketStockService:
                 name=row.name,
                 sku=row.sku,
                 price=row.sale_price,
+                purchase_price=row.purchase_price,
                 available=None if row.stock is None else max(0, row.stock - row.reserved_stock),
                 currency=row.currency,
             )

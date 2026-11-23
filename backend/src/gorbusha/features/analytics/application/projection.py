@@ -1,0 +1,386 @@
+"""Rebuilding a business day from orders, the catalogue and sales (G6.1)."""
+
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.business_calendar import BusinessCalendar
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.analytics.infrastructure.records import (
+    AccountDaily,
+    CatalogHealth,
+    OrderFunnel,
+)
+from gorbusha.features.catalog.contracts.analytics import (
+    CATALOG_ANALYTICS,
+    MarketSnapshot,
+    SupplierCatalogSnapshot,
+)
+from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS, OrderSnapshot
+from gorbusha.features.sales.contracts.analytics import SALES_ANALYTICS, StoreSalesTotals
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountFacts, AccountKind
+
+STATUS_ORDER = ("sent", "processing", "packed", "shipped", "delivered", "cancelled")
+LIMIT_STORES = 50
+LIMIT_PRODUCTS = 10
+LIMIT_RECENT = 5
+
+
+@dataclass(slots=True)
+class _Aggregate:
+    """One supplier's or store's numbers for the day."""
+
+    orders: int = 0
+    amount: Decimal = Decimal()
+    cost: Decimal = Decimal()
+    statuses: dict[str, dict[str, Any]] = field(default_factory=dict)
+    partners: dict[UUID, dict[str, Any]] = field(default_factory=dict)
+    products: dict[UUID, dict[str, Any]] = field(default_factory=dict)
+    categories: dict[str, Decimal] = field(default_factory=dict)
+    recent: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class RebuildResult:
+    """What one rebuild wrote, for the task's log line."""
+
+    day: date
+    accounts: int
+    funnel: int
+    catalog: int
+
+
+@dataclass(frozen=True, slots=True)
+class _DayContext:
+    """What the source ports returned for one business day."""
+
+    day: date
+    accounts: Mapping[UUID, AccountFacts]
+    catalogs: Mapping[UUID, SupplierCatalogSnapshot]
+    current: Mapping[UUID, Mapping[str, int]]
+    drafts: Mapping[UUID, int]
+    sales: Mapping[UUID, StoreSalesTotals]
+    market: MarketSnapshot
+    now: datetime
+
+
+class AnalyticsProjector:
+    """Rebuilds daily account rows from the slices that own the facts."""
+
+    def __init__(
+        self, transactions: HomeTransactions, ports: PortDirectory, business: BusinessCalendar
+    ) -> None:
+        self._transactions = transactions
+        self._ports = ports
+        self._business = business
+
+    async def rebuild_day(self, home: Home, day: date) -> RebuildResult:
+        """Replace one business day's rows with what the sources say now."""
+        start, end = self._window(day)
+        async with self._transactions.begin(TenancyScope(home), sweep=True) as session:
+            orders = await self._ports.get(ORDERS_ANALYTICS).created_between(session, start, end)
+            sales = await self._ports.get(SALES_ANALYTICS).totals_between(session, start, end)
+            changed = await self._ports.get(CATALOG_ANALYTICS).supplier_ids_changed(
+                session, start, end
+            )
+            market = await self._ports.get(CATALOG_ANALYTICS).market_snapshot(session)
+            accounts = {
+                row.org_id: row
+                for row in await self._ports.get(ACCOUNT_READER).all_accounts(session)
+            }
+            existing = set(
+                await session.scalars(
+                    select(AccountDaily.account_id).where(AccountDaily.day == day)
+                )
+            )
+            stores, suppliers = _group(orders, accounts, existing, sales, changed)
+            supplier_ids = {account for account in suppliers if account in accounts}
+            catalogs = await self._ports.get(CATALOG_ANALYTICS).supplier_snapshots(
+                session, supplier_ids
+            )
+            product_ids = {item.product_id for order in orders for item in order.items}
+            categories = await self._ports.get(CATALOG_ANALYTICS).product_categories(
+                session, product_ids
+            )
+            _attach_categories(suppliers, categories)
+            _attach_recent(stores, orders)
+            current = await self._current_statuses(session, stores, suppliers)
+            drafts = await self._ports.get(ORDERS_ANALYTICS).draft_counts(session, stores)
+            now = datetime.now(tz=start.tzinfo)
+            rows = _account_rows(
+                stores,
+                suppliers,
+                _DayContext(
+                    day=day,
+                    accounts=accounts,
+                    catalogs=catalogs,
+                    current=current,
+                    drafts=drafts,
+                    sales=sales,
+                    market=market,
+                    now=now,
+                ),
+            )
+            funnel = _funnel_rows(day, stores, suppliers, accounts)
+            health = _health_rows(day, suppliers, catalogs)
+            await session.execute(delete(OrderFunnel).where(OrderFunnel.day == day))
+            await session.execute(delete(CatalogHealth).where(CatalogHealth.day == day))
+            await session.execute(delete(AccountDaily).where(AccountDaily.day == day))
+            session.add_all([*rows, *funnel, *health])
+        return RebuildResult(day=day, accounts=len(rows), funnel=len(funnel), catalog=len(health))
+
+    async def rebuild_range(self, home: Home, start: date, end: date) -> list[RebuildResult]:
+        """Rebuild every business day of the range, oldest first."""
+        days = _days(start, end)
+        return [await self.rebuild_day(home, day) for day in days]
+
+    def _window(self, day: date) -> tuple[datetime, datetime]:
+        first = self._business.midnight(day)
+        return first, self._business.midnight(day + timedelta(days=1))
+
+    async def _current_statuses(
+        self,
+        session: AsyncSession,
+        stores: dict[UUID, _Aggregate],
+        suppliers: dict[UUID, _Aggregate],
+    ) -> dict[UUID, Mapping[str, int]]:
+        orders = self._ports.get(ORDERS_ANALYTICS)
+        found = dict(await orders.status_counts(session, stores, as_supplier=False))
+        found.update(await orders.status_counts(session, suppliers, as_supplier=True))
+        return found
+
+
+def _group(
+    orders: Sequence[OrderSnapshot],
+    accounts: dict[UUID, AccountFacts],
+    existing: set[UUID],
+    sales: Mapping[UUID, StoreSalesTotals],
+    changed: Sequence[UUID],
+) -> tuple[dict[UUID, _Aggregate], dict[UUID, _Aggregate]]:
+    stores: dict[UUID, _Aggregate] = {
+        account: _Aggregate()
+        for account in existing
+        if account in accounts and accounts[account].kind is AccountKind.STORE
+    }
+    suppliers: dict[UUID, _Aggregate] = {
+        account: _Aggregate()
+        for account in existing
+        if account in accounts and accounts[account].kind is AccountKind.SUPPLIER
+    }
+    for account in sales:
+        stores.setdefault(account, _Aggregate())
+    for account in changed:
+        if account in accounts and accounts[account].kind is AccountKind.SUPPLIER:
+            suppliers.setdefault(account, _Aggregate())
+    for order in orders:
+        store = stores.setdefault(order.store_org_id, _Aggregate())
+        supplier = suppliers.setdefault(order.supplier_org_id, _Aggregate())
+        status = order.status
+        for aggregate in (store, supplier):
+            bucket = aggregate.statuses.setdefault(status, {"count": 0, "amount": Decimal()})
+            bucket["count"] += 1
+            bucket["amount"] += order.amount
+        if status == "cancelled":
+            continue
+        store.orders += 1
+        store.amount += order.amount
+        supplier.orders += 1
+        supplier.amount += order.amount
+        supplier.cost += order.cost
+        _partner(supplier.partners, order.store_org_id, order.store_name, order.amount)
+        _partner(store.partners, order.supplier_org_id, order.supplier_name, order.amount)
+        for item in order.items:
+            product = supplier.products.setdefault(
+                item.product_id,
+                {"id": str(item.product_id), "name": item.name, "sku": item.sku,
+                 "quantity": 0, "amount": 0.0},
+            )  # fmt: skip
+            product["quantity"] += item.quantity
+            product["amount"] += float(item.price * item.quantity)
+    return stores, suppliers
+
+
+def _partner(
+    partners: dict[UUID, dict[str, Any]], account: UUID, name: str, amount: Decimal
+) -> None:
+    row = partners.setdefault(
+        account, {"id": str(account), "name": name, "orders": 0, "amount": 0.0}
+    )
+    row["orders"] += 1
+    row["amount"] += float(amount)
+
+
+def _attach_categories(suppliers: dict[UUID, _Aggregate], categories: Mapping[UUID, str]) -> None:
+    for aggregate in suppliers.values():
+        for product_id, product in aggregate.products.items():
+            category = categories.get(product_id, "accessories")
+            aggregate.categories[category] = aggregate.categories.get(
+                category, Decimal()
+            ) + Decimal(str(product["amount"]))
+
+
+def _attach_recent(stores: dict[UUID, _Aggregate], orders: Sequence[OrderSnapshot]) -> None:
+    for order in orders:
+        stores[order.store_org_id].recent.append(
+            {
+                "id": str(order.id),
+                "number": order.number,
+                "supplier": order.supplier_name,
+                "amount": float(order.amount),
+                "status": order.status,
+                "created_at": order.created_at.isoformat(),
+            }
+        )
+    for aggregate in stores.values():
+        aggregate.recent.sort(key=lambda row: row["created_at"], reverse=True)
+        del aggregate.recent[LIMIT_RECENT:]
+
+
+def _account_rows(
+    stores: dict[UUID, _Aggregate],
+    suppliers: dict[UUID, _Aggregate],
+    context: _DayContext,
+) -> list[AccountDaily]:
+    rows: list[AccountDaily] = []
+    for account, aggregate in stores.items():
+        if account not in context.accounts:
+            continue
+        totals = context.sales.get(account)
+        revenue = Decimal() if totals is None else totals.revenue
+        margin = Decimal() if totals is None else totals.margin
+        rows.append(
+            AccountDaily(
+                account_id=account,
+                day=context.day,
+                orders=aggregate.orders,
+                draft_orders=context.drafts.get(account, 0),
+                revenue=revenue,
+                purchases=aggregate.amount,
+                average_order=_average(aggregate.amount, aggregate.orders),
+                margin=margin,
+                catalog_products=context.market.products,
+                out_of_stock=context.market.out_of_stock,
+                fresh_at=None,
+                status_counts=dict(context.current.get(account, {})),
+                top_stores=[],
+                top_categories=[],
+                top_products=[],
+                top_suppliers=_top(aggregate.partners),
+                recent_orders=aggregate.recent,
+                catalog_categories=[
+                    {"key": key, "count": value} for key, value in context.market.categories
+                ],
+                updated_at=context.now,
+            )
+        )
+    for account, aggregate in suppliers.items():
+        if account not in context.accounts:
+            continue
+        catalog = context.catalogs.get(account)
+        margin = aggregate.amount - aggregate.cost
+        rows.append(
+            AccountDaily(
+                account_id=account,
+                day=context.day,
+                orders=aggregate.orders,
+                draft_orders=0,
+                revenue=aggregate.amount,
+                purchases=Decimal(),
+                average_order=_average(aggregate.amount, aggregate.orders),
+                margin=max(margin, Decimal()),
+                catalog_products=0 if catalog is None else catalog.products,
+                out_of_stock=0 if catalog is None else catalog.out_of_stock,
+                fresh_at=None if catalog is None else catalog.last_import_at,
+                status_counts=dict(context.current.get(account, {})),
+                top_stores=_top(aggregate.partners),
+                top_categories=_categories(aggregate.categories),
+                top_products=_products(aggregate.products),
+                top_suppliers=[],
+                recent_orders=[],
+                catalog_categories=[],
+                updated_at=context.now,
+            )
+        )
+    return rows
+
+
+def _funnel_rows(
+    day: date,
+    stores: dict[UUID, _Aggregate],
+    suppliers: dict[UUID, _Aggregate],
+    accounts: dict[UUID, AccountFacts],
+) -> list[OrderFunnel]:
+    rows: list[OrderFunnel] = []
+    for account, aggregate in {**stores, **suppliers}.items():
+        if account not in accounts:
+            continue
+        for status in STATUS_ORDER:
+            bucket = aggregate.statuses.get(status)
+            if bucket is None:
+                continue
+            rows.append(
+                OrderFunnel(
+                    account_id=account,
+                    day=day,
+                    status=status,
+                    count=bucket["count"],
+                    amount=bucket["amount"],
+                )
+            )
+    return rows
+
+
+def _health_rows(
+    day: date,
+    suppliers: dict[UUID, _Aggregate],
+    catalogs: Mapping[UUID, SupplierCatalogSnapshot],
+) -> list[CatalogHealth]:
+    return [
+        CatalogHealth(
+            account_id=account,
+            day=day,
+            products=0 if catalog is None else catalog.products,
+            in_stock=0 if catalog is None else catalog.in_stock,
+            out_of_stock=0 if catalog is None else catalog.out_of_stock,
+            no_stock=0 if catalog is None else catalog.no_stock,
+            last_import_at=None if catalog is None else catalog.last_import_at,
+        )
+        for account, catalog in ((account, catalogs.get(account)) for account in suppliers)
+    ]
+
+
+def _average(amount: Decimal, orders: int) -> Decimal:
+    if orders == 0:
+        return Decimal()
+    return (amount / orders).quantize(Decimal("0.01"))
+
+
+def _top(partners: dict[UUID, dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(partners.values(), key=lambda row: (-row["amount"], row["name"]))[:LIMIT_STORES]
+
+
+def _categories(categories: dict[str, Decimal]) -> list[dict[str, Any]]:
+    return [
+        {"key": key, "amount": float(value)}
+        for key, value in sorted(categories.items(), key=lambda item: (-item[1], item[0]))
+    ]
+
+
+def _products(products: dict[UUID, dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(products.values(), key=lambda row: (-row["amount"], row["name"]))[:LIMIT_PRODUCTS]
+
+
+def _days(start: date, end: date) -> Iterable[date]:
+    day = start
+    while day <= end:
+        yield day
+        day += timedelta(days=1)

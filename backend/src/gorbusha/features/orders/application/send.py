@@ -238,6 +238,7 @@ class DraftSender:
                 store_org_id=context.org_id,
                 supplier_org_id=supplier_id,
                 status=OrderStatus.SENT.value,
+                created_at=context.now,
             ),
         )
         return order
@@ -262,6 +263,7 @@ class DraftSender:
                     sku=item.sku,
                     quantity=item.quantity,
                     price=item.price,
+                    cost=context.plan.quotes[(supplier_id, item.product_id)].purchase_price,
                     currency=item.currency,
                     created_at=context.now,
                 )

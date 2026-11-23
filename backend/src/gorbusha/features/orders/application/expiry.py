@@ -114,6 +114,7 @@ class ExpireReservations:
                     from_status=OrderStatus.SENT.value,
                     to_status=OrderStatus.CANCELLED.value,
                     actor_side=ActorSide.SYSTEM.value,
+                    created_at=order.created_at,
                 ),
             )
         return True

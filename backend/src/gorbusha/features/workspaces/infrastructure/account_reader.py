@@ -167,36 +167,61 @@ class AccountDirectory(AccountReader):
         if row is None:
             return None
         account, supplier, store = row
-        supplier_row = cast("SupplierProfile | None", supplier)
-        store_row = cast("StoreProfile | None", store)
-        return AccountFacts(
-            org_id=account.id,
-            kind=AccountKind(account.kind),
-            status=AccountStatus(account.status),
-            name=account.name,
-            legal_name=account.legal_name,
-            city=account.city,
-            address=account.address,
-            contact_name=account.contact_name,
-            phone=account.phone,
-            email=account.email,
-            since=account.since,
-            plan_id=account.plan_id,
-            supplier=(
-                SupplierFacts(
-                    specialization=supplier_row.specialization,
-                    description=supplier_row.description,
-                    rating=supplier_row.rating,
-                    delivery_days=supplier_row.delivery_days,
-                    min_order=supplier_row.min_order,
-                    tags=tuple(supplier_row.tags),
-                    directory_status=DirectoryStatus(supplier_row.directory_status),
-                )
-                if supplier_row is not None
-                else None
-            ),
-            store=StoreFacts(profile=store_row.profile) if store_row is not None else None,
+        return _account_facts(
+            account, cast("SupplierProfile | None", supplier), cast("StoreProfile | None", store)
         )
+
+    async def all_accounts(self, session: AsyncSession) -> tuple[AccountFacts, ...]:
+        """Every account of the home with its kind profile, oldest first."""
+        rows = await session.execute(
+            select(Organization, SupplierProfile, StoreProfile)
+            .outerjoin(SupplierProfile, SupplierProfile.org_id == Organization.id)
+            .outerjoin(StoreProfile, StoreProfile.org_id == Organization.id)
+            .order_by(Organization.created_at, Organization.id)
+        )
+        return tuple(
+            _account_facts(
+                account,
+                cast("SupplierProfile | None", supplier),
+                cast("StoreProfile | None", store),
+            )
+            for account, supplier, store in rows
+        )
+
+
+def _account_facts(
+    account: Organization, supplier: SupplierProfile | None, store: StoreProfile | None
+) -> AccountFacts:
+    """The shared shape of one account with its kind profile."""
+    return AccountFacts(
+        org_id=account.id,
+        kind=AccountKind(account.kind),
+        status=AccountStatus(account.status),
+        name=account.name,
+        legal_name=account.legal_name,
+        city=account.city,
+        address=account.address,
+        contact_name=account.contact_name,
+        phone=account.phone,
+        email=account.email,
+        since=account.since,
+        plan_id=account.plan_id,
+        supplier=(
+            SupplierFacts(
+                specialization=supplier.specialization,
+                description=supplier.description,
+                rating=supplier.rating,
+                delivery_days=supplier.delivery_days,
+                min_order=supplier.min_order,
+                tags=tuple(supplier.tags),
+                directory_status=DirectoryStatus(supplier.directory_status),
+            )
+            if supplier is not None
+            else None
+        ),
+        store=StoreFacts(profile=store.profile) if store is not None else None,
+        created_at=account.created_at,
+    )
 
 
 def _detail(
