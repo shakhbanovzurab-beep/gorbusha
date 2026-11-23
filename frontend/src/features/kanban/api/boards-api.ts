@@ -49,7 +49,13 @@ export const boardsApi = {
   createColumn: (id: string, body: ColumnCreate): Promise<ColumnHead> =>
     dataOf(apiClient.POST("/v1/boards/{board_id}/columns", { headers: PANEL(), ...board(id), body })),
   patchColumn: (id: string, columnId: string, body: ColumnPatch): Promise<ColumnHead> =>
-    dataOf(apiClient.PATCH("/v1/boards/{board_id}/columns/{column_id}", { ...column(id, columnId), body })),
+    dataOf(
+      apiClient.PATCH("/v1/boards/{board_id}/columns/{column_id}", {
+        headers: PANEL(),
+        ...column(id, columnId),
+        body,
+      }),
+    ),
   removeColumn: (id: string, columnId: string): Promise<void> =>
     dataOf(
       apiClient.DELETE("/v1/boards/{board_id}/columns/{column_id}", { headers: PANEL(), ...column(id, columnId) }),
@@ -57,7 +63,13 @@ export const boardsApi = {
   createCard: (id: string, body: CardCreate): Promise<Card> =>
     dataOf(apiClient.POST("/v1/boards/{board_id}/cards", { headers: PANEL(), ...board(id), body })),
   patchCard: (id: string, taskId: string, body: CardPatch): Promise<Card> =>
-    dataOf(apiClient.PATCH("/v1/boards/{board_id}/cards/{task_id}", { ...card(id, taskId), body })),
+    dataOf(
+      apiClient.PATCH("/v1/boards/{board_id}/cards/{task_id}", {
+        headers: PANEL(),
+        ...card(id, taskId),
+        body,
+      }),
+    ),
   jiraAvailable: (): Promise<JiraAvailable> => dataOf(apiClient.GET("/v1/boards/jira/available")),
   connectJira: (body: JiraConnect): Promise<BoardSummary> => dataOf(apiClient.POST("/v1/boards/jira", { body })),
 };

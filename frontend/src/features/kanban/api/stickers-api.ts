@@ -31,9 +31,26 @@ export const stickersApi = {
   remove: (id: string): Promise<void> =>
     dataOf(apiClient.DELETE("/v1/stickers/{sticker_id}", { headers: PANEL(), ...sticker(id) })),
   place: (boardId: string, body: PlaceSticker): Promise<BoardSticker> =>
-    dataOf(apiClient.POST("/v1/boards/{board_id}/stickers", { ...board(boardId), body })),
+    dataOf(
+      apiClient.POST("/v1/boards/{board_id}/stickers", {
+        headers: PANEL(),
+        ...board(boardId),
+        body,
+      }),
+    ),
   patchOnBoard: (boardId: string, stickerId: string, body: BoardStickerPatch): Promise<BoardSticker> =>
-    dataOf(apiClient.PATCH("/v1/boards/{board_id}/stickers/{sticker_id}", { ...onBoard(boardId, stickerId), body })),
+    dataOf(
+      apiClient.PATCH("/v1/boards/{board_id}/stickers/{sticker_id}", {
+        headers: PANEL(),
+        ...onBoard(boardId, stickerId),
+        body,
+      }),
+    ),
   takeOff: (boardId: string, stickerId: string): Promise<void> =>
-    dataOf(apiClient.DELETE("/v1/boards/{board_id}/stickers/{sticker_id}", onBoard(boardId, stickerId))),
+    dataOf(
+      apiClient.DELETE("/v1/boards/{board_id}/stickers/{sticker_id}", {
+        headers: PANEL(),
+        ...onBoard(boardId, stickerId),
+      }),
+    ),
 };
