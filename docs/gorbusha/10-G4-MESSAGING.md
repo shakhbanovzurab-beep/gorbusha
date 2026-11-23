@@ -52,6 +52,8 @@
 - Browser, two accounts: the store opened the supplier from `/store/messages?chat=…`;
   both saw each other online, sent messages over the socket and saw the other side's
   messages without a reload.
+- Socket latency on the local server over 30 sends: p50 ≈ 42 ms, p95 ≈ 53 ms (the promise
+  is ≤ 1 s). The conversation kept its sequence order throughout.
 
 ## Deferred by design
 
