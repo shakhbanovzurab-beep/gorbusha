@@ -1,14 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { PackageSearch } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 
-import { DEMO_ORDERS } from "../data/demo-orders";
 import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from "../domain/orders";
+import { loadOrders, moveOrder } from "../model/orders";
 import { matchesOrderFilter, matchesOrderQuery, type OrderFilter } from "../model/order-filters";
 import { OrderSheet } from "./order-sheet";
 import { OrdersStats } from "./orders-stats";
@@ -17,11 +17,17 @@ import { OrdersToolbar } from "./orders-toolbar";
 
 /** Orders from shops: a live queue with stages, filters and a detail panel. */
 export function OrdersScreen() {
-  const [orders, setOrders] = useState<Order[]>(DEMO_ORDERS);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<OrderFilter>("all");
   const [query, setQuery] = useState("");
   const [store, setStore] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    void loadOrders()
+      .then(setOrders)
+      .catch((error: unknown) => toast.error("Не удалось загрузить заказы", { description: String(error) }));
+  }, []);
 
   const visible = useMemo(
     () =>
@@ -49,12 +55,12 @@ export function OrdersScreen() {
 
   const updateStatus = (id: string, status: OrderStatus) => {
     const order = orders.find((item) => item.id === id);
-    setOrders((current) =>
-      current.map((item) =>
-        item.id === id ? { ...item, status, payment: status === "delivered" ? "paid" : item.payment } : item,
-      ),
-    );
-    toast.success(`Заказ ${order?.number ?? ""} — ${ORDER_STATUS_LABELS[status].toLowerCase()}`);
+    void moveOrder(id, status)
+      .then((mapped) => {
+        setOrders((current) => current.map((item) => (item.id === id ? mapped : item)));
+        toast.success(`Заказ ${order?.number ?? ""} — ${ORDER_STATUS_LABELS[status].toLocaleLowerCase()}`);
+      })
+      .catch((error: unknown) => toast.error("Не удалось изменить заказ", { description: String(error) }));
   };
 
   return (
@@ -80,7 +86,7 @@ export function OrdersScreen() {
           <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
             <PackageSearch className="size-8 text-muted-foreground" aria-hidden="true" />
             <div>
-              <p className="font-medium">Продажи не найдены</p>
+              <p className="font-medium">Заказов не найдено</p>
               <p className="text-muted-foreground text-sm">Измените запрос или сбросьте фильтры.</p>
             </div>
             <Button type="button" variant="outline" onClick={reset}>

@@ -28,7 +28,6 @@ export function OrderDraftSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const updateQuantity = useStoreOrdersStore((state) => state.updateQuantity);
-  const updatePrice = useStoreOrdersStore((state) => state.updatePrice);
   const setItemsQuantity = useStoreOrdersStore((state) => state.setItemsQuantity);
   const adjustItemsQuantity = useStoreOrdersStore((state) => state.adjustItemsQuantity);
   const removeItems = useStoreOrdersStore((state) => state.removeItems);
@@ -65,9 +64,12 @@ export function OrderDraftSheet({
   const toggleAll = (checked: boolean) => setSelected(checked ? new Set(items.map((item) => item.id)) : new Set());
   const removeSelected = () => {
     if (selectedIds.length === 0) return;
-    removeItems(order.id, selectedIds);
-    setSelected(new Set());
-    toast.success(`Удалено позиций: ${integer(selectedIds.length)}`);
+    void removeItems(order.id, selectedIds)
+      .then(() => {
+        setSelected(new Set());
+        toast.success(`Удалено позиций: ${integer(selectedIds.length)}`);
+      })
+      .catch((error: unknown) => toast.error("Не удалось удалить позиции", { description: String(error) }));
   };
 
   let body: ReactNode;
@@ -76,7 +78,7 @@ export function OrderDraftSheet({
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
         <p className="font-medium">В заказе пока нет товаров</p>
         <p className="max-w-sm text-muted-foreground text-sm">
-          Добавляйте товары из каталога — количество и цену можно менять здесь, не теряя уже собранное.
+          Добавляйте товары из каталога — количество можно менять здесь, цену назначает поставщик.
         </p>
         <Button asChild>
           <Link href="/store/products" onClick={() => onOpenChange(false)}>
@@ -95,15 +97,21 @@ export function OrderDraftSheet({
         items={items}
         selected={selected}
         onToggle={toggle}
-        onQuantity={(itemId, quantity) => updateQuantity(order.id, itemId, quantity)}
-        onPrice={(itemId, price) => updatePrice(order.id, itemId, price)}
+        onQuantity={(itemId, quantity) => {
+          void updateQuantity(order.id, itemId, quantity).catch((error: unknown) =>
+            toast.error("Не удалось изменить количество", { description: String(error) }),
+          );
+        }}
         onRemove={(itemId) => {
-          removeItems(order.id, [itemId]);
-          setSelected((current) => {
-            const next = new Set(current);
-            next.delete(itemId);
-            return next;
-          });
+          void removeItems(order.id, [itemId])
+            .then(() =>
+              setSelected((current) => {
+                const next = new Set(current);
+                next.delete(itemId);
+                return next;
+              }),
+            )
+            .catch((error: unknown) => toast.error("Не удалось удалить позицию", { description: String(error) }));
         }}
       />
     );
@@ -166,8 +174,16 @@ export function OrderDraftSheet({
           </div>
           <DraftBulkBar
             count={selectedIds.length}
-            onAdjust={(delta) => adjustItemsQuantity(order.id, selectedIds, delta)}
-            onSet={(quantity) => setItemsQuantity(order.id, selectedIds, quantity)}
+            onAdjust={(delta) => {
+              void adjustItemsQuantity(order.id, selectedIds, delta).catch((error: unknown) =>
+                toast.error("Не удалось изменить количество", { description: String(error) }),
+              );
+            }}
+            onSet={(quantity) => {
+              void setItemsQuantity(order.id, selectedIds, quantity).catch((error: unknown) =>
+                toast.error("Не удалось изменить количество", { description: String(error) }),
+              );
+            }}
             onRemove={removeSelected}
             onClear={() => setSelected(new Set())}
           />

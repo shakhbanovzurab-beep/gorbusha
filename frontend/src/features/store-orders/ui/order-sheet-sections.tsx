@@ -135,7 +135,7 @@ export function OrderActions({
   onRemove: (id: string) => void;
 }) {
   const next = STORE_ORDER_NEXT[order.status];
-  const canCancel = order.status === "sent" || order.status === "confirmed";
+  const canCancel = order.status === "sent" || order.status === "processing" || order.status === "packed";
   if (!next && !canCancel) return null;
 
   return (

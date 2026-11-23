@@ -44,7 +44,8 @@ class SupplierFacts:
 class MarketRowFacts:
     """One supplier's offer in the market."""
 
-    product_id: UUID
+    listing_id: UUID
+    catalog_product_id: UUID
     key: str
     name: str
     brand: str
@@ -205,7 +206,8 @@ class MarketReads:
 
 def _row(row: Sequence[Any]) -> MarketRowFacts:
     return MarketRowFacts(
-        product_id=row[0],
+        listing_id=row[0],
+        catalog_product_id=row[1],
         key=row[2],
         name=row[3],
         brand=row[4],

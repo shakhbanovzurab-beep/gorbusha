@@ -1,0 +1,25 @@
+import type { OrderOut } from "../api/orders-api";
+import type { Order, OrderStatus } from "../domain/orders";
+
+export function orderOf(row: OrderOut): Order {
+  return {
+    id: row.id,
+    number: row.number,
+    storeName: row.store_name,
+    city: row.store_city,
+    contact: row.store_contact || row.store_name,
+    phone: row.store_phone,
+    createdAt: Date.parse(row.created_at),
+    status: row.status as OrderStatus,
+    payment: row.payment as Order["payment"],
+    delivery: row.delivery as Order["delivery"],
+    items: row.items.map((item) => ({
+      id: item.id,
+      name: item.name,
+      sku: item.sku ?? "",
+      quantity: item.quantity,
+      price: Number(item.price),
+    })),
+    comment: row.comment,
+  };
+}

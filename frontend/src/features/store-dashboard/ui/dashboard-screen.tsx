@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { buildCatalog } from "@/features/prices/domain/catalog";
 import { usePricesStore } from "@/features/prices/model/prices-store";
@@ -18,9 +18,14 @@ import { TopSuppliers } from "./top-suppliers";
 /** The shop's dashboard: purchasing volume, orders with suppliers and what needs attention today. */
 export function DashboardScreen() {
   const orders = useStoreOrdersStore((state) => state.orders);
+  const loadOrders = useStoreOrdersStore((state) => state.load);
   const lists = usePricesStore((state) => state.priceLists);
   const products = usePricesStore((state) => state.products);
   const suppliers = usePricesStore((state) => state.suppliers);
+
+  useEffect(() => {
+    void loadOrders().catch(() => undefined);
+  }, [loadOrders]);
 
   const report = useMemo(() => {
     const rows = buildStoreRows(buildCatalog(lists, products, suppliers));

@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import { Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -18,12 +16,11 @@ interface DraftGroupsProps {
   selected: Set<string>;
   onToggle: (itemId: string, checked: boolean) => void;
   onQuantity: (itemId: string, quantity: number) => void;
-  onPrice: (itemId: string, price: number) => void;
   onRemove: (itemId: string) => void;
 }
 
 /** Order lines grouped by supplier; each line edits quantity and price in place. */
-export function DraftGroups({ order, items, selected, onToggle, onQuantity, onPrice, onRemove }: DraftGroupsProps) {
+export function DraftGroups({ order, items, selected, onToggle, onQuantity, onRemove }: DraftGroupsProps) {
   const groups = new Map<string, { name: string; items: StoreOrderItem[] }>();
   for (const item of items) {
     const supplierId = itemSupplierId(order, item);
@@ -61,7 +58,9 @@ export function DraftGroups({ order, items, selected, onToggle, onQuantity, onPr
                     onChange={(quantity) => onQuantity(item.id, quantity)}
                     ariaLabel={item.name}
                   />
-                  <PriceInput value={item.price} onChange={(price) => onPrice(item.id, price)} label={item.name} />
+                  <span className="w-24 shrink-0 text-end text-muted-foreground text-xs tabular-nums">
+                    {money(item.price)}
+                  </span>
                   <span className="w-24 shrink-0 text-end font-medium text-sm tabular-nums">
                     {money(item.quantity * item.price)}
                   </span>
@@ -82,44 +81,5 @@ export function DraftGroups({ order, items, selected, onToggle, onQuantity, onPr
         );
       })}
     </div>
-  );
-}
-
-/** Editable unit price that keeps the total live while the person types. */
-function PriceInput({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
-  // Пока поле в фокусе, показываем введённый текст; иначе — цену из стора, включая изменения извне.
-  const [draft, setDraft] = useState<string | null>(null);
-  const text = draft ?? String(value);
-
-  const commit = (raw: string) => {
-    const parsed = Number(raw);
-    const next = Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : value;
-    setDraft(null);
-    onChange(next);
-  };
-
-  return (
-    <Input
-      type="text"
-      inputMode="numeric"
-      value={text}
-      onFocus={() => setDraft(String(value))}
-      onBlur={() => commit(text)}
-      onChange={(event) => {
-        const next = event.target.value;
-        if (!/^\d*$/.test(next)) return;
-        setDraft(next);
-        if (next !== "") onChange(Math.max(0, Math.round(Number(next))));
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          commit(text);
-          event.currentTarget.blur();
-        }
-      }}
-      aria-label={`Цена: ${label}`}
-      className="h-8 w-24 text-end font-medium tabular-nums"
-    />
   );
 }

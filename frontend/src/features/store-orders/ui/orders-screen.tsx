@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
@@ -29,12 +29,17 @@ export function OrdersScreen() {
   const setStatus = useStoreOrdersStore((state) => state.setStatus);
   const remove = useStoreOrdersStore((state) => state.remove);
   const selectDraft = useStoreOrdersStore((state) => state.selectDraft);
+  const load = useStoreOrdersStore((state) => state.load);
   const router = useRouter();
 
   const [filter, setFilter] = useState<StoreOrderFilter>("all");
   const [query, setQuery] = useState("");
   const [supplier, setSupplier] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    void load().catch((error: unknown) => toast.error("Не удалось загрузить заказы", { description: String(error) }));
+  }, [load]);
 
   const visible = useMemo(
     () =>
@@ -68,16 +73,22 @@ export function OrdersScreen() {
 
   const updateStatus = (id: string, status: StoreOrderStatus) => {
     const order = orders.find((item) => item.id === id);
-    setStatus(id, status);
-    toast.success(`Заказ ${order?.number ?? ""} — ${STORE_ORDER_STATUS_LABELS[status].toLocaleLowerCase()}`);
-    if (status === "delivered") setSelectedId(null);
+    void setStatus(id, status)
+      .then(() => {
+        toast.success(`Заказ ${order?.number ?? ""} — ${STORE_ORDER_STATUS_LABELS[status].toLocaleLowerCase()}`);
+        if (status === "delivered") setSelectedId(null);
+      })
+      .catch((error: unknown) => toast.error("Не удалось изменить заказ", { description: String(error) }));
   };
 
   const removeOrder = (id: string) => {
     const order = orders.find((item) => item.id === id);
-    remove(id);
-    setSelectedId(null);
-    toast.success(`Черновик ${order?.number ?? ""} удалён`);
+    void remove(id)
+      .then(() => {
+        setSelectedId(null);
+        toast.success(`Черновик ${order?.number ?? ""} удалён`);
+      })
+      .catch((error: unknown) => toast.error("Не удалось удалить черновик", { description: String(error) }));
   };
 
   return (

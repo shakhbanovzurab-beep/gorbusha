@@ -63,7 +63,7 @@ export const DEMO_STORE_ORDERS: StoreOrder[] = [
     "sup-smirnov",
     "Смирнов А. В.",
     daysAgo(3),
-    "confirmed",
+    "processing",
     "paid",
     "transport",
     [item("Samsung Galaxy S24 Ultra", "SAM-S24U-512", 5, 129_000), item("Galaxy Buds2 Pro", "SAM-BUDS2P", 5, 19_900)],

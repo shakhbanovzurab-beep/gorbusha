@@ -1,10 +1,22 @@
 import { create } from "zustand";
 
-import { DEMO_STORE_ORDERS, NEXT_ORDER_NUMBER } from "../data/demo-orders";
+import {
+  addDraftItems,
+  cancelOrder,
+  createDraft,
+  deleteDraft,
+  listDrafts,
+  listOrders,
+  removeDraftItem,
+  sendDraft,
+  setDraftQuantity,
+  transitionOrder,
+} from "../api/orders-api";
 import type { StoreOrder, StoreOrderStatus } from "../domain/order";
-import { clampPrice, clampQuantity, draftIdOf, mergeItems, patchItems, splitDraft } from "./draft-items";
+import { draftOf, orderOf } from "./order-map";
 
 export interface AddOrderItemInput {
+  productId: string;
   productKey: string;
   name: string;
   sku: string | null;
@@ -16,165 +28,123 @@ export interface AddOrderItemInput {
 
 interface StoreOrdersState {
   orders: StoreOrder[];
-  nextNumber: number;
   /** The draft the catalogue and the order editor work with. */
   activeDraftId: string | null;
-  addItems: (items: AddOrderItemInput[]) => string;
+  loading: boolean;
+  loaded: boolean;
+  load: () => Promise<void>;
+  addItems: (items: AddOrderItemInput[]) => Promise<string>;
   selectDraft: (id: string) => void;
-  updateQuantity: (orderId: string, itemId: string, quantity: number) => void;
-  updatePrice: (orderId: string, itemId: string, price: number) => void;
-  setItemsQuantity: (orderId: string, itemIds: string[], quantity: number) => void;
-  adjustItemsQuantity: (orderId: string, itemIds: string[], delta: number) => void;
-  removeItems: (orderId: string, itemIds: string[]) => void;
-  sendDraft: (orderId: string) => number;
-  setStatus: (id: string, status: StoreOrderStatus) => void;
-  remove: (id: string) => void;
+  updateQuantity: (orderId: string, itemId: string, quantity: number) => Promise<void>;
+  setItemsQuantity: (orderId: string, itemIds: string[], quantity: number) => Promise<void>;
+  adjustItemsQuantity: (orderId: string, itemIds: string[], delta: number) => Promise<void>;
+  removeItems: (orderId: string, itemIds: string[]) => Promise<void>;
+  sendDraft: (orderId: string) => Promise<number>;
+  setStatus: (id: string, status: StoreOrderStatus) => Promise<void>;
+  remove: (id: string) => Promise<void>;
 }
 
-const newDraft = (number: string): StoreOrder => ({
-  id: crypto.randomUUID(),
-  number: `ЗК-${number}`,
-  supplierId: "mixed",
-  supplierName: "Новый заказ",
-  createdAt: Date.now(),
-  expectedAt: null,
-  status: "draft",
-  payment: "pending",
-  delivery: "courier",
-  items: [],
-});
+const upsert = (orders: StoreOrder[], order: StoreOrder): StoreOrder[] => {
+  const exists = orders.some((item) => item.id === order.id);
+  return exists ? orders.map((item) => (item.id === order.id ? order : item)) : [order, ...orders];
+};
 
-export const useStoreOrdersStore = create<StoreOrdersState>((set) => ({
-  orders: DEMO_STORE_ORDERS,
-  nextNumber: NEXT_ORDER_NUMBER,
-  activeDraftId: draftIdOf(DEMO_STORE_ORDERS),
+export const useStoreOrdersStore = create<StoreOrdersState>((set, get) => ({
+  orders: [],
+  activeDraftId: null,
+  loading: false,
+  loaded: false,
 
-  addItems: (inputs) => {
-    let draftId = "";
-    set((state) => {
-      let orders = state.orders;
-      let nextNumber = state.nextNumber;
-      let draft =
-        orders.find((order) => order.id === state.activeDraftId && order.status === "draft") ??
-        orders.find((order) => order.status === "draft");
+  load: async () => {
+    set({ loading: true });
+    try {
+      const [drafts, orders] = await Promise.all([listDrafts(), listOrders()]);
+      const mapped = [...drafts.map(draftOf), ...orders.map(orderOf)];
+      const draft = mapped.find((order) => order.status === "draft");
+      set({
+        orders: mapped,
+        activeDraftId: draft?.id ?? null,
+        loaded: true,
+        loading: false,
+      });
+    } catch (error) {
+      set({ loading: false, loaded: true });
+      throw error;
+    }
+  },
 
-      if (!draft) {
-        draft = newDraft(String(nextNumber));
-        nextNumber += 1;
-        orders = [draft, ...orders];
-      }
-
-      draftId = draft.id;
-      const patched = patchItems(draft, mergeItems(draft, inputs));
-      orders = orders.map((order) => (order.id === draft?.id ? patched : order));
-      return { orders, nextNumber, activeDraftId: draft.id };
-    });
-    return draftId;
+  addItems: async (inputs) => {
+    let draft = get().orders.find((order) => order.status === "draft" && order.id === get().activeDraftId);
+    if (!draft) {
+      const created = await createDraft();
+      draft = draftOf(created);
+      set((state) => ({
+        orders: upsert(state.orders, draft as StoreOrder),
+        activeDraftId: draft?.id ?? null,
+      }));
+    }
+    const next = await addDraftItems(
+      draft.id,
+      inputs.map((item) => ({
+        supplier_id: item.supplierId,
+        product_id: item.productId,
+        quantity: item.quantity,
+      })),
+    );
+    const mapped = draftOf(next);
+    set((state) => ({ orders: upsert(state.orders, mapped), activeDraftId: mapped.id }));
+    return mapped.id;
   },
 
   selectDraft: (id) => set({ activeDraftId: id }),
 
-  updateQuantity: (orderId, itemId, quantity) =>
-    set((state) => ({
-      orders: state.orders.map((order) =>
-        order.id === orderId
-          ? {
-              ...order,
-              items: order.items.map((item) =>
-                item.id === itemId ? { ...item, quantity: clampQuantity(quantity) } : item,
-              ),
-            }
-          : order,
-      ),
-    })),
-
-  updatePrice: (orderId, itemId, price) =>
-    set((state) => ({
-      orders: state.orders.map((order) =>
-        order.id === orderId
-          ? {
-              ...order,
-              items: order.items.map((item) => (item.id === itemId ? { ...item, price: clampPrice(price) } : item)),
-            }
-          : order,
-      ),
-    })),
-
-  setItemsQuantity: (orderId, itemIds, quantity) => {
-    const ids = new Set(itemIds);
-    const next = clampQuantity(quantity);
-    set((state) => ({
-      orders: state.orders.map((order) =>
-        order.id === orderId
-          ? { ...order, items: order.items.map((item) => (ids.has(item.id) ? { ...item, quantity: next } : item)) }
-          : order,
-      ),
-    }));
+  updateQuantity: async (orderId, itemId, quantity) => {
+    const next = draftOf(await setDraftQuantity(orderId, itemId, quantity));
+    set((state) => ({ orders: upsert(state.orders, next) }));
   },
 
-  adjustItemsQuantity: (orderId, itemIds, delta) => {
-    const ids = new Set(itemIds);
-    set((state) => ({
-      orders: state.orders.map((order) =>
-        order.id === orderId
-          ? {
-              ...order,
-              items: order.items.map((item) =>
-                ids.has(item.id) ? { ...item, quantity: clampQuantity(item.quantity + delta) } : item,
-              ),
-            }
-          : order,
-      ),
-    }));
+  setItemsQuantity: async (orderId, itemIds, quantity) => {
+    await Promise.all(itemIds.map((itemId) => setDraftQuantity(orderId, itemId, quantity)));
+    await get().load();
   },
 
-  removeItems: (orderId, itemIds) => {
-    const ids = new Set(itemIds);
-    set((state) => {
-      const order = state.orders.find((item) => item.id === orderId);
-      if (!order) return state;
-      const items = order.items.filter((item) => !ids.has(item.id));
-      if (items.length === 0) {
-        const orders = state.orders.filter((item) => item.id !== orderId);
-        return {
-          orders,
-          activeDraftId: state.activeDraftId === orderId ? draftIdOf(orders) : state.activeDraftId,
-        };
-      }
-      const patched = patchItems(order, items);
-      return { orders: state.orders.map((item) => (item.id === orderId ? patched : item)) };
-    });
+  adjustItemsQuantity: async (orderId, itemIds, delta) => {
+    const order = get().orders.find((item) => item.id === orderId);
+    if (!order) return;
+    const chosen = new Set(itemIds);
+    await Promise.all(
+      order.items
+        .filter((item) => chosen.has(item.id))
+        .map((item) => setDraftQuantity(orderId, item.id, item.quantity + delta)),
+    );
+    await get().load();
   },
 
-  sendDraft: (orderId) => {
-    let created = 0;
-    set((state) => {
-      const split = splitDraft(state, orderId);
-      if (!split) return state;
-      created = split.created;
-      return { orders: split.orders, nextNumber: split.nextNumber, activeDraftId: split.activeDraftId };
-    });
-    return created;
+  removeItems: async (orderId, itemIds) => {
+    await Promise.all(itemIds.map((itemId) => removeDraftItem(orderId, itemId)));
+    await get().load();
   },
 
-  setStatus: (id, status) =>
-    set((state) => ({
-      orders: state.orders.map((order) =>
-        order.id === id
-          ? {
-              ...order,
-              status,
-              payment: status === "delivered" ? "paid" : order.payment,
-              expectedAt:
-                status === "sent" && order.expectedAt === null ? Date.now() + 3 * 86_400_000 : order.expectedAt,
-            }
-          : order,
-      ),
-    })),
+  sendDraft: async (orderId) => {
+    const created = await sendDraft(orderId);
+    await get().load();
+    return created.length;
+  },
 
-  remove: (id) =>
+  setStatus: async (id, status) => {
+    if (status === "cancelled") await cancelOrder(id);
+    else if (status !== "draft") await transitionOrder(id, status);
+    await get().load();
+  },
+
+  remove: async (id) => {
+    await deleteDraft(id);
     set((state) => {
       const orders = state.orders.filter((order) => order.id !== id);
-      return { orders, activeDraftId: state.activeDraftId === id ? draftIdOf(orders) : state.activeDraftId };
-    }),
+      return {
+        orders,
+        activeDraftId: state.activeDraftId === id ? null : state.activeDraftId,
+      };
+    });
+  },
 }));

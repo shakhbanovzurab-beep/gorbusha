@@ -162,7 +162,7 @@ export function ecosystemReport(period: DashboardPeriod, now = Date.now()): Ecos
       .toSorted((left, right) => right.amount - left.amount || right.products - left.products)
       .slice(0, 4),
     attention: {
-      newIncoming: incomingRows.filter((order) => order.status === "new").length,
+      newIncoming: incomingRows.filter((order) => order.status === "sent").length,
       drafts: purchaseRows.filter((order) => order.status === "draft").length,
       inTransit:
         purchaseRows.filter((order) => order.status === "shipped").length +

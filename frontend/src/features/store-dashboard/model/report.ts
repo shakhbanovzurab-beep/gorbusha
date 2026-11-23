@@ -51,7 +51,9 @@ export function dashboardReport(orders: StoreOrder[], rows: StoreProductRow[]): 
     spend,
     previousSpend,
     spendDelta: previousSpend > 0 ? ((spend - previousSpend) / previousSpend) * 100 : 0,
-    activeOrders: orders.filter((order) => order.status === "sent" || order.status === "confirmed").length,
+    activeOrders: orders.filter(
+      (order) => order.status === "sent" || order.status === "processing" || order.status === "packed",
+    ).length,
     shippedOrders: orders.filter((order) => order.status === "shipped").length,
     draftOrders: orders.filter((order) => order.status === "draft").length,
     suppliers: new Set(rows.flatMap((row) => row.product.offers.map((offer) => offer.supplierId))).size,

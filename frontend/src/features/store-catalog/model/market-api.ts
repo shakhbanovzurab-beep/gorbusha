@@ -16,8 +16,8 @@ export async function listMarket(limit = 100): Promise<StoreProductRow[]> {
 
 function rowOf(row: MarketRowOut): StoreProductRow {
   const offer: CatalogOffer = {
-    id: row.product_id,
-    priceListId: row.product_id,
+    id: row.listing_id,
+    priceListId: row.listing_id,
     supplierId: row.supplier.id,
     supplierName: row.supplier.name,
     country: null,
@@ -28,6 +28,7 @@ function rowOf(row: MarketRowOut): StoreProductRow {
     uploadedAt: row.updated_at,
   };
   return {
+    productId: row.catalog_product_id,
     product: {
       key: row.key,
       name: row.name,

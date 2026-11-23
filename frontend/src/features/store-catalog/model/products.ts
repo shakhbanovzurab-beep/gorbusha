@@ -4,6 +4,8 @@ import { countryName } from "@/features/prices/domain/places";
 import type { ProductCategory } from "@/features/prices/domain/categories";
 
 export interface StoreProductRow {
+  /** The catalogue product id the draft API takes. */
+  productId: string;
   product: CatalogProduct;
   best: CatalogOffer;
   price: number;
@@ -46,6 +48,7 @@ export const STORE_SORT_LABELS: Record<StoreProductSort, string> = {
 
 export function buildStoreRows(catalog: CatalogProduct[]): StoreProductRow[] {
   return catalog.map((product) => ({
+    productId: product.key,
     product,
     best: product.best,
     price: product.best.price,

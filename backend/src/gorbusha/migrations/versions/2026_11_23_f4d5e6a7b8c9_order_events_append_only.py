@@ -1,6 +1,5 @@
 """The order timeline is append-only for the application (G2.5)."""
 
-
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
     EVERY_HOME,

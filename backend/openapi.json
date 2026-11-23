@@ -32005,10 +32005,15 @@
       },
       "MarketRowOut": {
         "properties": {
-          "product_id": {
+          "listing_id": {
             "type": "string",
             "format": "uuid",
-            "title": "Product Id"
+            "title": "Listing Id"
+          },
+          "catalog_product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Catalog Product Id"
           },
           "key": {
             "type": "string",
@@ -32072,7 +32077,8 @@
         },
         "type": "object",
         "required": [
-          "product_id",
+          "listing_id",
+          "catalog_product_id",
           "key",
           "name",
           "brand",

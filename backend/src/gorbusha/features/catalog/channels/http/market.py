@@ -54,7 +54,8 @@ class SupplierOut(BaseModel):
 class MarketRowOut(BaseModel):
     """One supplier's offer in the market."""
 
-    product_id: UUID
+    listing_id: UUID
+    catalog_product_id: UUID
     key: str
     name: str
     brand: str
@@ -170,7 +171,8 @@ def supplier_out(facts: SupplierFacts) -> SupplierOut:
 
 def market_row_out(facts: MarketRowFacts) -> MarketRowOut:
     return MarketRowOut(
-        product_id=facts.product_id,
+        listing_id=facts.listing_id,
+        catalog_product_id=facts.catalog_product_id,
         key=facts.key,
         name=facts.name,
         brand=facts.brand,

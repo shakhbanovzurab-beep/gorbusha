@@ -1,4 +1,4 @@
-export type OrderStatus = "new" | "processing" | "packed" | "shipped" | "delivered" | "cancelled";
+export type OrderStatus = "sent" | "processing" | "packed" | "shipped" | "delivered" | "cancelled";
 export type PaymentStatus = "paid" | "pending";
 export type DeliveryKind = "pickup" | "courier" | "transport";
 
@@ -26,7 +26,7 @@ export interface Order {
 }
 
 export const ORDER_STATUSES: { key: OrderStatus; label: string }[] = [
-  { key: "new", label: "Новый" },
+  { key: "sent", label: "Новый" },
   { key: "processing", label: "В работе" },
   { key: "packed", label: "Собран" },
   { key: "shipped", label: "Отправлен" },
@@ -35,7 +35,7 @@ export const ORDER_STATUSES: { key: OrderStatus; label: string }[] = [
 ];
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  new: "Новый",
+  sent: "Новый",
   processing: "В работе",
   packed: "Собран",
   shipped: "Отправлен",
@@ -44,7 +44,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 };
 
 export const ORDER_STATUS_STYLE: Record<OrderStatus, string> = {
-  new: "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-400",
+  sent: "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-400",
   processing: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-400",
   packed:
     "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-400",
@@ -55,7 +55,7 @@ export const ORDER_STATUS_STYLE: Record<OrderStatus, string> = {
 };
 
 export const ORDER_NEXT: Record<OrderStatus, OrderStatus | null> = {
-  new: "processing",
+  sent: "processing",
   processing: "packed",
   packed: "shipped",
   shipped: "delivered",
@@ -64,7 +64,7 @@ export const ORDER_NEXT: Record<OrderStatus, OrderStatus | null> = {
 };
 
 export const ORDER_NEXT_LABEL: Record<OrderStatus, string> = {
-  new: "Принять в работу",
+  sent: "Принять в работу",
   processing: "Собрать заказ",
   packed: "Передать в доставку",
   shipped: "Отметить доставленным",
@@ -72,7 +72,7 @@ export const ORDER_NEXT_LABEL: Record<OrderStatus, string> = {
   cancelled: "Отменён",
 };
 
-export const ORDER_TIMELINE: OrderStatus[] = ["new", "processing", "packed", "shipped", "delivered"];
+export const ORDER_TIMELINE: OrderStatus[] = ["sent", "processing", "packed", "shipped", "delivered"];
 
 export const orderTotal = (order: Order) => order.items.reduce((sum, item) => sum + item.quantity * item.price, 0);
 export const orderUnits = (order: Order) => order.items.reduce((sum, item) => sum + item.quantity, 0);

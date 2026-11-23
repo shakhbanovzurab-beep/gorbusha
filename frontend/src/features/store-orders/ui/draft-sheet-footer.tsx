@@ -27,10 +27,13 @@ export function DraftSheetFooter({
   const [clearing, setClearing] = useState(false);
 
   const send = () => {
-    const created = sendDraft(order.id);
-    if (created === 0) return;
-    toast.success(created > 1 ? `Заказ разделён на ${created} заказа поставщикам` : "Заказ отправлен поставщику");
-    onClose();
+    void sendDraft(order.id)
+      .then((created) => {
+        if (created === 0) return;
+        toast.success(created > 1 ? `Заказ разделён на ${created} заказа поставщикам` : "Заказ отправлен поставщику");
+        onClose();
+      })
+      .catch((error: unknown) => toast.error("Не удалось отправить заказ", { description: String(error) }));
   };
 
   return (
@@ -74,13 +77,16 @@ export function DraftSheetFooter({
         confirmLabel="Очистить"
         onCancel={() => setClearing(false)}
         onConfirm={() => {
-          removeItems(
+          void removeItems(
             order.id,
             order.items.map((item) => item.id),
-          );
-          setClearing(false);
-          onClose();
-          toast.success("Черновик очищен");
+          )
+            .then(() => {
+              setClearing(false);
+              onClose();
+              toast.success("Черновик очищен");
+            })
+            .catch((error: unknown) => toast.error("Не удалось очистить черновик", { description: String(error) }));
         }}
       />
     </>

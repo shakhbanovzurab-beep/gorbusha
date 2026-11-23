@@ -29,14 +29,13 @@ import { ProductsResults } from "./products-results";
 import { ProductsStats } from "./products-stats";
 import { ProductsToolbar } from "./products-toolbar";
 
-const PAGE_SIZE = 80;
-
 /** The market: every supplier's goods with quick quantity, bulk add and a live draft order strip. */
 export function ProductsScreen() {
   const [rows, setRows] = useState<StoreProductRow[]>([]);
   const orders = useStoreOrdersStore((state) => state.orders);
   const activeDraftId = useStoreOrdersStore((state) => state.activeDraftId);
   const addItems = useStoreOrdersStore((state) => state.addItems);
+  const loadOrders = useStoreOrdersStore((state) => state.load);
   const selectDraft = useStoreOrdersStore((state) => state.selectDraft);
   const params = useSearchParams();
   const initialSupplier = params.get("supplier");
@@ -46,7 +45,8 @@ export function ProductsScreen() {
     void listMarket()
       .then(setRows)
       .catch(() => undefined);
-  }, []);
+    void loadOrders().catch(() => undefined);
+  }, [loadOrders]);
   const suppliers = useMemo(
     () => [
       ...new Map(
@@ -68,7 +68,7 @@ export function ProductsScreen() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [bulkQuantity, setBulkQuantity] = useState(1);
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [limit, setLimit] = useState(80);
   const [draftOpen, setDraftOpen] = useState(false);
 
   const visible = useMemo(() => {
@@ -87,7 +87,7 @@ export function ProductsScreen() {
   const changeFilters = (next: StoreProductFilters) => {
     setFilters(next);
     setSelected(new Set());
-    setLimit(PAGE_SIZE);
+    setLimit(80);
   };
   const setQuantity = (key: string, quantity: number) => setQuantities((current) => ({ ...current, [key]: quantity }));
   const toggle = (key: string, checked: boolean) =>
@@ -109,15 +109,19 @@ export function ProductsScreen() {
   const allShownSelected = shown.length > 0 && shown.every((row) => selected.has(row.product.key));
 
   const addRow = (row: StoreProductRow, quantity: number) => {
-    addItems([rowToOrderItem(row, quantity)]);
-    toast.success(`Добавлено ${integer(quantity)} шт. · ${row.best.supplierName}`);
+    void addItems([rowToOrderItem(row, quantity)])
+      .then(() => toast.success(`Добавлено ${integer(quantity)} шт. · ${row.best.supplierName}`))
+      .catch((error: unknown) => toast.error("Не удалось добавить в заказ", { description: String(error) }));
   };
   const addSelected = () => {
     const chosen = visible.filter((row) => selected.has(row.product.key));
     if (chosen.length === 0) return;
-    addItems(chosen.map((row) => rowToOrderItem(row, bulkQuantity)));
-    toast.success(`Добавлено позиций: ${integer(chosen.length)}`);
-    setSelected(new Set());
+    void addItems(chosen.map((row) => rowToOrderItem(row, bulkQuantity)))
+      .then(() => {
+        toast.success(`Добавлено позиций: ${integer(chosen.length)}`);
+        setSelected(new Set());
+      })
+      .catch((error: unknown) => toast.error("Не удалось добавить в заказ", { description: String(error) }));
   };
 
   return (
@@ -169,7 +173,7 @@ export function ProductsScreen() {
             onOpen={setSelectedRow}
             onSelectAll={() => setSelected(new Set(visible.map((row) => row.product.key)))}
             onClearSelection={() => setSelected(new Set())}
-            onShowMore={() => setLimit((value) => value + PAGE_SIZE)}
+            onShowMore={() => setLimit((value) => value + 80)}
           />
         )}
       </div>

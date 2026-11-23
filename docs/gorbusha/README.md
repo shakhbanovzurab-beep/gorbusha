@@ -81,6 +81,14 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   overrides, the restricted SQL console, saved views, server-built exports and automation settings/history
   call their endpoints. The browser keeps no demo rules, runs, views or SQL parser. The 50k-row benchmark
   remains to be run on the test host.
+- **G2 (orders and drafts) is implemented in the working tree.** The `orders` slice owns drafts,
+  orders, items, a timeline and reservations. One open draft per store is quoted from the market at the
+  supplier's sale price; sending reserves stock per supplier, splits the draft into one order per supplier
+  and is idempotent on retry. The supplier advances `sent → processing → packed → shipped`; the store
+  receives or cancels early. Delivery consumes the reservation, cancellation releases it and a daily sweep
+  expires stale sent orders. Both projections use `/v1/orders`; the store market adds through `/v1/drafts`.
+  Events `orders.order.created` and `orders.order.status_changed` go through the outbox, and the timeline is
+  append-only for the application. Details: [08-G2-ORDERS.md](08-G2-ORDERS.md).
 - **G0.5 (account and team API) is implemented in the working tree.** `GET /v1/account`,
   `GET /v1/account/team`, `PATCH /v1/account/team/{id}`, `DELETE /v1/account/team/{id}` and
   `POST /v1/account/ownership/transfer` resolve the active account by `X-Portal-Role` or the primary

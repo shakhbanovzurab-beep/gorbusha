@@ -20,7 +20,9 @@ export function OrderSheet({
   onStatusChange: (id: string, status: OrderStatus) => void;
 }) {
   const next = order ? ORDER_NEXT[order.status] : null;
-  const canCancel = order ? order.status !== "delivered" && order.status !== "cancelled" : false;
+  const canCancel = order
+    ? order.status === "sent" || order.status === "processing" || order.status === "packed"
+    : false;
 
   return (
     <Sheet open={order !== null} onOpenChange={onOpenChange}>

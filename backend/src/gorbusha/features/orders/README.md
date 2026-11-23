@@ -1,0 +1,35 @@
+# orders
+
+Store drafts and the one purchase order both sides see (G2). A store collects market
+listings in one draft; sending it re-quotes, reserves stock and splits it into one order
+per supplier. The supplier advances the order; the store receives it or cancels before
+shipping.
+
+## Tables
+
+`order_drafts`, `order_draft_items`, `orders`, `order_items`, `order_events` and
+`order_reservations`. Drafts are store-private. Orders, their items, timeline and
+reservations carry both `org_id` (the store) and `supplier_org_id`, so one permissive
+supplier policy sits beside company isolation. `order_events` is append-only for the
+application. The order number is `ЗК-NNNNN` from `order_number_seq`.
+
+## Lifecycle
+
+`sent → processing → packed → shipped → delivered`; either side may cancel `sent`,
+`processing` or `packed`. The store may cancel early and receive a shipped order. Every
+transition appends a timeline event and publishes `orders.order.status_changed`; creation
+publishes `orders.order.created`.
+
+## Stock
+
+The catalogue owns `market_listings.reserved_stock`, exposed through the `catalog.market_stock`
+port. Sending reserves per supplier atomically before the orders are written; a price change
+or shortage reopens the draft. Cancellation releases, delivery consumes `stock` and
+`reserved_stock` together, and a daily sweep cancels orders left `sent` for seven days.
+An import overwrites `stock` but not reservations.
+
+## Routes
+
+`/v1/drafts*` for the store, and `/v1/orders*` for both projections. `POST
+/v1/drafts/{id}/send` is idempotent: a repeat returns the orders the first send created.
+The caller names the panel with `X-Portal-Role`.

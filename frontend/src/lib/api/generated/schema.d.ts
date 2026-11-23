@@ -9214,10 +9214,15 @@ export interface components {
          */
         MarketRowOut: {
             /**
-             * Product Id
+             * Listing Id
              * Format: uuid
              */
-            product_id: string;
+            listing_id: string;
+            /**
+             * Catalog Product Id
+             * Format: uuid
+             */
+            catalog_product_id: string;
             /** Key */
             key: string;
             /** Name */
