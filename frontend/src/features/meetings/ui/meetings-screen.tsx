@@ -7,7 +7,6 @@ import { useTranslations } from "use-intl";
 import { LoadError } from "@/components/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MeetingAllowance } from "@/features/upgrade/ui/meeting-allowance";
-import { SharedMeetingsList, SharedMeetingsNav } from "@/features/workspace/ui/personal/shared-meetings";
 import { useNow } from "@/hooks/use-now";
 
 import { bucketMeetings, type MeetingsView } from "../domain/meeting";
@@ -28,22 +27,17 @@ function Loading() {
   );
 }
 
-const sharedHref = (slug: string, basePath: string) => `${basePath}?workspace=${encodeURIComponent(slug)}`;
-
 /**
  * Your meetings: what's live, what's next and what happened, with Leo's recaps. Planning stays in
- * Calendar and the call itself in the Meeting Room. Meetings teammates shared with you in a workspace
- * are under "Shared with you", apart from your own (`sharedIn` is that workspace's slug).
+ * Calendar and the call itself in the Meeting Room. Account members see the account's meetings.
  */
 export function MeetingsScreen({
   view: asked,
-  sharedIn,
   basePath = "/app/meetings",
   calendarHref = "/app/calendar",
   scope = "app",
 }: {
   view: MeetingsView;
-  sharedIn: string | null;
   basePath?: string;
   calendarHref?: string;
   scope?: "app" | "store";
@@ -72,7 +66,6 @@ export function MeetingsScreen({
     };
     body = <MeetingsContent view={view} buckets={buckets} now={now} basePath={basePath} />;
   }
-  if (sharedIn) body = <SharedMeetingsList slug={sharedIn} />;
 
   return (
     // Bottom padding keeps the last cards clear of the floating Leo button.
@@ -85,10 +78,7 @@ export function MeetingsScreen({
       </header>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <aside className="flex min-w-0 flex-col gap-4">
-          <MeetingsNav view={sharedIn ? null : view} counts={counts} basePath={basePath} />
-          {scope === "app" ? (
-            <SharedMeetingsNav activeSlug={sharedIn} hrefFor={(slug) => sharedHref(slug, basePath)} />
-          ) : null}
+          <MeetingsNav view={view} counts={counts} basePath={basePath} />
           {scope === "app" ? <MeetingAllowance /> : null}
         </aside>
         <div className="min-w-0">{body}</div>

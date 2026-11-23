@@ -1,7 +1,6 @@
 import { ChevronRight, Gavel, ListChecks } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import { RecordingShareBadge } from "@/features/workspace/ui/personal/shared-meetings";
 import { Link } from "@/lib/navigation";
 
 import type { Meeting } from "../domain/meeting";
@@ -37,11 +36,6 @@ export function RecentMeetingCard({ meeting, now }: { meeting: Meeting; now: num
             )}
           </h3>
           <span className="text-muted-foreground text-xs tabular-nums">{when}</span>
-          {noteId ? (
-            <span className="mt-1">
-              <RecordingShareBadge recordingId={noteId} />
-            </span>
-          ) : null}
         </div>
         {noteId ? (
           <ChevronRight

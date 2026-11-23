@@ -12,7 +12,7 @@ export function Component() {
   return (
     <>
       <PageMeta title={t("title")} />
-      <MeetingsScreen view={parseMeetingsView(searchValue(params, "view"))} sharedIn={params.get("workspace")} />
+      <MeetingsScreen view={parseMeetingsView(searchValue(params, "view"))} />
     </>
   );
 }

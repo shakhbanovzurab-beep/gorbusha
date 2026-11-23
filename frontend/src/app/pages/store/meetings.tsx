@@ -10,7 +10,6 @@ export function Component() {
       <PageMeta title="Встречи" />
       <MeetingsScreen
         view={view}
-        sharedIn={null}
         basePath="/store/meetings"
         calendarHref="/store/calendar"
         scope="store"
