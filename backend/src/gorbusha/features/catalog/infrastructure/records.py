@@ -242,6 +242,7 @@ class MarketListing(ModelBase):
         CheckConstraint("purchase_price >= 0", name="purchase_not_negative"),
         CheckConstraint("sale_price >= 0", name="sale_not_negative"),
         CheckConstraint("stock IS NULL OR stock >= 0", name="stock_not_negative"),
+        CheckConstraint("reserved_stock >= 0", name="reserved_not_negative"),
         CheckConstraint("length(currency) = 3", name="currency_length"),
         UniqueConstraint("org_id", "product_id", name="uq_market_listings_org_product"),
         Index("ix_market_listings_category_sale", "category", "sale_price"),
@@ -272,6 +273,7 @@ class MarketListing(ModelBase):
     purchase_price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
     sale_price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
     stock: Mapped[int | None] = mapped_column(Integer)
+    reserved_stock: Mapped[int] = mapped_column(Integer, server_default="0")
     sku: Mapped[str | None] = mapped_column(Text)
     category: Mapped[str] = mapped_column(Text)
     currency: Mapped[str] = mapped_column(Text, server_default="RUB")
