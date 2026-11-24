@@ -112,7 +112,7 @@ class ImapClient:
                 if status != "OK":
                     continue
                 raw, flags = _fetched(parts)
-                if raw is not None:
+                if raw is not None and not _deleted(flags):
                     found.append(RemoteMessage(uid, flags, len(raw), raw))
         return tuple(found)
 
@@ -126,6 +126,9 @@ class ImapClient:
             client.select(_quote(folder))
             client.uid("COPY", str(uid), _quote(target))
             client.uid("STORE", str(uid), "+FLAGS", "(\\Deleted)")
+            status, _ = client.uid("EXPUNGE", str(uid))
+            if status != "OK":
+                client.expunge()
 
     def _append(self, folder: str, raw: bytes) -> None:
         with self._connect() as client:
@@ -135,6 +138,10 @@ class ImapClient:
                 imaplib.Time2Internaldate(datetime.now(UTC)),
                 raw,
             )
+
+
+def _deleted(flags: tuple[str, ...]) -> bool:
+    return any(flag.lower() == "\\deleted" for flag in flags)
 
 
 def _fetched(parts: object) -> tuple[bytes | None, tuple[str, ...]]:
