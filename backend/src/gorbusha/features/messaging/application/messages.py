@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import Select, delete, select, update
+from sqlalchemy import Select, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
@@ -577,13 +577,17 @@ async def _mark_read(session: AsyncSession, row: Conversation, actor: Actor, seq
 
 
 async def _refresh_last(session: AsyncSession, row: Conversation) -> None:
+    highest = await session.scalar(
+        select(func.max(Message.seq)).where(Message.conversation_id == row.id)
+    )
     last = await session.scalar(
         select(Message)
         .where(Message.conversation_id == row.id, Message.deleted_at.is_(None))
         .order_by(Message.seq.desc())
         .limit(1)
     )
-    row.last_seq = last.seq if last is not None else 0
+    # The counter never rewinds: deleted messages still hold their sequence numbers.
+    row.last_seq = int(highest or 0)
     row.last_message_at = last.created_at if last is not None else None
     row.last_message_kind = last.kind if last is not None else None
     row.last_message_text = _preview(last) if last is not None else ""

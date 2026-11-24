@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator, Mapping
 from typing import Final, cast
 from uuid import UUID
 
-from sqlalchemy import Table, delete, exists, or_, select
+from sqlalchemy import Table, delete, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.account_data.handlers import AccountRef, ExportFile
@@ -204,13 +204,17 @@ async def _refresh_last(session: AsyncSession, conversation_id: UUID) -> None:
     row = await session.get(Conversation, conversation_id)
     if row is None:
         return
+    highest = await session.scalar(
+        select(func.max(Message.seq)).where(Message.conversation_id == conversation_id)
+    )
     last = await session.scalar(
         select(Message)
         .where(Message.conversation_id == conversation_id, Message.deleted_at.is_(None))
         .order_by(Message.seq.desc())
         .limit(1)
     )
-    row.last_seq = last.seq if last is not None else 0
+    # Sequences of deleted messages stay spent, so the next send never reuses one.
+    row.last_seq = int(highest or 0)
     row.last_message_at = last.created_at if last is not None else None
     row.last_message_kind = last.kind if last is not None else None
     row.last_message_text = _preview(last) if last is not None else ""
