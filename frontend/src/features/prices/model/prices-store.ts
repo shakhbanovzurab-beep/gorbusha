@@ -9,6 +9,7 @@ import {
   listPriceLists,
   listVendors,
   readPriceList,
+  refreshPriceList,
   replacePriceList,
   uploadPriceList,
 } from "../api/prices-api";
@@ -26,6 +27,7 @@ interface PricesState {
   addSupplier: (name: string) => Promise<Supplier>;
   importFiles: (entries: ImportEntry[]) => Promise<void>;
   replaceFile: (id: string, file: File) => Promise<void>;
+  refreshPriceList: (id: string) => Promise<void>;
   removePriceList: (id: string) => Promise<void>;
 }
 
@@ -91,6 +93,14 @@ export const usePricesStore = create<PricesState>((set, get) => ({
     set((state) => ({
       priceLists: state.priceLists.map((list) => (list.id === id ? updated : list)),
       products: { ...state.products, [id]: [] },
+    }));
+    void pollPriceList(id, set).catch(() => undefined);
+  },
+
+  refreshPriceList: async (id) => {
+    const updated = await refreshPriceList(id);
+    set((state) => ({
+      priceLists: state.priceLists.map((list) => (list.id === id ? updated : list)),
     }));
     void pollPriceList(id, set).catch(() => undefined);
   },

@@ -557,6 +557,17 @@ def _price_list_routes(
         )
         return price_list_out(facts)
 
+    @router.post("/price-lists/{price_list_id}/refresh", status_code=HTTPStatus.ACCEPTED)
+    async def refresh_price_list(
+        price_list_id: UUID,
+        access: Annotated[AccountAccess, Depends(dependency)],
+    ) -> PriceListOut:
+        """Parse the stored file again without uploading it."""
+        facts = await price_lists.refresh(
+            access.home, access.account_id, access.user_id, price_list_id
+        )
+        return price_list_out(facts)
+
     @router.delete("/price-lists/{price_list_id}", status_code=HTTPStatus.NO_CONTENT)
     async def delete_price_list(
         price_list_id: UUID, access: Annotated[AccountAccess, Depends(dependency)]

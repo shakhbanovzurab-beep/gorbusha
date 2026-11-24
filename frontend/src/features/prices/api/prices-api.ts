@@ -87,6 +87,16 @@ export async function replacePriceList(id: string, uploadId: string): Promise<Pr
   );
 }
 
+export async function refreshPriceList(id: string): Promise<PriceList> {
+  return toPriceList(
+    await dataOf(
+      apiClient.POST("/v1/catalog/price-lists/{price_list_id}/refresh", {
+        params: { path: { price_list_id: id } },
+      }),
+    ),
+  );
+}
+
 export async function readPriceList(id: string): Promise<PriceList> {
   const answer = await dataOf(
     apiClient.GET("/v1/catalog/price-lists/{price_list_id}", {

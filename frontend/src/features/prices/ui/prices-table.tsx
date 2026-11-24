@@ -1,14 +1,21 @@
-import { FileSearch, FileSpreadsheet, MoreHorizontal, RefreshCw, Trash2 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu-items";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBytes } from "@/i18n/format-units";
 
 import type { PriceList } from "../domain/contracts";
+import { FileIcon, RowMenu } from "./price-row-parts";
 import { PriceStatusBadge } from "./price-status-badge";
+
+export interface PriceSelection {
+  selected: ReadonlySet<string>;
+  onToggle: (id: string, selected: boolean) => void;
+  onToggleAll: (selected: boolean) => void;
+  /** Already translated by the caller: the table itself carries no bulk copy. */
+  selectLabel: string;
+  selectAllLabel: string;
+}
 
 interface PricesTableProps {
   priceLists: PriceList[];
@@ -16,56 +23,21 @@ interface PricesTableProps {
   onOpen: (priceList: PriceList) => void;
   onReplace: (priceList: PriceList) => void;
   onDelete: (priceList: PriceList) => void;
-}
-
-type Actions = Pick<PricesTableProps, "onOpen" | "onReplace" | "onDelete">;
-
-/** Open, replace or delete one price list; the same menu serves the table and the narrow-screen cards. */
-function RowMenu({ priceList, onOpen, onReplace, onDelete }: { priceList: PriceList } & Actions) {
-  const t = useTranslations("prices");
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={t("table.actions")}>
-          <MoreHorizontal />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => onOpen(priceList)}>
-          <FileSearch />
-          {t("table.open")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onReplace(priceList)}>
-          <RefreshCw />
-          {t("table.replace")}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onSelect={() => onDelete(priceList)}>
-          <Trash2 />
-          {t("table.delete")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function FileIcon() {
-  return (
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
-      <FileSpreadsheet className="size-4 text-muted-foreground" aria-hidden="true" />
-    </span>
-  );
+  selection?: PriceSelection;
 }
 
 /**
  * Every imported price list: the file, its supplier, how much was parsed, when, and what can be done with it.
  * A table from `md` up; below that the same facts as compact cards, where six columns would not fit.
  */
-export function PricesTable({ priceLists, supplierName, onOpen, onReplace, onDelete }: PricesTableProps) {
+export function PricesTable({ priceLists, supplierName, onOpen, onReplace, onDelete, selection }: PricesTableProps) {
   const t = useTranslations("prices");
   const format = useFormatter();
   const locale = useLocale();
   const actions = { onOpen, onReplace, onDelete };
+  const selected = selection?.selected ?? new Set<string>();
+  const allSelected = priceLists.length > 0 && priceLists.every((list) => selected.has(list.id));
+  const someSelected = priceLists.some((list) => selected.has(list.id));
 
   return (
     <>
@@ -73,6 +45,14 @@ export function PricesTable({ priceLists, supplierName, onOpen, onReplace, onDel
         {priceLists.map((priceList) => (
           <div key={priceList.id} className="flex flex-col gap-2.5 p-3">
             <div className="flex items-start gap-2.5">
+              {selection ? (
+                <Checkbox
+                  checked={selected.has(priceList.id)}
+                  onCheckedChange={(value) => selection.onToggle(priceList.id, value === true)}
+                  aria-label={selection.selectLabel}
+                  className="mt-2 shrink-0"
+                />
+              ) : null}
               <FileIcon />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <button
@@ -109,6 +89,15 @@ export function PricesTable({ priceLists, supplierName, onOpen, onReplace, onDel
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50">
+              {selection ? (
+                <TableHead className="w-10 px-3">
+                  <Checkbox
+                    checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                    onCheckedChange={(value) => selection.onToggleAll(value === true)}
+                    aria-label={selection.selectAllLabel}
+                  />
+                </TableHead>
+              ) : null}
               <TableHead className="px-4 text-start">{t("table.file")}</TableHead>
               <TableHead className="px-4 text-start">{t("table.supplier")}</TableHead>
               <TableHead className="px-4 text-end">{t("table.items")}</TableHead>
@@ -121,7 +110,16 @@ export function PricesTable({ priceLists, supplierName, onOpen, onReplace, onDel
           </TableHeader>
           <TableBody>
             {priceLists.map((priceList) => (
-              <TableRow key={priceList.id}>
+              <TableRow key={priceList.id} data-selected={selected.has(priceList.id) || undefined}>
+                {selection ? (
+                  <TableCell className="px-3">
+                    <Checkbox
+                      checked={selected.has(priceList.id)}
+                      onCheckedChange={(value) => selection.onToggle(priceList.id, value === true)}
+                      aria-label={selection.selectLabel}
+                    />
+                  </TableCell>
+                ) : null}
                 <TableCell className="px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <FileIcon />

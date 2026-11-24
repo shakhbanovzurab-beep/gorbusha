@@ -141,3 +141,47 @@ async def test_an_unknown_vendor_is_not_found(homes: DatabaseAccess, run_slot: R
         )
 
     assert raised.value.code == "vendor_not_found"
+
+
+async def test_a_refresh_parses_the_stored_file_again(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    user, org, vendor = await seed_vendor(homes)
+    tasks = Tasks()
+    price_lists = service(homes, tasks, Uploads(uuid.uuid4()))
+    created = await price_lists.create(
+        Home.RU, org, user, PriceListDraft(vendor, PriceListKind.PRICE, uuid.uuid4())
+    )
+    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+        record = await session.get(PriceList, created.id)
+        assert record is not None
+        record.status = "ready"
+        record.items_count = 3
+        record.error_code = "no_rows"
+
+    refreshed = await price_lists.refresh(Home.RU, org, user, created.id)
+
+    assert (refreshed.status, refreshed.items_count, refreshed.error_code) == (
+        "processing",
+        0,
+        None,
+    )
+    assert len(tasks.sent) == 2
+    assert tasks.sent[1][1].file_key == tasks.sent[0][1].file_key
+
+
+async def test_a_running_import_cannot_be_refreshed(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    user, org, vendor = await seed_vendor(homes)
+    price_lists = service(homes, Tasks(), Uploads(uuid.uuid4()))
+    created = await price_lists.create(
+        Home.RU, org, user, PriceListDraft(vendor, PriceListKind.PRICE, uuid.uuid4())
+    )
+
+    with pytest.raises(AppError) as raised:
+        await price_lists.refresh(Home.RU, org, user, created.id)
+
+    assert raised.value.code == "price_list_processing"

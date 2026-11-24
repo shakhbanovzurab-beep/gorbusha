@@ -161,6 +161,34 @@ class PriceLists:
         await self._enqueue(home, org_id, user_id, price_list_id, claimed.object_key)
         return facts
 
+    async def refresh(
+        self, home: Home, org_id: UUID, user_id: UUID, price_list_id: UUID
+    ) -> PriceListFacts:
+        """Parse the stored file again; the current offers stay until the new run succeeds."""
+        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+            record = await session.get(PriceList, price_list_id, with_for_update=True)
+            if record is None:
+                raise AppError("price_list_not_found", HTTPStatus.NOT_FOUND)
+            if record.status == "processing":
+                raise AppError("price_list_processing", HTTPStatus.CONFLICT)
+            name = await vendor_name(session, org_id, record.vendor_id)
+            record.status = "processing"
+            record.error_code = None
+            record.items_count = 0
+            record.processed_at = None
+            session.add(
+                PriceListImport(
+                    id=new_id(),
+                    org_id=org_id,
+                    price_list_id=price_list_id,
+                    status="processing",
+                )
+            )
+            facts = _facts(record, name)
+            file_key = record.file_key
+        await self._enqueue(home, org_id, user_id, price_list_id, file_key)
+        return facts
+
     async def list(
         self,
         home: Home,

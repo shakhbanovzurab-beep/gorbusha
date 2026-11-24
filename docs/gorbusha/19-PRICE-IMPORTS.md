@@ -133,3 +133,11 @@ and adds a priced offer for the products it names when one is missing.
 
 The printed date, currency, source cell and match confidence are stored when the row has
 them; filling the remaining source columns from every parser shape is the next step.
+
+## Re-parsing and bulk actions
+
+`POST /v1/catalog/price-lists/{id}/refresh` queues the stored file again without a new
+upload: the current offers stay until the new run succeeds, a running import answers
+`price_list_processing`. The Prices tab selects any number of files with checkboxes and
+re-parses or deletes them together; a bulk delete asks once and keeps products that other
+price lists still offer.
