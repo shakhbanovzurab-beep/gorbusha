@@ -10,5 +10,8 @@
   "saving": "저장 중…",
   "failed": "저장할 수 없습니다",
   "tooLarge": "보드가 너무 큽니다",
-  "back": "보드 목록으로"
+  "back": "보드 목록으로",
+  "fullscreen": "전체 화면",
+  "exitFullscreen": "전체 화면 종료",
+  "help": "도움말"
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
 
 import { exportToBlob, serializeAsJSON } from "@excalidraw/excalidraw";
 import type { BinaryFiles, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { Download, Image as ImageIcon } from "lucide-react";
+import { CircleHelp, Download, Image as ImageIcon, Maximize, Minimize } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 
@@ -21,12 +22,34 @@ export function WhiteboardTools({
   editor,
   title,
   save,
+  container,
 }: {
   editor: ExcalidrawImperativeAPI | null;
   title: string;
   save: string;
+  container: RefObject<HTMLElement | null>;
 }) {
+  const t = useTranslations("whiteboards");
   const [busy, setBusy] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onChange = () => {
+      setFullscreen(document.fullscreenElement === container.current);
+      editor?.refresh();
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, [container, editor]);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await container.current?.requestFullscreen();
+    } catch {
+      // The browser refused full screen; the board stays as it is.
+    }
+  };
 
   const scene = () => {
     if (!editor) return null;
@@ -70,6 +93,24 @@ export function WhiteboardTools({
       <Button variant="outline" size="sm" onClick={json}>
         <Download data-icon="inline-start" />
         JSON
+      </Button>
+      <Button
+        variant="outline"
+        size="icon-sm"
+        aria-label={t(fullscreen ? "exitFullscreen" : "fullscreen")}
+        title={t(fullscreen ? "exitFullscreen" : "fullscreen")}
+        onClick={() => void toggleFullscreen()}
+      >
+        {fullscreen ? <Minimize /> : <Maximize />}
+      </Button>
+      <Button
+        variant="outline"
+        size="icon-sm"
+        aria-label={t("help")}
+        title={t("help")}
+        onClick={() => editor?.updateScene({ appState: { openDialog: { name: "help" } } })}
+      >
+        <CircleHelp />
       </Button>
     </div>
   );

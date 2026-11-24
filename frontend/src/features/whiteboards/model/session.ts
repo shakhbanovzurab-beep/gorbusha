@@ -13,6 +13,7 @@ import {
   type SaveState,
   type SessionState,
   seen,
+  uniquePeople,
 } from "./scene";
 
 export class WhiteboardSession {
@@ -114,7 +115,7 @@ export class WhiteboardSession {
     if (message.type === "hello") {
       this.self = message.user_id;
       this.update({ self: message.user_id });
-    } else if (message.type === "presence") this.update({ people: message.people });
+    } else if (message.type === "presence") this.update({ people: uniquePeople(message.people) });
     else if (message.type === "joined") this.join(message.user_id, message.name);
     else if (message.type === "left") this.leave(message.user_id);
     else if (message.type === "cursor") this.cursor(message);

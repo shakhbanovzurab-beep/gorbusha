@@ -116,6 +116,7 @@
 .excalidraw .welcome-screen-center,
 .excalidraw .footer,
 .excalidraw a[href*="excalidraw"],
-.excalidraw .App-menu_bottom__help {
+.excalidraw .App-menu_bottom__help,
+.excalidraw .help-icon {
   display: none;
 }

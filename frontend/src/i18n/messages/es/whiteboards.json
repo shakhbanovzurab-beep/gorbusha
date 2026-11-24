@@ -10,5 +10,8 @@
   "saving": "Guardando…",
   "failed": "No se pudo guardar",
   "tooLarge": "La pizarra es demasiado grande",
-  "back": "Volver a las pizarras"
+  "back": "Volver a las pizarras",
+  "fullscreen": "Pantalla completa",
+  "exitFullscreen": "Salir de pantalla completa",
+  "help": "Ayuda"
 }

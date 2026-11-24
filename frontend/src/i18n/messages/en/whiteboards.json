@@ -10,5 +10,8 @@
   "saving": "Saving…",
   "failed": "Could not save",
   "tooLarge": "Board is too large",
-  "back": "Back to boards"
+  "back": "Back to boards",
+  "fullscreen": "Full screen",
+  "exitFullscreen": "Exit full screen",
+  "help": "Help"
 }

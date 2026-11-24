@@ -10,5 +10,8 @@
   "saving": "Speichern…",
   "failed": "Board konnte nicht gespeichert werden",
   "tooLarge": "Board ist zu groß",
-  "back": "Zurück zu den Boards"
+  "back": "Zurück zu den Boards",
+  "fullscreen": "Vollbild",
+  "exitFullscreen": "Vollbild beenden",
+  "help": "Hilfe"
 }

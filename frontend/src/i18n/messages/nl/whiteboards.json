@@ -10,5 +10,8 @@
   "saving": "Opslaan…",
   "failed": "Opslaan mislukt",
   "tooLarge": "Bord is te groot",
-  "back": "Terug naar borden"
+  "back": "Terug naar borden",
+  "fullscreen": "Volledig scherm",
+  "exitFullscreen": "Volledig scherm sluiten",
+  "help": "Help"
 }

@@ -49,7 +49,7 @@ function EditorBody({ accountId, path }: { accountId: string | null; path: strin
         </Button>
         <h1 className="min-w-0 flex-1 truncate font-semibold text-lg">{title}</h1>
         <span className="text-muted-foreground text-xs">
-          {state.people.length > 0 ? state.people.map((person) => person.name).join(", ") : null}
+          {state.people.length > 0 ? [...new Set(state.people.map((person) => person.name))].join(", ") : null}
         </span>
       </header>
       <div className="min-h-0 flex-1 overflow-hidden rounded-xl border">

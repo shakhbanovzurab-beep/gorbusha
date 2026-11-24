@@ -10,5 +10,8 @@
   "saving": "Menyimpan…",
   "failed": "Tidak dapat menyimpan",
   "tooLarge": "Papan terlalu besar",
-  "back": "Kembali ke papan"
+  "back": "Kembali ke papan",
+  "fullscreen": "Layar penuh",
+  "exitFullscreen": "Keluar dari layar penuh",
+  "help": "Bantuan"
 }

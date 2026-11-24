@@ -10,5 +10,8 @@
   "saving": "Salvando…",
   "failed": "Não foi possível salvar",
   "tooLarge": "A lousa é grande demais",
-  "back": "Voltar às lousas"
+  "back": "Voltar às lousas",
+  "fullscreen": "Tela cheia",
+  "exitFullscreen": "Sair da tela cheia",
+  "help": "Ajuda"
 }

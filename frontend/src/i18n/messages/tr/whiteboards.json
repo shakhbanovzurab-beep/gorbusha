@@ -10,5 +10,8 @@
   "saving": "Kaydediliyor…",
   "failed": "Kaydedilemedi",
   "tooLarge": "Pano çok büyük",
-  "back": "Panolara dön"
+  "back": "Panolara dön",
+  "fullscreen": "Tam ekran",
+  "exitFullscreen": "Tam ekrandan çık",
+  "help": "Yardım"
 }

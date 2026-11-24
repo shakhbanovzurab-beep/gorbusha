@@ -2,6 +2,13 @@ import type { Scene } from "../domain/contract";
 
 export type SaveState = "loading" | "saved" | "saving" | "failed" | "too_large";
 export type Person = { user_id: string; name: string };
+
+/** One person even when they hold several live connections. */
+export function uniquePeople(people: Person[]): Person[] {
+  const byId = new Map<string, Person>();
+  for (const person of people) if (!byId.has(person.user_id)) byId.set(person.user_id, person);
+  return [...byId.values()];
+}
 export type Cursor = { identity: string; name: string; x: number; y: number };
 export type SessionState = { save: SaveState; self: string; people: Person[]; cursors: Cursor[] };
 

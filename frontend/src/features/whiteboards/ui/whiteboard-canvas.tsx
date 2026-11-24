@@ -133,7 +133,9 @@ export function WhiteboardCanvas({
           if (container.current) placeGrid(container.current, scrollX, scrollY, zoom.value);
         }}
         onPointerUpdate={({ pointer }) => session.pointer(pointer.x, pointer.y)}
-        renderTopRightUI={() => <WhiteboardTools editor={apiRef.current} title={title} save={save} />}
+        renderTopRightUI={() => (
+          <WhiteboardTools editor={apiRef.current} title={title} save={save} container={container} />
+        )}
         UIOptions={{
           canvasActions: {
             loadScene: false,
