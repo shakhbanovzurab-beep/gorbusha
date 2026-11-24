@@ -45,14 +45,25 @@ from gorbusha.features.catalog.domain.imports import PriceListKind, PriceListSta
 
 
 class VendorOut(BaseModel):
-    """An upstream vendor."""
+    """An upstream vendor with what it brought to the catalogue."""
 
     id: UUID
     name: str
+    price_lists: int
+    offers: int
+    last_uploaded_at: datetime | None
 
 
 class VendorIn(BaseModel):
     """A new vendor's name."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, Field(min_length=1, max_length=120)]
+
+
+class VendorRenameIn(BaseModel):
+    """The new name of an existing vendor."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -304,7 +315,13 @@ class CatalogDetailOut(BaseModel):
 
 
 def vendor_out(facts: VendorFacts) -> VendorOut:
-    return VendorOut(id=facts.id, name=facts.name)
+    return VendorOut(
+        id=facts.id,
+        name=facts.name,
+        price_lists=facts.price_lists,
+        offers=facts.offers,
+        last_uploaded_at=facts.last_uploaded_at,
+    )
 
 
 def import_out(facts: ImportFacts) -> ImportOut:
@@ -499,6 +516,25 @@ def _vendor_routes(router: APIRouter, vendors: Vendors, dependency: PricesDepend
     ) -> VendorOut:
         """Create a vendor unique by normalized name inside the account."""
         return vendor_out(await vendors.create(access.home, access.account_id, body.name))
+
+    @router.patch("/vendors/{vendor_id}")
+    async def rename_vendor(
+        vendor_id: UUID,
+        body: VendorRenameIn,
+        access: Annotated[AccountAccess, Depends(dependency)],
+    ) -> VendorOut:
+        """Rename a vendor; its price lists and offers stay."""
+        return vendor_out(
+            await vendors.rename(access.home, access.account_id, vendor_id, body.name)
+        )
+
+    @router.delete("/vendors/{vendor_id}", status_code=HTTPStatus.NO_CONTENT)
+    async def delete_vendor(
+        vendor_id: UUID, access: Annotated[AccountAccess, Depends(dependency)]
+    ) -> Response:
+        """Remove a vendor with its price lists; products shared with others stay."""
+        await vendors.delete(access.home, access.account_id, vendor_id)
+        return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
 def _price_list_routes(

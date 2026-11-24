@@ -134,6 +134,14 @@ and adds a priced offer for the products it names when one is missing.
 The printed date, currency, source cell and match confidence are stored when the row has
 them; filling the remaining source columns from every parser shape is the next step.
 
+## Suppliers
+
+The Suppliers tab lists every vendor with its price-list and offer counts and the date of
+the last upload. A vendor is created there or from the upload form; `PATCH
+/v1/catalog/vendors/{id}` renames it while its files and offers stay, and `DELETE` removes
+it together with its price lists and offers. Products that another vendor still offers stay
+in the catalogue and are re-priced from the remaining offers; orphan products disappear.
+
 ## Re-parsing and bulk actions
 
 `POST /v1/catalog/price-lists/{id}/refresh` queues the stored file again without a new

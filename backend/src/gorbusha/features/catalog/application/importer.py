@@ -381,6 +381,27 @@ async def _restock(
     return changed
 
 
+async def drop_orphan_products(session: AsyncSession, org_id: UUID, product_ids: set[UUID]) -> None:
+    """Delete the products that no offer mentions any more."""
+    if not product_ids:
+        return
+    still = set(
+        await session.scalars(
+            select(ProductOffer.product_id).where(
+                ProductOffer.org_id == org_id,
+                ProductOffer.product_id.in_(product_ids),
+            )
+        )
+    )
+    orphans = product_ids - still
+    if orphans:
+        await session.execute(
+            delete(CatalogProduct).where(
+                CatalogProduct.org_id == org_id, CatalogProduct.id.in_(orphans)
+            )
+        )
+
+
 async def recompute_listings(
     session: AsyncSession,
     org_id: UUID,

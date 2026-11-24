@@ -6,7 +6,6 @@ from http import HTTPStatus
 from uuid import UUID
 
 from sqlalchemy import delete, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
@@ -15,7 +14,10 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
-from gorbusha.features.catalog.application.importer import recompute_listings
+from gorbusha.features.catalog.application.importer import (
+    drop_orphan_products,
+    recompute_listings,
+)
 from gorbusha.features.catalog.application.tasks import (
     PARSE_PRICE_LIST,
     ParsePriceListPayload,
@@ -24,7 +26,6 @@ from gorbusha.features.catalog.application.tasks import (
 from gorbusha.features.catalog.application.vendors import vendor_name
 from gorbusha.features.catalog.domain.imports import PriceListKind
 from gorbusha.features.catalog.infrastructure.records import (
-    CatalogProduct,
     MarketListing,
     PriceList,
     PriceListImport,
@@ -281,7 +282,7 @@ class PriceLists:
                     MarketListing.product_id.in_(product_ids),
                 )
             )
-            await _drop_orphan_products(session, org_id, product_ids)
+            await drop_orphan_products(session, org_id, product_ids)
             await recompute_listings(session, org_id, product_ids, now)
 
     async def _enqueue(
@@ -327,28 +328,6 @@ class PriceLists:
             if current is not None:
                 current.status = "failed"
                 current.finished_at = now
-
-
-async def _drop_orphan_products(
-    session: AsyncSession, org_id: UUID, product_ids: set[UUID]
-) -> None:
-    if not product_ids:
-        return
-    still = set(
-        await session.scalars(
-            select(ProductOffer.product_id).where(
-                ProductOffer.org_id == org_id,
-                ProductOffer.product_id.in_(product_ids),
-            )
-        )
-    )
-    orphans = product_ids - still
-    if orphans:
-        await session.execute(
-            delete(CatalogProduct).where(
-                CatalogProduct.org_id == org_id, CatalogProduct.id.in_(orphans)
-            )
-        )
 
 
 def _facts(record: PriceList, name: str) -> PriceListFacts:

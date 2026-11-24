@@ -1622,6 +1622,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/vendors/{vendor_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Vendor
+         * @description Remove a vendor with its price lists; products shared with others stay.
+         */
+        delete: operations["delete_vendor_v1_catalog_vendors__vendor_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename Vendor
+         * @description Rename a vendor; its price lists and offers stay.
+         */
+        patch: operations["rename_vendor_v1_catalog_vendors__vendor_id__patch"];
+        trace?: never;
+    };
     "/v1/catalog/price-lists": {
         parameters: {
             query?: never;
@@ -17268,7 +17292,7 @@ export interface components {
         };
         /**
          * VendorOut
-         * @description An upstream vendor.
+         * @description An upstream vendor with what it brought to the catalogue.
          */
         VendorOut: {
             /**
@@ -17276,6 +17300,20 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Name */
+            name: string;
+            /** Price Lists */
+            price_lists: number;
+            /** Offers */
+            offers: number;
+            /** Last Uploaded At */
+            last_uploaded_at: string | null;
+        };
+        /**
+         * VendorRenameIn
+         * @description The new name of an existing vendor.
+         */
+        VendorRenameIn: {
             /** Name */
             name: string;
         };
@@ -20718,6 +20756,76 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_vendor_v1_catalog_vendors__vendor_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                vendor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_vendor_v1_catalog_vendors__vendor_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                vendor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorRenameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

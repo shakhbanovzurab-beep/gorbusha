@@ -6,10 +6,12 @@ import {
   createPriceList,
   createVendor,
   deletePriceList,
+  deleteVendor,
   listPriceLists,
   listVendors,
   readPriceList,
   refreshPriceList,
+  renameVendor,
   replacePriceList,
   uploadPriceList,
 } from "../api/prices-api";
@@ -25,6 +27,8 @@ interface PricesState {
   catalogRevision: number;
   load: () => Promise<void>;
   addSupplier: (name: string) => Promise<Supplier>;
+  renameSupplier: (id: string, name: string) => Promise<void>;
+  removeSupplier: (id: string) => Promise<void>;
   importFiles: (entries: ImportEntry[]) => Promise<void>;
   replaceFile: (id: string, file: File) => Promise<void>;
   refreshPriceList: (id: string) => Promise<void>;
@@ -68,6 +72,29 @@ export const usePricesStore = create<PricesState>((set, get) => ({
       if (found) return found;
       throw error;
     }
+  },
+
+  renameSupplier: async (id, name) => {
+    const updated = await renameVendor(id, name);
+    set((state) => ({
+      suppliers: state.suppliers.map((supplier) => (supplier.id === id ? updated : supplier)),
+    }));
+  },
+
+  removeSupplier: async (id) => {
+    await deleteVendor(id);
+    set((state) => {
+      const products = { ...state.products };
+      for (const list of state.priceLists) {
+        if (list.supplier_id === id) delete products[list.id];
+      }
+      return {
+        suppliers: state.suppliers.filter((supplier) => supplier.id !== id),
+        priceLists: state.priceLists.filter((list) => list.supplier_id !== id),
+        products,
+        catalogRevision: state.catalogRevision + 1,
+      };
+    });
   },
 
   importFiles: async (entries) => {
