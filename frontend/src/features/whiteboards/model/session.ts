@@ -24,7 +24,7 @@ export class WhiteboardSession {
   private patchTimer: number | undefined;
   private lastCursor = 0;
   private self = "";
-  private state: SessionState = { save: "loading", people: [], cursors: [] };
+  private state: SessionState = { save: "loading", self: "", people: [], cursors: [] };
   private readonly stateListeners = new Set<() => void>();
   private readonly remoteListeners = new Set<(scene: Scene) => void>();
   private readonly saver: SceneSaver;
@@ -111,8 +111,10 @@ export class WhiteboardSession {
     } catch {
       return;
     }
-    if (message.type === "hello") this.self = message.user_id;
-    else if (message.type === "presence") this.update({ people: message.people });
+    if (message.type === "hello") {
+      this.self = message.user_id;
+      this.update({ self: message.user_id });
+    } else if (message.type === "presence") this.update({ people: message.people });
     else if (message.type === "joined") this.join(message.user_id, message.name);
     else if (message.type === "left") this.leave(message.user_id);
     else if (message.type === "cursor") this.cursor(message);

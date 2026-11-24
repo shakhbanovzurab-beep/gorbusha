@@ -82,16 +82,18 @@ export function WhiteboardCanvas({
   useEffect(() => {
     apiRef.current?.updateScene({
       collaborators: new Map<SocketId, Collaborator>(
-        state.cursors.map((cursor) => [
-          cursor.identity as SocketId,
-          {
-            username: cursor.name,
-            pointer: { x: cursor.x, y: cursor.y, tool: "pointer" },
-          },
-        ]),
+        state.cursors
+          .filter((cursor) => cursor.identity !== state.self)
+          .map((cursor) => [
+            cursor.identity as SocketId,
+            {
+              username: cursor.name,
+              pointer: { x: cursor.x, y: cursor.y, tool: "pointer" },
+            },
+          ]),
       ),
     });
-  }, [state.cursors]);
+  }, [state.cursors, state.self]);
 
   function changed(elements: readonly OrderedExcalidrawElement[], state: AppState, files: BinaryFiles) {
     const api = apiRef.current;

@@ -3,7 +3,7 @@ import type { Scene } from "../domain/contract";
 export type SaveState = "loading" | "saved" | "saving" | "failed" | "too_large";
 export type Person = { user_id: string; name: string };
 export type Cursor = { identity: string; name: string; x: number; y: number };
-export type SessionState = { save: SaveState; people: Person[]; cursors: Cursor[] };
+export type SessionState = { save: SaveState; self: string; people: Person[]; cursors: Cursor[] };
 
 export const PATCH_MS = 80;
 export const SAVE_MS = 900;
