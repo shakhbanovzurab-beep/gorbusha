@@ -15,6 +15,10 @@ const keys = {
   message: (id: string | null) => ["mail", "message", id] as const,
 };
 
+export function useMailbox() {
+  return useQuery({ queryKey: ["mail", "mailbox"], queryFn: mailApi.mailbox, retry: false });
+}
+
 export function useMailFolders() {
   return useQuery({ queryKey: keys.folders, queryFn: mailApi.folders });
 }
@@ -42,6 +46,22 @@ export function useSyncMail() {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["mail"] });
     },
+  });
+}
+
+export function useMailInsights(folder: string | null) {
+  return useQuery({
+    queryKey: ["mail", "insights", folder],
+    queryFn: () => mailApi.insights(folder),
+    enabled: folder !== null,
+  });
+}
+
+export function useMailInsight(id: string | null) {
+  return useQuery({
+    queryKey: ["mail", "insight", id],
+    queryFn: () => mailApi.insight(id as string),
+    enabled: id !== null,
   });
 }
 

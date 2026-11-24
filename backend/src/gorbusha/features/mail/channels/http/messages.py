@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.mail.application.insights import MailInsight, MailInsightSummary
 from gorbusha.features.mail.application.mail import (
     AddressFacts,
     FlagChange,
@@ -101,6 +102,25 @@ class MailAttachmentLinkOut(BaseModel):
     content_type: str
 
 
+class MailInsightOut(BaseModel):
+    summary: str
+    key_points: list[str]
+    next_step: str | None
+    reply_by: datetime | None
+    waiting: bool
+    priority: str
+    labels: list[str]
+    draft: str | None
+
+
+class MailInsightSummaryOut(BaseModel):
+    message_id: UUID
+    next_step: str | None
+    reply_by: datetime | None
+    waiting: bool
+    priority: str
+
+
 class MoveBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -161,12 +181,57 @@ def detail_out(detail: MessageDetail) -> MailMessageDetailOut:
     )
 
 
+def insight_summary_out(facts: MailInsightSummary) -> MailInsightSummaryOut:
+    return MailInsightSummaryOut(
+        message_id=facts.message_id,  # type: ignore[arg-type]
+        next_step=facts.next_step,
+        reply_by=facts.reply_by,
+        waiting=facts.waiting,
+        priority=facts.priority,
+    )
+
+
+def insight_out(facts: MailInsight) -> MailInsightOut:
+    return MailInsightOut(
+        summary=facts.summary,
+        key_points=list(facts.key_points),
+        next_step=facts.next_step,
+        reply_by=facts.reply_by,
+        waiting=facts.waiting,
+        priority=facts.priority,
+        labels=list(facts.labels),
+        draft=facts.draft,
+    )
+
+
+def _insight_routes(router: APIRouter, mail: Mail, access: object) -> None:
+    @router.get("/insights")
+    async def list_insights(
+        who: Annotated[MailAccess, Depends(access)], folder_id: UUID | None = None
+    ) -> list[MailInsightSummaryOut]:
+        rows = await mail.insights(who.home, who.account_id, folder_id)
+        return [insight_summary_out(row) for row in rows]
+
+    @router.get("/messages/{message_id}/insight")
+    async def read_insight(
+        who: Annotated[MailAccess, Depends(access)], message_id: UUID
+    ) -> MailInsightOut:
+        return insight_out(await mail.insight(who.home, who.account_id, message_id))
+
+    @router.post("/messages/{message_id}/move")
+    async def move_message(
+        who: Annotated[MailAccess, Depends(access)], message_id: UUID, body: MoveBody
+    ) -> MailMessageOut:
+        return message_out(await mail.move(who.home, who.account_id, message_id, body.folder_id))
+
+
 def build_mail_router(
     mail: Mail, transactions: HomeTransactions, ports: PortDirectory
 ) -> APIRouter:
     """The account's mailbox routes."""
     router = APIRouter(prefix="/v1/mail", tags=["mail"])
     access = require_mail(transactions, ports)
+    _insight_routes(router, mail, access)
 
     @router.get("/folders")
     async def list_folders(who: Annotated[MailAccess, Depends(access)]) -> list[MailFolderOut]:
@@ -206,12 +271,6 @@ def build_mail_router(
             FlagChange(seen=body.seen, starred=body.starred, deleted=body.deleted),
         )
         return message_out(facts)
-
-    @router.post("/messages/{message_id}/move")
-    async def move_message(
-        who: Annotated[MailAccess, Depends(access)], message_id: UUID, body: MoveBody
-    ) -> MailMessageOut:
-        return message_out(await mail.move(who.home, who.account_id, message_id, body.folder_id))
 
     @router.get("/attachments/{attachment_id}")
     async def download_attachment(

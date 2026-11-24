@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Plus, RefreshCw, Search } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -14,6 +15,8 @@ import {
   downloadAttachment,
   useMailFlags,
   useMailFolders,
+  useMailInsight,
+  useMailInsights,
   useMailMessage,
   useMailMessages,
   useMoveMail,
@@ -22,9 +25,9 @@ import {
 } from "../model/use-mail";
 import { ComposeDialog, type Draft, emptyDraft, replyDraft } from "./compose-dialog";
 import { FolderList } from "./folder-list";
+import { MailboxCard } from "./mailbox-card";
 import { MessageList } from "./message-list";
 import { MessageReader } from "./message-reader";
-
 export function MailScreen() {
   const t = useTranslations("mail");
   const folders = useMailFolders();
@@ -36,6 +39,9 @@ export function MailScreen() {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const messages = useMailMessages(folder, query);
   const detail = useMailMessage(chosen);
+  const insight = useMailInsight(chosen);
+  const insights = useMailInsights(folder);
+  const [focus, setFocus] = useState(true);
   const flags = useMailFlags();
   const move = useMoveMail();
   const send = useSendMail();
@@ -56,6 +62,15 @@ export function MailScreen() {
     const inbox = folders.data.find((item) => item.role === "inbox") ?? folders.data[0];
     setFolder(inbox.id);
   }, [folder, folders.data]);
+
+  const insightMap = new Map((insights.data ?? []).map((item) => [item.message_id, item]));
+  const allMessages = messages.data ?? [];
+  const waiting = (insights.data ?? []).filter((item) => item.waiting || item.priority === "high");
+  const shown = focus
+    ? waiting
+        .map((item) => allMessages.find((message) => message.id === item.message_id))
+        .filter((message) => message !== undefined)
+    : allMessages;
 
   const reply = (message: MailDetail) => {
     setDraft(replyDraft(message));
@@ -98,7 +113,8 @@ export function MailScreen() {
       </header>
 
       <div className="grid min-h-0 flex-1 gap-4 md:grid-cols-[12rem_20rem_minmax(0,1fr)]">
-        <aside className="min-h-0 overflow-auto rounded-xl border p-2">
+        <aside className="flex min-h-0 flex-col gap-2 overflow-auto rounded-xl border p-2">
+          <MailboxCard />
           {folders.isLoading ? (
             <Spinner className="mx-auto my-6" />
           ) : (
@@ -106,13 +122,31 @@ export function MailScreen() {
           )}
         </aside>
 
-        <section className="min-h-0 overflow-auto rounded-xl border">
-          <MessageList
-            messages={messages.data ?? []}
-            chosen={chosen}
-            onChoose={setChosen}
-            loading={messages.isLoading || sync.isPending}
-          />
+        <section className="flex min-h-0 flex-col overflow-hidden rounded-xl border">
+          <div className="flex gap-1 border-b p-2">
+            <Button variant={focus ? "secondary" : "ghost"} size="sm" className="flex-1" onClick={() => setFocus(true)}>
+              {t("inbox.needsYou")}
+              <Badge variant="outline">{waiting.length}</Badge>
+            </Button>
+            <Button
+              variant={focus ? "ghost" : "secondary"}
+              size="sm"
+              className="flex-1"
+              onClick={() => setFocus(false)}
+            >
+              {t("inbox.allMail")}
+              <Badge variant="outline">{allMessages.length}</Badge>
+            </Button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-auto">
+            <MessageList
+              messages={shown}
+              chosen={chosen}
+              onChoose={setChosen}
+              loading={messages.isLoading || sync.isPending}
+              insights={insightMap}
+            />
+          </div>
         </section>
 
         <section className="min-h-0 overflow-hidden rounded-xl border">
@@ -136,6 +170,16 @@ export function MailScreen() {
                 }
               }}
               onDownload={(id) => void downloadAttachment(id)}
+              insight={insight.data ?? null}
+              onDraft={(text) => {
+                setDraft({
+                  ...emptyDraft(),
+                  subject: "Re: " + (detail.data?.subject ?? ""),
+                  to: detail.data?.from_address ?? "",
+                  text,
+                });
+                setComposeOpen(true);
+              }}
             />
           ) : (
             <p className="p-6 text-muted-foreground text-sm">{t("inbox.noSelection")}</p>

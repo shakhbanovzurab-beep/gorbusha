@@ -1096,6 +1096,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/mail/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Insights */
+        get: operations["list_insights_v1_mail_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/messages/{message_id}/insight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Insight */
+        get: operations["read_insight_v1_mail_messages__message_id__insight_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/messages/{message_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Message */
+        post: operations["move_message_v1_mail_messages__message_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/mail/folders": {
         parameters: {
             query?: never;
@@ -1163,23 +1214,6 @@ export interface paths {
         head?: never;
         /** Change Message */
         patch: operations["change_message_v1_mail_messages__message_id__patch"];
-        trace?: never;
-    };
-    "/v1/mail/messages/{message_id}/move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Move Message */
-        post: operations["move_message_v1_mail_messages__message_id__move_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/v1/mail/attachments/{attachment_id}": {
@@ -11077,6 +11111,41 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** MailInsightOut */
+        MailInsightOut: {
+            /** Summary */
+            summary: string;
+            /** Key Points */
+            key_points: string[];
+            /** Next Step */
+            next_step: string | null;
+            /** Reply By */
+            reply_by: string | null;
+            /** Waiting */
+            waiting: boolean;
+            /** Priority */
+            priority: string;
+            /** Labels */
+            labels: string[];
+            /** Draft */
+            draft: string | null;
+        };
+        /** MailInsightSummaryOut */
+        MailInsightSummaryOut: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Next Step */
+            next_step: string | null;
+            /** Reply By */
+            reply_by: string | null;
+            /** Waiting */
+            waiting: boolean;
+            /** Priority */
+            priority: string;
+        };
         /** MailMessageDetailOut */
         MailMessageDetailOut: {
             /**
@@ -19332,6 +19401,112 @@ export interface operations {
             };
         };
     };
+    list_insights_v1_mail_insights_get: {
+        parameters: {
+            query?: {
+                folder_id?: string | null;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailInsightSummaryOut"][];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_insight_v1_mail_messages__message_id__insight_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailInsightOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    move_message_v1_mail_messages__message_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailMessageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_folders_v1_mail_folders_get: {
         parameters: {
             query?: never;
@@ -19481,44 +19656,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MailFlagsBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MailMessageOut"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    move_message_v1_mail_messages__message_id__move_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Portal-Role"?: string | null;
-                authorization?: string | null;
-            };
-            path: {
-                message_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MoveBody"];
             };
         };
         responses: {

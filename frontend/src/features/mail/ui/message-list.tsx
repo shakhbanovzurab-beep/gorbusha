@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { Paperclip, Star } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
-import type { MailMessage } from "../domain/contract";
+import type { MailInsightSummary, MailMessage } from "../domain/contract";
 
 function who(message: MailMessage) {
   return message.from_name || message.from_address;
@@ -15,11 +15,13 @@ export function MessageList({
   chosen,
   onChoose,
   loading,
+  insights,
 }: {
   messages: MailMessage[];
   chosen: string | null;
   onChoose: (id: string) => void;
   loading: boolean;
+  insights?: Map<string, MailInsightSummary>;
 }) {
   const t = useTranslations("mail");
   const format = useFormatter();
@@ -48,7 +50,12 @@ export function MessageList({
                 {format.dateTime(new Date(message.sent_at), { month: "short", day: "numeric" })}
               </time>
             </span>
-            <span className="min-w-0 truncate text-sm">{message.subject || "—"}</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-sm">{message.subject || "—"}</span>
+              {insights?.get(message.id)?.waiting ? (
+                <span className="shrink-0 rounded-full bg-primary/10 px-1.5 text-[10px] text-primary">Leo</span>
+              ) : null}
+            </span>
             <span className="line-clamp-1 text-muted-foreground text-xs">{message.snippet}</span>
           </button>
         </li>

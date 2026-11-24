@@ -22,6 +22,12 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import Disposition, ObjectStorage
 from gorbusha.features.files.contracts import FILE_READER, FileUnreadableError
+from gorbusha.features.mail.application.insights import (
+    MailInsight,
+    MailInsightSummary,
+    insight_of,
+    summary_of,
+)
 from gorbusha.features.mail.domain.parsing import (
     OutgoingMessage,
     ParsedAttachment,
@@ -214,6 +220,50 @@ class Mail:
                 for item in attachments
             ),
         )
+
+    async def insights(
+        self, home: Home, org_id: UUID, folder_id: UUID | None
+    ) -> tuple[MailInsightSummary, ...]:
+        """Leo's triage of the messages in a folder, most urgent first."""
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=True
+        ) as session:
+            folder = await self._folder(session, org_id, folder_id, "inbox")
+            rows = list(
+                await session.scalars(
+                    select(Message)
+                    .where(
+                        Message.org_id == org_id,
+                        Message.folder_id == folder.id,
+                        ~Message.deleted,
+                    )
+                    .order_by(Message.sent_at.desc())
+                    .limit(50)
+                )
+            )
+        found = [summary_of(row) for row in rows]
+        return tuple(
+            sorted(
+                found,
+                key=lambda item: (
+                    0 if item.waiting else 1,
+                    0 if item.reply_by is None else 1,
+                    item.reply_by or item.message_id,
+                ),
+            )
+        )
+
+    async def insight(self, home: Home, org_id: UUID, message_id: UUID) -> MailInsight:
+        """Leo's reading of one of the account's messages."""
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=True
+        ) as session:
+            row = await session.scalar(
+                select(Message).where(Message.id == message_id, Message.org_id == org_id)
+            )
+        if row is None:
+            raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
+        return insight_of(row)
 
     async def move(
         self, home: Home, org_id: UUID, message_id: UUID, folder_id: UUID

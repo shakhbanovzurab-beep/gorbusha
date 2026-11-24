@@ -1,7 +1,16 @@
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 
-import type { Flags, MailDetail, MailFolder, MailMessage, SendMail } from "../domain/contract";
+import type {
+  Flags,
+  Mailbox,
+  MailDetail,
+  MailFolder,
+  MailInsight,
+  MailInsightSummary,
+  MailMessage,
+  SendMail,
+} from "../domain/contract";
 
 const panel = () =>
   ({
@@ -11,6 +20,7 @@ const panel = () =>
 const message = (id: string) => ({ params: { path: { message_id: id } } });
 
 export const mailApi = {
+  mailbox: (): Promise<Mailbox> => dataOf(apiClient.GET("/v1/mail/mailbox", { headers: panel() })),
   folders: (): Promise<MailFolder[]> => dataOf(apiClient.GET("/v1/mail/folders", { headers: panel() })),
   sync: (): Promise<{ folders: number; messages: number }> =>
     dataOf(apiClient.POST("/v1/mail/sync", { headers: panel() })),
@@ -36,6 +46,20 @@ export const mailApi = {
       apiClient.GET("/v1/mail/attachments/{attachment_id}", {
         headers: panel(),
         params: { path: { attachment_id: id } },
+      }),
+    ),
+  insights: (folderId: string | null): Promise<MailInsightSummary[]> =>
+    dataOf(
+      apiClient.GET("/v1/mail/insights", {
+        headers: panel(),
+        params: { query: { folder_id: folderId ?? undefined } },
+      }),
+    ),
+  insight: (id: string): Promise<MailInsight> =>
+    dataOf(
+      apiClient.GET("/v1/mail/messages/{message_id}/insight", {
+        headers: panel(),
+        ...message(id),
       }),
     ),
   move: (id: string, folderId: string): Promise<MailMessage> =>

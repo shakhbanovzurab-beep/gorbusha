@@ -46,3 +46,32 @@ export type SendMail = {
 };
 
 export type Flags = { seen?: boolean; starred?: boolean; deleted?: boolean };
+
+export type MailInsight = {
+  summary: string;
+  key_points: string[];
+  next_step: string | null;
+  reply_by: string | null;
+  waiting: boolean;
+  priority: string;
+  labels: string[];
+  draft: string | null;
+};
+
+export type MailInsightSummary = {
+  message_id: string;
+  next_step: string | null;
+  reply_by: string | null;
+  waiting: boolean;
+  priority: string;
+};
+
+export type Mailbox = {
+  address: string;
+  status: string;
+  imap_host: string;
+  imap_port: number;
+  smtp_host: string;
+  smtp_port: number;
+  last_error: string | null;
+};

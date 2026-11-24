@@ -5,7 +5,8 @@ import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 
-import type { MailDetail } from "../domain/contract";
+import type { MailDetail, MailInsight } from "../domain/contract";
+import { LeoMailInsight } from "./leo-mail-insight";
 
 export function MessageReader({
   message,
@@ -14,6 +15,8 @@ export function MessageReader({
   onDownload,
   onArchive,
   onTrash,
+  insight,
+  onDraft,
 }: {
   message: MailDetail;
   onReply: (message: MailDetail) => void;
@@ -21,6 +24,8 @@ export function MessageReader({
   onDownload: (attachmentId: string) => void;
   onArchive: (message: MailDetail) => void;
   onTrash: (message: MailDetail) => void;
+  insight: MailInsight | null;
+  onDraft: (text: string) => void;
 }) {
   const t = useTranslations("mail");
   return (
@@ -50,6 +55,11 @@ export function MessageReader({
           </Button>
         </div>
       </header>
+      {insight ? (
+        <div className="border-b p-3">
+          <LeoMailInsight insight={insight} onDraft={onDraft} />
+        </div>
+      ) : null}
       <div className="min-h-0 flex-1 overflow-auto p-4">
         {message.body_html ? (
           <iframe
