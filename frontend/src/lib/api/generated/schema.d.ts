@@ -1441,7 +1441,7 @@ export interface paths {
         put?: never;
         /**
          * Run Query
-         * @description Run the restricted grammar; the account predicate is injected by the runner.
+         * @description Run one SELECT; row-level security keeps it inside the account.
          */
         post: operations["run_query_v1_catalog_query_post"];
         delete?: never;

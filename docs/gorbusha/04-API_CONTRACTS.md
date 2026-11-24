@@ -175,11 +175,15 @@ supplier's sale price; purchase price and markup are never selected.
 | POST | `/v1/catalog/automation/run` | — | `{run_id}` (202) |
 | GET | `/v1/catalog/automation/runs` | `?cursor=` | `{items: Run[], next_cursor}` |
 
-**SQL grammar:** `SELECT <columns|*> FROM products [WHERE <condition> [AND ...]] [ORDER BY <column> [ASC|DESC]]
-[LIMIT <n>]`. Columns: `name, brand, category, best_price, best_supplier, country, offers_count, stock, markup,
-sale_price, margin, updated_at`. Only one table, no functions, no joins, no subqueries, max 1 000 rows, 5 s
-timeout, read-only, account predicate injected. An error is a 200 with `error` text (the UI renders it) or a
-422 for a malformed body; keep one shape.
+**SQL:** one read-only `SELECT`/`WITH` over the catalogue tables: `products` (the view with
+`name, brand, category, best_price, best_supplier, country, offers_count, stock, markup, sale_price, margin,
+updated_at`), `catalog_products`, `catalog_product_aliases`, `product_offers`, `vendors`, `price_lists`,
+`price_list_imports`, `markup_rules`, `markup_overrides`, `market_listings`, `catalog_views`,
+`catalog_exports`, `catalog_automation`, `catalog_runs`, `analytics_catalog_health`. Joins, CTEs and aggregates are
+allowed; writes, DDL, comments, schema-qualified/system tables and scope-changing functions are refused. The
+statement runs in a read-only transaction, row-level security supplies the account predicate, and the result is
+capped at 1 000 rows. An error is a 200 with `error` text (the UI renders it) or a 422 for a malformed body;
+keep one shape.
 
 **Export:** `xlsx|csv|md|pdf`; small exports stream synchronously; large ones return a job and a signed URL.
 The UI can keep building small files client-side; the server export is the source for large sets.

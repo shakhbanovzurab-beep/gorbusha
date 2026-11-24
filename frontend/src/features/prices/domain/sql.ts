@@ -1,4 +1,4 @@
-/** Columns the SQL console exposes over the built catalogue; the server owns the same list. */
+/** The columns of the `products` view; the catalogue tables themselves are described by CATALOG_SCHEMA. */
 export const SQL_COLUMNS = [
   "name",
   "brand",
@@ -27,23 +27,17 @@ export interface SqlResult {
 
 const REFUSALS: Record<string, string> = {
   statement_too_long: "Запрос слишком длинный.",
-  select_expected: "Запрос должен начинаться с SELECT.",
-  from_expected: "После списка колонок нужно FROM products.",
-  products_only: "Доступна только таблица products.",
-  by_expected: "После ORDER нужно BY.",
-  order_column_expected: "Укажите колонку для сортировки.",
-  limit_number: "После LIMIT нужно число.",
-  limit_range: "LIMIT должен быть от 1 до 1000.",
-  column_unknown:
-    "Неизвестная колонка. Доступны: name, brand, category, best_price, best_supplier, country, offers_count, stock, markup, sale_price, margin, updated_at.",
-  operator_expected: "После колонки нужен оператор: =, !=, <, <=, >, >= или LIKE.",
-  value_expected: "После оператора нужно значение.",
-  text_value_expected: "Текстовое значение пишется в кавычках: 'Apple'.",
-  date_value_expected: "Дата пишется в формате ISO: '2026-01-31'.",
-  number_value_expected: "Для этой колонки нужно число.",
-  token_unexpected: "Не удалось разобрать запрос: лишний фрагмент.",
-  trailing_text: "После запроса остался лишний текст.",
-  query_failed: "Запрос не выполнился. Проверьте колонки и значения.",
+  select_expected: "Запрос должен начинаться с SELECT (или WITH).",
+  multiple_statements: "В одном запросе можно выполнить только один SELECT.",
+  comments_not_allowed: "Комментарии в запросе не поддерживаются.",
+  quoted_identifier_not_allowed: "Имена таблиц и колонок в кавычках не поддерживаются.",
+  keyword_not_allowed: "Запрос может только читать данные: изменение схемы и данных запрещено.",
+  function_not_allowed: "Эта функция запрещена в SQL-консоли.",
+  schema_not_allowed: "Системные схемы недоступны.",
+  table_not_allowed:
+    "Доступны таблицы каталога: products, catalog_products, catalog_product_aliases, product_offers, vendors, price_lists, price_list_imports, markup_rules, markup_overrides, market_listings, catalog_views, catalog_exports, catalog_automation, catalog_runs и analytics_catalog_health.",
+  token_unexpected: "Не удалось разобрать запрос: проверьте кавычки и знаки.",
+  query_failed: "Запрос не выполнился. Проверьте таблицы, колонки и значения.",
 };
 
 export function sqlErrorMessage(code: string): string {

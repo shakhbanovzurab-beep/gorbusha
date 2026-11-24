@@ -7,7 +7,8 @@ import { tags } from "@lezer/highlight";
 import { Play } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { SQL_COLUMNS } from "@/features/prices/domain/sql";
+
+import { SQL_SCHEMA } from "../domain/sql-schema";
 
 interface SqlEditorProps {
   value: string;
@@ -27,6 +28,8 @@ const loadCodeMirror = () =>
     import("@codemirror/state"),
     import("@codemirror/view"),
   ]);
+
+const SCHEMA = Object.fromEntries(SQL_SCHEMA.map((table) => [table.name, table.columns.map((column) => column.name)]));
 
 /** A VS Code-like SQL editor: PostgreSQL highlighting, keyword/column completion and Mod-Enter to run. */
 export function SqlEditor({ value, onChange, onRun, action }: SqlEditorProps) {
@@ -129,7 +132,7 @@ export function SqlEditor({ value, onChange, onRun, action }: SqlEditorProps) {
             autocompletion({ activateOnTyping: true }),
             sql({
               dialect: PostgreSQL,
-              schema: { products: [...SQL_COLUMNS] },
+              schema: SCHEMA,
               defaultTable: "products",
               upperCaseKeywords: true,
             }),

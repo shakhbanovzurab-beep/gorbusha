@@ -867,8 +867,9 @@ standby + PITR, managed Valkey replica, bucket versioning/lifecycle, LiveKit res
 - **Telegram:** bot token encrypted with Fernet; webhook secret checked; no token in logs.
 - **Files:** presigned URLs short-lived, content-type/length pinned; downloads through the edge with
   `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`; no executable previews.
-- **SQL console:** read-only transaction, one allowlisted view, allowlisted columns, no functions/joins,
-  max rows, statement timeout, account predicate; the parser rejects anything outside the grammar.
+- **SQL console:** read-only transaction over an allowlist of catalogue tables (the `products` view is
+  `security_invoker`), writes/DDL/comments/system schemas and scope-changing functions refused, plan checked for
+  foreign relations, max rows, statement timeout; row-level security supplies the account predicate.
 - **PII:** no personal data in logs/metrics/traces; account ids only; email HMAC outside the home; export and
   deletion registry; retention by table.
 - **Cross-border:** AI calls only with the person's consent; the decision and consent are recorded; no

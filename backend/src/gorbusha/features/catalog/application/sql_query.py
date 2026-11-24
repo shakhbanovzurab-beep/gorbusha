@@ -1,75 +1,122 @@
-"""The restricted catalogue SQL (G1.6): a small grammar, never raw SQL to the database.
+"""Read-only SQL over the catalogue (G1.6).
 
-`SELECT <columns|*> FROM products [WHERE <condition> [AND ...]]
-[ORDER BY <column> [ASC|DESC]] [LIMIT n]`
-with one table, no functions, joins, subqueries or semicolon. The account predicate is
-injected by the runner, so the query can only see the supplier's own catalogue.
+The console runs one `SELECT`/`WITH` statement against the catalogue tables in a
+read-only transaction. The account predicate comes from row-level security, not from the
+statement: the runner only checks that the query touches allowlisted tables and no
+function that could change the transaction's scope.
 """
 
 import re
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, func, select
-from sqlalchemy.orm import aliased
+from sqlalchemy import text
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.catalog.infrastructure.records import (
-    CatalogProduct,
-    MarketListing,
-    ProductOffer,
-    Vendor,
-)
 
 MAX_ROWS = 1000
 MAX_LENGTH = 4000
-TOKEN = re.compile(
-    r"\s*(?:(?P<string>'(?:[^']|'')*')|(?P<number>-?\d+(?:\.\d+)?)"
-    r"|(?P<ident>[A-Za-z_][A-Za-z0-9_]*)|(?P<op><=|>=|!=|=|<|>)|(?P<comma>,)|(?P<star>\*))"
+ALLOWED_TABLES = frozenset(
+    {
+        "products",
+        "catalog_products",
+        "catalog_product_aliases",
+        "product_offers",
+        "vendors",
+        "price_lists",
+        "price_list_imports",
+        "markup_rules",
+        "markup_overrides",
+        "market_listings",
+        "catalog_views",
+        "catalog_exports",
+        "catalog_automation",
+        "catalog_runs",
+        "analytics_catalog_health",
+    }
 )
-TEXT_COLUMNS = frozenset({"name", "brand", "category", "best_supplier", "country"})
-NUMBER_COLUMNS = frozenset(
-    {"best_price", "offers_count", "stock", "markup", "sale_price", "margin"}
+ALLOWED_SCHEMAS = frozenset({"public"})
+FORBIDDEN_WORDS = frozenset(
+    {
+        "insert",
+        "update",
+        "delete",
+        "drop",
+        "alter",
+        "create",
+        "truncate",
+        "grant",
+        "revoke",
+        "copy",
+        "call",
+        "do",
+        "set",
+        "reset",
+        "vacuum",
+        "analyze",
+        "explain",
+        "lock",
+        "listen",
+        "notify",
+        "load",
+        "refresh",
+        "reindex",
+        "cluster",
+        "discard",
+        "prepare",
+        "execute",
+        "deallocate",
+        "begin",
+        "commit",
+        "rollback",
+        "savepoint",
+        "release",
+        "merge",
+        "into",
+    }
 )
-DATE_COLUMNS = frozenset({"updated_at"})
-COLUMNS = TEXT_COLUMNS | NUMBER_COLUMNS | DATE_COLUMNS
-DEFAULT_ORDER = "updated_at"
+FORBIDDEN_FUNCTIONS = frozenset(
+    {
+        "set_config",
+        "current_setting",
+        "nextval",
+        "setval",
+        "lo_import",
+        "lo_export",
+        "lo_unlink",
+        "dblink",
+        "dblink_connect",
+        "query_to_xml",
+        "database_to_xml",
+        "table_to_xml",
+        "cursor_to_xml",
+        "pg_sleep",
+        "pg_read_file",
+        "pg_ls_dir",
+        "pg_stat_file",
+        "pg_advisory_lock",
+        "pg_advisory_xact_lock",
+    }
+)
+FORBIDDEN_SCHEMAS = frozenset({"pg_catalog", "information_schema", "pg_toast"})
+WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_$]*")
+FOR_UPDATE = re.compile(r"\bfor\s+(?:no\s+key\s+update|key\s+share|update|share)\b")
 
 
 class SqlRefusalError(ValueError):
-    """The statement is outside the grammar; the route renders the message, not a trace."""
-
-
-@dataclass(frozen=True, slots=True)
-class Condition:
-    """One `column op value` predicate."""
-
-    column: str
-    operator: str
-    value: str | Decimal | datetime
-
-
-@dataclass(frozen=True, slots=True)
-class SqlQuery:
-    """The parsed statement."""
-
-    columns: tuple[str, ...]
-    conditions: tuple[Condition, ...]
-    order: str
-    descending: bool
-    limit: int
+    """The statement is outside the safe subset; the route renders the code."""
 
 
 @dataclass(frozen=True, slots=True)
 class SqlAnswer:
-    """What the catalogue SQL returns, including a readable refusal."""
+    """Columns, rows and a readable refusal; a malformed statement is not a 500."""
 
     columns: list[str]
     rows: list[list[object]]
@@ -86,235 +133,158 @@ class SqlRunner:
     async def run(self, home: Home, org_id: UUID, sql: str) -> SqlAnswer:
         started = time.perf_counter()
         try:
-            query = parse(sql)
-            columns, statement = _statement(query, org_id)
+            statement = _validated(sql)
         except SqlRefusalError as refusal:
             return SqlAnswer([], [], str(refusal), _elapsed(started))
         async with self._transactions.begin(
             TenancyScope(home, org_id=org_id), read_only=True
         ) as session:
             try:
-                result = await session.execute(statement)
-                rows = [list(row) for row in result.all()]
+                plan = await session.scalar(
+                    text(f"EXPLAIN (FORMAT JSON, VERBOSE true) {statement}")
+                )
+                _check_plan(plan)
+                result = await session.execute(
+                    text(
+                        f"SELECT * FROM ({statement}) AS catalogue_query "  # noqa: S608
+                        f"LIMIT {MAX_ROWS + 1}"
+                    )
+                )
+                keys = [str(key) for key in result.keys()]  # noqa: SIM118 — a SQLAlchemy keys view
+                rows = [[_cell(value) for value in row] for row in result.all()[:MAX_ROWS]]
+            except SqlRefusalError as refusal:
+                return SqlAnswer([], [], str(refusal), _elapsed(started))
             except Exception:  # noqa: BLE001 — a refused query never leaks the statement
                 return SqlAnswer([], [], "query_failed", _elapsed(started))
-        return SqlAnswer(columns, rows, None, _elapsed(started))
+        return SqlAnswer(_labels(keys), rows, None, _elapsed(started))
+
+
+def _validated(sql: str) -> str:
+    """Trim one trailing semicolon and refuse everything outside one read-only SELECT."""
+    clean = sql.strip()
+    if len(clean) > MAX_LENGTH:
+        raise SqlRefusalError("statement_too_long")
+    if clean.endswith(";"):
+        clean = clean[:-1].rstrip()
+    masked = _mask(clean)
+    lowered = masked.casefold()
+    if not re.match(r"\s*(select|with)\b", lowered):
+        raise SqlRefusalError("select_expected")
+    _check_words(lowered)
+    _check_functions(masked)
+    return clean
+
+
+def _check_words(lowered: str) -> None:
+    if any(re.search(rf"\b{word}\b", lowered) for word in FORBIDDEN_WORDS):
+        raise SqlRefusalError("keyword_not_allowed")
+    if FOR_UPDATE.search(lowered):
+        raise SqlRefusalError("keyword_not_allowed")
+
+
+def _check_functions(masked: str) -> None:
+    for match in WORD.finditer(masked):
+        name = match.group(0).casefold()
+        if name in FORBIDDEN_SCHEMAS:
+            raise SqlRefusalError("schema_not_allowed")
+        if (name in FORBIDDEN_FUNCTIONS or name.startswith("pg_")) and _followed_by_call(
+            masked, match.end()
+        ):
+            raise SqlRefusalError("function_not_allowed")
+
+
+def _mask(sql: str) -> str:
+    """Blank string literals, refuse comments, quoted identifiers, semicolons and dollar quoting."""
+    found: list[str] = []
+    position = 0
+    while position < len(sql):
+        if sql[position] == "'":
+            position = _skip_string(sql, position, found)
+            continue
+        _check_char(sql, position)
+        found.append(sql[position])
+        position += 1
+    return "".join(found)
+
+
+def _skip_string(sql: str, position: int, found: list[str]) -> int:
+    found.append(" ")
+    position += 1
+    while position < len(sql):
+        if sql[position] == "'":
+            if sql[position : position + 2] == "''":
+                found.append(" ")
+                position += 2
+                continue
+            found.append(" ")
+            return position + 1
+        found.append(" ")
+        position += 1
+    return position
+
+
+def _check_char(sql: str, position: int) -> None:
+    char = sql[position]
+    if char == '"':
+        raise SqlRefusalError("quoted_identifier_not_allowed")
+    if char == ";":
+        raise SqlRefusalError("multiple_statements")
+    if char == "$":
+        raise SqlRefusalError("token_unexpected")
+    if sql[position : position + 2] in {"--", "/*"}:
+        raise SqlRefusalError("comments_not_allowed")
+
+
+def _followed_by_call(sql: str, position: int) -> bool:
+    while position < len(sql) and sql[position].isspace():
+        position += 1
+    return position < len(sql) and sql[position] == "("
+
+
+def _check_plan(plan: Any) -> None:  # noqa: ANN401 — EXPLAIN returns JSON
+    """Refuse a query whose plan touches anything outside the catalogue."""
+    for schema, relation in _relations(plan):
+        if schema not in ALLOWED_SCHEMAS or relation not in ALLOWED_TABLES:
+            raise SqlRefusalError("table_not_allowed")
+
+
+def _relations(plan: Any) -> Iterable[tuple[str, str]]:  # noqa: ANN401 — EXPLAIN returns JSON
+    if isinstance(plan, dict):
+        relation = plan.get("Relation Name")
+        if isinstance(relation, str):
+            schema = plan.get("Schema")
+            yield (schema if isinstance(schema, str) else "public"), relation
+        for value in plan.values():
+            yield from _relations(value)
+    elif isinstance(plan, list):
+        for value in plan:
+            yield from _relations(value)
+
+
+def _labels(keys: list[str]) -> list[str]:
+    """Keep duplicate column labels distinct so every value reaches the browser."""
+    seen: dict[str, int] = {}
+    labels: list[str] = []
+    for key in keys:
+        count = seen.get(key, 0) + 1
+        seen[key] = count
+        labels.append(key if count == 1 else f"{key}_{count}")
+    return labels
+
+
+def _cell(value: object) -> object:
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, UUID):
+        return str(value)
+    if isinstance(value, bytes):
+        return value.hex()
+    if isinstance(value, (dict, list, bool, int, float)) or value is None:
+        return value
+    return str(value)
 
 
 def _elapsed(started: float) -> int:
     return int((time.perf_counter() - started) * 1000)
-
-
-def parse(sql: str) -> SqlQuery:
-    """Parse the restricted grammar; `SqlRefusalError` names what is outside it."""
-    if len(sql) > MAX_LENGTH:
-        raise SqlRefusalError("statement_too_long")
-    tokens = _tokens(sql)
-    if not tokens or tokens[0].casefold() != "select":
-        raise SqlRefusalError("select_expected")
-    columns, position = _columns(tokens, 1)
-    position = _from(tokens, position)
-    conditions: list[Condition] = []
-    if position < len(tokens) and tokens[position].casefold() == "where":
-        conditions, position = _conditions(tokens, position + 1)
-    order, descending, position = _order(tokens, position)
-    limit, position = _limit(tokens, position)
-    if position != len(tokens):
-        raise SqlRefusalError("trailing_text")
-    return SqlQuery(tuple(columns), tuple(conditions), order, descending, limit)
-
-
-def _columns(tokens: Sequence[str], position: int) -> tuple[list[str], int]:
-    if position < len(tokens) and tokens[position] == "*":
-        return sorted(COLUMNS), position + 1
-    columns: list[str] = []
-    while position < len(tokens) and tokens[position].casefold() != "from":
-        column = tokens[position].casefold()
-        _column(column)
-        columns.append(column)
-        position += 1
-        if position < len(tokens) and tokens[position] == ",":
-            position += 1
-            continue
-        break
-    if not columns:
-        raise SqlRefusalError("from_expected")
-    return columns, position
-
-
-def _from(tokens: Sequence[str], position: int) -> int:
-    if position >= len(tokens) or tokens[position].casefold() != "from":
-        raise SqlRefusalError("from_expected")
-    position += 1
-    if position >= len(tokens) or tokens[position].casefold() != "products":
-        raise SqlRefusalError("products_only")
-    return position + 1
-
-
-def _order(tokens: Sequence[str], position: int) -> tuple[str, bool, int]:
-    if position >= len(tokens) or tokens[position].casefold() != "order":
-        return DEFAULT_ORDER, True, position
-    position += 1
-    if position >= len(tokens) or tokens[position].casefold() != "by":
-        raise SqlRefusalError("by_expected")
-    position += 1
-    if position >= len(tokens):
-        raise SqlRefusalError("order_column_expected")
-    order = tokens[position].casefold()
-    _column(order)
-    position += 1
-    descending = False
-    if position < len(tokens) and tokens[position].casefold() in {"asc", "desc"}:
-        descending = tokens[position].casefold() == "desc"
-        position += 1
-    return order, descending, position
-
-
-def _limit(tokens: Sequence[str], position: int) -> tuple[int, int]:
-    if position >= len(tokens) or tokens[position].casefold() != "limit":
-        return MAX_ROWS, position
-    position += 1
-    if position >= len(tokens) or not tokens[position].isdigit():
-        raise SqlRefusalError("limit_number")
-    limit = int(tokens[position])
-    if not 1 <= limit <= MAX_ROWS:
-        raise SqlRefusalError("limit_range")
-    return limit, position + 1
-
-
-def _conditions(tokens: Sequence[str], position: int) -> tuple[list[Condition], int]:
-    found: list[Condition] = []
-    while position < len(tokens):
-        column = tokens[position].casefold()
-        if column in {"order", "limit"}:
-            break
-        _column(column)
-        position += 1
-        if position >= len(tokens) or tokens[position] not in {
-            "=",
-            "!=",
-            "<",
-            "<=",
-            ">",
-            ">=",
-            "like",
-        }:
-            raise SqlRefusalError("operator_expected")
-        operator = tokens[position].casefold()
-        position += 1
-        if position >= len(tokens):
-            raise SqlRefusalError("value_expected")
-        value = _value(tokens[position], column)
-        position += 1
-        found.append(Condition(column, operator, value))
-        if position < len(tokens) and tokens[position].casefold() == "and":
-            position += 1
-            continue
-        break
-    return found, position
-
-
-def _tokens(sql: str) -> list[str]:
-    found: list[str] = []
-    position = 0
-    while position < len(sql):
-        match = TOKEN.match(sql, position)
-        if match is None:
-            if sql[position:].strip():
-                raise SqlRefusalError("token_unexpected")
-            break
-        found.append(next(value for value in match.groups() if value is not None))
-        position = match.end()
-    return found
-
-
-def _column(name: str) -> None:
-    if name not in COLUMNS:
-        raise SqlRefusalError("column_unknown")
-
-
-def _value(token: str, column: str) -> str | Decimal | datetime:
-    if column in TEXT_COLUMNS:
-        if not (token.startswith("'") and token.endswith("'")):
-            raise SqlRefusalError("text_value_expected")
-        return token[1:-1].replace("''", "'")
-    if column in DATE_COLUMNS:
-        raw = token[1:-1] if token.startswith("'") else token
-        try:
-            return datetime.fromisoformat(raw)
-        except ValueError as error:
-            raise SqlRefusalError("date_value_expected") from error
-    try:
-        return Decimal(token)
-    except Exception as error:
-        raise SqlRefusalError("number_value_expected") from error
-
-
-def _statement(query: SqlQuery, org_id: UUID) -> tuple[list[str], Select[Any]]:
-    best = aliased(ProductOffer)
-    count = (
-        select(func.count(ProductOffer.id))
-        .where(ProductOffer.org_id == org_id, ProductOffer.product_id == CatalogProduct.id)
-        .correlate(CatalogProduct)
-        .scalar_subquery()
-    )
-    expressions = _expressions(best, count)
-    selected = [expressions[column].label(column) for column in query.columns]
-    statement = (
-        select(*selected)
-        .select_from(CatalogProduct)
-        .join(MarketListing, MarketListing.product_id == CatalogProduct.id)
-        .join(best, best.id == MarketListing.best_offer_id)
-        .join(Vendor, Vendor.id == best.vendor_id)
-        .where(CatalogProduct.org_id == org_id)
-    )
-    for condition in query.conditions:
-        statement = _where(statement, expressions[condition.column], condition)
-    column = expressions[query.order]
-    statement = statement.order_by(column.desc() if query.descending else column.asc())
-    return list(query.columns), statement.limit(query.limit)
-
-
-def _expressions(
-    best: Any,  # noqa: ANN401 — a SQLAlchemy alias
-    count: ColumnElement[int],
-) -> dict[str, Any]:
-    return {
-        "name": CatalogProduct.name,
-        "brand": CatalogProduct.brand,
-        "category": CatalogProduct.category,
-        "best_price": MarketListing.purchase_price,
-        "best_supplier": Vendor.name,
-        "country": best.place_code,
-        "offers_count": count,
-        "stock": MarketListing.stock,
-        "markup": (
-            (MarketListing.sale_price - MarketListing.purchase_price)
-            / func.nullif(MarketListing.purchase_price, 0)
-            * 100
-        ),
-        "sale_price": MarketListing.sale_price,
-        "margin": MarketListing.sale_price - MarketListing.purchase_price,
-        "updated_at": MarketListing.updated_at,
-    }
-
-
-OPERATORS: dict[str, Callable[[ColumnElement[Any], object], ColumnElement[bool]]] = {
-    "=": lambda column, value: column == value,
-    "!=": lambda column, value: column != value,
-    "<": lambda column, value: column < value,
-    "<=": lambda column, value: column <= value,
-    ">": lambda column, value: column > value,
-    ">=": lambda column, value: column >= value,
-}
-
-
-def _where(
-    statement: Select[Any],
-    expression: ColumnElement[Any],
-    condition: Condition,
-) -> Select[Any]:
-    if condition.operator == "like":
-        return statement.where(expression.ilike(str(condition.value)))
-    compare = OPERATORS[condition.operator]
-    return statement.where(compare(expression, condition.value))

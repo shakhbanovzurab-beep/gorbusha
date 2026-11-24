@@ -14,6 +14,7 @@ import { Link } from "@/lib/navigation";
 
 import { integer, money, shortDate } from "./format";
 import { SqlExportDialog } from "./sql-export-dialog";
+import { SqlTableMenu } from "./sql-table-menu";
 
 const SqlEditor = lazyComponent(() => import("./sql-editor").then((module) => ({ default: module.SqlEditor })), {
   loading: () => <div className="h-52 animate-pulse rounded-lg border bg-muted/30" />,
@@ -21,9 +22,9 @@ const SqlEditor = lazyComponent(() => import("./sql-editor").then((module) => ({
 
 const EXAMPLES = [
   "SELECT name, brand, best_price, best_supplier\nFROM products\nWHERE best_price < 50000\nORDER BY best_price\nLIMIT 20",
-  "SELECT name, best_price, sale_price, margin\nFROM products\nWHERE margin < 0",
-  "SELECT name, offers_count, stock\nFROM products\nWHERE offers_count > 1\nORDER BY offers_count DESC\nLIMIT 30",
-  "SELECT name, category, sale_price\nFROM products\nWHERE category = 'Смартфоны'\nORDER BY sale_price DESC\nLIMIT 15",
+  "SELECT v.name AS supplier, count(*) AS offers, min(o.price) AS cheapest\nFROM product_offers o\nJOIN vendors v ON v.id = o.vendor_id\nGROUP BY v.name\nORDER BY cheapest",
+  "SELECT file_name, kind, status, items_count, uploaded_at\nFROM price_lists\nORDER BY uploaded_at DESC",
+  "SELECT p.name, o.price, o.stock, v.name AS supplier\nFROM product_offers o\nJOIN catalog_products p ON p.id = o.product_id\nJOIN vendors v ON v.id = o.vendor_id\nWHERE o.price < 20000\nORDER BY o.price\nLIMIT 30",
 ];
 
 const DEFAULT_QUERY = EXAMPLES[0];
@@ -54,12 +55,15 @@ export function SqlTab() {
           onChange={setQuery}
           onRun={run}
           action={
-            <Button asChild variant="outline" size="xs">
-              <Link href="/app/schema" target="_blank" rel="noreferrer">
-                <Network />
-                ER-диаграмма
-              </Link>
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <SqlTableMenu onPick={(table) => setQuery(`SELECT * FROM ${table}\nLIMIT 20`)} />
+              <Button asChild variant="outline" size="xs">
+                <Link href="/app/schema" target="_blank" rel="noreferrer">
+                  <Network />
+                  ER-диаграмма
+                </Link>
+              </Button>
+            </div>
           }
         />
         <div className="flex flex-wrap items-center gap-2">

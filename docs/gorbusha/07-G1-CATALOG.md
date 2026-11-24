@@ -70,10 +70,14 @@ All account tables use `AccountAccessPolicy` and row-level security on `org_id` 
    store reads the `market_catalog` view, which exposes only sale fields and the supplier profile; purchase
    price and markup are not columns of the view. Acceptance: a store sees sale prices, never purchase/markup;
    a supplier cannot enter the market; isolation by view column set.
-6. **G1.6a — restricted SQL (done) and G1.6b — saved views (done).**
-   `POST /v1/catalog/query` accepts only the documented grammar: one `products` table, allowed columns,
-   `WHERE ... AND ...`, `ORDER BY`, `LIMIT` ≤ 1000; the account predicate is injected and no raw statement
-   reaches the database. A refusal is a readable 200 `error`, not a 500. Saved views are personal
+6. **G1.6a — read-only SQL (done) and G1.6b — saved views (done).**
+   `POST /v1/catalog/query` runs one `SELECT`/`WITH` over the catalogue tables: the `products` view and the
+   vendors, price lists, imports, products, aliases, offers, markup and listing tables, plus saved views,
+   export jobs, automation settings/history and the catalogue-health projection. Joins, CTEs and
+   aggregates work; writes, DDL, comments, system schemas and scope-changing functions are refused. The
+   statement runs in a read-only transaction, row-level security supplies the account predicate, the plan is
+   checked for foreign relations, and the result is capped at 1 000 rows. A refusal is a readable 200 `error`,
+   not a 500. Saved views are personal
    `catalog_views` rows with CRUD and account-data export/erasure. Server-side exports (CSV/XLSX/MD/PDF) and
    their storage jobs are in G1.6c. The member's saved views are also covered by the deletion registry.
 7. **G1.6c — server-side exports (done for CSV/XLSX/MD).**
@@ -115,8 +119,8 @@ All account tables use `AccountAccessPolicy` and row-level security on `org_id` 
 ## Tests
 
 Parser fixtures for three file shapes, malformed files, duplicate rows, property-based price computation,
-category table, markup precedence, listing recompute, market query plans, SQL parser, export, tenant
-isolation. Domain tests live in `backend/tests/features/catalog`.
+category table, markup precedence, listing recompute, market query plans, SQL table allowlist, RLS and
+refusals, export, tenant isolation. Domain tests live in `backend/tests/features/catalog`.
 
 ## Deferred by design
 

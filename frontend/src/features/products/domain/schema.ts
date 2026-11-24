@@ -166,9 +166,12 @@ export const CATALOG_RELATIONS: readonly SchemaRelation[] = [
 ] as const;
 
 /** Tables that belong to the catalogue but sit outside the core import/offer picture. */
-export const CATALOG_AUXILIARY = ["catalog_views", "catalog_exports", "catalog_automation", "catalog_runs"];
-
-/** Mermaid `erDiagram` text for the tables and their foreign keys. */
+export const CATALOG_AUXILIARY = [
+  "catalog_views",
+  "catalog_exports",
+  "catalog_automation",
+  "catalog_runs",
+]; /** Mermaid `erDiagram` text for the tables and their foreign keys. */
 export function schemaEr(): string {
   const lines = ["erDiagram"];
   for (const table of CATALOG_SCHEMA) {

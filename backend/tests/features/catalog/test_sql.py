@@ -1,4 +1,4 @@
-"""The restricted catalogue SQL: grammar and account isolation (G1.6)."""
+"""The catalogue SQL console: tables, isolation and refusals (G1.6)."""
 
 import uuid
 from datetime import UTC, datetime
@@ -9,11 +9,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import PriceListImporter
-from gorbusha.features.catalog.application.sql_query import (
-    SqlRefusalError,
-    SqlRunner,
-    parse,
-)
+from gorbusha.features.catalog.application.sql_query import SqlRunner
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.infrastructure.records import (
@@ -102,38 +98,6 @@ async def seed(homes: DatabaseAccess) -> uuid.UUID:
     return org
 
 
-def test_the_parser_accepts_the_documented_grammar() -> None:
-    query = parse(
-        "SELECT name, sale_price FROM products "
-        "WHERE category = 'phones' ORDER BY sale_price DESC LIMIT 5"
-    )
-
-    assert query.columns == ("name", "sale_price")
-    assert query.order == "sale_price"
-    assert query.descending
-    assert query.limit == 5
-
-
-def test_the_parser_refuses_everything_outside_the_grammar() -> None:
-    for sql in (
-        "SELECT password FROM products",
-        "SELECT name FROM users",
-        "SELECT name FROM products; DROP TABLE products",
-        "SELECT name FROM products LIMIT 5000",
-        "SELECT count(*) FROM products",
-        "SELECT name FROM products WHERE category = phones",
-    ):
-        assert _refuses(sql)
-
-
-def _refuses(sql: str) -> bool:
-    try:
-        parse(sql)
-    except SqlRefusalError:
-        return True
-    return False
-
-
 async def test_a_query_reads_only_the_account(homes: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     org = await seed(homes)
@@ -147,24 +111,95 @@ async def test_a_query_reads_only_the_account(homes: DatabaseAccess, run_slot: R
         "WHERE category = 'phones' ORDER BY sale_price DESC LIMIT 1",
     )
     theirs = await runner.run(Home.RU, other, "SELECT name FROM products ORDER BY name")
+    mine_offers = await runner.run(Home.RU, org, "SELECT count(*) FROM product_offers")
+    theirs_offers = await runner.run(Home.RU, other, "SELECT count(*) FROM product_offers")
 
     assert mine.error is None
-    assert mine.rows == [["iPhone 15", Decimal("1000"), 5]]
+    assert mine.rows == [["iPhone 15", 1000.0, 5]]
     assert theirs.error is None
     assert [item[0] for item in theirs.rows] == ["AirPods Pro", "iPhone 15"]
+    assert mine_offers.rows == [[2]]
+    assert theirs_offers.rows == [[2]]
 
 
-async def test_a_bad_statement_is_a_readable_refusal(
+async def test_every_catalogue_table_is_queryable(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+    del run_slot
+    org = await seed(homes)
+    runner = SqlRunner(homes.transactions)
+
+    offers = await runner.run(
+        Home.RU,
+        org,
+        "SELECT v.name, count(*) AS offers FROM vendors v "
+        "JOIN product_offers o ON o.vendor_id = v.id GROUP BY v.name",
+    )
+    lists = await runner.run(Home.RU, org, "SELECT count(*) FROM price_lists")
+    aliases = await runner.run(Home.RU, org, "SELECT count(*) FROM catalog_product_aliases")
+    views = await runner.run(Home.RU, org, "SELECT count(*) FROM catalog_views")
+    exports = await runner.run(Home.RU, org, "SELECT count(*) FROM catalog_exports")
+    runs = await runner.run(Home.RU, org, "SELECT count(*) FROM catalog_runs")
+
+    assert offers.error is None
+    assert offers.rows == [["Vendor", 2]]
+    assert lists.rows == [[1]]
+    assert aliases.rows == [[2]]
+    assert views.error is None
+    assert exports.error is None
+    assert runs.error is None
+
+
+async def test_a_cte_and_duplicate_labels_stay_readable(
     homes: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     org = await seed(homes)
-    answer = await SqlRunner(homes.transactions).run(Home.RU, org, "SELECT password FROM products")
 
-    assert (answer.columns, answer.rows, answer.error) == ([], [], "column_unknown")
+    answer = await SqlRunner(homes.transactions).run(
+        Home.RU,
+        org,
+        "WITH cheap AS (SELECT * FROM product_offers WHERE price < 500) "
+        "SELECT 'same' AS label, 'same' AS label, count(*) FROM cheap",
+    )
+
+    assert answer.error is None
+    assert answer.columns == ["label", "label_2", "count"]
+    assert answer.rows == [["same", "same", 1]]
 
 
-async def test_star_returns_the_allowed_columns(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_only_catalogue_tables_pass_the_plan(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = await seed(homes)
+
+    answer = await SqlRunner(homes.transactions).run(
+        Home.RU, org, "SELECT count(*) FROM memberships"
+    )
+
+    assert answer.error == "table_not_allowed"
+
+
+async def test_writes_and_scope_changes_are_refused(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = await seed(homes)
+    runner = SqlRunner(homes.transactions)
+
+    refused = await runner.run(Home.RU, org, "DELETE FROM vendors")
+    split = await runner.run(Home.RU, org, "SELECT 1; DROP TABLE vendors")
+    scope = await runner.run(
+        Home.RU,
+        org,
+        "SELECT set_config('app.org_id', '00000000-0000-0000-0000-000000000000', true)",
+    )
+
+    assert refused.error == "select_expected"
+    assert split.error == "multiple_statements"
+    assert scope.error == "function_not_allowed"
+
+
+async def test_star_returns_the_view_columns(homes: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     org = await seed(homes)
     answer = await SqlRunner(homes.transactions).run(Home.RU, org, "SELECT * FROM products LIMIT 1")

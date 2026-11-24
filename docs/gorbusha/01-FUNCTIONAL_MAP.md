@@ -150,8 +150,9 @@ inconsistency: the meetings screen produces links to a route that does not exist
 - **Markup:** rules with scope `all|category|supplier|product`, kind `percent|fixed`, value, active, priority;
   per-product overrides; precedence: override → product rule → category → supplier → all; rule CRUD, toggle,
   clear all overrides.
-- **SQL:** a deliberately small PostgreSQL-flavoured `SELECT` over one `products` table (12 columns), with
-  `WHERE`/`AND`/`ORDER BY`/`LIMIT`; results table and export in four formats.
+- **SQL:** a read-only PostgreSQL `SELECT` over the catalogue tables (`products` plus vendors, price lists,
+  offers, aliases, markup and listings); joins, CTEs and aggregates are allowed, writes and system tables are
+  not; results table and export in four formats.
 - **Automation:** switches for auto-update, schedule (daily/6h/manual), recalc prices, rules for new products,
   price-change notifications with a threshold, new-vendor notifications; "Run now"; run history.
 - **Current data source:** `features/prices/model/prices-store.ts` is a Zustand store with demo files and an

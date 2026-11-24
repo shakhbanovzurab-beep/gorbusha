@@ -6,6 +6,8 @@ const NUMERIC_COLUMNS = new Set(["best_price", "offers_count", "stock", "markup"
 
 function cellValue(column: string, value: unknown): string | number | null {
   if (value === null || value === undefined) return null;
+  if (typeof value === "number") return value;
+  if (typeof value === "boolean") return value ? "true" : "false";
   if (NUMERIC_COLUMNS.has(column)) {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
