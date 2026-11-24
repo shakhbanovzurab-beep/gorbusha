@@ -21,20 +21,17 @@ export function SupplierMenu({
   row,
   onRename,
   onDelete,
+  triggerClassName,
 }: {
   row: SupplierStats;
   onRename: (row: SupplierStats) => void;
   onDelete: (row: SupplierStats) => void;
+  triggerClassName?: string;
 }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
-          aria-label={`Действия: ${row.name}`}
-        >
+        <Button variant="ghost" size="icon-xs" className={triggerClassName} aria-label={`Действия: ${row.name}`}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>

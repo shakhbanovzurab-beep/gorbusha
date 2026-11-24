@@ -86,17 +86,6 @@ export function PriceListsTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-muted-foreground text-sm">
-          {supplierName
-            ? `Прайсы поставщика «${supplierName}». Нажмите на имя файла, чтобы увидеть его товары в каталоге.`
-            : "Файлы, из которых собран каталог. Нажмите на имя файла, чтобы увидеть его товары в каталоге."}
-        </p>
-        <Button type="button" size="sm" onClick={onUpload}>
-          <Upload />
-          Загрузить прайс
-        </Button>
-      </div>
       {selected.size > 0 ? (
         <PriceBulkBar
           count={selected.size}

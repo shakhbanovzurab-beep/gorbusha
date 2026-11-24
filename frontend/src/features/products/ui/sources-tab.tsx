@@ -3,9 +3,9 @@
 import { useState } from "react";
 
 import { PriceListsTab } from "./price-lists-tab";
-import { SuppliersPanel } from "./suppliers-panel";
+import { SupplierFilterBar } from "./supplier-filter-bar";
 
-/** The catalogue's sources in one place: choose a supplier on the left, manage its files on the right. */
+/** The catalogue's sources in one place: supplier chips filter the price lists below them. */
 export function SourcesTab({
   onUpload,
   onShowProducts,
@@ -16,11 +16,12 @@ export function SourcesTab({
   const [supplierId, setSupplierId] = useState<string | null>(null);
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
-      <SuppliersPanel
+    <div className="flex flex-col gap-4">
+      <SupplierFilterBar
         selected={supplierId}
         onSelect={setSupplierId}
         onDeleted={(id) => setSupplierId((current) => (current === id ? null : current))}
+        onUpload={onUpload}
       />
       <PriceListsTab supplierId={supplierId} onUpload={onUpload} onShowProducts={onShowProducts} />
     </div>

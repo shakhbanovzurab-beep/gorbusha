@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { cn } from "cn";
-import { Building2, Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { NameDialog, type NameRequest } from "@/components/name-dialog";
@@ -12,7 +12,6 @@ import { listSupplierStats, type SupplierStats } from "@/features/prices/api/pri
 import { usePricesStore } from "@/features/prices/model/prices-store";
 import { ApiError } from "@/lib/api/errors";
 
-import { integer } from "./format";
 import { SupplierDeleteDialog, SupplierMenu } from "./supplier-row-menu";
 
 function conflictMessage(error: unknown, fallback: string) {
@@ -20,15 +19,17 @@ function conflictMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-/** The suppliers beside their price lists: choose one to filter the table, or manage the list. */
-export function SuppliersPanel({
+/** Supplier chips filter the price table; the menu on a chip renames or deletes the supplier. */
+export function SupplierFilterBar({
   selected,
   onSelect,
   onDeleted,
+  onUpload,
 }: {
   selected: string | null;
   onSelect: (id: string | null) => void;
   onDeleted: (id: string) => void;
+  onUpload: () => void;
 }) {
   const addSupplier = usePricesStore((state) => state.addSupplier);
   const renameSupplier = usePricesStore((state) => state.renameSupplier);
@@ -67,6 +68,7 @@ export function SuppliersPanel({
                 left.name.localeCompare(right.name, "ru"),
               ),
             );
+            onSelect(created.id);
             toast.success("Поставщик добавлен");
           })
           .catch((error) => toast.error(conflictMessage(error, "Не удалось добавить поставщика")));
@@ -106,70 +108,68 @@ export function SuppliersPanel({
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border bg-card p-3 xl:sticky xl:top-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-medium text-sm">Поставщики</h2>
-        <Button type="button" size="sm" variant="outline" onClick={openCreate}>
-          <Plus />
-          Добавить
-        </Button>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => onSelect(null)}
+          className={cn(
+            "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors",
+            selected === null ? "border-transparent bg-foreground text-background" : "bg-background hover:bg-muted/60",
+          )}
+        >
+          Все поставщики
+        </button>
+
+        {rows === null
+          ? [0, 1, 2].map((key) => <div key={key} className="h-8 w-32 animate-pulse rounded-full bg-muted/50" />)
+          : rows.map((row) => {
+              const active = selected === row.id;
+              return (
+                <div
+                  key={row.id}
+                  className={cn(
+                    "group inline-flex h-8 items-center rounded-full border transition-colors",
+                    active ? "border-transparent bg-foreground text-background" : "bg-background hover:bg-muted/60",
+                  )}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSelect(active ? null : row.id)}
+                    title={`${row.priceLists} прайсов · ${row.offers} предложений`}
+                    className="flex h-full max-w-56 items-center rounded-full ps-3 pe-1 text-sm"
+                  >
+                    <span className="truncate">{row.name}</span>
+                  </button>
+                  <SupplierMenu
+                    row={row}
+                    onRename={openRename}
+                    onDelete={setDeleting}
+                    triggerClassName={cn(
+                      "me-0.5 shrink-0 hover:bg-current/10",
+                      active ? "text-background/70 hover:text-background" : "text-muted-foreground",
+                    )}
+                  />
+                </div>
+              );
+            })}
+
+        <button
+          type="button"
+          onClick={openCreate}
+          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-dashed px-3 text-muted-foreground text-sm transition-colors hover:bg-muted/60 hover:text-foreground"
+        >
+          <Plus className="size-3.5" />
+          Поставщик
+        </button>
       </div>
 
-      {rows === null ? (
-        <div className="flex flex-col gap-1">
-          {[0, 1, 2].map((key) => (
-            <div key={key} className="h-13 animate-pulse rounded-lg bg-muted/40" />
-          ))}
-        </div>
-      ) : (
-        <div className="flex max-h-[26rem] flex-col gap-0.5 overflow-y-auto">
-          <button
-            type="button"
-            onClick={() => onSelect(null)}
-            className={cn(
-              "flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-start text-sm transition-colors hover:bg-muted/60",
-              selected === null && "bg-muted",
-            )}
-          >
-            <span className="font-medium">Все поставщики</span>
-            <span className="text-muted-foreground text-xs tabular-nums">{rows.length}</span>
-          </button>
-          {rows.map((row) => (
-            <div
-              key={row.id}
-              className={cn(
-                "group flex items-start gap-1 rounded-lg pr-1 transition-colors hover:bg-muted/60",
-                selected === row.id && "bg-muted",
-              )}
-            >
-              <button
-                type="button"
-                onClick={() => onSelect(selected === row.id ? null : row.id)}
-                className="flex min-w-0 flex-1 items-start gap-2 px-2 py-2 text-start"
-              >
-                <Building2 className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="truncate font-medium text-sm" dir="auto">
-                    {row.name}
-                  </span>
-                  <span className="text-muted-foreground text-xs">
-                    {integer(row.priceLists)} прайсов · {integer(row.offers)} предложений
-                  </span>
-                </span>
-              </button>
-              <SupplierMenu row={row} onRename={openRename} onDelete={setDeleting} />
-            </div>
-          ))}
-          {rows.length === 0 ? (
-            <p className="px-2 py-4 text-center text-muted-foreground text-sm">
-              Поставщиков пока нет. Добавьте первого — и загрузите его прайс.
-            </p>
-          ) : null}
-        </div>
-      )}
+      <Button type="button" size="sm" onClick={onUpload}>
+        <Upload />
+        Загрузить прайс
+      </Button>
 
       <NameDialog request={request} onClose={() => setRequest(null)} />
-
       <SupplierDeleteDialog target={deleting} onClose={() => setDeleting(null)} onConfirm={confirmDelete} />
     </div>
   );
