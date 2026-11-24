@@ -27,6 +27,7 @@ class MessageKind(StrEnum):
     AUDIO = "audio"
     VIDEO_NOTE = "video_note"
     LOCATION = "location"
+    CALL = "call"
 
 
 TEXT_MAX: Final = 10_000
@@ -63,6 +64,14 @@ class MessageContent:
             return str(self.body["text"])[:200]
         if self.kind is MessageKind.LOCATION:
             return "Геопозиция"
+        if self.kind is MessageKind.CALL:
+            media = "видеозвонок" if self.body.get("media") == "video" else "аудиозвонок"
+            status = self.body.get("status")
+            if status == "missed":
+                return f"Пропущенный {media}"
+            if status == "declined":
+                return "Звонок отклонён"
+            return media.capitalize()
         caption = str(self.body.get("caption") or "")
         return caption[:200] or LABELS[self.kind]
 
@@ -74,6 +83,7 @@ LABELS: Final = {
     MessageKind.AUDIO: "Голосовое сообщение",
     MessageKind.VIDEO_NOTE: "Видеосообщение",
     MessageKind.LOCATION: "Геопозиция",
+    MessageKind.CALL: "Звонок",
 }
 
 
@@ -83,6 +93,8 @@ def content_of(kind: MessageKind, body: dict[str, object], files: int) -> Messag
         return _text_body(body, files)
     if kind is MessageKind.LOCATION:
         return _location_body(body, files)
+    if kind is MessageKind.CALL:
+        return _call_body(body, files)
     return _media_body(kind, body, files)
 
 
@@ -105,6 +117,25 @@ def _location_body(body: dict[str, object], files: int) -> MessageContent:
             raise MessageBodyError
         kept["accuracy"] = accuracy
     return MessageContent(MessageKind.LOCATION, kept, 0)
+
+
+def _call_body(body: dict[str, object], files: int) -> MessageContent:
+    media = body.get("media")
+    status = body.get("status")
+    duration = body.get("duration", 0)
+    if media not in {"audio", "video"} or status not in {"ended", "missed", "declined"} or files:
+        raise MessageBodyError
+    if (
+        isinstance(duration, bool)
+        or not isinstance(duration, (int, float))
+        or not 0 <= duration <= 86_400
+    ):
+        raise MessageBodyError
+    return MessageContent(
+        MessageKind.CALL,
+        {"media": media, "status": status, "duration": int(duration)},
+        0,
+    )
 
 
 def _media_body(kind: MessageKind, body: dict[str, object], files: int) -> MessageContent:

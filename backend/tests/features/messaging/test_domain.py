@@ -62,3 +62,16 @@ def test_only_an_own_text_is_editable_within_the_hour() -> None:
     assert not editable("text", now - timedelta(minutes=61), None, now)
     assert not editable("text", now - timedelta(minutes=1), now, now)
     assert not editable("image", now - timedelta(minutes=1), None, now)
+
+
+def test_a_call_event_previews_its_media_and_outcome() -> None:
+    missed = content_of(MessageKind.CALL, {"media": "video", "status": "missed", "duration": 0}, 0)
+    ended = content_of(MessageKind.CALL, {"media": "audio", "status": "ended", "duration": 75}, 0)
+
+    assert missed.preview == "Пропущенный видеозвонок"
+    assert ended.preview == "Аудиозвонок"
+    assert ended.body == {"media": "audio", "status": "ended", "duration": 75}
+    with pytest.raises(MessageBodyError):
+        content_of(MessageKind.CALL, {"media": "audio", "status": "missed"}, 1)
+    with pytest.raises(MessageBodyError):
+        content_of(MessageKind.CALL, {"media": "audio", "status": "ringing"}, 0)

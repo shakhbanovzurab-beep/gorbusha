@@ -29,7 +29,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from gorbusha.core.db.model_base import ModelBase
 
 KINDS = "'direct', 'support'"
-MESSAGE_KINDS = "'text', 'image', 'video', 'document', 'audio', 'video_note', 'location'"
+MESSAGE_KINDS = "'text', 'image', 'video', 'document', 'audio', 'video_note', 'location', 'call'"
 PREVIEW_MAX = 200
 
 

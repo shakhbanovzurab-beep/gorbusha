@@ -230,7 +230,46 @@ class MessagingSessions:
         candidate = frame.get("candidate")
         if isinstance(candidate, dict):
             relay["candidate"] = candidate
+        outcome = frame.get("outcome")
+        if outcome in {"ended", "missed", "declined"}:
+            relay["outcome"] = outcome
+        duration = frame.get("duration")
+        if isinstance(duration, int) and not isinstance(duration, bool):
+            relay["duration"] = max(0, min(duration, 86_400))
         await self._topics.call(conversation_id, relay)
+        if frame["type"] in {"call.decline", "call.end"}:
+            await self._record_call(actor, conversation_id, call_id, relay)
+
+    async def _record_call(
+        self,
+        actor: Actor,
+        conversation_id: UUID,
+        call_id: UUID,
+        relay: dict[str, Any],
+    ) -> None:
+        """Leave one service message in the thread; signalling still succeeds if it cannot."""
+        outcome = (
+            "declined" if relay["type"] == "call.decline" else str(relay.get("outcome", "ended"))
+        )
+        if outcome not in {"ended", "missed", "declined"}:
+            outcome = "ended"
+        media = "video" if relay.get("media") == "video" else "audio"
+        duration = int(relay.get("duration", 0))
+        try:
+            await self._messages.send(
+                actor,
+                conversation_id,
+                IncomingMessage(
+                    f"call-{call_id}-{outcome}",
+                    MessageKind.CALL,
+                    {"media": media, "status": outcome, "duration": duration},
+                    None,
+                    None,
+                    (),
+                ),
+            )
+        except AppError:
+            return
 
     async def _send(self, actor: Actor, frame: dict[str, Any]) -> None:
         body = frame.get("body") or {}
