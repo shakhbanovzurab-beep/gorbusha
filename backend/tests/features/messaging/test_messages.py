@@ -7,12 +7,14 @@ import pytest
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.messaging.application.conversations import Actor
 from gorbusha.features.messaging.application.messages import (
     IncomingMessage,
     MessagePage,
 )
 from gorbusha.features.messaging.domain.messages import MessageKind
+from gorbusha.features.messaging.infrastructure.records import Conversation
 from gorbusha.features.workspaces.contracts import AccountKind
 from tests.features.messaging.bench import Messaging
 from tests.harness.connections import fetch_rows
@@ -205,3 +207,22 @@ async def test_history_pages_backwards_and_forwards(
     assert [message.seq for message in newest.items] == [4, 5]
     assert [message.seq for message in older.items] == [2, 3]
     assert [message.seq for message in newer.items] == [4, 5]
+
+
+async def test_a_stale_counter_still_takes_the_next_free_number(
+    messaging: Messaging, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store_org, _, store_user, conversation = await seeded(messaging)
+    actor = store(store_org, store_user)
+    await messaging.messages.send(actor, conversation, text("s-1"))
+    async with messaging.homes.transactions.begin(
+        TenancyScope(Home.RU, store_user, store_org)
+    ) as session:
+        row = await session.get(Conversation, conversation)
+        assert row is not None
+        row.last_seq = 0
+
+    sent = await messaging.messages.send(actor, conversation, text("s-2"))
+
+    assert sent.seq == 2

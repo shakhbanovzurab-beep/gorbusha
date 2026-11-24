@@ -368,6 +368,10 @@ class Messages:
         """The message with its next sequence, its files and its event."""
         at = datetime.now(UTC)
         row, content, incoming, kept = new.row, new.content, new.incoming, new.held
+        highest = await session.scalar(
+            select(func.max(Message.seq)).where(Message.conversation_id == row.id)
+        )
+        seq = max(row.last_seq, int(highest or 0)) + 1
         message = Message(
             id=new_id(),
             conversation_id=row.id,
@@ -375,7 +379,7 @@ class Messages:
             supplier_org_id=row.supplier_org_id,
             sender_org_id=actor.org_id,
             sender_user_id=actor.user_id,
-            seq=row.last_seq + 1,
+            seq=seq,
             client_id=incoming.client_id,
             kind=content.kind.value,
             body=content.body,
@@ -384,7 +388,7 @@ class Messages:
             created_at=at,
         )
         session.add(message)
-        row.last_seq = message.seq
+        row.last_seq = seq
         row.last_message_at = at
         row.last_message_kind = message.kind
         row.last_message_text = content.preview
