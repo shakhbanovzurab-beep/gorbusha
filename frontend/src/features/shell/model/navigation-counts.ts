@@ -27,7 +27,6 @@ function mailFolders() {
 
 const LIVE = {
   retry: false,
-  refetchInterval: 4_000,
   refetchIntervalInBackground: true,
   refetchOnWindowFocus: true,
 } as const;
@@ -45,30 +44,35 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
     queryKey: ["nav", "conversations", panel],
     queryFn: listConversations,
     enabled: !admin,
+    refetchInterval: 1_000,
     ...LIVE,
   });
   const mail = useQuery({
     queryKey: ["nav", "mail", panel],
     queryFn: mailFolders,
     enabled: !admin,
+    refetchInterval: 5_000,
     ...LIVE,
   });
   const orders = useQuery({
     queryKey: ["nav", "orders", panel],
     queryFn: supplier ? listSupplierOrders : listStoreOrders,
     enabled: !admin,
+    refetchInterval: 1_500,
     ...LIVE,
   });
   const sales = useQuery({
     queryKey: ["nav", "sales", panel],
     queryFn: () => listSales({ period: 30, limit: 200 }),
     enabled: store,
+    refetchInterval: 3_000,
     ...LIVE,
   });
   const support = useQuery({
     queryKey: ["nav", "support"],
     queryFn: () => supportApi.list("open", false),
     enabled: admin,
+    refetchInterval: 2_000,
     ...LIVE,
   });
 

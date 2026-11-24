@@ -19,8 +19,8 @@ export function unlockNotificationSound(): void {
 }
 
 /**
- * The cabinet's notification: a soft "чпок" — a short pitch drop with a quiet low body.
- * It is deliberately dry and quiet, so a counter can ring without startling anyone.
+ * A Threads-like notification: two short, soft sine notes a fifth apart.
+ * No click, no noise, no long tail — just a quiet "doo-doop" that sits under the UI.
  */
 export function playNotificationSound(): void {
   const ctx = audioContext();
@@ -30,51 +30,29 @@ export function playNotificationSound(): void {
   lastPlayed = now;
 
   const master = ctx.createGain();
-  master.gain.value = 0.14;
+  master.gain.value = 0.085;
   master.connect(ctx.destination);
 
   const filter = ctx.createBiquadFilter();
   filter.type = "lowpass";
-  filter.frequency.setValueAtTime(2200, now);
-  filter.frequency.exponentialRampToValueAtTime(700, now + 0.18);
-  filter.Q.value = 0.9;
+  filter.frequency.value = 4200;
+  filter.Q.value = 0.4;
   filter.connect(master);
 
-  // The body: a quick fall from a rounded click into a low, soft thump.
-  for (const [from, to, length, volume] of [
-    [640, 180, 0.17, 0.9],
-    [320, 92, 0.13, 0.45],
+  for (const [frequency, offset, length, volume] of [
+    [659.25, 0, 0.13, 0.8],
+    [987.77, 0.065, 0.19, 1],
   ] as const) {
     const oscillator = ctx.createOscillator();
     oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(from, now);
-    oscillator.frequency.exponentialRampToValueAtTime(to, now + length);
+    oscillator.frequency.value = frequency;
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+    gain.gain.setValueAtTime(0.0001, now + offset);
+    gain.gain.exponentialRampToValueAtTime(volume, now + offset + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + length);
     oscillator.connect(gain);
     gain.connect(filter);
-    oscillator.start(now);
-    oscillator.stop(now + length + 0.02);
+    oscillator.start(now + offset);
+    oscillator.stop(now + offset + length + 0.02);
   }
-
-  // The "ч": a tiny filtered noise transient, almost inaudible, that gives the pop its edge.
-  const samples = Math.max(1, Math.floor(ctx.sampleRate * 0.018));
-  const buffer = ctx.createBuffer(1, samples, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let index = 0; index < samples; index += 1) {
-    data[index] = (Math.random() * 2 - 1) * (1 - index / samples) ** 3;
-  }
-  const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
-  const highpass = ctx.createBiquadFilter();
-  highpass.type = "highpass";
-  highpass.frequency.value = 900;
-  const noiseGain = ctx.createGain();
-  noiseGain.gain.value = 0.035;
-  noise.connect(highpass);
-  highpass.connect(noiseGain);
-  noiseGain.connect(master);
-  noise.start(now);
 }
