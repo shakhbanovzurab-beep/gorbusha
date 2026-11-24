@@ -23,7 +23,6 @@ import { CitedAnswer } from "./cited/cited-answer";
 import { LeoArtifacts } from "./leo-artifacts";
 import { LeoFollowQuestion } from "./leo-follow-question";
 import { CopyAction, MessageAction } from "./leo-message-actions";
-import { RatingActions } from "./leo-rating";
 import { LeoReplyError } from "./leo-reply-error";
 import { LeoSteps } from "./leo-steps";
 import { LeoUserMessage } from "./leo-user-message";
@@ -178,9 +177,6 @@ function AnswerActions({ message, isLast, canRegenerate, onRegenerate }: Assista
     <div className="flex flex-wrap items-center gap-0.5 ps-2">
       {/* Ответ копируется без звёздочек жирного: в письме или документе они — мусор. */}
       {message.content ? <CopyAction text={message.content.replaceAll("**", "")} /> : null}
-      {message.feedback !== undefined && message.status === "done" ? (
-        <RatingActions messageId={message.id} saved={message.feedback} />
-      ) : null}
       {isLast ? (
         <MessageAction onClick={onRegenerate} disabled={!canRegenerate}>
           <RotateCcw />
