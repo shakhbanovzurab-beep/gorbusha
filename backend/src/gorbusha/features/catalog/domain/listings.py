@@ -1,9 +1,10 @@
 """The best offer and the market listing of one product (G1).
 
 A supplier's offers from every price list merge into one product. The best purchase is the
-cheapest offer that is in stock (an offer with unknown stock counts as available); if every
-offer is out of stock, the cheapest one still names the price and the listing shows zero
-stock. The listing's sale price comes from the resolved markup and is a whole rouble.
+cheapest offer overall: a pre-order or an out-of-stock line is still a source you can order
+from, and hiding it behind a dearer in-stock offer loses the cheapest price. Availability
+stays beside the price as the total stock across the offers. The listing's sale price comes
+from the resolved markup and is a whole rouble.
 """
 
 from dataclasses import dataclass
@@ -63,11 +64,17 @@ DEFAULT_TERMS = ListingTerms()
 
 
 def best_offer(offers: tuple[Offer, ...]) -> Offer | None:
-    """The cheapest offer in stock, else the cheapest of all; None for no offers."""
+    """The cheapest offer; an in-stock offer wins a tie; None for no offers."""
     if not offers:
         return None
-    available = [offer for offer in offers if offer.stock is None or offer.stock > 0]
-    return min(available or list(offers), key=lambda offer: (offer.price, offer.uploaded_at))
+    return min(
+        offers,
+        key=lambda offer: (
+            offer.price,
+            0 if offer.stock is None or offer.stock > 0 else 1,
+            offer.uploaded_at,
+        ),
+    )
 
 
 def build_listing(
@@ -87,9 +94,15 @@ def build_listing(
         best_offer_id=best.id,
         purchase_price=best.price,
         sale_price=price_with_markup(best.price, markup),
-        stock=best.stock,
+        stock=_stock_of(offers),
         sku=best.sku,
         category=category,
         currency=terms.currency,
         updated_at=max(offer.uploaded_at for offer in offers),
     )
+
+
+def _stock_of(offers: tuple[Offer, ...]) -> int | None:
+    """How many units the suppliers have together; None when no offer names a stock."""
+    known = [offer.stock for offer in offers if offer.stock is not None]
+    return sum(known) if known else None

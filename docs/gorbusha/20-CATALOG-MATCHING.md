@@ -49,8 +49,18 @@ Examples covered by `tests/features/catalog/test_matching.py`:
   (`exact`, `alias`, `sku`, `fuzzy`, `new`) and confidence.
 - `product_offers` — every vendor's offer, with `source_name`, `match_method`,
   `match_confidence`, `price_date`, `currency`, `stock`/`in_stock` and the source cell.
-- `market_listings` — rebuilt from all offers: the cheapest in-stock offer is the purchase
-  price, the markup gives the sale price, and the UI marks it "Лучшая".
+- `market_listings` — rebuilt from all offers: the cheapest offer (a pre-order line counts,
+  because it is still a source you can order from) is the purchase price, the markup gives
+  the sale price, and the UI marks that offer "Лучшая". The listing's stock is the sum of
+  the offers' known stock, so availability stays visible beside the cheapest price.
+
+## Analytics
+
+`GET /v1/catalog/analytics` aggregates the whole catalogue without loading every offer into
+the browser: product/offer/supplier totals, average margin, the price spread, supplier wins,
+country offers and the widest price gaps. The analytics tab draws the price, model, country,
+category, supplier and stock charts; the browser derives the distributions from the loaded
+catalogue and merges the server aggregates for what only all offers know.
 
 The import is atomic: new products, aliases, offers and listings commit together. A stock
 list only updates offers that exist and never invents a price; a price/pre-order list

@@ -14,6 +14,8 @@ export interface CatalogOffer {
   stock: number | null;
   sku: string | null;
   uploadedAt: string;
+  /** The offer the listing calls the best purchase; the sheet marks this row. */
+  best?: boolean;
 }
 
 /** A product of the catalogue with every offer found across the imported price lists, cheapest first. */

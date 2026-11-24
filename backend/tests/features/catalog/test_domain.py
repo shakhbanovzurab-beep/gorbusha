@@ -191,14 +191,21 @@ def test_the_sale_price_is_whole_and_never_negative() -> None:
     assert markup_percent(Decimal("0"), percent) == Decimal("0")
 
 
-def test_the_best_offer_is_the_cheapest_one_in_stock() -> None:
+def test_the_best_offer_is_the_cheapest_one_even_before_it_is_in_stock() -> None:
     out = offer("100", 0, at=AT - timedelta(days=1))
     unknown = offer("120", None)
     in_stock = offer("130", 5)
 
-    assert best_offer((out, unknown, in_stock)) == unknown
+    assert best_offer((out, unknown, in_stock)) == out
     assert best_offer((out,)) == out
     assert best_offer(()) is None
+
+
+def test_an_in_stock_offer_wins_a_price_tie() -> None:
+    preorder = offer("100", 0, at=AT + timedelta(hours=1))
+    in_stock = offer("100", 5)
+
+    assert best_offer((preorder, in_stock)) == in_stock
 
 
 def test_the_listing_takes_the_best_offer_and_its_markup() -> None:
@@ -212,9 +219,9 @@ def test_the_listing_takes_the_best_offer_and_its_markup() -> None:
     listing = build_listing(product, "phones", (cheap, best), ListingTerms(rules=rules))
 
     assert listing is not None
-    assert (listing.product_id, listing.best_offer_id) == (product, best.id)
-    assert (listing.purchase_price, listing.sale_price) == (Decimal("1200"), Decimal("1320"))
-    assert (listing.stock, listing.sku, listing.category) == (3, "A-1", "phones")
+    assert (listing.product_id, listing.best_offer_id) == (product, cheap.id)
+    assert (listing.purchase_price, listing.sale_price) == (Decimal("1000"), Decimal("1100"))
+    assert (listing.stock, listing.sku, listing.category) == (3, "sku", "phones")
     assert listing.updated_at == best.uploaded_at
     assert listing.currency == "RUB"
 

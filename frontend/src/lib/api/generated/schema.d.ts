@@ -1690,6 +1690,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Analytics
+         * @description The catalogue's charts: offers, supplier wins and the price spread.
+         */
+        get: operations["read_analytics_v1_catalog_analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/catalog/products": {
         parameters: {
             query?: never;
@@ -7935,6 +7955,30 @@ export interface components {
             position?: number | null;
         };
         /**
+         * CatalogAnalyticsOut
+         * @description The aggregates behind the catalogue's analytics tab.
+         */
+        CatalogAnalyticsOut: {
+            /** Products */
+            products: number;
+            /** Offers */
+            offers: number;
+            /** Suppliers */
+            suppliers: number;
+            /** In Stock */
+            in_stock: number;
+            /** Average Margin Percent */
+            average_margin_percent: string;
+            /** Savings */
+            savings: string;
+            /** Suppliers Top */
+            suppliers_top: components["schemas"]["SupplierStatOut"][];
+            /** Countries Top */
+            countries_top: components["schemas"]["CountryStatOut"][];
+            /** Opportunities */
+            opportunities: components["schemas"]["OpportunityOut"][];
+        };
+        /**
          * CatalogAutomationIn
          * @description The settings to change.
          */
@@ -7979,6 +8023,11 @@ export interface components {
          * @description A product and every offer of it.
          */
         CatalogDetailOut: {
+            /**
+             * Best Offer Id
+             * Format: uuid
+             */
+            best_offer_id: string;
             product: components["schemas"]["ProductIdentityOut"];
             /** Offers */
             offers: components["schemas"]["OfferOut"][];
@@ -8675,6 +8724,18 @@ export interface components {
             pinned: boolean;
             /** Blocked */
             blocked: boolean;
+        };
+        /**
+         * CountryStatOut
+         * @description How many offers a country brought and how often one was the cheapest.
+         */
+        CountryStatOut: {
+            /** Code */
+            code: string;
+            /** Wins */
+            wins: number;
+            /** Offers */
+            offers: number;
         };
         /**
          * CountsOut
@@ -12572,6 +12633,22 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /**
+         * OpportunityOut
+         * @description A product whose offers differ in price.
+         */
+        OpportunityOut: {
+            /** Name */
+            name: string;
+            /** Best */
+            best: string;
+            /** Highest */
+            highest: string;
+            /** Spread */
+            spread: string;
+            /** Margin Percent */
+            margin_percent: string;
+        };
         /** OrderCreateIn */
         OrderCreateIn: {
             /**
@@ -15816,6 +15893,18 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * SupplierStatOut
+         * @description How often a supplier wins the cheapest offer.
+         */
+        SupplierStatOut: {
+            /** Name */
+            name: string;
+            /** Wins */
+            wins: number;
+            /** Offers */
+            offers: number;
         };
         /**
          * SupplierStatusOut
@@ -20790,6 +20879,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PriceListOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_analytics_v1_catalog_analytics_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogAnalyticsOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

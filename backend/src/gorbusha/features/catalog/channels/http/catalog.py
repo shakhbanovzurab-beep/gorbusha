@@ -19,6 +19,7 @@ from gorbusha.features.catalog.application.catalog_query import (
 )
 from gorbusha.features.catalog.application.catalog_reads import (
     BestOfferFacts,
+    CatalogAnalyticsFacts,
     CatalogDetailFacts,
     CatalogPageFacts,
     CatalogReads,
@@ -221,6 +222,46 @@ class CatalogPageOut(BaseModel):
     facets: CatalogFacetsOut
 
 
+class SupplierStatOut(BaseModel):
+    """How often a supplier wins the cheapest offer."""
+
+    name: str
+    wins: int
+    offers: int
+
+
+class CountryStatOut(BaseModel):
+    """How many offers a country brought and how often one was the cheapest."""
+
+    code: str
+    wins: int
+    offers: int
+
+
+class OpportunityOut(BaseModel):
+    """A product whose offers differ in price."""
+
+    name: str
+    best: Decimal
+    highest: Decimal
+    spread: Decimal
+    margin_percent: Decimal
+
+
+class CatalogAnalyticsOut(BaseModel):
+    """The aggregates behind the catalogue's analytics tab."""
+
+    products: int
+    offers: int
+    suppliers: int
+    in_stock: int
+    average_margin_percent: Decimal
+    savings: Decimal
+    suppliers_top: list[SupplierStatOut]
+    countries_top: list[CountryStatOut]
+    opportunities: list[OpportunityOut]
+
+
 class OfferOut(BaseModel):
     """One offer of a product."""
 
@@ -249,6 +290,7 @@ class ProductIdentityOut(BaseModel):
 class CatalogDetailOut(BaseModel):
     """A product and every offer of it."""
 
+    best_offer_id: UUID
     product: ProductIdentityOut
     offers: list[OfferOut]
     history: list[OfferOut]
@@ -375,8 +417,38 @@ def page_out(facts: CatalogPageFacts) -> CatalogPageOut:
     )
 
 
+def analytics_out(facts: CatalogAnalyticsFacts) -> CatalogAnalyticsOut:
+    return CatalogAnalyticsOut(
+        products=facts.products,
+        offers=facts.offers,
+        suppliers=facts.suppliers,
+        in_stock=facts.in_stock,
+        average_margin_percent=facts.average_margin_percent,
+        savings=facts.savings,
+        suppliers_top=[
+            SupplierStatOut(name=item.name, wins=item.wins, offers=item.offers)
+            for item in facts.suppliers_top
+        ],
+        countries_top=[
+            CountryStatOut(code=item.code, wins=item.wins, offers=item.offers)
+            for item in facts.countries_top
+        ],
+        opportunities=[
+            OpportunityOut(
+                name=item.name,
+                best=item.best,
+                highest=item.highest,
+                spread=item.spread,
+                margin_percent=item.margin_percent,
+            )
+            for item in facts.opportunities
+        ],
+    )
+
+
 def detail_out_product(facts: CatalogDetailFacts) -> CatalogDetailOut:
     return CatalogDetailOut(
+        best_offer_id=facts.best_offer_id,
         product=ProductIdentityOut(
             key=facts.key,
             name=facts.name,
@@ -495,6 +567,13 @@ def _price_list_routes(
 
 
 def _product_routes(router: APIRouter, reads: CatalogReads, dependency: PricesDependency) -> None:
+    @router.get("/analytics")
+    async def read_analytics(
+        access: Annotated[AccountAccess, Depends(dependency)],
+    ) -> CatalogAnalyticsOut:
+        """The catalogue's charts: offers, supplier wins and the price spread."""
+        return analytics_out(await reads.analytics(access.home, access.account_id))
+
     @router.get("/products")
     async def list_products(
         access: Annotated[AccountAccess, Depends(dependency)],

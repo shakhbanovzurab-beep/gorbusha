@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePricesStore } from "@/features/prices/model/prices-store";
 import { UploadDialog } from "@/features/prices/ui/upload-dialog";
+import { lazyComponent } from "@/lib/lazy-component";
 
 import { useCatalogStore } from "../model/catalog-store";
 import { AutomationTab } from "./automation-tab";
@@ -13,7 +14,14 @@ import { MarkupTab } from "./markup-tab";
 import { PriceListsTab } from "./price-lists-tab";
 import { SqlTab } from "./sql-tab";
 
-type TabValue = "catalog" | "prices" | "markup" | "sql" | "automation";
+const AnalyticsTab = lazyComponent(
+  () => import("./analytics-tab").then((module) => ({ default: module.AnalyticsTab })),
+  {
+    loading: () => <div className="h-96 animate-pulse rounded-xl border bg-muted/30" />,
+  },
+);
+
+type TabValue = "catalog" | "analytics" | "prices" | "markup" | "sql" | "automation";
 
 /** The products centre: one catalogue over every price list, markups, exports, SQL and automation. */
 export function ProductsScreen() {
@@ -55,6 +63,9 @@ export function ProductsScreen() {
           <TabsTrigger value="catalog" className="flex-none px-3">
             Каталог
           </TabsTrigger>
+          <TabsTrigger value="analytics" className="flex-none px-3">
+            Аналитика
+          </TabsTrigger>
           <TabsTrigger value="prices" className="flex-none px-3">
             Прайсы
           </TabsTrigger>
@@ -80,6 +91,9 @@ export function ProductsScreen() {
             onRefresh={refreshRows}
             onRowUpdated={updateRow}
           />
+        </TabsContent>
+        <TabsContent value="analytics" forceMount className="data-[state=inactive]:hidden">
+          {tab === "analytics" ? <AnalyticsTab rows={rows} /> : null}
         </TabsContent>
         <TabsContent value="prices" forceMount className="data-[state=inactive]:hidden">
           <PriceListsTab onUpload={() => setUploading(true)} onShowProducts={showProducts} />

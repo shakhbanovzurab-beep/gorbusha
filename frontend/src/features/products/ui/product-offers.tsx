@@ -22,12 +22,12 @@ export function ProductOffers({ offers }: { offers: CatalogOffer[] }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {offers.map((offer, index) => (
-            <TableRow key={offer.id} className={index === 0 ? "bg-emerald-500/5" : undefined}>
+          {offers.map((offer) => (
+            <TableRow key={offer.id} className={offer.best ? "bg-emerald-500/5" : undefined}>
               <TableCell className="px-3">
                 <span className="flex items-center gap-2">
                   <span className="truncate">{offer.supplierName}</span>
-                  {index === 0 ? (
+                  {offer.best ? (
                     <Badge variant="secondary" className="gap-1">
                       <Star className="size-3 text-emerald-600" aria-hidden="true" />
                       Лучшая

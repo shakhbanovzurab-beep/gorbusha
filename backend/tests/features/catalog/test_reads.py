@@ -21,6 +21,7 @@ from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
+from gorbusha.features.catalog.domain.places import OfferPlace, PlaceKind
 from gorbusha.features.catalog.infrastructure.records import (
     MarkupRule,
     PriceList,
@@ -31,7 +32,14 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-def row(name: str, brand: str, price: str, stock: int, sku: str) -> ParsedRow:
+def row(
+    name: str,
+    brand: str,
+    price: str,
+    stock: int,
+    sku: str,
+    country: str | None = None,
+) -> ParsedRow:
     return ParsedRow(
         row=2,
         name=name,
@@ -41,7 +49,7 @@ def row(name: str, brand: str, price: str, stock: int, sku: str) -> ParsedRow:
         stock=stock,
         currency="RUB",
         storage=None,
-        place=None,
+        place=None if country is None else OfferPlace(PlaceKind.COUNTRY, code=country),
     )
 
 
@@ -100,8 +108,8 @@ async def seed(homes: DatabaseAccess) -> uuid.UUID:
         lists[0],
         ParseResult(
             (
-                row("iPhone 15", "Apple", "1000", 5, "A-IPHONE"),
-                row("Galaxy S24", "Samsung", "800", 0, "A-GALAXY"),
+                row("iPhone 15", "Apple", "1000", 5, "A-IPHONE", "IN"),
+                row("Galaxy S24", "Samsung", "800", 0, "A-GALAXY", "US"),
                 row("AirPods Pro", "Apple", "200", 10, "A-AIRPODS"),
             ),
             (),
@@ -111,7 +119,7 @@ async def seed(homes: DatabaseAccess) -> uuid.UUID:
         Home.RU,
         org,
         lists[1],
-        ParseResult((row("iPhone 15", "Apple", "950", 2, "B-IPHONE"),), ()),
+        ParseResult((row("iPhone 15", "Apple", "950", 2, "B-IPHONE", "IN"),), ()),
     )
     return org
 
@@ -213,3 +221,27 @@ async def test_a_missing_product_is_not_found(homes: DatabaseAccess, run_slot: R
         await CatalogReads(homes.transactions).product(Home.RU, org, "nobody|nothing")
 
     assert raised.value.code == "product_not_found"
+
+
+async def test_analytics_counts_offers_suppliers_and_the_price_spread(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = await seed(homes)
+    facts = await CatalogReads(homes.transactions).analytics(Home.RU, org)
+
+    assert (facts.products, facts.offers, facts.suppliers) == (3, 4, 2)
+    assert facts.in_stock == 2
+    assert facts.average_margin_percent == Decimal("6.67")
+    assert facts.savings == Decimal("50")
+    assert [(item.name, item.best, item.highest, item.spread) for item in facts.opportunities] == [
+        ("iPhone 15", Decimal("950"), Decimal("1000"), Decimal("50"))
+    ]
+    assert {item.name: (item.wins, item.offers) for item in facts.suppliers_top} == {
+        "Vendor 0": (2, 3),
+        "Vendor 1": (1, 1),
+    }
+    assert {item.code: (item.wins, item.offers) for item in facts.countries_top} == {
+        "IN": (1, 2),
+        "US": (1, 1),
+    }

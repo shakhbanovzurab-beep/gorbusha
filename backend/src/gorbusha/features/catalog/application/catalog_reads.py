@@ -154,6 +154,7 @@ class OfferFacts:
 class CatalogDetailFacts:
     """A product and every offer of it."""
 
+    best_offer_id: UUID
     key: str
     name: str
     brand: str
@@ -170,6 +171,50 @@ class CatalogDetailFacts:
     markup_source: str | None
     stock: int | None
     updated_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class SupplierStatFacts:
+    """How often a vendor offers a product and how often it is the cheapest."""
+
+    name: str
+    wins: int
+    offers: int
+
+
+@dataclass(frozen=True, slots=True)
+class CountryStatFacts:
+    """How many offers a country brought and how often one of them was the cheapest."""
+
+    code: str
+    wins: int
+    offers: int
+
+
+@dataclass(frozen=True, slots=True)
+class OpportunityFacts:
+    """A product whose offers differ in price: the room between the cheapest and the dearest."""
+
+    name: str
+    best: Decimal
+    highest: Decimal
+    spread: Decimal
+    margin_percent: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogAnalyticsFacts:
+    """The catalogue's aggregates for the analytics tab."""
+
+    products: int
+    offers: int
+    suppliers: int
+    in_stock: int
+    average_margin_percent: Decimal
+    savings: Decimal
+    suppliers_top: tuple[SupplierStatFacts, ...]
+    countries_top: tuple[CountryStatFacts, ...]
+    opportunities: tuple[OpportunityFacts, ...]
 
 
 class CatalogReads:
@@ -295,6 +340,7 @@ class CatalogReads:
         )
         sale = price_with_markup(best.price, markup)
         return CatalogDetailFacts(
+            best_offer_id=listing.best_offer_id,
             key=product.key,
             name=product.name,
             brand=product.brand,
@@ -311,6 +357,121 @@ class CatalogReads:
             markup_source=None if markup.source is None else markup.source.value,
             stock=listing.stock,
             updated_at=listing.updated_at,
+        )
+
+    async def analytics(self, home: Home, org_id: UUID) -> CatalogAnalyticsFacts:
+        """Aggregates over the whole catalogue: offers, vendor wins and the price spread."""
+        best = aliased(ProductOffer)
+        highest = (
+            select(func.coalesce(func.max(ProductOffer.price), Decimal("0")))
+            .where(
+                ProductOffer.org_id == org_id,
+                ProductOffer.product_id == CatalogProduct.id,
+            )
+            .scalar_subquery()
+        )
+        statement = (
+            select(CatalogProduct, MarketListing, best, highest)
+            .join(MarketListing, MarketListing.product_id == CatalogProduct.id)
+            .join(best, best.id == MarketListing.best_offer_id)
+            .where(CatalogProduct.org_id == org_id)
+        )
+        vendor_offers = (
+            select(ProductOffer.vendor_id, Vendor.name, func.count(ProductOffer.id))
+            .join(Vendor, Vendor.id == ProductOffer.vendor_id)
+            .where(ProductOffer.org_id == org_id)
+            .group_by(ProductOffer.vendor_id, Vendor.name)
+        )
+        country_offers = (
+            select(ProductOffer.place_code, func.count(ProductOffer.id))
+            .where(
+                ProductOffer.org_id == org_id,
+                ProductOffer.place_kind == PlaceKind.COUNTRY.value,
+                ProductOffer.place_code.is_not(None),
+            )
+            .group_by(ProductOffer.place_code)
+        )
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=True
+        ) as session:
+            rows = (await session.execute(statement)).all()
+            vendors = (await session.execute(vendor_offers)).all()
+            countries = (await session.execute(country_offers)).all()
+            rules, overrides = await _markup(session, org_id)
+        wins: dict[UUID, int] = {}
+        country_wins: dict[str, int] = {}
+        opportunities: list[OpportunityFacts] = []
+        margins: list[Decimal] = []
+        in_stock = 0
+        for product, listing, offer, top in rows:
+            wins[offer.vendor_id] = wins.get(offer.vendor_id, 0) + 1
+            if offer.place_kind == PlaceKind.COUNTRY.value and offer.place_code:
+                code = offer.place_code
+                country_wins[code] = country_wins.get(code, 0) + 1
+            if listing.stock is not None and listing.stock > 0:
+                in_stock += 1
+            markup = resolve_markup(
+                product.key,
+                product.category,
+                offer.vendor_id,
+                rules,
+                overrides.get(product.id),
+            )
+            margin = price_with_markup(listing.purchase_price, markup) - listing.purchase_price
+            margin_percent = _percent(margin, listing.purchase_price)
+            margins.append(margin_percent)
+            if top > listing.purchase_price:
+                opportunities.append(
+                    OpportunityFacts(
+                        name=product.name,
+                        best=listing.purchase_price,
+                        highest=top,
+                        spread=top - listing.purchase_price,
+                        margin_percent=margin_percent,
+                    )
+                )
+        stats = tuple(
+            SupplierStatFacts(
+                name=name,
+                wins=wins.get(vendor_id, 0),
+                offers=count,
+            )
+            for vendor_id, name, count in vendors
+        )
+        opportunities.sort(key=lambda item: item.spread, reverse=True)
+        average = (
+            (sum(margins, Decimal("0")) / Decimal(len(margins))).quantize(
+                CENTS, rounding=ROUND_HALF_UP
+            )
+            if margins
+            else Decimal("0")
+        )
+        return CatalogAnalyticsFacts(
+            products=len(rows),
+            offers=sum(item.offers for item in stats),
+            suppliers=len(stats),
+            in_stock=in_stock,
+            average_margin_percent=average,
+            savings=sum((item.spread for item in opportunities), Decimal("0")),
+            suppliers_top=tuple(
+                sorted(stats, key=lambda item: (item.wins, item.offers), reverse=True)[:8]
+            ),
+            countries_top=tuple(
+                sorted(
+                    (
+                        CountryStatFacts(
+                            code=code,
+                            wins=country_wins.get(code, 0),
+                            offers=count,
+                        )
+                        for code, count in countries
+                        if code is not None
+                    ),
+                    key=lambda item: (item.offers, item.wins),
+                    reverse=True,
+                )[:8]
+            ),
+            opportunities=tuple(opportunities[:8]),
         )
 
 
@@ -346,7 +507,7 @@ def _row(
         markup_kind=markup.kind.value,
         markup_value=markup.value,
         markup_source=None if markup.source is None else markup.source.value,
-        stock=best.stock,
+        stock=listing.stock,
         updated_at=listing.updated_at,
     )
 

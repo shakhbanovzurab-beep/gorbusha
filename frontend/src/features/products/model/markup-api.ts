@@ -1,3 +1,4 @@
+import { catalogCategoryCode, type ProductCategory, productCategoryOf } from "@/features/prices/domain/categories";
 import type { MarkupKind, MarkupRule, MarkupScope } from "@/features/prices/domain/markup";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
@@ -16,11 +17,15 @@ function apiScopeOf(scope: MarkupScope): ApiRuleScope {
   return scope === "supplier" ? "vendor" : scope;
 }
 
+function apiTargetOf(rule: Omit<MarkupRule, "id">): string {
+  return rule.scope === "category" ? catalogCategoryCode(rule.target as ProductCategory) : rule.target;
+}
+
 function ruleOf(row: MarkupRuleOut): MarkupRule {
   return {
     id: row.id,
     scope: scopeOf(row.scope),
-    target: row.target,
+    target: row.scope === "category" ? productCategoryOf(row.target) : row.target,
     kind: row.kind as MarkupKind,
     value: Number(row.value),
     active: row.active,
@@ -39,7 +44,7 @@ export async function createMarkupRule(rule: Omit<MarkupRule, "id">): Promise<Ma
       apiClient.POST("/v1/catalog/markup-rules", {
         body: {
           scope: apiScopeOf(rule.scope),
-          target: rule.target,
+          target: apiTargetOf(rule),
           kind: rule.kind,
           value: rule.value,
           active: rule.active,
@@ -57,7 +62,7 @@ export async function updateMarkupRule(id: string, rule: Omit<MarkupRule, "id">)
         params: { path: { rule_id: id } },
         body: {
           scope: apiScopeOf(rule.scope),
-          target: rule.target,
+          target: apiTargetOf(rule),
           kind: rule.kind,
           value: rule.value,
           active: rule.active,

@@ -1,6 +1,6 @@
 import type { CatalogOffer, CatalogProduct } from "@/features/prices/domain/catalog";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
-import type { ProductCategory } from "@/features/prices/domain/categories";
+import { type ProductCategory, productCategoryOf } from "@/features/prices/domain/categories";
 import { type Markup, type MarkupKind, type MarkupScope, markupPercent } from "@/features/prices/domain/markup";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
@@ -41,6 +41,7 @@ function offerOf(offer: CatalogRowOut["best_offer"]): CatalogOffer {
     stock: offer.stock,
     sku: offer.sku,
     uploadedAt: offer.uploaded_at,
+    best: true,
   };
 }
 
@@ -56,9 +57,9 @@ function productOf(
     key,
     name,
     brand,
-    category: category as ProductCategory,
+    category: productCategoryOf(category),
     offers,
-    best: offers[0],
+    best: offers.find((offer) => offer.best) ?? offers[0],
     updatedAt,
   };
 }
@@ -100,6 +101,7 @@ function catalogDetailOf(detail: CatalogDetailOut): CatalogRow {
     stock: offer.stock,
     sku: offer.sku,
     uploadedAt: offer.uploaded_at,
+    best: offer.id === detail.best_offer_id,
   }));
   const markup = markupOf(detail.markup.kind, Number(detail.markup.value), detail.markup.source);
   return {
@@ -119,5 +121,47 @@ function catalogDetailOf(detail: CatalogDetailOut): CatalogRow {
     markupPercent: markupPercent(Number(detail.purchase), markup),
     stock: detail.stock,
     offersCount: detail.offers.length,
+  };
+}
+
+/** Aggregates that need every offer, not just the best one of each product. */
+export interface CatalogAnalyticsSummary {
+  products: number;
+  offers: number;
+  suppliers: number;
+  inStock: number;
+  averageMargin: number;
+  savings: number;
+  suppliersTop: { name: string; wins: number; offers: number }[];
+  countriesTop: { code: string; wins: number; offers: number }[];
+  opportunities: { name: string; best: number; highest: number; spread: number; margin: number }[];
+}
+
+export async function readCatalogAnalytics(): Promise<CatalogAnalyticsSummary> {
+  const out = await dataOf(apiClient.GET("/v1/catalog/analytics"));
+  return {
+    products: out.products,
+    offers: out.offers,
+    suppliers: out.suppliers,
+    inStock: out.in_stock,
+    averageMargin: Number(out.average_margin_percent),
+    savings: Number(out.savings),
+    suppliersTop: out.suppliers_top.map((item) => ({
+      name: item.name,
+      wins: item.wins,
+      offers: item.offers,
+    })),
+    countriesTop: out.countries_top.map((item) => ({
+      code: item.code,
+      wins: item.wins,
+      offers: item.offers,
+    })),
+    opportunities: out.opportunities.map((item) => ({
+      name: item.name,
+      best: Number(item.best),
+      highest: Number(item.highest),
+      spread: Number(item.spread),
+      margin: Number(item.margin_percent),
+    })),
   };
 }
