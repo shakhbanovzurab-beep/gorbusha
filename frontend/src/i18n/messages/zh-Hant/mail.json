@@ -82,7 +82,8 @@
     "senderCopyFailed": "無法複製地址",
     "replySent": "已將回覆傳送給 {name}",
     "archived": "{count, plural, other {已封存 # 封郵件}}",
-    "moved": "{folder, select, inbox {已將「{subject}」移至收件匣} drafts {已將「{subject}」移至草稿} sent {已將「{subject}」移至寄件備份} archive {已將「{subject}」移至封存} trash {已將「{subject}」移至垃圾桶} other {已移動「{subject}」}}"
+    "moved": "{folder, select, inbox {已將「{subject}」移至收件匣} drafts {已將「{subject}」移至草稿} sent {已將「{subject}」移至寄件備份} archive {已將「{subject}」移至封存} trash {已將「{subject}」移至垃圾桶} other {已移動「{subject}」}}",
+    "sendFailed": "訊息未送出。請檢查與郵件伺服器的連線。"
   },
   "compose": {
     "title": "新郵件",

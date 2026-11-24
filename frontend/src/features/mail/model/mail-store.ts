@@ -56,7 +56,7 @@ export const mailActions = {
         toast.success(t("toasts.replySent", { name: mail.from.name }));
       })
       .catch(() => {
-        toast.error(t("toasts.senderCopyFailed"));
+        toast.error(t("toasts.sendFailed"));
         onFailure?.();
       });
   },

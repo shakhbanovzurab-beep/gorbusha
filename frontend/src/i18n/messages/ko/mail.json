@@ -82,7 +82,8 @@
     "senderCopyFailed": "주소를 복사하지 못했어요",
     "replySent": "{name}에게 답장을 보냈어요",
     "archived": "{count, plural, other {메일 #개를 보관했어요}}",
-    "moved": "{folder, select, inbox {“{subject}”을(를) 받은편지함으로 옮겼어요} drafts {“{subject}”을(를) 임시보관함으로 옮겼어요} sent {“{subject}”을(를) 보낸편지함으로 옮겼어요} archive {“{subject}”을(를) 보관함으로 옮겼어요} trash {“{subject}”을(를) 휴지통으로 옮겼어요} other {“{subject}”을(를) 옮겼어요}}"
+    "moved": "{folder, select, inbox {“{subject}”을(를) 받은편지함으로 옮겼어요} drafts {“{subject}”을(를) 임시보관함으로 옮겼어요} sent {“{subject}”을(를) 보낸편지함으로 옮겼어요} archive {“{subject}”을(를) 보관함으로 옮겼어요} trash {“{subject}”을(를) 휴지통으로 옮겼어요} other {“{subject}”을(를) 옮겼어요}}",
+    "sendFailed": "메시지를 보내지 못했습니다. 메일 서버 연결을 확인하세요."
   },
   "compose": {
     "title": "새 메일",

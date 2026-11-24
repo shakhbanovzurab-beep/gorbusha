@@ -82,7 +82,8 @@
     "senderCopyFailed": "Kan het adres niet kopiëren",
     "replySent": "Antwoord verstuurd naar {name}",
     "archived": "{count, plural, one {# e-mail gearchiveerd} other {# e-mails gearchiveerd}}",
-    "moved": "{folder, select, inbox {‘{subject}’ verplaatst naar Inbox} drafts {‘{subject}’ verplaatst naar Concepten} sent {‘{subject}’ verplaatst naar Verzonden} archive {‘{subject}’ verplaatst naar Archief} trash {‘{subject}’ verplaatst naar Prullenbak} other {‘{subject}’ verplaatst}}"
+    "moved": "{folder, select, inbox {‘{subject}’ verplaatst naar Inbox} drafts {‘{subject}’ verplaatst naar Concepten} sent {‘{subject}’ verplaatst naar Verzonden} archive {‘{subject}’ verplaatst naar Archief} trash {‘{subject}’ verplaatst naar Prullenbak} other {‘{subject}’ verplaatst}}",
+    "sendFailed": "Het bericht is niet verzonden. Controleer de verbinding met de mailserver."
   },
   "compose": {
     "title": "Nieuwe e-mail",

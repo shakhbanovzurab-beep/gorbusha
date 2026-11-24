@@ -82,7 +82,8 @@
     "senderCopyFailed": "Não foi possível copiar o endereço",
     "replySent": "Resposta enviada para {name}",
     "archived": "{count, plural, one {# e-mail arquivado} many {# de e-mails arquivados} other {# e-mails arquivados}}",
-    "moved": "{folder, select, inbox {“{subject}” movido para a Caixa de entrada} drafts {“{subject}” movido para Rascunhos} sent {“{subject}” movido para Enviados} archive {“{subject}” movido para Arquivados} trash {“{subject}” movido para a Lixeira} other {“{subject}” movido}}"
+    "moved": "{folder, select, inbox {“{subject}” movido para a Caixa de entrada} drafts {“{subject}” movido para Rascunhos} sent {“{subject}” movido para Enviados} archive {“{subject}” movido para Arquivados} trash {“{subject}” movido para a Lixeira} other {“{subject}” movido}}",
+    "sendFailed": "A mensagem não foi enviada. Verifique a conexão com o servidor de e-mail."
   },
   "compose": {
     "title": "Novo e-mail",

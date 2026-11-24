@@ -38,14 +38,19 @@ its owner membership and, after the transaction commits, asks mail to provision 
 - the row is `ready` with the address, or `failed` with a retryable code.
 
 A provider failure does not fail the account. `GET /v1/mail/mailbox` shows the address and
-status; `POST /v1/mail/mailbox/retry` asks Timeweb again. A row is never returned with its
-password.
+status; `POST /v1/mail/mailbox/retry` asks Timeweb again, and `POST /v1/mail/mailbox` creates
+the mailbox for an account made before mail existed. If the provider already holds the
+mailbox, provisioning resets its password instead of failing. A row is never returned with
+its password.
 
 ## SMTP from the host
 
-IMAP 993 works from the development workstation. SMTP 465/587 is reachable by TCP but
-closes the TLS handshake there; a deployment host must allow outbound submission. The
-provisioner records `smtp_unreachable` and leaves the mailbox retryable when it does not.
+IMAP 993 works from the development workstation. Outbound SMTP is blocked there at the
+network edge: 25, 465, 587 and 2525 accept the socket and close it before the TLS handshake
+or the banner. Timeweb's API manages mailboxes only, so it cannot send mail. A deployment
+host must allow outbound submission on 465/587; until then sending fails with
+`smtp_unavailable`, while the mailbox stays `ready` and its inbox keeps syncing. The
+provisioner records `last_error=smtp_unreachable` so the failure is visible.
 
 ## Leo in the inbox
 

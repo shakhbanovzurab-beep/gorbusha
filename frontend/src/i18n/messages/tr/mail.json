@@ -82,7 +82,8 @@
     "senderCopyFailed": "Adres kopyalanamadı",
     "replySent": "Yanıt gönderildi: {name}",
     "archived": "{count, plural, one {# e-posta arşivlendi} other {# e-posta arşivlendi}}",
-    "moved": "{folder, select, inbox {“{subject}” Gelen kutusuna taşındı} drafts {“{subject}” Taslaklara taşındı} sent {“{subject}” Gönderilenlere taşındı} archive {“{subject}” arşivlendi} trash {“{subject}” Çöp kutusuna taşındı} other {“{subject}” taşındı}}"
+    "moved": "{folder, select, inbox {“{subject}” Gelen kutusuna taşındı} drafts {“{subject}” Taslaklara taşındı} sent {“{subject}” Gönderilenlere taşındı} archive {“{subject}” arşivlendi} trash {“{subject}” Çöp kutusuna taşındı} other {“{subject}” taşındı}}",
+    "sendFailed": "Mesaj gönderilemedi. Posta sunucusu bağlantısını kontrol edin."
   },
   "compose": {
     "title": "Yeni e-posta",

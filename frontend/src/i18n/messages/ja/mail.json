@@ -82,7 +82,8 @@
     "senderCopyFailed": "アドレスをコピーできませんでした",
     "replySent": "{name} に返信を送信しました",
     "archived": "{count, plural, other {# 件のメールをアーカイブしました}}",
-    "moved": "{folder, select, inbox {「{subject}」を受信トレイに移動しました} drafts {「{subject}」を下書きに移動しました} sent {「{subject}」を送信済みに移動しました} archive {「{subject}」をアーカイブに移動しました} trash {「{subject}」をゴミ箱に移動しました} other {「{subject}」を移動しました}}"
+    "moved": "{folder, select, inbox {「{subject}」を受信トレイに移動しました} drafts {「{subject}」を下書きに移動しました} sent {「{subject}」を送信済みに移動しました} archive {「{subject}」をアーカイブに移動しました} trash {「{subject}」をゴミ箱に移動しました} other {「{subject}」を移動しました}}",
+    "sendFailed": "メッセージを送信できませんでした。メールサーバーへの接続を確認してください。"
   },
   "compose": {
     "title": "新しいメール",

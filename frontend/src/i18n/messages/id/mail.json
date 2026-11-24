@@ -82,7 +82,8 @@
     "senderCopyFailed": "Tidak dapat menyalin alamat",
     "replySent": "Balasan terkirim ke {name}",
     "archived": "{count, plural, other {# email diarsipkan}}",
-    "moved": "{folder, select, inbox {“{subject}” dipindahkan ke Kotak masuk} drafts {“{subject}” dipindahkan ke Draf} sent {“{subject}” dipindahkan ke Terkirim} archive {“{subject}” dipindahkan ke Arsip} trash {“{subject}” dipindahkan ke Sampah} other {“{subject}” dipindahkan}}"
+    "moved": "{folder, select, inbox {“{subject}” dipindahkan ke Kotak masuk} drafts {“{subject}” dipindahkan ke Draf} sent {“{subject}” dipindahkan ke Terkirim} archive {“{subject}” dipindahkan ke Arsip} trash {“{subject}” dipindahkan ke Sampah} other {“{subject}” dipindahkan}}",
+    "sendFailed": "Pesan tidak terkirim. Periksa koneksi ke server email."
   },
   "compose": {
     "title": "Email baru",

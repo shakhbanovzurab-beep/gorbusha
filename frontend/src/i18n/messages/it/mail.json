@@ -82,7 +82,8 @@
     "senderCopyFailed": "Impossibile copiare l’indirizzo",
     "replySent": "Risposta inviata a {name}",
     "archived": "{count, plural, one {# email archiviata} many {# di email archiviate} other {# email archiviate}}",
-    "moved": "{folder, select, inbox {«{subject}» spostata in Posta in arrivo} drafts {«{subject}» spostata in Bozze} sent {«{subject}» spostata in Inviata} archive {«{subject}» spostata in Archivio} trash {«{subject}» spostata nel Cestino} other {«{subject}» spostata}}"
+    "moved": "{folder, select, inbox {«{subject}» spostata in Posta in arrivo} drafts {«{subject}» spostata in Bozze} sent {«{subject}» spostata in Inviata} archive {«{subject}» spostata in Archivio} trash {«{subject}» spostata nel Cestino} other {«{subject}» spostata}}",
+    "sendFailed": "Il messaggio non è stato inviato. Controlla la connessione al server di posta."
   },
   "compose": {
     "title": "Nuova email",

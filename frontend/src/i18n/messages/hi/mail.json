@@ -82,7 +82,8 @@
     "senderCopyFailed": "पता कॉपी नहीं किया जा सका।",
     "replySent": "{name} को जवाब भेजा गया",
     "archived": "{count, plural, one {# ईमेल आर्काइव किया गया} other {# ईमेल आर्काइव किए गए}}",
-    "moved": "{folder, select, inbox {“{subject}” को इनबॉक्स में ले जाया गया} drafts {“{subject}” को ड्राफ़्ट में ले जाया गया} sent {“{subject}” को भेजे गए में ले जाया गया} archive {“{subject}” को आर्काइव में ले जाया गया} trash {“{subject}” को ट्रैश में ले जाया गया} other {“{subject}” को ले जाया गया}}"
+    "moved": "{folder, select, inbox {“{subject}” को इनबॉक्स में ले जाया गया} drafts {“{subject}” को ड्राफ़्ट में ले जाया गया} sent {“{subject}” को भेजे गए में ले जाया गया} archive {“{subject}” को आर्काइव में ले जाया गया} trash {“{subject}” को ट्रैश में ले जाया गया} other {“{subject}” को ले जाया गया}}",
+    "sendFailed": "मैसेज नहीं भेजा गया। मेल सर्वर से कनेक्शन जाँचें।"
   },
   "compose": {
     "title": "नया ईमेल",

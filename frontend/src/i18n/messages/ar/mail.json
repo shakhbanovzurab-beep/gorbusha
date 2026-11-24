@@ -82,7 +82,8 @@
     "senderCopyFailed": "تعذر نسخ العنوان",
     "replySent": "تم إرسال الرد إلى {name}",
     "archived": "{count, plural, zero {تمت أرشفة # رسالة} one {تمت أرشفة رسالة واحدة} two {تمت أرشفة رسالتين} few {تمت أرشفة # رسائل} many {تمت أرشفة # رسالة} other {تمت أرشفة # رسالة}}",
-    "moved": "{folder, select, inbox {تم نقل «{subject}» إلى البريد الوارد} drafts {تم نقل «{subject}» إلى المسودات} sent {تم نقل «{subject}» إلى المرسل} archive {تم نقل «{subject}» إلى الأرشيف} trash {تم نقل «{subject}» إلى سلة المهملات} other {تم نقل «{subject}»}}"
+    "moved": "{folder, select, inbox {تم نقل «{subject}» إلى البريد الوارد} drafts {تم نقل «{subject}» إلى المسودات} sent {تم نقل «{subject}» إلى المرسل} archive {تم نقل «{subject}» إلى الأرشيف} trash {تم نقل «{subject}» إلى سلة المهملات} other {تم نقل «{subject}»}}",
+    "sendFailed": "لم تُرسل الرسالة. تحقق من الاتصال بخادم البريد."
   },
   "compose": {
     "title": "بريد جديد",

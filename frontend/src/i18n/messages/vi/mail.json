@@ -82,7 +82,8 @@
     "senderCopyFailed": "Không thể sao chép địa chỉ",
     "replySent": "Đã gửi thư trả lời cho {name}",
     "archived": "{count, plural, other {Đã lưu trữ # thư}}",
-    "moved": "{folder, select, inbox {Đã chuyển “{subject}” vào Hộp thư đến} drafts {Đã chuyển “{subject}” vào Thư nháp} sent {Đã chuyển “{subject}” vào Đã gửi} archive {Đã chuyển “{subject}” vào Lưu trữ} trash {Đã chuyển “{subject}” vào Thùng rác} other {Đã chuyển “{subject}”}}"
+    "moved": "{folder, select, inbox {Đã chuyển “{subject}” vào Hộp thư đến} drafts {Đã chuyển “{subject}” vào Thư nháp} sent {Đã chuyển “{subject}” vào Đã gửi} archive {Đã chuyển “{subject}” vào Lưu trữ} trash {Đã chuyển “{subject}” vào Thùng rác} other {Đã chuyển “{subject}”}}",
+    "sendFailed": "Không gửi được thư. Hãy kiểm tra kết nối tới máy chủ thư."
   },
   "compose": {
     "title": "Thư mới",
