@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Link, usePathname, useRouter } from "@/lib/navigation";
 
-import type { TemplateId } from "../domain/templates";
 import { createBoard, duplicateBoard, removeBoard } from "../model/actions";
 import { useWhiteboards } from "../model/use-whiteboard";
 
@@ -28,9 +27,8 @@ export function WhiteboardsScreen() {
   const boards = useWhiteboards();
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
-  const [template, setTemplate] = useState<TemplateId>("blank");
   const create = useMutation({
-    mutationFn: ({ name, template }: { name: string; template: TemplateId }) => createBoard(name, template),
+    mutationFn: createBoard,
     onSuccess: (board) => {
       void client.invalidateQueries({ queryKey: ["whiteboards", "list"] });
       setCreating(false);
@@ -110,24 +108,8 @@ export function WhiteboardsScreen() {
             maxLength={120}
             autoFocus
           />
-          <label htmlFor="board-template" className="flex flex-col gap-1 text-sm">
-            <span className="text-muted-foreground">{t("new")}</span>
-            <select
-              id="board-template"
-              value={template}
-              onChange={(event) => setTemplate(event.target.value as TemplateId)}
-              className="h-9 rounded-lg border bg-background px-2"
-            >
-              <option value="blank">{t("templates.blank")}</option>
-              <option value="flow">{t("templates.flow")}</option>
-              <option value="retro">{t("templates.retro")}</option>
-            </select>
-          </label>
           <DialogFooter>
-            <Button
-              disabled={create.isPending}
-              onClick={() => create.mutate({ name: title.trim() || t("untitled"), template })}
-            >
+            <Button disabled={create.isPending} onClick={() => create.mutate(title.trim() || t("untitled"))}>
               {t("new")}
             </Button>
           </DialogFooter>

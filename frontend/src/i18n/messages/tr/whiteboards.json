@@ -10,10 +10,5 @@
   "saving": "Kaydediliyor…",
   "failed": "Kaydedilemedi",
   "tooLarge": "Pano çok büyük",
-  "back": "Panolara dön",
-  "templates": {
-    "blank": "Boş",
-    "flow": "Akış şeması",
-    "retro": "Retro"
-  }
+  "back": "Panolara dön"
 }

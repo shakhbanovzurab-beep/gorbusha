@@ -16,7 +16,7 @@ account, edited by several people at once, saved by the server.
 per board: elements, images, version, last editor). The policy `whiteboard_scope` admits a
 personal board to its owner and an account board to its account's members.
 
-- New boards start blank or from a flowchart/retro template.
+- New boards start blank; there are no template presets.
 - `GET/POST /v1/whiteboards`
 - `GET/PATCH/DELETE /v1/whiteboards/{id}`
 - `POST /v1/whiteboards/{id}/duplicate`

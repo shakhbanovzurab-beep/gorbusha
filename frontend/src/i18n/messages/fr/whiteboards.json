@@ -10,10 +10,5 @@
   "saving": "Enregistrement…",
   "failed": "Impossible d’enregistrer",
   "tooLarge": "Tableau trop volumineux",
-  "back": "Retour aux tableaux",
-  "templates": {
-    "blank": "Vierge",
-    "flow": "Organigramme",
-    "retro": "Rétro"
-  }
+  "back": "Retour aux tableaux"
 }

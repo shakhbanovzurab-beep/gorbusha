@@ -10,10 +10,5 @@
   "saving": "Guardando…",
   "failed": "No se pudo guardar",
   "tooLarge": "La pizarra es demasiado grande",
-  "back": "Volver a las pizarras",
-  "templates": {
-    "blank": "En blanco",
-    "flow": "Diagrama de flujo",
-    "retro": "Retro"
-  }
+  "back": "Volver a las pizarras"
 }

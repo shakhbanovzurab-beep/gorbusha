@@ -10,10 +10,5 @@
   "saving": "Saving…",
   "failed": "Could not save",
   "tooLarge": "Board is too large",
-  "back": "Back to boards",
-  "templates": {
-    "blank": "Blank",
-    "flow": "Flowchart",
-    "retro": "Retro"
-  }
+  "back": "Back to boards"
 }

@@ -10,10 +10,5 @@
   "saving": "儲存中…",
   "failed": "無法儲存",
   "tooLarge": "白板過大",
-  "back": "返回白板",
-  "templates": {
-    "blank": "空白",
-    "flow": "流程圖",
-    "retro": "回顧"
-  }
+  "back": "返回白板"
 }

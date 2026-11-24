@@ -10,10 +10,5 @@
   "saving": "저장 중…",
   "failed": "저장할 수 없습니다",
   "tooLarge": "보드가 너무 큽니다",
-  "back": "보드 목록으로",
-  "templates": {
-    "blank": "빈 보드",
-    "flow": "순서도",
-    "retro": "회고"
-  }
+  "back": "보드 목록으로"
 }

@@ -10,10 +10,5 @@
   "saving": "Đang lưu…",
   "failed": "Không thể lưu",
   "tooLarge": "Bảng quá lớn",
-  "back": "Quay lại bảng",
-  "templates": {
-    "blank": "Trống",
-    "flow": "Sơ đồ luồng",
-    "retro": "Hồi tưởng"
-  }
+  "back": "Quay lại bảng"
 }

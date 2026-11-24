@@ -10,10 +10,5 @@
   "saving": "Menyimpan…",
   "failed": "Tidak dapat menyimpan",
   "tooLarge": "Papan terlalu besar",
-  "back": "Kembali ke papan",
-  "templates": {
-    "blank": "Kosong",
-    "flow": "Diagram alur",
-    "retro": "Retro"
-  }
+  "back": "Kembali ke papan"
 }

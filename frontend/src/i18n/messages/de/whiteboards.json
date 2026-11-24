@@ -10,10 +10,5 @@
   "saving": "Speichern…",
   "failed": "Board konnte nicht gespeichert werden",
   "tooLarge": "Board ist zu groß",
-  "back": "Zurück zu den Boards",
-  "templates": {
-    "blank": "Leer",
-    "flow": "Flussdiagramm",
-    "retro": "Retro"
-  }
+  "back": "Zurück zu den Boards"
 }
