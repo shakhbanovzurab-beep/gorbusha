@@ -13,10 +13,9 @@
     "priority": "प्राथमिकता",
     "drafts": "ड्राफ़्ट",
     "sent": "भेजे गए",
+    "spam": "स्पैम",
     "archive": "आर्काइव",
-    "trash": "ट्रैश",
-    "helpFeedback": "सहायता और फ़ीडबैक",
-    "keyboardShortcuts": "कीबोर्ड शॉर्टकट"
+    "trash": "ट्रैश"
   },
   "sidebar": {
     "newEmail": "नया ईमेल",

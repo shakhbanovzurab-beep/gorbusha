@@ -13,10 +13,9 @@
     "priority": "優先",
     "drafts": "草稿",
     "sent": "寄件備份",
+    "spam": "垃圾郵件",
     "archive": "封存",
-    "trash": "垃圾桶",
-    "helpFeedback": "說明與意見回饋",
-    "keyboardShortcuts": "鍵盤快速鍵"
+    "trash": "垃圾桶"
   },
   "sidebar": {
     "newEmail": "新郵件",

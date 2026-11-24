@@ -13,10 +13,9 @@
     "priority": "Priorität",
     "drafts": "Entwürfe",
     "sent": "Gesendet",
+    "spam": "Spam",
     "archive": "Archiv",
-    "trash": "Papierkorb",
-    "helpFeedback": "Hilfe und Feedback",
-    "keyboardShortcuts": "Tastenkürzel"
+    "trash": "Papierkorb"
   },
   "sidebar": {
     "newEmail": "Neue E-Mail",

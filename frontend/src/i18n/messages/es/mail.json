@@ -13,10 +13,9 @@
     "priority": "Prioritarios",
     "drafts": "Borradores",
     "sent": "Enviados",
+    "spam": "Spam",
     "archive": "Archivados",
-    "trash": "Papelera",
-    "helpFeedback": "Ayuda y comentarios",
-    "keyboardShortcuts": "Atajos de teclado"
+    "trash": "Papelera"
   },
   "sidebar": {
     "newEmail": "Nuevo correo",

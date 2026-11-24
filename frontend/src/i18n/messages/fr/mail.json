@@ -13,10 +13,9 @@
     "priority": "Prioritaires",
     "drafts": "Brouillons",
     "sent": "Envoyés",
+    "spam": "Spam",
     "archive": "Archives",
-    "trash": "Corbeille",
-    "helpFeedback": "Aide et commentaires",
-    "keyboardShortcuts": "Raccourcis clavier"
+    "trash": "Corbeille"
   },
   "sidebar": {
     "newEmail": "Nouvel e-mail",

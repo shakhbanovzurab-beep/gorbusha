@@ -13,10 +13,9 @@
     "priority": "Priorità",
     "drafts": "Bozze",
     "sent": "Inviata",
+    "spam": "Spam",
     "archive": "Archivio",
-    "trash": "Cestino",
-    "helpFeedback": "Aiuto e feedback",
-    "keyboardShortcuts": "Scorciatoie da tastiera"
+    "trash": "Cestino"
   },
   "sidebar": {
     "newEmail": "Nuova email",

@@ -13,10 +13,9 @@
     "priority": "Priority",
     "drafts": "Drafts",
     "sent": "Sent",
+    "spam": "Spam",
     "archive": "Archive",
-    "trash": "Trash",
-    "helpFeedback": "Help & feedback",
-    "keyboardShortcuts": "Keyboard shortcuts"
+    "trash": "Trash"
   },
   "sidebar": {
     "newEmail": "New email",

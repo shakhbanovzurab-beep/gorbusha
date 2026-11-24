@@ -13,10 +13,9 @@
     "priority": "Ưu tiên",
     "drafts": "Thư nháp",
     "sent": "Đã gửi",
+    "spam": "Thư rác",
     "archive": "Lưu trữ",
-    "trash": "Thùng rác",
-    "helpFeedback": "Trợ giúp và góp ý",
-    "keyboardShortcuts": "Phím tắt"
+    "trash": "Thùng rác"
   },
   "sidebar": {
     "newEmail": "Thư mới",

@@ -13,10 +13,9 @@
     "priority": "Prioriteit",
     "drafts": "Concepten",
     "sent": "Verzonden",
+    "spam": "Spam",
     "archive": "Archief",
-    "trash": "Prullenbak",
-    "helpFeedback": "Hulp en feedback",
-    "keyboardShortcuts": "Sneltoetsen"
+    "trash": "Prullenbak"
   },
   "sidebar": {
     "newEmail": "Nieuwe e-mail",

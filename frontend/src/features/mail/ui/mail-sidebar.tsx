@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { PenLine } from "lucide-react";
+import { AtSign, PenLine } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -11,18 +11,11 @@ import { Separator } from "@/components/ui/separator";
 import { useSidebar } from "@/components/ui/sidebar";
 import { SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar-menu";
 import { Sidebar } from "@/components/ui/sidebar-panel";
-import {
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarHeader,
-} from "@/components/ui/sidebar-sections";
+import { SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarHeader } from "@/components/ui/sidebar-sections";
 
 import { useMailboxAccount } from "../model/account-mail";
 import { useMailItems } from "../model/mail-store";
 import { ComposeMail } from "./compose-mail";
-import { MailAccountSwitcher } from "./mail-account-switcher";
 import { type MailNavItem, mailNavigation } from "./mail-navigation";
 
 export function MailSidebar() {
@@ -31,8 +24,7 @@ export function MailSidebar() {
   const isCollapsed = state === "collapsed";
   const [composing, setComposing] = React.useState(false);
   const mailbox = useMailboxAccount();
-  const address = mailbox.data?.address ?? "";
-  const selectedAccount = { id: 1, name: address.split("@")[0] || "Почта", email: address };
+  const address = mailbox.data?.address ?? "…";
   const mails = useMailItems();
   const unread = mails.filter((mail) => mail.folder === "inbox" && !mail.isRead).length;
   const priority = mails.filter((mail) => mail.folder === "inbox" && mail.isPriority && !mail.isRead).length;
@@ -55,18 +47,12 @@ export function MailSidebar() {
       className="absolute inset-y-0 h-full **:data-[sidebar=sidebar]:bg-background"
     >
       <SidebarHeader className="gap-3 py-3 pb-1">
-        <div className="flex items-center justify-between">
-          <MailAccountSwitcher selectedAccount={selectedAccount} onSelectAccount={() => undefined} />
+        <div className="flex min-w-0 items-center gap-2 px-1" dir="ltr">
+          <AtSign className="size-4 shrink-0 text-muted-foreground" />
+          <span className="truncate font-medium text-sm">{address}</span>
         </div>
 
         <Separator />
-
-        <div className="flex flex-col gap-1.5 group-data-[state=collapsed]:hidden">
-          <div dir="auto" className="font-medium text-sm leading-none">
-            {selectedAccount.name}
-          </div>
-          <div className="truncate text-muted-foreground text-sm leading-none">{selectedAccount.email}</div>
-        </div>
 
         <Button
           size={isCollapsed ? "icon-sm" : "sm"}
@@ -96,13 +82,6 @@ export function MailSidebar() {
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
-        <SidebarMenu className="gap-1">
-          {mailNavigation.navFooter.map((nav) => (
-            <NavItem key={nav.id} nav={nav} />
-          ))}
-        </SidebarMenu>
-      </SidebarFooter>
       <ComposeMail open={composing} onOpenChange={setComposing} />
     </Sidebar>
   );

@@ -13,10 +13,9 @@
     "priority": "중요",
     "drafts": "임시보관함",
     "sent": "보낸편지함",
+    "spam": "스팸",
     "archive": "보관함",
-    "trash": "휴지통",
-    "helpFeedback": "도움말 및 의견 보내기",
-    "keyboardShortcuts": "단축키"
+    "trash": "휴지통"
   },
   "sidebar": {
     "newEmail": "새 메일",

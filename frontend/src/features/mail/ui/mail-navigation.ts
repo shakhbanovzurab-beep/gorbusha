@@ -1,8 +1,8 @@
-import { Archive, CircleHelp, File, Inbox, Keyboard, type LucideIcon, Send, Star, Trash2 } from "lucide-react";
+import { Archive, File, Inbox, type LucideIcon, Send, ShieldAlert, Star, Trash2 } from "lucide-react";
 
 /** A sidebar entry; its name is `nav.<id>` in the `mail` catalog. */
 export type MailNavItem = {
-  id: "inbox" | "priority" | "drafts" | "sent" | "archive" | "trash" | "helpFeedback" | "keyboardShortcuts";
+  id: "inbox" | "priority" | "drafts" | "sent" | "spam" | "archive" | "trash";
   /** Unread or waiting messages, shown as a badge. */
   count?: number;
   icon: LucideIcon;
@@ -12,7 +12,6 @@ export type MailNavItem = {
 type MailNavigation = {
   navMain: MailNavItem[];
   folders: MailNavItem[];
-  navFooter: MailNavItem[];
 };
 
 export const mailNavigation: MailNavigation = {
@@ -23,11 +22,8 @@ export const mailNavigation: MailNavigation = {
   folders: [
     { id: "drafts", icon: File, isActive: false },
     { id: "sent", icon: Send, isActive: false },
+    { id: "spam", icon: ShieldAlert, isActive: false },
     { id: "archive", icon: Archive, isActive: false },
     { id: "trash", icon: Trash2, isActive: false },
-  ],
-  navFooter: [
-    { id: "helpFeedback", icon: CircleHelp, isActive: false },
-    { id: "keyboardShortcuts", icon: Keyboard, isActive: false },
   ],
 };

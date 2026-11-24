@@ -13,10 +13,9 @@
     "priority": "Öncelikli",
     "drafts": "Taslaklar",
     "sent": "Gönderilenler",
+    "spam": "Spam",
     "archive": "Arşiv",
-    "trash": "Çöp kutusu",
-    "helpFeedback": "Yardım ve geri bildirim",
-    "keyboardShortcuts": "Klavye kısayolları"
+    "trash": "Çöp kutusu"
   },
   "sidebar": {
     "newEmail": "Yeni e-posta",

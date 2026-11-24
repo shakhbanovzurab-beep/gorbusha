@@ -13,10 +13,9 @@
     "priority": "Prioritas",
     "drafts": "Draf",
     "sent": "Terkirim",
+    "spam": "Spam",
     "archive": "Arsip",
-    "trash": "Sampah",
-    "helpFeedback": "Bantuan & masukan",
-    "keyboardShortcuts": "Pintasan keyboard"
+    "trash": "Sampah"
   },
   "sidebar": {
     "newEmail": "Email baru",

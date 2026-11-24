@@ -35,7 +35,7 @@ export const storePanelItems: NavGroup[] = [
       { id: "store-orders", title: "Заказы", url: "/store/orders", icon: ShoppingCart },
       { id: "store-sales", title: "Продажи", url: "/store/sales", icon: TrendingUp },
       { id: "store-messages", title: "Сообщения", url: "/store/messages", icon: MessageSquare },
-      { id: "store-mail", title: "Почта", url: "/store/inbox", icon: Mail },
+      { id: "store-mail", title: "Почта", url: "/store/mail", icon: Mail },
     ],
   },
   {

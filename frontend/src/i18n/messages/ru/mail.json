@@ -13,10 +13,9 @@
     "priority": "Важные",
     "drafts": "Черновики",
     "sent": "Отправленные",
+    "spam": "Спам",
     "archive": "Архив",
-    "trash": "Корзина",
-    "helpFeedback": "Помощь и отзывы",
-    "keyboardShortcuts": "Сочетания клавиш"
+    "trash": "Корзина"
   },
   "sidebar": {
     "newEmail": "Новое письмо",
