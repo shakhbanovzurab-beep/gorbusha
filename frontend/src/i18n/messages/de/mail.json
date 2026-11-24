@@ -37,7 +37,9 @@
     "needsYou": "Braucht dich",
     "allMail": "Alle E-Mails",
     "pinnedGroup": "Angeheftet ({count, number})",
-    "inboxGroup": "Posteingang ({count, number})"
+    "inboxGroup": "Posteingang ({count, number})",
+    "unreadOnly": "Nur ungelesene",
+    "empty": "Keine Nachrichten"
   },
   "reader": {
     "drawerTitle": "E-Mail",
@@ -67,7 +69,8 @@
     "labels": "Labels",
     "copySender": "Absenderadresse kopieren",
     "archive": "Archivieren",
-    "trash": "In den Papierkorb verschieben"
+    "trash": "In den Papierkorb verschieben",
+    "spam": "In Spam verschieben"
   },
   "replyBar": {
     "placeholder": "{name} antworten…",
@@ -82,7 +85,8 @@
     "replySent": "Antwort an {name} gesendet",
     "archived": "{count, plural, one {# E-Mail archiviert} other {# E-Mails archiviert}}",
     "moved": "{folder, select, inbox {„{subject}“ in den Posteingang verschoben} drafts {„{subject}“ in die Entwürfe verschoben} sent {„{subject}“ nach Gesendet verschoben} archive {„{subject}“ ins Archiv verschoben} trash {„{subject}“ in den Papierkorb verschoben} other {„{subject}“ verschoben}}",
-    "sendFailed": "Die Nachricht wurde nicht gesendet. Prüfen Sie die Verbindung zum Mailserver."
+    "sendFailed": "Die Nachricht wurde nicht gesendet. Prüfen Sie die Verbindung zum Mailserver.",
+    "actionFailed": "Das hat nicht geklappt. Versuchen Sie es erneut."
   },
   "compose": {
     "title": "Neue E-Mail",
@@ -92,7 +96,8 @@
     "body": "Nachricht schreiben…",
     "send": "Senden",
     "sent": "E-Mail gesendet",
-    "failed": "Empfänger, Betreff und Text angeben"
+    "failed": "Empfänger, Betreff und Text angeben",
+    "removeAttachment": "{name} entfernen"
   },
   "title": "E-Mail"
 }

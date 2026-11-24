@@ -1,12 +1,13 @@
 import { Archive, File, Inbox, type LucideIcon, Send, ShieldAlert, Star, Trash2 } from "lucide-react";
 
+import type { MailFolderView } from "../domain/mail";
+
 /** A sidebar entry; its name is `nav.<id>` in the `mail` catalog. */
 export type MailNavItem = {
-  id: "inbox" | "priority" | "drafts" | "sent" | "spam" | "archive" | "trash";
-  /** Unread or waiting messages, shown as a badge. */
+  id: MailFolderView;
+  /** Unread or total messages, shown as a badge. */
   count?: number;
   icon: LucideIcon;
-  isActive: boolean;
 };
 
 type MailNavigation = {
@@ -16,14 +17,14 @@ type MailNavigation = {
 
 export const mailNavigation: MailNavigation = {
   navMain: [
-    { id: "inbox", icon: Inbox, isActive: true },
-    { id: "priority", icon: Star, isActive: false },
+    { id: "inbox", icon: Inbox },
+    { id: "priority", icon: Star },
   ],
   folders: [
-    { id: "drafts", icon: File, isActive: false },
-    { id: "sent", icon: Send, isActive: false },
-    { id: "spam", icon: ShieldAlert, isActive: false },
-    { id: "archive", icon: Archive, isActive: false },
-    { id: "trash", icon: Trash2, isActive: false },
+    { id: "drafts", icon: File },
+    { id: "sent", icon: Send },
+    { id: "spam", icon: ShieldAlert },
+    { id: "archive", icon: Archive },
+    { id: "trash", icon: Trash2 },
   ],
 };

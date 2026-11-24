@@ -37,7 +37,9 @@
     "needsYou": "À traiter",
     "allMail": "Tous les e-mails",
     "pinnedGroup": "Épinglés ({count, number})",
-    "inboxGroup": "Boîte de réception ({count, number})"
+    "inboxGroup": "Boîte de réception ({count, number})",
+    "unreadOnly": "Non lus uniquement",
+    "empty": "Aucun message"
   },
   "reader": {
     "drawerTitle": "E-mail",
@@ -67,7 +69,8 @@
     "labels": "Libellés",
     "copySender": "Copier l’adresse de l’expéditeur",
     "archive": "Archiver",
-    "trash": "Placer dans la corbeille"
+    "trash": "Placer dans la corbeille",
+    "spam": "Déplacer vers le spam"
   },
   "replyBar": {
     "placeholder": "Répondre à {name}…",
@@ -82,7 +85,8 @@
     "replySent": "Réponse envoyée à {name}",
     "archived": "{count, plural, one {# e-mail archivé} many {# d’e-mails archivés} other {# e-mails archivés}}",
     "moved": "{folder, select, inbox {« {subject} » déplacé dans la boîte de réception} drafts {« {subject} » déplacé dans Brouillons} sent {« {subject} » déplacé dans Envoyés} archive {« {subject} » déplacé dans Archives} trash {« {subject} » déplacé dans la corbeille} other {« {subject} » déplacé}}",
-    "sendFailed": "Le message n’a pas été envoyé. Vérifiez la connexion au serveur de messagerie."
+    "sendFailed": "Le message n’a pas été envoyé. Vérifiez la connexion au serveur de messagerie.",
+    "actionFailed": "Cela n’a pas fonctionné. Réessayez."
   },
   "compose": {
     "title": "Nouvel e-mail",
@@ -92,7 +96,8 @@
     "body": "Écrivez un message…",
     "send": "Envoyer",
     "sent": "E-mail envoyé",
-    "failed": "Indiquez un destinataire, un objet et un message"
+    "failed": "Indiquez un destinataire, un objet et un message",
+    "removeAttachment": "Retirer {name}"
   },
   "title": "E-mail"
 }

@@ -13,10 +13,9 @@ import type { MailInsightsResponse } from "../domain/leo-insights";
 import type { InboxBrief, LeoMailView } from "../domain/leo-triage";
 import type { Mail } from "../domain/mail";
 import { insightsResource } from "../model/leo-insights";
-import { mailActions } from "../model/mail-store";
+import { useMailCommands } from "../model/use-mail-actions";
 import { LeoInboxStatus } from "./leo-inbox-status";
 import { MailList } from "./mail-list";
-import { useMailWords } from "./use-mail-words";
 
 type LeoFocusListProps = {
   state: ResourceState<MailInsightsResponse>;
@@ -91,10 +90,10 @@ function FocusSkeleton() {
 
 function ArchiveLowPriority({ ids }: { ids: readonly string[] }) {
   const t = useTranslations("mailLeo.focus");
-  const words = useMailWords();
+  const commands = useMailCommands();
   if (ids.length === 0) return null;
   return (
-    <Button variant="ghost" size="xs" onClick={() => mailActions.archiveMany(ids, words)}>
+    <Button variant="ghost" size="xs" onClick={() => void commands.archiveMany(ids)}>
       <Archive data-icon="inline-start" />
       {t("archiveLow")}
     </Button>

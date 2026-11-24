@@ -4,8 +4,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 import type { InboxView, LeoMailView } from "../domain/leo-triage";
 import type { Mail } from "../domain/mail";
-import { mailActions } from "../model/mail-store";
 import { useMail } from "../model/use-mail";
+import { useMailCommands } from "../model/use-mail-actions";
 import { MailListItem } from "./mail-list-item";
 
 type MailGroup = {
@@ -27,10 +27,11 @@ interface MailListProps {
 
 export function MailList({ groups, views, inboxView, footer, onSelectMail }: MailListProps) {
   const [mail, setMail] = useMail();
+  const commands = useMailCommands();
 
   const open = (item: Mail) => {
     setMail({ ...mail, selected: item.id });
-    mailActions.markRead(item.id);
+    if (!item.isRead) void commands.setRead(item, true);
     onSelectMail?.(item);
   };
 

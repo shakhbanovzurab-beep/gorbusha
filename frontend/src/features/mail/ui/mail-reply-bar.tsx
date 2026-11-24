@@ -8,7 +8,10 @@ import { useTranslations } from "use-intl";
 import { EmojiButton } from "@/components/emoji/emoji-button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 
+import { replyCompose } from "../domain/compose";
 import type { Mail } from "../domain/mail";
+import { useAttachmentUpload } from "../model/attachments";
+import { useCompose } from "../model/compose-store";
 import { mailActions } from "../model/mail-store";
 import { useMailWords } from "./use-mail-words";
 
@@ -18,6 +21,9 @@ export function MailReplyBar({ mail }: { mail: Mail }) {
   const words = useMailWords();
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const compose = useCompose();
+  const { upload, uploading } = useAttachmentUpload();
   const recipient = mail.from.name;
 
   const insertEmoji = (emoji: string) => {
@@ -29,6 +35,13 @@ export function MailReplyBar({ mail }: { mail: Mail }) {
       input?.focus();
       input?.setSelectionRange(start + emoji.length, start + emoji.length);
     });
+  };
+
+  const attach = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const added = await upload(Array.from(files));
+    const base = replyCompose(mail);
+    compose.openCompose({ ...base, text: draft.trim() ? draft : base.text, attachments: added });
   };
 
   const send = (event: FormEvent<HTMLFormElement>) => {
@@ -49,6 +62,7 @@ export function MailReplyBar({ mail }: { mail: Mail }) {
         </InputGroupAddon>
         <InputGroupInput
           ref={inputRef}
+          id={`mail-reply-${mail.id}`}
           value={draft}
           onChange={(event) => setDraft(event.currentTarget.value)}
           dir="auto"
@@ -62,9 +76,24 @@ export function MailReplyBar({ mail }: { mail: Mail }) {
               <Smile />
             </InputGroupButton>
           </EmojiButton>
-          <InputGroupButton variant="ghost" aria-label={t("attachFile")}>
+          <InputGroupButton
+            variant="ghost"
+            aria-label={t("attachFile")}
+            disabled={uploading}
+            onClick={() => fileInput.current?.click()}
+          >
             <Paperclip />
           </InputGroupButton>
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            hidden
+            onChange={(event) => {
+              void attach(event.target.files);
+              event.target.value = "";
+            }}
+          />
           <InputGroupButton type="submit" variant="ghost" aria-label={t("send")} disabled={!draft.trim()}>
             <Send className="rtl:-scale-x-100" />
           </InputGroupButton>

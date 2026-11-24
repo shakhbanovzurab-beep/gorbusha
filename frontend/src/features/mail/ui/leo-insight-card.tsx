@@ -10,11 +10,10 @@ import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from
 
 import { isWaitingOnYou, type LeoMailView } from "../domain/leo-triage";
 import type { Mail } from "../domain/mail";
-import { mailActions } from "../model/mail-store";
+import { useMailCommands } from "../model/use-mail-actions";
 import { LeoTriageMenu } from "./leo-triage-menu";
 import { reviewDraft } from "./review-draft";
 import { useMailDates } from "./use-mail-dates";
-import { useMailWords } from "./use-mail-words";
 
 type LeoInsightCardProps = {
   mail: Mail;
@@ -78,7 +77,7 @@ function KeyPoints({ points }: { points: string[] }) {
 /** The step Leo prepared, and archiving once the email is dealt with. */
 function InsightFooter({ mail, view }: LeoInsightCardProps) {
   const t = useTranslations("mailLeo.card");
-  const words = useMailWords();
+  const commands = useMailCommands();
   const canArchive = mail.folder === "inbox";
   if (!canArchive && !mail.repliedAt) return null;
 
@@ -86,12 +85,7 @@ function InsightFooter({ mail, view }: LeoInsightCardProps) {
     <CardFooter className="gap-2">
       <NextAction mail={mail} view={view} />
       {canArchive ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="ms-auto"
-          onClick={() => mailActions.moveTo(mail.id, "archive", words)}
-        >
+        <Button variant="ghost" size="sm" className="ms-auto" onClick={() => void commands.archive(mail)}>
           <Archive data-icon="inline-start" />
           {t("archive")}
         </Button>

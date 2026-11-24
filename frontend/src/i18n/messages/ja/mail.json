@@ -37,7 +37,9 @@
     "needsYou": "要対応",
     "allMail": "すべてのメール",
     "pinnedGroup": "固定（{count, number}）",
-    "inboxGroup": "受信トレイ（{count, number}）"
+    "inboxGroup": "受信トレイ（{count, number}）",
+    "unreadOnly": "未読のみ",
+    "empty": "メッセージはありません"
   },
   "reader": {
     "drawerTitle": "メール",
@@ -67,7 +69,8 @@
     "labels": "ラベル",
     "copySender": "送信者のアドレスをコピー",
     "archive": "アーカイブ",
-    "trash": "ゴミ箱に移動"
+    "trash": "ゴミ箱に移動",
+    "spam": "迷惑メールに移動"
   },
   "replyBar": {
     "placeholder": "{name} に返信…",
@@ -82,7 +85,8 @@
     "replySent": "{name} に返信を送信しました",
     "archived": "{count, plural, other {# 件のメールをアーカイブしました}}",
     "moved": "{folder, select, inbox {「{subject}」を受信トレイに移動しました} drafts {「{subject}」を下書きに移動しました} sent {「{subject}」を送信済みに移動しました} archive {「{subject}」をアーカイブに移動しました} trash {「{subject}」をゴミ箱に移動しました} other {「{subject}」を移動しました}}",
-    "sendFailed": "メッセージを送信できませんでした。メールサーバーへの接続を確認してください。"
+    "sendFailed": "メッセージを送信できませんでした。メールサーバーへの接続を確認してください。",
+    "actionFailed": "できませんでした。もう一度お試しください。"
   },
   "compose": {
     "title": "新しいメール",
@@ -92,7 +96,8 @@
     "body": "メッセージを書く…",
     "send": "送信",
     "sent": "メールを送信しました",
-    "failed": "宛先、件名、本文を入力してください"
+    "failed": "宛先、件名、本文を入力してください",
+    "removeAttachment": "{name} を削除"
   },
   "title": "メール"
 }

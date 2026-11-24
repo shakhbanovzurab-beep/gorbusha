@@ -37,7 +37,9 @@
     "needsYou": "Serve te",
     "allMail": "Tutta la posta",
     "pinnedGroup": "Fissate ({count, number})",
-    "inboxGroup": "Posta in arrivo ({count, number})"
+    "inboxGroup": "Posta in arrivo ({count, number})",
+    "unreadOnly": "Solo non letti",
+    "empty": "Nessun messaggio"
   },
   "reader": {
     "drawerTitle": "Email",
@@ -67,7 +69,8 @@
     "labels": "Etichette",
     "copySender": "Copia indirizzo del mittente",
     "archive": "Archivia",
-    "trash": "Sposta nel cestino"
+    "trash": "Sposta nel cestino",
+    "spam": "Sposta nello spam"
   },
   "replyBar": {
     "placeholder": "Rispondi a {name}…",
@@ -82,7 +85,8 @@
     "replySent": "Risposta inviata a {name}",
     "archived": "{count, plural, one {# email archiviata} many {# di email archiviate} other {# email archiviate}}",
     "moved": "{folder, select, inbox {«{subject}» spostata in Posta in arrivo} drafts {«{subject}» spostata in Bozze} sent {«{subject}» spostata in Inviata} archive {«{subject}» spostata in Archivio} trash {«{subject}» spostata nel Cestino} other {«{subject}» spostata}}",
-    "sendFailed": "Il messaggio non è stato inviato. Controlla la connessione al server di posta."
+    "sendFailed": "Il messaggio non è stato inviato. Controlla la connessione al server di posta.",
+    "actionFailed": "Non ha funzionato. Riprova."
   },
   "compose": {
     "title": "Nuova email",
@@ -92,7 +96,8 @@
     "body": "Scrivi un messaggio…",
     "send": "Invia",
     "sent": "Email inviata",
-    "failed": "Indica destinatario, oggetto e messaggio"
+    "failed": "Indica destinatario, oggetto e messaggio",
+    "removeAttachment": "Rimuovi {name}"
   },
   "title": "Posta"
 }

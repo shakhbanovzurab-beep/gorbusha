@@ -37,7 +37,9 @@
     "needsYou": "Needs you",
     "allMail": "All mail",
     "pinnedGroup": "Pinned ({count, number})",
-    "inboxGroup": "Inbox ({count, number})"
+    "inboxGroup": "Inbox ({count, number})",
+    "unreadOnly": "Unread only",
+    "empty": "No messages here"
   },
   "reader": {
     "drawerTitle": "Email",
@@ -67,7 +69,8 @@
     "labels": "Labels",
     "copySender": "Copy sender address",
     "archive": "Archive",
-    "trash": "Move to trash"
+    "trash": "Move to trash",
+    "spam": "Move to spam"
   },
   "replyBar": {
     "placeholder": "Reply to {name}…",
@@ -82,7 +85,8 @@
     "replySent": "Reply sent to {name}",
     "archived": "{count, plural, one {Archived # email} other {Archived # emails}}",
     "moved": "{folder, select, inbox {Moved “{subject}” to Inbox} drafts {Moved “{subject}” to Drafts} sent {Moved “{subject}” to Sent} archive {Moved “{subject}” to Archive} trash {Moved “{subject}” to Trash} other {Moved “{subject}”}}",
-    "sendFailed": "The message was not sent. Check the connection to the mail server."
+    "sendFailed": "The message was not sent. Check the connection to the mail server.",
+    "actionFailed": "That didn’t work. Try again."
   },
   "compose": {
     "title": "New email",
@@ -92,7 +96,8 @@
     "body": "Write a message…",
     "send": "Send",
     "sent": "Email sent",
-    "failed": "Enter a recipient, a subject and a message"
+    "failed": "Enter a recipient, a subject and a message",
+    "removeAttachment": "Remove {name}"
   },
   "title": "Mail"
 }

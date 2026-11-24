@@ -37,7 +37,9 @@
     "needsYou": "Wacht op jou",
     "allMail": "Alle e-mail",
     "pinnedGroup": "Vastgezet ({count, number})",
-    "inboxGroup": "In de inbox ({count, number})"
+    "inboxGroup": "In de inbox ({count, number})",
+    "unreadOnly": "Alleen ongelezen",
+    "empty": "Geen berichten"
   },
   "reader": {
     "drawerTitle": "E-mail",
@@ -67,7 +69,8 @@
     "labels": "Labels",
     "copySender": "Adres van afzender kopiëren",
     "archive": "Archiveren",
-    "trash": "Naar prullenbak verplaatsen"
+    "trash": "Naar prullenbak verplaatsen",
+    "spam": "Naar spam verplaatsen"
   },
   "replyBar": {
     "placeholder": "{name} beantwoorden…",
@@ -82,7 +85,8 @@
     "replySent": "Antwoord verstuurd naar {name}",
     "archived": "{count, plural, one {# e-mail gearchiveerd} other {# e-mails gearchiveerd}}",
     "moved": "{folder, select, inbox {‘{subject}’ verplaatst naar Inbox} drafts {‘{subject}’ verplaatst naar Concepten} sent {‘{subject}’ verplaatst naar Verzonden} archive {‘{subject}’ verplaatst naar Archief} trash {‘{subject}’ verplaatst naar Prullenbak} other {‘{subject}’ verplaatst}}",
-    "sendFailed": "Het bericht is niet verzonden. Controleer de verbinding met de mailserver."
+    "sendFailed": "Het bericht is niet verzonden. Controleer de verbinding met de mailserver.",
+    "actionFailed": "Dat lukte niet. Probeer het opnieuw."
   },
   "compose": {
     "title": "Nieuwe e-mail",
@@ -92,7 +96,8 @@
     "body": "Schrijf een bericht…",
     "send": "Verzenden",
     "sent": "E-mail verzonden",
-    "failed": "Vul ontvanger, onderwerp en bericht in"
+    "failed": "Vul ontvanger, onderwerp en bericht in",
+    "removeAttachment": "{name} verwijderen"
   },
   "title": "E-mail"
 }

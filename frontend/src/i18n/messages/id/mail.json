@@ -37,7 +37,9 @@
     "needsYou": "Perlu Anda",
     "allMail": "Semua email",
     "pinnedGroup": "Disematkan ({count, number})",
-    "inboxGroup": "Kotak masuk ({count, number})"
+    "inboxGroup": "Kotak masuk ({count, number})",
+    "unreadOnly": "Hanya belum dibaca",
+    "empty": "Tidak ada pesan"
   },
   "reader": {
     "drawerTitle": "Email",
@@ -67,7 +69,8 @@
     "labels": "Label",
     "copySender": "Salin alamat pengirim",
     "archive": "Arsipkan",
-    "trash": "Pindahkan ke sampah"
+    "trash": "Pindahkan ke sampah",
+    "spam": "Pindahkan ke spam"
   },
   "replyBar": {
     "placeholder": "Balas ke {name}…",
@@ -82,7 +85,8 @@
     "replySent": "Balasan terkirim ke {name}",
     "archived": "{count, plural, other {# email diarsipkan}}",
     "moved": "{folder, select, inbox {“{subject}” dipindahkan ke Kotak masuk} drafts {“{subject}” dipindahkan ke Draf} sent {“{subject}” dipindahkan ke Terkirim} archive {“{subject}” dipindahkan ke Arsip} trash {“{subject}” dipindahkan ke Sampah} other {“{subject}” dipindahkan}}",
-    "sendFailed": "Pesan tidak terkirim. Periksa koneksi ke server email."
+    "sendFailed": "Pesan tidak terkirim. Periksa koneksi ke server email.",
+    "actionFailed": "Tidak berhasil. Coba lagi."
   },
   "compose": {
     "title": "Email baru",
@@ -92,7 +96,8 @@
     "body": "Tulis pesan…",
     "send": "Kirim",
     "sent": "Email terkirim",
-    "failed": "Isi penerima, subjek, dan pesan"
+    "failed": "Isi penerima, subjek, dan pesan",
+    "removeAttachment": "Hapus {name}"
   },
   "title": "Email"
 }

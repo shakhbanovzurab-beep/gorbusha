@@ -37,7 +37,9 @@
     "needsYou": "需要你處理",
     "allMail": "所有郵件",
     "pinnedGroup": "已釘選（{count, number}）",
-    "inboxGroup": "收件匣（{count, number}）"
+    "inboxGroup": "收件匣（{count, number}）",
+    "unreadOnly": "僅未讀",
+    "empty": "這裡沒有郵件"
   },
   "reader": {
     "drawerTitle": "郵件",
@@ -67,7 +69,8 @@
     "labels": "標籤",
     "copySender": "複製寄件者地址",
     "archive": "封存",
-    "trash": "移至垃圾桶"
+    "trash": "移至垃圾桶",
+    "spam": "移至垃圾郵件"
   },
   "replyBar": {
     "placeholder": "回覆 {name}…",
@@ -82,7 +85,8 @@
     "replySent": "已將回覆傳送給 {name}",
     "archived": "{count, plural, other {已封存 # 封郵件}}",
     "moved": "{folder, select, inbox {已將「{subject}」移至收件匣} drafts {已將「{subject}」移至草稿} sent {已將「{subject}」移至寄件備份} archive {已將「{subject}」移至封存} trash {已將「{subject}」移至垃圾桶} other {已移動「{subject}」}}",
-    "sendFailed": "訊息未送出。請檢查與郵件伺服器的連線。"
+    "sendFailed": "訊息未送出。請檢查與郵件伺服器的連線。",
+    "actionFailed": "沒有成功，請再試一次。"
   },
   "compose": {
     "title": "新郵件",
@@ -92,7 +96,8 @@
     "body": "撰寫訊息…",
     "send": "傳送",
     "sent": "郵件已傳送",
-    "failed": "請輸入收件者、主旨與內容"
+    "failed": "請輸入收件者、主旨與內容",
+    "removeAttachment": "移除 {name}"
   },
   "title": "郵件"
 }

@@ -17,7 +17,9 @@ import { formatBytes } from "@/i18n/format-units";
 import type { AttachmentKind, Mail } from "../domain/mail";
 import { mailWithDetail, useMailDetail } from "../model/account-mail";
 import { useLeoInbox } from "../model/leo-insights";
+import { useMailItems } from "../model/mail-store";
 import { useMail } from "../model/use-mail";
+import { useMailCommands } from "../model/use-mail-actions";
 import { LeoDraft } from "./leo-draft";
 import { LeoMailCard } from "./leo-mail-card";
 import { MailReplyBar } from "./mail-reply-bar";
@@ -42,7 +44,14 @@ export function MailView({ mail: baseMail, onClose }: MailDisplayProps) {
   const format = useFormatter();
   const locale = useLocale();
   const { timestamp } = useMailDates();
-  const [, setMail] = useMail();
+  const [config, setMail] = useMail();
+  const mails = useMailItems();
+  const commands = useMailCommands();
+  const index = baseMail ? mails.findIndex((item) => item.id === baseMail.id) : -1;
+  const go = (delta: number) => {
+    const next = mails[index + delta];
+    if (next) setMail({ ...config, selected: next.id });
+  };
   const names = (recipients: { name: string }[]) => format.list(recipients.map((recipient) => recipient.name));
   const nameTag = (chunks: ReactNode) => (
     <span dir="auto" className="text-foreground">
@@ -54,13 +63,20 @@ export function MailView({ mail: baseMail, onClose }: MailDisplayProps) {
   const draft = view?.draft ?? null;
 
   function handleClose() {
-    setMail({ selected: null });
+    setMail({ ...config, selected: null });
     onClose?.();
   }
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 px-2 py-3">
-      <MailViewToolbar onClose={handleClose} />
+      <MailViewToolbar
+        mail={mail}
+        onClose={handleClose}
+        onPrev={() => go(-1)}
+        onNext={() => go(1)}
+        canPrev={index > 0}
+        canNext={index >= 0 && index < mails.length - 1}
+      />
 
       <Separator />
 
@@ -132,7 +148,12 @@ export function MailView({ mail: baseMail, onClose }: MailDisplayProps) {
                       <CollapsibleContent>
                         <div className="flex flex-wrap gap-2">
                           {mail.attachments.map((attachment) => (
-                            <Button size="xs" variant="secondary" key={attachment.id}>
+                            <Button
+                              size="xs"
+                              variant="secondary"
+                              key={attachment.id}
+                              onClick={() => void commands.download(attachment.id)}
+                            >
                               <SimpleIcon icon={ATTACHMENT_ICONS[attachment.kind]} className="size-3 fill-current" />
                               <span dir="auto" className="font-normal">
                                 {attachment.name}

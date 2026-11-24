@@ -37,7 +37,9 @@
     "needsYou": "Precisa de você",
     "allMail": "Todos os e-mails",
     "pinnedGroup": "Fixados ({count, number})",
-    "inboxGroup": "Caixa de entrada ({count, number})"
+    "inboxGroup": "Caixa de entrada ({count, number})",
+    "unreadOnly": "Somente não lidos",
+    "empty": "Nenhuma mensagem"
   },
   "reader": {
     "drawerTitle": "E-mail",
@@ -67,7 +69,8 @@
     "labels": "Marcadores",
     "copySender": "Copiar endereço do remetente",
     "archive": "Arquivar",
-    "trash": "Mover para a lixeira"
+    "trash": "Mover para a lixeira",
+    "spam": "Mover para spam"
   },
   "replyBar": {
     "placeholder": "Responder a {name}…",
@@ -82,7 +85,8 @@
     "replySent": "Resposta enviada para {name}",
     "archived": "{count, plural, one {# e-mail arquivado} many {# de e-mails arquivados} other {# e-mails arquivados}}",
     "moved": "{folder, select, inbox {“{subject}” movido para a Caixa de entrada} drafts {“{subject}” movido para Rascunhos} sent {“{subject}” movido para Enviados} archive {“{subject}” movido para Arquivados} trash {“{subject}” movido para a Lixeira} other {“{subject}” movido}}",
-    "sendFailed": "A mensagem não foi enviada. Verifique a conexão com o servidor de e-mail."
+    "sendFailed": "A mensagem não foi enviada. Verifique a conexão com o servidor de e-mail.",
+    "actionFailed": "Não funcionou. Tente de novo."
   },
   "compose": {
     "title": "Novo e-mail",
@@ -92,7 +96,8 @@
     "body": "Escreva uma mensagem…",
     "send": "Enviar",
     "sent": "E-mail enviado",
-    "failed": "Informe destinatário, assunto e mensagem"
+    "failed": "Informe destinatário, assunto e mensagem",
+    "removeAttachment": "Remover {name}"
   },
   "title": "E-mail"
 }

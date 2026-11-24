@@ -37,7 +37,9 @@
     "needsYou": "आपकी ज़रूरत है",
     "allMail": "सभी मेल",
     "pinnedGroup": "पिन किए गए ({count, number})",
-    "inboxGroup": "इनबॉक्स ({count, number})"
+    "inboxGroup": "इनबॉक्स ({count, number})",
+    "unreadOnly": "केवल अपठित",
+    "empty": "यहाँ कोई मैसेज नहीं"
   },
   "reader": {
     "drawerTitle": "ईमेल",
@@ -67,7 +69,8 @@
     "labels": "लेबल",
     "copySender": "भेजने वाले का पता कॉपी करें",
     "archive": "आर्काइव करें",
-    "trash": "ट्रैश में डालें"
+    "trash": "ट्रैश में डालें",
+    "spam": "स्पैम में ले जाएँ"
   },
   "replyBar": {
     "placeholder": "{name} को जवाब दें…",
@@ -82,7 +85,8 @@
     "replySent": "{name} को जवाब भेजा गया",
     "archived": "{count, plural, one {# ईमेल आर्काइव किया गया} other {# ईमेल आर्काइव किए गए}}",
     "moved": "{folder, select, inbox {“{subject}” को इनबॉक्स में ले जाया गया} drafts {“{subject}” को ड्राफ़्ट में ले जाया गया} sent {“{subject}” को भेजे गए में ले जाया गया} archive {“{subject}” को आर्काइव में ले जाया गया} trash {“{subject}” को ट्रैश में ले जाया गया} other {“{subject}” को ले जाया गया}}",
-    "sendFailed": "मैसेज नहीं भेजा गया। मेल सर्वर से कनेक्शन जाँचें।"
+    "sendFailed": "मैसेज नहीं भेजा गया। मेल सर्वर से कनेक्शन जाँचें।",
+    "actionFailed": "यह नहीं हुआ। फिर से कोशिश करें।"
   },
   "compose": {
     "title": "नया ईमेल",
@@ -92,7 +96,8 @@
     "body": "मैसेज लिखें…",
     "send": "भेजें",
     "sent": "ईमेल भेजा गया",
-    "failed": "प्राप्तकर्ता, विषय और मैसेज दर्ज करें"
+    "failed": "प्राप्तकर्ता, विषय और मैसेज दर्ज करें",
+    "removeAttachment": "{name} हटाएं"
   },
   "title": "मेल"
 }

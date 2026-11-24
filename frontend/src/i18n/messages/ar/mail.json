@@ -37,7 +37,9 @@
     "needsYou": "بانتظارك",
     "allMail": "كل البريد",
     "pinnedGroup": "المثبتة ({count, number})",
-    "inboxGroup": "البريد الوارد ({count, number})"
+    "inboxGroup": "البريد الوارد ({count, number})",
+    "unreadOnly": "غير المقروء فقط",
+    "empty": "لا توجد رسائل"
   },
   "reader": {
     "drawerTitle": "الرسالة",
@@ -67,7 +69,8 @@
     "labels": "التصنيفات",
     "copySender": "نسخ عنوان المرسل",
     "archive": "أرشفة",
-    "trash": "نقل إلى سلة المهملات"
+    "trash": "نقل إلى سلة المهملات",
+    "spam": "نقل إلى البريد المزعج"
   },
   "replyBar": {
     "placeholder": "الرد على {name}…",
@@ -82,7 +85,8 @@
     "replySent": "تم إرسال الرد إلى {name}",
     "archived": "{count, plural, zero {تمت أرشفة # رسالة} one {تمت أرشفة رسالة واحدة} two {تمت أرشفة رسالتين} few {تمت أرشفة # رسائل} many {تمت أرشفة # رسالة} other {تمت أرشفة # رسالة}}",
     "moved": "{folder, select, inbox {تم نقل «{subject}» إلى البريد الوارد} drafts {تم نقل «{subject}» إلى المسودات} sent {تم نقل «{subject}» إلى المرسل} archive {تم نقل «{subject}» إلى الأرشيف} trash {تم نقل «{subject}» إلى سلة المهملات} other {تم نقل «{subject}»}}",
-    "sendFailed": "لم تُرسل الرسالة. تحقق من الاتصال بخادم البريد."
+    "sendFailed": "لم تُرسل الرسالة. تحقق من الاتصال بخادم البريد.",
+    "actionFailed": "لم ينجح ذلك. استخدم إعادة المحاولة."
   },
   "compose": {
     "title": "بريد جديد",
@@ -92,7 +96,8 @@
     "body": "اكتب رسالة…",
     "send": "إرسال",
     "sent": "تم إرسال البريد",
-    "failed": "أدخل مستلمًا وموضوعًا ونصًا"
+    "failed": "أدخل مستلمًا وموضوعًا ونصًا",
+    "removeAttachment": "إزالة {name}"
   },
   "title": "البريد"
 }

@@ -60,6 +60,16 @@ next step, labels and a reply draft. The cabinet shows a "Needs you" tab and tag
 reader's Leo card opens Compose with the draft. The reading is deterministic over the
 message text for now; the contract can take the agent's model later.
 
+## The inbox controls
+
+Every sidebar row is a real folder: the screen asks the API for that folder's messages, so
+Spam, Sent, Drafts, Archive and Trash each show their own list. The list's menus and the
+reader's toolbar persist read flags and folder moves over IMAP, with an Undo on the move
+toast; attachments download through a presigned link; Compose, Reply, Reply all and Forward
+open the account's composer; the paperclip uploads through Files, when the plan includes
+storage. Pin and Priority are local views over the list, and Leo's sort corrections stay in
+the session.
+
 ## Seams
 
 - The mailbox belongs to the account; every member with the cabinet right sees its address

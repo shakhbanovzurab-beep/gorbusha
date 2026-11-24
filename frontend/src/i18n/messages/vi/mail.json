@@ -37,7 +37,9 @@
     "needsYou": "Cần bạn xử lý",
     "allMail": "Tất cả thư",
     "pinnedGroup": "Đã ghim ({count, number})",
-    "inboxGroup": "Hộp thư đến ({count, number})"
+    "inboxGroup": "Hộp thư đến ({count, number})",
+    "unreadOnly": "Chỉ chưa đọc",
+    "empty": "Không có thư nào"
   },
   "reader": {
     "drawerTitle": "Thư",
@@ -67,7 +69,8 @@
     "labels": "Nhãn",
     "copySender": "Sao chép địa chỉ người gửi",
     "archive": "Lưu trữ",
-    "trash": "Chuyển vào thùng rác"
+    "trash": "Chuyển vào thùng rác",
+    "spam": "Chuyển vào thư rác"
   },
   "replyBar": {
     "placeholder": "Trả lời {name}…",
@@ -82,7 +85,8 @@
     "replySent": "Đã gửi thư trả lời cho {name}",
     "archived": "{count, plural, other {Đã lưu trữ # thư}}",
     "moved": "{folder, select, inbox {Đã chuyển “{subject}” vào Hộp thư đến} drafts {Đã chuyển “{subject}” vào Thư nháp} sent {Đã chuyển “{subject}” vào Đã gửi} archive {Đã chuyển “{subject}” vào Lưu trữ} trash {Đã chuyển “{subject}” vào Thùng rác} other {Đã chuyển “{subject}”}}",
-    "sendFailed": "Không gửi được thư. Hãy kiểm tra kết nối tới máy chủ thư."
+    "sendFailed": "Không gửi được thư. Hãy kiểm tra kết nối tới máy chủ thư.",
+    "actionFailed": "Không thành công. Hãy thử lại."
   },
   "compose": {
     "title": "Thư mới",
@@ -92,7 +96,8 @@
     "body": "Viết tin nhắn…",
     "send": "Gửi",
     "sent": "Đã gửi thư",
-    "failed": "Nhập người nhận, tiêu đề và nội dung"
+    "failed": "Nhập người nhận, tiêu đề và nội dung",
+    "removeAttachment": "Bỏ {name}"
   },
   "title": "Thư"
 }

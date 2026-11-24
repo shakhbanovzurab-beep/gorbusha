@@ -14,7 +14,10 @@ export type Attachment = {
   kind: AttachmentKind;
 };
 
-export type MailFolder = "inbox" | "drafts" | "sent" | "archive" | "trash";
+export type MailFolder = "inbox" | "drafts" | "sent" | "spam" | "archive" | "trash";
+
+/** A sidebar entry: the real folders plus the Priority view over the inbox. */
+export type MailFolderView = MailFolder | "priority";
 
 export type Mail = {
   id: string;

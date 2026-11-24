@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import {
   Archive,
   AtSign,
-  Check,
   Flag,
   FlagOff,
   Mail as MailIcon,
@@ -13,7 +12,7 @@ import {
   PanelRightOpen,
   Pin,
   PinOff,
-  Tag,
+  ShieldAlert,
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -22,7 +21,8 @@ import { contextKit, type MenuKit } from "@/components/menu-kit";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 
 import type { Mail } from "../domain/mail";
-import { knownLabels, mailActions } from "../model/mail-store";
+import { mailActions } from "../model/mail-store";
+import { useMailCommands } from "../model/use-mail-actions";
 import { useMailWords } from "./use-mail-words";
 
 /** Everything you can do to a message, for either the right-click menu or the inbox's "more" menu. */
@@ -30,7 +30,7 @@ export function MailMenuItems({ kit: K, mail, onOpen }: { kit: MenuKit; mail: Ma
   const t = useTranslations("mail.menu");
   const common = useTranslations("common");
   const words = useMailWords();
-  const applied = new Set(mail.labels);
+  const commands = useMailCommands();
 
   return (
     <>
@@ -41,7 +41,7 @@ export function MailMenuItems({ kit: K, mail, onOpen }: { kit: MenuKit; mail: Ma
             {common("actions.open")}
           </K.Item>
         ) : null}
-        <K.Item onSelect={() => mailActions.toggleRead(mail.id)}>
+        <K.Item onSelect={() => void commands.setRead(mail, !mail.isRead)}>
           {mail.isRead ? <MailIcon /> : <MailOpen />}
           {mail.isRead ? t("markUnread") : t("markRead")}
         </K.Item>
@@ -53,22 +53,6 @@ export function MailMenuItems({ kit: K, mail, onOpen }: { kit: MenuKit; mail: Ma
           {mail.isPriority ? <FlagOff /> : <Flag />}
           {mail.isPriority ? t("removePriority") : t("markPriority")}
         </K.Item>
-        <K.Sub>
-          <K.SubTrigger>
-            <Tag />
-            {t("labels")}
-          </K.SubTrigger>
-          <K.SubContent className="w-44">
-            {knownLabels.map((label) => (
-              <K.Item key={label} onSelect={() => mailActions.toggleLabel(mail.id, label)}>
-                <Check className={applied.has(label) ? undefined : "invisible"} />
-                <span dir="auto" className="capitalize">
-                  {label}
-                </span>
-              </K.Item>
-            ))}
-          </K.SubContent>
-        </K.Sub>
         <K.Item onSelect={() => mailActions.copySender(mail, words)}>
           <AtSign />
           {t("copySender")}
@@ -76,11 +60,15 @@ export function MailMenuItems({ kit: K, mail, onOpen }: { kit: MenuKit; mail: Ma
       </K.Group>
       <K.Separator />
       <K.Group>
-        <K.Item onSelect={() => mailActions.moveTo(mail.id, "archive", words)}>
+        <K.Item onSelect={() => void commands.archive(mail)}>
           <Archive />
           {t("archive")}
         </K.Item>
-        <K.Item variant="destructive" onSelect={() => mailActions.moveTo(mail.id, "trash", words)}>
+        <K.Item onSelect={() => void commands.spam(mail)}>
+          <ShieldAlert />
+          {t("spam")}
+        </K.Item>
+        <K.Item variant="destructive" onSelect={() => void commands.trash(mail)}>
           <Trash2 />
           {t("trash")}
         </K.Item>

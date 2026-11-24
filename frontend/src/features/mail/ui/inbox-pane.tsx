@@ -35,15 +35,20 @@ export function InboxPane({ mails, onSelectMail }: InboxPaneProps) {
   const t = useTranslations("mail");
   const common = useTranslations("common");
   const format = useFormatter();
-  const [{ selected }] = useMail();
+  const [{ selected, folder }] = useMail();
   const [inboxView, setInboxView] = React.useState<InboxView>(STORE_MAILBOX ? "all" : "focus");
+  const [unreadOnly, setUnreadOnly] = React.useState(false);
   const sync = useSyncMailbox();
   const { state, views } = useLeoInbox();
-  const inbox = mails.filter((mail) => mail.folder === "inbox");
-  const pinnedMails = inbox.filter((mail) => mail.isPinned);
-  const unpinnedMails = inbox.filter((mail) => !mail.isPinned);
-  const selectedMail = inbox.find((mail) => mail.id === selected);
-  const brief = briefInbox(mails, views);
+  const isInbox = folder === "inbox";
+  const folderMails = mails.filter((mail) =>
+    folder === "priority" ? mail.folder === "inbox" && mail.isPriority : mail.folder === folder,
+  );
+  const visible = unreadOnly ? folderMails.filter((mail) => !mail.isRead) : folderMails;
+  const pinnedMails = visible.filter((mail) => mail.isPinned);
+  const unpinnedMails = visible.filter((mail) => !mail.isPinned);
+  const selectedMail = visible.find((mail) => mail.id === selected);
+  const brief = briefInbox(unreadOnly ? mails.filter((mail) => !mail.isRead) : mails, views);
   const isRefreshing = (state.status === "ready" && state.refreshing) || sync.isPending;
   const refresh = async () => {
     await sync.mutateAsync();
@@ -53,7 +58,7 @@ export function InboxPane({ mails, onSelectMail }: InboxPaneProps) {
 
   return (
     <Tabs
-      value={inboxView}
+      value={isInbox ? inboxView : "all"}
       onValueChange={(value) => setInboxView(value === "all" ? "all" : "focus")}
       className="flex h-full min-h-0 flex-col gap-3 pt-3"
     >
@@ -61,10 +66,16 @@ export function InboxPane({ mails, onSelectMail }: InboxPaneProps) {
         <div className="flex items-center">
           <SidebarTrigger />
           <Separator orientation="vertical" className="ms-1 me-2 h-4 data-vertical:self-center" />
-          <h1 className="font-medium text-xl leading-none">{t("nav.inbox")}</h1>
+          <h1 className="font-medium text-xl leading-none">{t(`nav.${folder}`)}</h1>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon-sm" aria-label={t("inbox.filter")}>
+          <Button
+            variant={unreadOnly ? "secondary" : "ghost"}
+            size="icon-sm"
+            aria-label={t("inbox.unreadOnly")}
+            aria-pressed={unreadOnly}
+            onClick={() => setUnreadOnly((value) => !value)}
+          >
             <SlidersHorizontal />
           </Button>
           <Button
@@ -96,43 +107,60 @@ export function InboxPane({ mails, onSelectMail }: InboxPaneProps) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 px-2">
-        <Separator />
-        <TabsList className="w-full">
-          <TabsTrigger value="focus">
-            {t("inbox.needsYou")}
-            {state.status === "ready" ? (
-              <Badge variant="secondary" className="tabular-nums">
-                {format.number(brief.waiting.length)}
-              </Badge>
-            ) : null}
-          </TabsTrigger>
-          <TabsTrigger value="all">
-            {t("inbox.allMail")}
-            <Badge variant="secondary" className="tabular-nums">
-              {format.number(inbox.length)}
-            </Badge>
-          </TabsTrigger>
-        </TabsList>
-      </div>
+      {isInbox ? (
+        <>
+          <div className="flex flex-col gap-3 px-2">
+            <Separator />
+            <TabsList className="w-full">
+              <TabsTrigger value="focus">
+                {t("inbox.needsYou")}
+                {state.status === "ready" ? (
+                  <Badge variant="secondary" className="tabular-nums">
+                    {format.number(brief.waiting.length)}
+                  </Badge>
+                ) : null}
+              </TabsTrigger>
+              <TabsTrigger value="all">
+                {t("inbox.allMail")}
+                <Badge variant="secondary" className="tabular-nums">
+                  {format.number(visible.length)}
+                </Badge>
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
-      <TabsContent value="focus" className="flex min-h-0 flex-col gap-1.5">
-        <LeoFocusList state={state} views={views} brief={brief} onSelectMail={onSelectMail} onShowAll={showAll} />
-      </TabsContent>
-      <TabsContent value="all" className="flex min-h-0 flex-col gap-1.5">
-        <div className="px-3">
-          <LeoInboxStatus state={state} brief={brief} />
-        </div>
-        <MailList
-          groups={[
-            { id: "pinned", title: t("inbox.pinnedGroup", { count: pinnedMails.length }), items: pinnedMails },
-            { id: "inbox", title: t("inbox.inboxGroup", { count: unpinnedMails.length }), items: unpinnedMails },
-          ]}
-          views={views}
-          inboxView="all"
-          onSelectMail={onSelectMail}
-        />
-      </TabsContent>
+          <TabsContent value="focus" className="flex min-h-0 flex-col gap-1.5">
+            <LeoFocusList state={state} views={views} brief={brief} onSelectMail={onSelectMail} onShowAll={showAll} />
+          </TabsContent>
+          <TabsContent value="all" className="flex min-h-0 flex-col gap-1.5">
+            <div className="px-3">
+              <LeoInboxStatus state={state} brief={brief} />
+            </div>
+            <MailList
+              groups={[
+                { id: "pinned", title: t("inbox.pinnedGroup", { count: pinnedMails.length }), items: pinnedMails },
+                { id: "inbox", title: t("inbox.inboxGroup", { count: unpinnedMails.length }), items: unpinnedMails },
+              ]}
+              views={views}
+              inboxView="all"
+              onSelectMail={onSelectMail}
+            />
+          </TabsContent>
+        </>
+      ) : (
+        <TabsContent value="all" className="flex min-h-0 flex-col gap-1.5">
+          {visible.length === 0 ? (
+            <p className="px-3 py-10 text-center text-muted-foreground text-sm">{t("inbox.empty")}</p>
+          ) : (
+            <MailList
+              groups={[{ id: folder, title: t(`nav.${folder}`), items: visible }]}
+              views={views}
+              inboxView="all"
+              onSelectMail={onSelectMail}
+            />
+          )}
+        </TabsContent>
+      )}
     </Tabs>
   );
 }

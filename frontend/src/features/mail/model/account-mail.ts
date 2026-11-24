@@ -6,10 +6,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { mailApi } from "../api/account-mail-api";
 import type { MailDetail, MailMessage, SendMail } from "../domain/api-contract";
-import type { Attachment, AttachmentKind, Mail } from "../domain/mail";
+import type { Attachment, AttachmentKind, Mail, MailFolder } from "../domain/mail";
 import { replaceMails, useMailItems } from "./mail-store";
+import { useMail } from "./use-mail";
 
 const panel = () => (window.location.pathname.startsWith("/store") ? "store" : "supplier");
+
+export const mailFoldersKey = () => ["mail", "folders", panel()] as const;
 
 function attachmentKind(contentType: string): AttachmentKind {
   if (contentType.startsWith("image/")) return "image";
@@ -17,7 +20,7 @@ function attachmentKind(contentType: string): AttachmentKind {
   return "document";
 }
 
-function mailOf(message: MailMessage): Mail {
+function mailOf(message: MailMessage, folder: MailFolder): Mail {
   return {
     id: message.id,
     accountId: 1,
@@ -27,7 +30,7 @@ function mailOf(message: MailMessage): Mail {
     subject: message.subject,
     body: message.snippet,
     receivedAt: message.sent_at,
-    folder: "inbox",
+    folder,
     isRead: message.seen,
     isPinned: false,
     isPriority: false,
@@ -51,6 +54,7 @@ function withDetail(mail: Mail, detail: MailDetail): Mail {
     ...mail,
     body: body ?? "",
     attachments,
+    isRead: true,
   };
 }
 
@@ -62,24 +66,30 @@ export function useMailboxAccount() {
   });
 }
 
-/** Hydrates the original inbox store from the real mailbox's inbox folder. */
+export function useMailFolders() {
+  return useQuery({ queryKey: mailFoldersKey(), queryFn: mailApi.folders });
+}
+
+/** Hydrates the store from the folder the sidebar chose; Priority reads the inbox and filters. */
 export function useAccountMail() {
   const client = useQueryClient();
   const mails = useMailItems();
+  const [{ folder }] = useMail();
   const mailbox = useMailboxAccount();
-  const folders = useQuery({
-    queryKey: ["mail", "folders", panel()],
-    queryFn: mailApi.folders,
-  });
-  const inbox = folders.data?.find((folder) => folder.role === "inbox");
+  const folders = useMailFolders();
+  const role = folder === "priority" ? "inbox" : folder;
+  const target = folders.data?.find((item) => item.role === role);
   const messages = useQuery({
-    queryKey: ["mail", "messages", inbox?.id, panel()],
-    queryFn: () => mailApi.messages(inbox?.id ?? null, ""),
-    enabled: inbox !== undefined,
+    queryKey: ["mail", "messages", target?.id, panel(), role],
+    queryFn: () => mailApi.messages(target?.id ?? null, ""),
+    enabled: target !== undefined,
   });
   useEffect(() => {
-    if (messages.data) replaceMails(messages.data.map(mailOf));
-  }, [messages.data]);
+    if (messages.data) replaceMails(messages.data.map((message) => mailOf(message, role)));
+  }, [messages.data, role]);
+  useEffect(() => {
+    if (folders.data && target === undefined) replaceMails([]);
+  }, [folders.data, target]);
   useEffect(() => {
     if (mailbox.isError || mailbox.data?.status === "failed") {
       void mailApi.ensureMailbox().then(() => {
@@ -89,8 +99,7 @@ export function useAccountMail() {
     }
     if (mailbox.data?.status === "ready") {
       void mailApi.sync().then(() => {
-        void client.invalidateQueries({ queryKey: ["mail", "folders"] });
-        void client.invalidateQueries({ queryKey: ["mail", "messages"] });
+        void client.invalidateQueries({ queryKey: ["mail"] });
       });
     }
   }, [client, mailbox.data?.status, mailbox.isError]);
