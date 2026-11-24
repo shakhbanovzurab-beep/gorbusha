@@ -6,7 +6,7 @@ Products and offers merge the lists. Markup turns the best purchase into a sale 
 market listing is the only row a store reads. Every table carries company isolation.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -15,6 +15,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -136,6 +137,7 @@ class CatalogProduct(ModelBase):
         CheckConstraint("length(name) BETWEEN 1 AND 300", name="name_length"),
         CheckConstraint("length(brand) <= 120", name="brand_length"),
         CheckConstraint("storage IS NULL OR length(storage) <= 32", name="storage_length"),
+        CheckConstraint("color IS NULL OR length(color) <= 60", name="color_length"),
         UniqueConstraint("org_id", "key", name="uq_catalog_products_org_key"),
         Index("ix_catalog_products_org_category", "org_id", "category"),
     )
@@ -146,6 +148,7 @@ class CatalogProduct(ModelBase):
     name: Mapped[str] = mapped_column(Text)
     brand: Mapped[str] = mapped_column(Text)
     storage: Mapped[str | None] = mapped_column(Text)
+    color: Mapped[str | None] = mapped_column(Text)
     category: Mapped[str] = mapped_column(Text, server_default="accessories")
     created_at: Mapped[datetime] = moment(default_now=True)
     updated_at: Mapped[datetime] = moment(default_now=True)
@@ -171,9 +174,16 @@ class ProductOffer(ModelBase):
             "place_kind IS NOT NULL OR (place_code IS NULL AND place_emoji IS NULL)",
             name="place_without_kind_empty",
         ),
+        CheckConstraint("length(currency) = 3", name="currency_length"),
+        CheckConstraint(
+            "source_sheet IS NULL OR length(source_sheet) <= 120", name="source_sheet_length"
+        ),
+        CheckConstraint("source_row IS NULL OR source_row > 0", name="source_row_positive"),
+        CheckConstraint("raw_line IS NULL OR length(raw_line) <= 2000", name="raw_line_length"),
         Index("ix_product_offers_org_product_price", "org_id", "product_id", "price"),
         Index("ix_product_offers_org_sku", "org_id", "sku"),
         Index("ix_product_offers_org_list", "org_id", "price_list_id"),
+        Index("ix_product_offers_org_price_date", "org_id", "price_date"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -186,6 +196,12 @@ class ProductOffer(ModelBase):
     )
     vendor_id: Mapped[UUID] = mapped_column(Uuid)
     price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    currency: Mapped[str] = mapped_column(Text, server_default="RUB")
+    price_date: Mapped[date | None] = mapped_column(Date)
+    in_stock: Mapped[bool | None] = mapped_column(Boolean)
+    source_sheet: Mapped[str | None] = mapped_column(Text)
+    source_row: Mapped[int | None] = mapped_column(Integer)
+    raw_line: Mapped[str | None] = mapped_column(Text)
     place_kind: Mapped[str | None] = mapped_column(Text)
     place_code: Mapped[str | None] = mapped_column(Text)
     place_emoji: Mapped[str | None] = mapped_column(Text)
