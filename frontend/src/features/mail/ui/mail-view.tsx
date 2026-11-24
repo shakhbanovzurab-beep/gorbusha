@@ -50,7 +50,9 @@ export function MailView({ mail: baseMail, onClose }: MailDisplayProps) {
   const index = baseMail ? mails.findIndex((item) => item.id === baseMail.id) : -1;
   const go = (delta: number) => {
     const next = mails[index + delta];
-    if (next) setMail({ ...config, selected: next.id });
+    if (!next) return;
+    setMail({ ...config, selected: next.id });
+    if (!next.isRead) void commands.setRead(next, true);
   };
   const names = (recipients: { name: string }[]) => format.list(recipients.map((recipient) => recipient.name));
   const nameTag = (chunks: ReactNode) => (
