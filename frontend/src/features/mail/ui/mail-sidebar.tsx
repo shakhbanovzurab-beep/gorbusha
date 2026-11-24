@@ -79,7 +79,7 @@ export function MailSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel className="font-normal">{t("sidebar.folders")}</SidebarGroupLabel>
+          <SidebarGroupLabel className="font-normal text-sm">{t("sidebar.folders")}</SidebarGroupLabel>
           <SidebarMenu className="gap-1">
             {mailNavigation.folders.map((nav) => (
               <NavItem
