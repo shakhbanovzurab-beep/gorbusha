@@ -54,7 +54,7 @@ export function MailSidebar() {
         <Separator />
 
         <Button
-          size={isCollapsed ? "icon-sm" : "sm"}
+          size={isCollapsed ? "icon-sm" : "default"}
           variant="outline"
           className="group-data-[state=expanded]:w-full"
           onClick={() => compose.openCompose(emptyCompose())}
@@ -115,9 +115,9 @@ function NavItem({
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton className="[&_svg]:size-3.5" size="sm" isActive={active} tooltip={title} onClick={onSelect}>
+      <SidebarMenuButton isActive={active} tooltip={title} onClick={onSelect}>
         <nav.icon />
-        <span className="font-medium">{title}</span>
+        <span className="font-medium text-sm">{title}</span>
       </SidebarMenuButton>
       {count === undefined ? null : <SidebarMenuBadge className="font-medium">{format.number(count)}</SidebarMenuBadge>}
     </SidebarMenuItem>
