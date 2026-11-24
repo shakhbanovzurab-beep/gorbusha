@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Copy, LayoutDashboard, Plus, Trash2 } from "lucide-react";
+import { Copy, Plus, Shapes, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,7 @@ export function WhiteboardsScreen() {
       {boards.isLoading ? <Spinner className="mx-auto my-16" /> : null}
       {boards.data?.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-12 text-center">
-          <LayoutDashboard className="size-8 text-muted-foreground" />
+          <Shapes className="size-8 text-muted-foreground" />
           <p className="font-medium">{t("emptyTitle")}</p>
           <p className="max-w-md text-muted-foreground text-sm">{t("emptyText")}</p>
         </div>

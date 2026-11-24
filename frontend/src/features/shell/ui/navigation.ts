@@ -7,7 +7,7 @@ import {
   type LucideIcon,
   Mail,
   MessageSquare,
-  PenTool,
+  Shapes,
   Store,
   TrendingUp,
   Video,
@@ -87,7 +87,7 @@ export function userPanelItems(t: ShellT): NavGroup[] {
       label: t("nav.toolsGroup"),
       items: [
         { id: "kanban", title: t("nav.kanban"), url: "/app/kanban", icon: Kanban },
-        { id: "whiteboards", title: t("nav.whiteboards"), url: "/app/whiteboards", icon: PenTool },
+        { id: "whiteboards", title: t("nav.whiteboards"), url: "/app/whiteboards", icon: Shapes },
         { id: "file-manager", title: t("nav.fileManager"), url: "/app/file-manager", icon: FolderOpen },
       ],
     },

@@ -7,7 +7,7 @@ import {
   LayoutDashboard,
   Mail,
   MessageSquare,
-  PenTool,
+  Shapes,
   ShoppingCart,
   TrendingUp,
   Video,
@@ -51,7 +51,7 @@ export const storePanelItems: NavGroup[] = [
     label: "Рабочие инструменты",
     items: [
       { id: "store-kanban", title: "Канбан", url: "/store/kanban", icon: Kanban },
-      { id: "store-whiteboards", title: "Доски", url: "/store/whiteboards", icon: PenTool },
+      { id: "store-whiteboards", title: "Доски", url: "/store/whiteboards", icon: Shapes },
       { id: "store-files", title: "Файлы", url: "/store/file-manager", icon: FolderOpen },
     ],
   },
