@@ -58,7 +58,7 @@ replaces its own vendor's offers.
 
 ## Limits and next steps
 
-The Excel parser still needs the headerless stock file (`в наличии`) and the new source
-fields filled from every line. Ambiguous pairs currently become separate products rather
-than a review queue; a "possible duplicate" inbox can be added on top of the alias and
-confidence columns without changing the matcher.
+The parser reads the headerless stock file and the upload form infers `price` / `preorder` /
+`stock` from the filename. Ambiguous pairs currently become separate products rather than a
+review queue; a "possible duplicate" inbox can be added on top of the alias and confidence
+columns without changing the matcher.

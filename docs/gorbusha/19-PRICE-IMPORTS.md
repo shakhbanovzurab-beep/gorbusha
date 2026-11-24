@@ -121,9 +121,15 @@ three characters and the row number positive. The full migration is
 - The stock workbook has no quantity: `in_stock = true`, `stock = null`. A pre-order has
   no quantity either: `stock = 0`, `in_stock = false`.
 
-## Not in this package
+## Import behaviour
 
-The parser (`catalog/domain/imports.py`) still reads the price and pre-order block sheets
-and does not yet read the headerless stock sheet; wiring the new columns into the importer
-is the next step. The schema is ready for it: an offer now keeps the printed date, the
-currency, the stock-list presence and the exact sheet/row it came from.
+The parser now reads all three shapes: header tables, branded price/pre-order blocks and
+the headerless stock list (`15 128GB Black 🇮🇳 51 700`). The upload form takes the kind from
+the filename (`ПРЕДЗАКАЗ` → `preorder`, `в наличии`/`stock` → `stock`, otherwise `price`).
+Imports for one account are serialized by a transaction advisory lock, so two files cannot
+create the same product key in parallel; an unexpected failure marks the list `failed`
+instead of leaving it `processing`. A stock list still updates the vendor's existing offers
+and adds a priced offer for the products it names when one is missing.
+
+The printed date, currency, source cell and match confidence are stored when the row has
+them; filling the remaining source columns from every parser shape is the next step.

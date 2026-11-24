@@ -218,3 +218,26 @@ def test_an_unknown_file_is_refused() -> None:
         read_sheets("price.pdf", "application/pdf", b"%PDF")
 
     assert raised.value.code == "unsupported_file"
+
+
+def test_a_headerless_stock_list_is_read_as_prices_and_presence() -> None:
+    sheet = RawSheet(
+        "Лист1",
+        (
+            ("15 128GB Black 🇮🇳  51 700",),
+            ("Apple Watch SE 3 40 Midnight 2025 S/M MEH94  18 500",),
+            ("AirPods 4  8 300",),
+        ),
+    )
+
+    result = parse_price_list(PriceListKind.STOCK, (sheet,))
+
+    assert result.fatal is None
+    assert [
+        (row.name, row.price, row.stock, row.place.code if row.place else None)
+        for row in result.rows
+    ] == [
+        ("iPhone 15 128GB Black", Decimal("51700"), 1, "IN"),
+        ("Apple Watch SE 3 40 Midnight 2025 S/M MEH94", Decimal("18500"), 1, None),
+        ("AirPods 4", Decimal("8300"), 1, None),
+    ]

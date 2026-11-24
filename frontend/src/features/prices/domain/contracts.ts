@@ -9,6 +9,14 @@ export interface Supplier {
 /** What a file is: current stock, a pre-order list, or a supplier's price list. */
 export type PriceListKind = "stock" | "preorder" | "price";
 
+/** The kind a filename announces; an unnamed file is a normal price list. */
+export function kindOfPriceFile(name: string): PriceListKind {
+  const lower = name.toLocaleLowerCase();
+  if (/предзаказ|pre[\s-]?order/.test(lower)) return "preorder";
+  if (/в\s+наличи|наличи|stock|остат/.test(lower)) return "stock";
+  return "price";
+}
+
 export interface PriceList {
   id: string;
   kind: PriceListKind;

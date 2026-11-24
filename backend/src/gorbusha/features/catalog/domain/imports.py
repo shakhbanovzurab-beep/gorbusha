@@ -217,7 +217,7 @@ def parse_price_list(kind: PriceListKind, sheets: tuple[RawSheet, ...]) -> Parse
 def _blocks(sheets: tuple[RawSheet, ...], kind: PriceListKind) -> ParseResult:
     """Read brand sheets: a product line followed by price lines in any of their shapes."""
     if kind is PriceListKind.STOCK:
-        return ParseResult((), ())
+        return _stock_blocks(sheets)
     rows: list[ParsedRow] = []
     errors: list[RowError] = []
     skipped = 0
@@ -252,6 +252,52 @@ def _blocks(sheets: tuple[RawSheet, ...], kind: PriceListKind) -> ParseResult:
                     currency="RUB",
                     storage=storage_of(row_name),
                     place=offer.place,
+                )
+            )
+    return ParseResult(tuple(rows), tuple(errors), skipped=skipped)
+
+
+STOCK_PRICE = re.compile(r"(?P<price>\d{1,3}(?:[ \u00a0]\d{3})+|\d{4,})(?:[.,]\d{1,2})?\s*$")
+STOCK_SKU = re.compile(r"(?<!\d)([A-Z]{2,}[A-Z0-9/]*\d[A-Z0-9/]*)(?!\d)")
+
+
+def _stock_blocks(sheets: tuple[RawSheet, ...]) -> ParseResult:
+    """Read a headerless stock list: `15 128GB Black 🇮🇳 51 700`."""
+    rows: list[ParsedRow] = []
+    errors: list[RowError] = []
+    skipped = 0
+    for sheet in sheets:
+        for number, cells in enumerate(sheet.rows, start=1):
+            line = " ".join(_text(cell) for cell in cells if _text(cell))
+            if not line:
+                continue
+            match = STOCK_PRICE.search(line)
+            if match is None:
+                skipped += 1
+                continue
+            before = line[: match.start()].strip()
+            price = _price(match.group("price"))
+            if price is None or not before:
+                skipped += 1
+                continue
+            place = _place_of(before)
+            raw_name = FLAG.sub("", before).strip(" -—")
+            if not raw_name:
+                skipped += 1
+                continue
+            brand, name = _canonical_name(sheet.name, raw_name)
+            sku_match = STOCK_SKU.search(raw_name)
+            rows.append(
+                ParsedRow(
+                    row=number,
+                    name=name,
+                    brand=brand,
+                    sku=None if sku_match is None else sku_match.group(1),
+                    price=price,
+                    stock=1,
+                    currency="RUB",
+                    storage=storage_of(name),
+                    place=place,
                 )
             )
     return ParseResult(tuple(rows), tuple(errors), skipped=skipped)

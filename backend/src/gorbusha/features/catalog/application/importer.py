@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, insert, select
+from sqlalchemy import delete, insert, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -104,7 +104,11 @@ class PriceListImporter:
             await self._fail(home, org_id, price_list_id, error.code)
             return
         result = parse_price_list(PriceListKind(kind), sheets)
-        await self._write(home, org_id, price_list_id, result)
+        try:
+            await self._write(home, org_id, price_list_id, result)
+        except Exception:
+            await self._fail(home, org_id, price_list_id, "import_failed")
+            raise
 
     async def _bytes(self, home: Home, key: str) -> bytes:
         async with self._objects[home].open(key) as stream:
@@ -143,6 +147,10 @@ class PriceListImporter:
     ) -> None:
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            # Один импорт на аккаунт: иначе два файла одновременно создают один и тот же продукт.
+            await session.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext(:org))"), {"org": str(org_id)}
+            )
             record = await session.get(PriceList, price_list_id, with_for_update=True)
             if record is None:
                 return
@@ -291,10 +299,38 @@ async def _restock(
     rows: tuple[ParsedRow, ...],
     outbox: EventOutbox | None,
 ) -> int:
-    """Update the quantities and prices of the vendor's existing offers; never invent a price."""
-    resolved = await resolve_rows(session, org_id, rows, create=False)
+    """Update quantities and add the stock list's priced offers; never invent a missing price."""
+    priced = tuple(row for row in rows if row.price is not None)
+    unpriced = tuple(row for row in rows if row.price is None)
+    resolved = [
+        *await resolve_rows(session, org_id, priced, create=True),
+        *await resolve_rows(session, org_id, unpriced, create=False),
+    ]
     if not resolved:
         return 0
+    fresh = [item.new_product for item in resolved if item.new_product is not None]
+    await _insert_batches(session, CatalogProduct, fresh)
+    known_aliases = set(
+        await session.scalars(select(CatalogAlias.normalized).where(CatalogAlias.org_id == org_id))
+    )
+    aliases: list[dict[str, Any]] = []
+    for item in resolved:
+        if item.alias in known_aliases:
+            continue
+        known_aliases.add(item.alias)
+        aliases.append(
+            {
+                "id": new_id(),
+                "org_id": org_id,
+                "product_id": item.product_id,
+                "name": item.row.name,
+                "normalized": item.alias,
+                "method": item.method,
+                "confidence": item.confidence,
+                "created_at": datetime.now(UTC),
+            }
+        )
+    await _insert_batches(session, CatalogAlias, aliases)
     offers = list(
         await session.scalars(
             select(ProductOffer).where(
@@ -305,18 +341,43 @@ async def _restock(
     by_product = {offer.product_id: offer for offer in offers}
     affected: set[UUID] = set()
     changed = 0
+    now = datetime.now(UTC)
     for item in resolved:
+        row = item.row
         offer = by_product.get(item.product_id)
         if offer is None:
-            continue
-        offer.stock = 1 if item.row.stock is None else item.row.stock
-        offer.in_stock = True
-        if item.row.price is not None:
-            offer.price = item.row.price
-        affected.add(offer.product_id)
+            if row.price is None:
+                continue
+            offer = ProductOffer(
+                id=new_id(),
+                org_id=org_id,
+                product_id=item.product_id,
+                price_list_id=record.id,
+                vendor_id=record.vendor_id,
+                price=row.price,
+                currency=row.currency,
+                place_kind=None if row.place is None else row.place.kind.value,
+                place_code=None if row.place is None else row.place.code,
+                place_emoji=(None if row.place is None or not row.place.emoji else row.place.emoji),
+                stock=1 if row.stock is None else row.stock,
+                in_stock=True,
+                sku=row.sku,
+                source_name=row.name,
+                match_method=item.method,
+                match_confidence=item.confidence,
+                uploaded_at=now,
+            )
+            session.add(offer)
+            by_product[item.product_id] = offer
+        else:
+            offer.stock = 1 if row.stock is None else row.stock
+            offer.in_stock = True
+            if row.price is not None:
+                offer.price = row.price
+        affected.add(item.product_id)
         changed += 1
     if affected:
-        await _recompute(session, org_id, affected, datetime.now(UTC), outbox)
+        await _recompute(session, org_id, affected, now, outbox)
     return changed
 
 

@@ -13,6 +13,7 @@ import {
   uploadPriceList,
 } from "../api/prices-api";
 import type { ImportEntry, PriceList, PriceProduct, Supplier } from "../domain/contracts";
+import { kindOfPriceFile } from "../domain/contracts";
 
 interface PricesState {
   suppliers: Supplier[];
@@ -72,7 +73,12 @@ export const usePricesStore = create<PricesState>((set, get) => ({
     await Promise.all(
       ready.map(async (entry) => {
         const uploadId = await uploadPriceList(entry.file);
-        const created = await createPriceList(entry.supplier_id as string, "price", uploadId, entry.comment);
+        const created = await createPriceList(
+          entry.supplier_id as string,
+          kindOfPriceFile(entry.name),
+          uploadId,
+          entry.comment,
+        );
         set((state) => ({ priceLists: [created, ...state.priceLists] }));
         void pollPriceList(created.id, set).catch(() => undefined);
       }),
