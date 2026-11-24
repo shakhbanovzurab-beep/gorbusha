@@ -41,6 +41,14 @@ IMAP 993 works from the development workstation. SMTP 465/587 is reachable by TC
 closes the TLS handshake there; a deployment host must allow outbound submission. The
 provisioner records `smtp_unreachable` and leaves the mailbox retryable when it does not.
 
+## Leo in the inbox
+
+`GET /v1/mail/insights?folder_id=` triages the folder (waiting, priority, next step, reply
+date) and `GET /v1/mail/messages/{id}/insight` returns the full card: summary, key points,
+next step, labels and a reply draft. The cabinet shows a "Needs you" tab and tags, and the
+reader's Leo card opens Compose with the draft. The reading is deterministic over the
+message text for now; the contract can take the agent's model later.
+
 ## Seams
 
 - The mailbox belongs to the account; every member with the cabinet right sees its address
