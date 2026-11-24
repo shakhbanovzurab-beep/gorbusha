@@ -10,8 +10,8 @@ import type { SqlResult } from "@/features/prices/domain/sql";
 import { sqlErrorMessage } from "@/features/prices/domain/sql";
 import { runCatalogQuery } from "@/features/products/model/query-api";
 import { lazyComponent } from "@/lib/lazy-component";
+import { Link } from "@/lib/navigation";
 
-import { ErDiagramDialog } from "./er-diagram";
 import { integer, money, shortDate } from "./format";
 import { SqlExportDialog } from "./sql-export-dialog";
 
@@ -34,7 +34,6 @@ export function SqlTab() {
   const [result, setResult] = useState<SqlResult | null>(null);
   const [running, setRunning] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [schemaOpen, setSchemaOpen] = useState(false);
 
   // Снимок результата неизменен между запросами, поэтому строкам хватает позиции в этом снимке.
   const resultRows = useMemo(() => (result?.rows ?? []).map((row, position) => ({ id: `${position}`, row })), [result]);
@@ -55,9 +54,11 @@ export function SqlTab() {
           onChange={setQuery}
           onRun={run}
           action={
-            <Button type="button" variant="outline" size="xs" onClick={() => setSchemaOpen(true)}>
-              <Network />
-              ER-диаграмма
+            <Button asChild variant="outline" size="xs">
+              <Link href="/app/schema" target="_blank" rel="noreferrer">
+                <Network />
+                ER-диаграмма
+              </Link>
             </Button>
           }
         />
@@ -89,8 +90,6 @@ export function SqlTab() {
       {result && !result.error ? (
         <SqlExportDialog open={exportOpen} onOpenChange={setExportOpen} columns={result.columns} rows={result.rows} />
       ) : null}
-
-      <ErDiagramDialog open={schemaOpen} onOpenChange={setSchemaOpen} />
     </div>
   );
 }

@@ -23,6 +23,7 @@ CABINET_PAGES: Final[Mapping[str, str]] = {
     "/app/whiteboards/:id": "one whiteboard",
     "/app/stores": "shops registered on the platform, our clients",
     "/app/products": "the catalogue of products, supplier offers and markups",
+    "/app/schema": "the catalogue database schema",
     "/app/meetings": "video meetings",
     "/app/file-manager": "files",
     "/app/file-manager/folders/:folderId": "one folder of files",

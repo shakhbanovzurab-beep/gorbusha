@@ -58,7 +58,24 @@ export function layoutRelations(boxes: ReadonlyMap<string, Box>, relations: read
       });
       continue;
     }
-    // Одна колонка: петля уходит в ближний межколоночный зазор, а не за экран.
+    // Соседние карточки одной колонки соединяются вертикально: короткая прямая без петли.
+    if (to.y >= from.y + from.height || from.y >= to.y + to.height) {
+      const x = from.x + from.width / 2;
+      const down = to.y >= from.y;
+      const start = down ? from.y + from.height : from.y;
+      const end = down ? to.y : to.y + to.height;
+      paths.push({
+        key,
+        d: `M ${x} ${start} V ${end}`,
+        label,
+        labelX: x - 8,
+        labelY: (start + end) / 2,
+        anchor: "end",
+        dashed,
+      });
+      continue;
+    }
+    // Перекрытые по вертикали карточки — редкий случай; петля уходит в ближний зазор.
     const onLeft = from.x > 300;
     const x = onLeft ? from.x - 24 : Math.max(from.x + from.width, to.x + to.width) + 24;
     const d = onLeft

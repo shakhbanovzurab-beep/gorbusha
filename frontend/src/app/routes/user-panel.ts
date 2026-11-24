@@ -11,6 +11,10 @@ export const userPanelRoutes: RouteObject[] = [
     children: [{ index: true, ...page(() => import("../pages/user/inbox")) }],
   },
   {
+    path: "/app/schema",
+    ...page(() => import("../pages/user/schema")),
+  },
+  {
     path: "/app",
     ...page(() => import("../layouts/user-panel")),
     children: [

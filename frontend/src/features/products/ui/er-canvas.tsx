@@ -2,11 +2,6 @@
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
-import { Network, X } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-
 import { CATALOG_RELATIONS, CATALOG_SCHEMA } from "../domain/schema";
 import { ErTableCard, ErViewCard } from "./er-card";
 import { type Box, layoutRelations } from "./er-paths";
@@ -20,7 +15,8 @@ function card(name: string) {
   return table ? <ErTableCard key={name} table={table} /> : null;
 }
 
-function ErCanvas() {
+/** The measured cards and the straight links between them. */
+export function ErCanvas() {
   const canvas = useRef<HTMLDivElement>(null);
   const [boxes, setBoxes] = useState<ReadonlyMap<string, Box>>(new Map());
   const marker = useId().replaceAll(":", "");
@@ -109,51 +105,5 @@ function ErCanvas() {
         </div>
       </div>
     </div>
-  );
-}
-
-/** The button opens the whole catalogue ER diagram over the page. */
-export function ErDiagramDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        showCloseButton={false}
-        className="top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 grid-rows-none flex-col gap-0 rounded-none p-0 sm:max-w-none"
-      >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b px-5 py-3">
-          <div className="flex items-start gap-3">
-            <Network className="mt-0.5 size-5 text-muted-foreground" aria-hidden="true" />
-            <div>
-              <DialogTitle>ER-диаграмма каталога</DialogTitle>
-              <DialogDescription>
-                Таблицы, ключи и связи. Пунктиром — SQL-представление products; за ним стоят настоящие таблицы.
-              </DialogDescription>
-            </div>
-          </div>
-          <DialogClose asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Закрыть схему">
-              <X />
-            </Button>
-          </DialogClose>
-        </header>
-
-        <div className="min-h-0 flex-1 overflow-auto bg-muted/20">
-          <ErCanvas />
-        </div>
-
-        <footer className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-t bg-card px-5 py-2 text-muted-foreground text-xs">
-          <span>
-            <b className="font-semibold text-foreground">PK</b> первичный ключ
-          </span>
-          <span>
-            <b className="font-semibold text-foreground">FK</b> внешний ключ
-          </span>
-          <span>
-            <b className="font-semibold text-foreground">UK</b> уникальный ключ
-          </span>
-          <span className="ms-auto">Линии: 1:N, 1:1, M:N; подпись называет связь</span>
-        </footer>
-      </DialogContent>
-    </Dialog>
   );
 }
