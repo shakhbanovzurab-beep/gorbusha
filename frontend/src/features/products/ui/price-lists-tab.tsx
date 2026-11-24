@@ -27,6 +27,7 @@ export function PriceListsTab({
   const suppliers = usePricesStore((state) => state.suppliers);
   const replaceFile = usePricesStore((state) => state.replaceFile);
   const refreshPriceList = usePricesStore((state) => state.refreshPriceList);
+  const reassignPriceList = usePricesStore((state) => state.reassignPriceList);
   const removePriceList = usePricesStore((state) => state.removePriceList);
   const [deleting, setDeleting] = useState<PriceList | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -116,7 +117,12 @@ export function PriceListsTab({
             selectLabel: "Выбрать прайс",
             selectAllLabel: "Выбрать все прайсы",
           }}
-          supplierName={(id) => suppliers.find((supplier) => supplier.id === id)?.name ?? ""}
+          suppliers={suppliers}
+          onSupplierChange={(list, supplierId) => {
+            void reassignPriceList(list.id, supplierId)
+              .then(() => toast.success("Поставщик изменён"))
+              .catch(() => toast.error("Не удалось изменить поставщика"));
+          }}
           onOpen={(list) => onShowProducts(list.id)}
           onReplace={(list) => {
             replacing.current = list;

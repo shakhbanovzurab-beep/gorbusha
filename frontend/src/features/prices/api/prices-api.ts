@@ -127,6 +127,17 @@ export async function replacePriceList(id: string, uploadId: string): Promise<Pr
   );
 }
 
+export async function reassignPriceList(id: string, vendorId: string): Promise<PriceList> {
+  return toPriceList(
+    await dataOf(
+      apiClient.PATCH("/v1/catalog/price-lists/{price_list_id}/vendor", {
+        params: { path: { price_list_id: id } },
+        body: { vendor_id: vendorId },
+      }),
+    ),
+  );
+}
+
 export async function refreshPriceList(id: string): Promise<PriceList> {
   return toPriceList(
     await dataOf(

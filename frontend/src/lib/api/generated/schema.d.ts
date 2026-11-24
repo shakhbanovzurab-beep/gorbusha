@@ -1714,6 +1714,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/price-lists/{price_list_id}/vendor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Reassign Price List
+         * @description Move the list and its offers to another supplier.
+         */
+        patch: operations["reassign_price_list_v1_catalog_price_lists__price_list_id__vendor_patch"];
+        trace?: never;
+    };
     "/v1/catalog/price-lists/{price_list_id}/refresh": {
         parameters: {
             query?: never;
@@ -17260,6 +17280,17 @@ export interface components {
             features: components["schemas"]["FeaturesOut"];
         };
         /**
+         * VendorChangeIn
+         * @description Move a price list to another supplier.
+         */
+        VendorChangeIn: {
+            /**
+             * Vendor Id
+             * Format: uuid
+             */
+            vendor_id: string;
+        };
+        /**
          * VendorFacetOut
          * @description A vendor and its product count.
          */
@@ -21002,6 +21033,44 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reassign_price_list_v1_catalog_price_lists__price_list_id__vendor_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

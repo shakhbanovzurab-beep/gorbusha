@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
@@ -161,6 +161,44 @@ class PriceLists:
             facts = _facts(record, name)
         await self._enqueue(home, org_id, user_id, price_list_id, claimed.object_key)
         return facts
+
+    async def reassign(
+        self,
+        home: Home,
+        org_id: UUID,
+        user_id: UUID,
+        price_list_id: UUID,
+        vendor_id: UUID,
+    ) -> PriceListFacts:
+        """Move the list and its offers to another vendor; a running import is refused."""
+        now = datetime.now(UTC)
+        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+            record = await session.get(PriceList, price_list_id, with_for_update=True)
+            if record is None:
+                raise AppError("price_list_not_found", HTTPStatus.NOT_FOUND)
+            if record.status == "processing":
+                raise AppError("price_list_processing", HTTPStatus.CONFLICT)
+            name = await vendor_name(session, org_id, vendor_id)
+            if record.vendor_id != vendor_id:
+                product_ids = set(
+                    await session.scalars(
+                        select(ProductOffer.product_id).where(
+                            ProductOffer.org_id == org_id,
+                            ProductOffer.price_list_id == price_list_id,
+                        )
+                    )
+                )
+                record.vendor_id = vendor_id
+                await session.execute(
+                    update(ProductOffer)
+                    .where(
+                        ProductOffer.org_id == org_id,
+                        ProductOffer.price_list_id == price_list_id,
+                    )
+                    .values(vendor_id=vendor_id)
+                )
+                await recompute_listings(session, org_id, product_ids, now)
+            return _facts(record, name)
 
     async def refresh(
         self, home: Home, org_id: UUID, user_id: UUID, price_list_id: UUID

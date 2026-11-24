@@ -4,9 +4,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBytes } from "@/i18n/format-units";
 
-import type { PriceList } from "../domain/contracts";
+import type { PriceList, Supplier } from "../domain/contracts";
 import { FileIcon, RowMenu } from "./price-row-parts";
 import { PriceStatusBadge } from "./price-status-badge";
+import { SupplierSelect } from "./supplier-select";
 
 export interface PriceSelection {
   selected: ReadonlySet<string>;
@@ -19,7 +20,8 @@ export interface PriceSelection {
 
 interface PricesTableProps {
   priceLists: PriceList[];
-  supplierName: (id: string) => string;
+  suppliers: Supplier[];
+  onSupplierChange: (priceList: PriceList, supplierId: string) => void;
   onOpen: (priceList: PriceList) => void;
   onReplace: (priceList: PriceList) => void;
   onDelete: (priceList: PriceList) => void;
@@ -30,7 +32,15 @@ interface PricesTableProps {
  * Every imported price list: the file, its supplier, how much was parsed, when, and what can be done with it.
  * A table from `md` up; below that the same facts as compact cards, where six columns would not fit.
  */
-export function PricesTable({ priceLists, supplierName, onOpen, onReplace, onDelete, selection }: PricesTableProps) {
+export function PricesTable({
+  priceLists,
+  suppliers,
+  onSupplierChange,
+  onOpen,
+  onReplace,
+  onDelete,
+  selection,
+}: PricesTableProps) {
   const t = useTranslations("prices");
   const format = useFormatter();
   const locale = useLocale();
@@ -63,10 +73,13 @@ export function PricesTable({ priceLists, supplierName, onOpen, onReplace, onDel
                   {priceList.file_name}
                 </button>
                 <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
-                  <span className="truncate" dir="auto">
-                    {supplierName(priceList.supplier_id)}
-                  </span>
-                  <span aria-hidden="true">·</span>
+                  <SupplierSelect
+                    suppliers={suppliers}
+                    value={priceList.supplier_id}
+                    disabled={priceList.status === "processing"}
+                    onChange={(supplierId) => onSupplierChange(priceList, supplierId)}
+                    className="h-7 max-w-52 text-xs"
+                  />
                   <span className="shrink-0 tabular-nums">{formatBytes(locale, priceList.file_size)}</span>
                 </span>
               </div>
@@ -137,10 +150,14 @@ export function PricesTable({ priceLists, supplierName, onOpen, onReplace, onDel
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="max-w-48 px-4">
-                  <span className="truncate" dir="auto">
-                    {supplierName(priceList.supplier_id)}
-                  </span>
+                <TableCell className="max-w-56 px-4">
+                  <SupplierSelect
+                    suppliers={suppliers}
+                    value={priceList.supplier_id}
+                    disabled={priceList.status === "processing"}
+                    onChange={(supplierId) => onSupplierChange(priceList, supplierId)}
+                    className="w-full max-w-56"
+                  />
                 </TableCell>
                 <TableCell className="px-4 text-end tabular-nums">
                   {priceList.items_count > 0 ? format.number(priceList.items_count, "integer") : "—"}

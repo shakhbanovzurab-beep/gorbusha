@@ -146,6 +146,8 @@ in the catalogue and are re-priced from the remaining offers; orphan products di
 
 `POST /v1/catalog/price-lists/{id}/refresh` queues the stored file again without a new
 upload: the current offers stay until the new run succeeds, a running import answers
-`price_list_processing`. The Prices tab selects any number of files with checkboxes and
+`price_list_processing`. `PATCH /v1/catalog/price-lists/{id}/vendor` moves the list and its
+offers to another supplier and re-prices the affected products; the table's supplier cell
+is that selector, disabled while the import is running. The Prices tab selects any number of files with checkboxes and
 re-parses or deletes them together; a bulk delete asks once and keeps products that other
 price lists still offer.

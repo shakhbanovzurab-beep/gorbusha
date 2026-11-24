@@ -117,6 +117,7 @@ in 7 days; a removed member loses access at the next request; their created cont
 | POST | `/v1/catalog/price-lists` | `{vendor_id, kind, upload_id, comment}` | `PriceList` (202, `processing`) |
 | GET | `/v1/catalog/price-lists/{id}` | — | `PriceListDetail` (items count, error report, import runs) |
 | PUT | `/v1/catalog/price-lists/{id}/file` | `{upload_id}` | `PriceList` (202, replaces on the next parse) |
+| PATCH | `/v1/catalog/price-lists/{id}/vendor` | `{vendor_id}` | `PriceList` (moves the list and its offers) |
 | DELETE | `/v1/catalog/price-lists/{id}` | — | 204 |
 | GET | `/v1/catalog/vendors` | — | `{items: Vendor[]}` |
 | POST | `/v1/catalog/vendors` | `{name}` | `Vendor` |

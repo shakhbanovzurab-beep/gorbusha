@@ -135,6 +135,14 @@ class ReplaceIn(BaseModel):
     upload_id: UUID
 
 
+class VendorChangeIn(BaseModel):
+    """Move a price list to another supplier."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    vendor_id: UUID
+
+
 class CatalogQuery(BaseModel):
     """The catalogue toolbar and its order."""
 
@@ -590,6 +598,22 @@ def _price_list_routes(
             access.user_id,
             price_list_id,
             body.upload_id,
+        )
+        return price_list_out(facts)
+
+    @router.patch("/price-lists/{price_list_id}/vendor")
+    async def reassign_price_list(
+        price_list_id: UUID,
+        body: VendorChangeIn,
+        access: Annotated[AccountAccess, Depends(dependency)],
+    ) -> PriceListOut:
+        """Move the list and its offers to another supplier."""
+        facts = await price_lists.reassign(
+            access.home,
+            access.account_id,
+            access.user_id,
+            price_list_id,
+            body.vendor_id,
         )
         return price_list_out(facts)
 
