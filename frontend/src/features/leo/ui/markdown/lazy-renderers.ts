@@ -47,4 +47,4 @@ export const useHighlighter = lazyModule(() => import("./code-highlight"), "Leo:
 export const useMath = lazyModule(() => import("./math-render"), "Leo: формулы не загрузились");
 
 /** Диаграммы Mermaid; null — пока грузятся или не загрузились. */
-export const useDiagrams = lazyModule(() => import("./diagram-render"), "Leo: диаграммы не загрузились");
+export const useDiagrams = lazyModule(() => import("@/lib/diagram/render"), "Leo: диаграммы не загрузились");

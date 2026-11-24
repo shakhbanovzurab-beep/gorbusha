@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 import type { EditorView } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
@@ -13,6 +13,8 @@ interface SqlEditorProps {
   value: string;
   onChange: (value: string) => void;
   onRun: () => void;
+  /** An action in the editor's toolbar, left of Run. */
+  action?: ReactNode;
 }
 
 /** CodeMirror грузится одним отдельным чанком: редактор не входит в основной бандл страницы. */
@@ -27,7 +29,7 @@ const loadCodeMirror = () =>
   ]);
 
 /** A VS Code-like SQL editor: PostgreSQL highlighting, keyword/column completion and Mod-Enter to run. */
-export function SqlEditor({ value, onChange, onRun }: SqlEditorProps) {
+export function SqlEditor({ value, onChange, onRun, action }: SqlEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const change = useRef(onChange);
@@ -174,10 +176,13 @@ export function SqlEditor({ value, onChange, onRun }: SqlEditorProps) {
     <div className="rounded-lg border bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
       <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-2 py-1.5">
         <span className="font-mono text-muted-foreground text-xs">SQL · PostgreSQL</span>
-        <Button type="button" size="xs" onClick={() => run.current()}>
-          <Play />
-          Выполнить
-        </Button>
+        <div className="flex items-center gap-1.5">
+          {action}
+          <Button type="button" size="xs" onClick={() => run.current()}>
+            <Play />
+            Выполнить
+          </Button>
+        </div>
       </div>
       <div ref={host} className="h-52" />
     </div>

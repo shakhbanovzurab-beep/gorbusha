@@ -2,14 +2,16 @@
 
 import { useMemo, useState } from "react";
 
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2, Network } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { SQL_COLUMNS, type SqlResult, sqlErrorMessage } from "@/features/prices/domain/sql";
+import type { SqlResult } from "@/features/prices/domain/sql";
+import { sqlErrorMessage } from "@/features/prices/domain/sql";
 import { runCatalogQuery } from "@/features/products/model/query-api";
 import { lazyComponent } from "@/lib/lazy-component";
 
+import { ErDiagramDialog } from "./er-diagram";
 import { integer, money, shortDate } from "./format";
 import { SqlExportDialog } from "./sql-export-dialog";
 
@@ -32,6 +34,7 @@ export function SqlTab() {
   const [result, setResult] = useState<SqlResult | null>(null);
   const [running, setRunning] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [schemaOpen, setSchemaOpen] = useState(false);
 
   // Снимок результата неизменен между запросами, поэтому строкам хватает позиции в этом снимке.
   const resultRows = useMemo(() => (result?.rows ?? []).map((row, position) => ({ id: `${position}`, row })), [result]);
@@ -46,41 +49,30 @@ export function SqlTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="flex flex-col gap-2 lg:col-span-2">
-          <SqlEditor value={query} onChange={setQuery} onRun={run} />
-          <div className="flex flex-wrap gap-1.5">
-            {EXAMPLES.map((example, index) => (
-              <button
-                key={example}
-                type="button"
-                onClick={() => setQuery(example)}
-                className="rounded-md border bg-background px-2 py-1 text-muted-foreground text-xs hover:text-foreground"
-              >
-                Пример {index + 1}
-              </button>
-            ))}
-          </div>
+      <div className="flex flex-col gap-2">
+        <SqlEditor
+          value={query}
+          onChange={setQuery}
+          onRun={run}
+          action={
+            <Button type="button" variant="outline" size="xs" onClick={() => setSchemaOpen(true)}>
+              <Network />
+              ER-диаграмма
+            </Button>
+          }
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          {EXAMPLES.map((example, index) => (
+            <button
+              key={example}
+              type="button"
+              onClick={() => setQuery(example)}
+              className="rounded-md border bg-background px-2 py-1 text-muted-foreground text-xs hover:text-foreground"
+            >
+              Пример {index + 1}
+            </button>
+          ))}
         </div>
-
-        <aside className="flex flex-col gap-2 rounded-xl border bg-card p-4">
-          <h3 className="font-medium text-sm">Таблица products</h3>
-          <ul className="flex flex-col gap-1 font-mono text-xs">
-            {SQL_COLUMNS.map((column) => (
-              <li key={column} className="flex items-center justify-between gap-2">
-                <span>{column}</span>
-                <span className="text-muted-foreground">
-                  {["best_price", "offers_count", "stock", "markup", "sale_price", "margin"].includes(column)
-                    ? "number"
-                    : "text"}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-muted-foreground text-xs">
-            Одна строка — товар; закупка и продажа уже с наценкой. Запрос выполняется на сервере в рамках аккаунта.
-          </p>
-        </aside>
       </div>
 
       {running ? (
@@ -97,6 +89,8 @@ export function SqlTab() {
       {result && !result.error ? (
         <SqlExportDialog open={exportOpen} onOpenChange={setExportOpen} columns={result.columns} rows={result.rows} />
       ) : null}
+
+      <ErDiagramDialog open={schemaOpen} onOpenChange={setSchemaOpen} />
     </div>
   );
 }
