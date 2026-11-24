@@ -189,6 +189,8 @@ class MessagingSessions:
                     actor.user_id,
                     actor.org_id,
                 )
+            case "call.invite" | "call.answer" | "call.ice" | "call.decline" | "call.end":
+                await self._call(actor, frame)
             case _:
                 await _error(socket, "bad_frame")
 
@@ -207,6 +209,28 @@ class MessagingSessions:
             return
         await pubsub.subscribe(channel(conversation_id))
         await socket.send_json({"type": "subscribed", "conversation_id": str(conversation_id)})
+
+    async def _call(self, actor: Actor, frame: dict[str, Any]) -> None:
+        """Check the conversation and relay a WebRTC signal to both of its sides."""
+        conversation_id = _uuid(frame.get("conversation_id"))
+        call_id = _uuid(frame.get("call_id"))
+        await self._conversations.get(actor, conversation_id)
+        relay: dict[str, Any] = {
+            "type": str(frame["type"]),
+            "conversation_id": str(conversation_id),
+            "call_id": str(call_id),
+            "from": str(actor.org_id),
+        }
+        media = frame.get("media")
+        if media is not None:
+            relay["media"] = "video" if media == "video" else "audio"
+        sdp = frame.get("sdp")
+        if isinstance(sdp, str):
+            relay["sdp"] = sdp[:20_000]
+        candidate = frame.get("candidate")
+        if isinstance(candidate, dict):
+            relay["candidate"] = candidate
+        await self._topics.call(conversation_id, relay)
 
     async def _send(self, actor: Actor, frame: dict[str, Any]) -> None:
         body = frame.get("body") or {}

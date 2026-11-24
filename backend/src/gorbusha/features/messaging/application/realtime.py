@@ -99,6 +99,10 @@ class MessageTopics:
             },
         )
 
+    async def call(self, conversation_id: UUID, frame: dict[str, Any]) -> None:
+        """Relay one call-signalling frame; media never reaches the server."""
+        await self._publish(channel(conversation_id), frame)
+
     async def read(self, conversation_id: UUID, user_id: UUID, org_id: UUID, seq: int) -> None:
         await self._publish(
             channel(conversation_id),
