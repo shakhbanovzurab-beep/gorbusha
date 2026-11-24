@@ -11,7 +11,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from gorbusha.core.agent_tools.bindings import ReadTool
+from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
@@ -21,6 +21,7 @@ from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.orders.application.orders import ActorContext, OrdersView
+from gorbusha.features.orders.channels.agent_detail import DETAIL, detail_tool
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
 TOOLSET: Final = "orders"
@@ -77,7 +78,7 @@ LIST_ORDERS: Final = ToolSpec(
     result_budget=BUDGET,
     timeout=timedelta(seconds=5),
 )
-ORDERS_TOOLS: Final = (LIST_ORDERS,)
+ORDERS_TOOLS: Final = (LIST_ORDERS, DETAIL)
 
 
 async def _kind(
@@ -91,7 +92,7 @@ async def _kind(
 
 def order_tools(
     transactions: HomeTransactions, ports: PortDirectory, outbox: EventOutbox
-) -> tuple[ReadTool[ListOrders, FoundOrders], ...]:
+) -> tuple[AgentTool, ...]:
     """The bound orders read of Leo's `orders` toolset."""
     views = OrdersView(transactions, ports, outbox)
 
@@ -126,4 +127,7 @@ def order_tools(
             )
         )
 
-    return (ReadTool(LIST_ORDERS, list_orders),)
+    return (
+        ReadTool(LIST_ORDERS, list_orders),
+        detail_tool(transactions, ports, outbox),
+    )

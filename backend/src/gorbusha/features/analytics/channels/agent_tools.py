@@ -12,7 +12,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from gorbusha.core.agent_tools.bindings import ReadTool
+from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
@@ -23,6 +23,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
+from gorbusha.features.analytics.channels.agent_breakdown import BREAKDOWN, breakdown_tool
 from gorbusha.features.analytics.domain.windows import StorePeriod, SupplierPeriod
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
@@ -74,7 +75,7 @@ READ_SUMMARY: Final = ToolSpec(
     result_budget=BUDGET,
     timeout=timedelta(seconds=5),
 )
-ANALYTICS_TOOLS: Final = (READ_SUMMARY,)
+ANALYTICS_TOOLS: Final = (READ_SUMMARY, BREAKDOWN)
 
 
 async def _kind(
@@ -90,7 +91,7 @@ def analytics_tools(
     transactions: HomeTransactions,
     ports: PortDirectory,
     business: BusinessCalendar,
-) -> tuple[ReadTool[AccountSummary, SummaryOutput], ...]:
+) -> tuple[AgentTool, ...]:
     """The bound dashboard read of Leo's `analytics` toolset."""
     supplier = SupplierDashboardReads(transactions, business)
     store = StoreDashboardReads(transactions, business)
@@ -144,4 +145,4 @@ def analytics_tools(
             )
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
 
-    return (ReadTool(READ_SUMMARY, summary),)
+    return (ReadTool(READ_SUMMARY, summary), breakdown_tool(transactions, ports, business))

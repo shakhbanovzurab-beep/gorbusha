@@ -18,6 +18,7 @@ from gorbusha.features.messaging.application.messages import Messages
 from gorbusha.features.messaging.application.presence import Presence
 from gorbusha.features.messaging.application.realtime import MessageTopics
 from gorbusha.features.messaging.application.tickets import Tickets
+from gorbusha.features.messaging.channels.agent_tools import MESSAGING_TOOLS, messaging_tools
 from gorbusha.features.messaging.channels.http.conversations import (
     build_conversation_state_router,
     build_conversations_router,
@@ -73,6 +74,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_message_attachment_router(messages, services.transactions, services.ports),
         ),
         ws_routers=(build_ws_router(services.sockets, sessions),),
+        agent_tools=messaging_tools(conversations, messages, services.ports, services.transactions),
         task_handlers=task_handlers(releases),
         periodic_jobs=PERIODIC_JOBS,
         provides=(
@@ -87,4 +89,5 @@ MESSAGING: Final = FeatureModule(
     models=MESSAGING_MODELS,
     events=MESSAGING_EVENTS,
     account_data=(MESSAGING_ACCOUNT_DATA,),
+    agent_tools=MESSAGING_TOOLS,
 )

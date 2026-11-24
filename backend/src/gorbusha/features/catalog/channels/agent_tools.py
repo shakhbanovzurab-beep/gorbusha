@@ -12,7 +12,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from gorbusha.core.agent_tools.bindings import ReadTool
+from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
@@ -25,6 +25,7 @@ from gorbusha.features.catalog.application.catalog_query import CatalogFilters
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.market_query import MarketFilters
 from gorbusha.features.catalog.application.market_reads import MarketReads
+from gorbusha.features.catalog.channels.agent_product import PRODUCT, product_tool
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
 TOOLSET: Final = "catalog"
@@ -57,6 +58,7 @@ class FoundProduct(BaseModel):
     stock: int | None = Field(description="Units in stock; null when unknown.")
     offers: int = Field(description="How many offers of the product the account has.")
     supplier: str | None = Field(description="The supplier, for a store's market row.")
+    listing_id: UUID | None = Field(description="The listing id, for a store's market row.")
 
 
 class FoundProducts(BaseModel):
@@ -80,7 +82,7 @@ SEARCH_PRODUCTS: Final = ToolSpec(
     result_budget=BUDGET,
     timeout=timedelta(seconds=5),
 )
-CATALOG_TOOLS: Final = (SEARCH_PRODUCTS,)
+CATALOG_TOOLS: Final = (SEARCH_PRODUCTS, PRODUCT)
 
 
 async def _kind(
@@ -92,9 +94,7 @@ async def _kind(
     return None if facts is None else facts.kind
 
 
-def catalog_tools(
-    transactions: HomeTransactions, ports: PortDirectory
-) -> tuple[ReadTool[SearchProducts, FoundProducts], ...]:
+def catalog_tools(transactions: HomeTransactions, ports: PortDirectory) -> tuple[AgentTool, ...]:
     """The bound catalogue read of Leo's `catalog` toolset."""
     reads, market = CatalogReads(transactions), MarketReads(transactions)
 
@@ -120,6 +120,7 @@ def catalog_tools(
                     stock=item.stock,
                     offers=item.offers_count,
                     supplier=None,
+                    listing_id=None,
                 )
                 for item in own.items
             ]
@@ -140,10 +141,11 @@ def catalog_tools(
                     stock=item.stock,
                     offers=item.offers_count,
                     supplier=item.supplier.name,
+                    listing_id=item.listing_id,
                 )
                 for item in offers.items
             ]
             return ToolResult(FoundProducts(products=bought, more=offers.next_cursor is not None))
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
 
-    return (ReadTool(SEARCH_PRODUCTS, search),)
+    return (ReadTool(SEARCH_PRODUCTS, search), product_tool(transactions, ports))

@@ -6,6 +6,17 @@ ACCOUNT_TOOLS = {
     "catalog.search_products",
     "orders.list",
     "analytics.summary",
+    "analytics.breakdown",
+    "catalog.product",
+    "orders.detail",
+    "calendar.events",
+    "messages.conversations",
+    "messages.history",
+    "mail.search",
+    "mail.read",
+    "whiteboards.list",
+    "whiteboards.read",
+    "sales.report",
     "support.list_tickets",
 }
 
@@ -24,5 +35,17 @@ def test_the_account_tools_are_reads_over_the_threads_account() -> None:
     }
     assert set(tools) == ACCOUNT_TOOLS
     assert all(
-        tool.toolset in {"catalog", "orders", "analytics", "support"} for tool in tools.values()
+        tool.toolset
+        in {
+            "catalog",
+            "orders",
+            "analytics",
+            "calendar",
+            "messages",
+            "mail",
+            "whiteboards",
+            "sales",
+            "support",
+        }
+        for tool in tools.values()
     )

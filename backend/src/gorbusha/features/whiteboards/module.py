@@ -6,6 +6,7 @@ from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.whiteboards.application.boards import Whiteboards
+from gorbusha.features.whiteboards.channels.agent_tools import BOARDS_TOOLS, whiteboard_tools
 from gorbusha.features.whiteboards.channels.http.boards import build_whiteboards_router
 from gorbusha.features.whiteboards.channels.live import SessionParts, WhiteboardSessions
 from gorbusha.features.whiteboards.channels.ws import build_whiteboards_ws_router
@@ -22,6 +23,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     yield FeatureParts(
         http_routers=(build_whiteboards_router(boards, services.transactions, services.ports),),
         ws_routers=(build_whiteboards_ws_router(services.sockets, sessions),),
+        agent_tools=whiteboard_tools(boards),
     )
 
 
@@ -29,4 +31,5 @@ WHITEBOARDS: Final = FeatureModule(
     name="whiteboards",
     build=build,
     models=(Whiteboard, Scene),
+    agent_tools=BOARDS_TOOLS,
 )

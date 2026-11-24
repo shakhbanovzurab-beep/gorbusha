@@ -11,6 +11,7 @@ from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.mail.application.mail import Mail, MailParts
 from gorbusha.features.mail.application.provisioning import MailboxProvisioner
+from gorbusha.features.mail.channels.agent_tools import MAIL_TOOLS, mail_tools
 from gorbusha.features.mail.channels.http.mailbox import build_mailbox_router
 from gorbusha.features.mail.channels.http.messages import build_mail_router
 from gorbusha.features.mail.contracts import MAILBOX_PROVISIONER
@@ -42,6 +43,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 build_mailbox_router(mailboxes, services.transactions, services.ports),
                 build_mail_router(mail, services.transactions, services.ports),
             ),
+            agent_tools=mail_tools(mail),
             provides=(MAILBOX_PROVISIONER.bind(mailboxes),),
         )
 
@@ -50,5 +52,6 @@ MAIL: Final = FeatureModule(
     name="mail",
     build=build,
     models=(Mailbox, Folder, Message, Attachment),
+    agent_tools=MAIL_TOOLS,
     settings=(TimewebMailSettings,),
 )
