@@ -1,13 +1,28 @@
 import { cn } from "cn";
-import { ChevronLeft, Lock, Phone, Pin } from "lucide-react";
+import { ChevronLeft, Lock, Phone, Pin, Video } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu-items";
 
 import type { Chat } from "../domain/types";
+import { useCallStore } from "../model/call";
+import { hasCallTransport } from "../model/call-transport";
 import { ChatAvatar } from "./chat-avatar";
 
 /** The open conversation's header: who it is, whether they are online, and a real call link. */
 export function ChatHeader({ chat, onBack }: { chat: Chat; onBack: () => void }) {
+  const status = useCallStore((state) => state.status);
+  const start = useCallStore((state) => state.start);
+  const call = (media: "audio" | "video") => {
+    if (!hasCallTransport()) {
+      toast.error("Нет соединения с сообщениями");
+      return;
+    }
+    void start(chat, media);
+  };
+
   return (
     <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-background ps-3 pe-4 sm:ps-4 sm:pe-6">
       <Button type="button" variant="ghost" size="icon-sm" onClick={onBack} className="lg:hidden" aria-label="Назад">
@@ -34,15 +49,34 @@ export function ChatHeader({ chat, onBack }: { chat: Chat; onBack: () => void })
         </p>
       </div>
       {chat.blocked ? null : (
-        <Button type="button" variant="ghost" size="icon" asChild>
-          <a
-            href={`tel:${chat.phone.replace(/[^\d+]/g, "")}`}
-            aria-label={`Позвонить: ${chat.phone}`}
-            title={chat.phone}
-          >
-            <Phone />
-          </a>
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={`Позвонить: ${chat.name}`}
+              disabled={status !== "idle"}
+            >
+              <Phone />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => call("audio")}>
+              <Phone />
+              Аудиозвонок
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => call("video")}>
+              <Video />
+              Видеозвонок
+            </DropdownMenuItem>
+            {chat.phone ? (
+              <DropdownMenuItem asChild>
+                <a href={`tel:${chat.phone.replace(/[^\d+]/g, "")}`}>Позвонить по телефону</a>
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
     </header>
   );

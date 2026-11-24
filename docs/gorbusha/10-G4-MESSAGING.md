@@ -43,6 +43,24 @@
 `GET .../{message_id}/attachments/{attachment_id}/download`; `POST /v1/ws/tickets`;
 `WS /v1/ws/messaging`.
 
+## Calls
+
+A call is one-to-one WebRTC over the conversation socket. The caller sends `call.invite`
+with an SDP offer, the peer answers with `call.answer`, and both exchange `call.ice`
+candidates; `call.decline` and `call.end` close it. The server only relays these frames
+to the conversation topic: it never sees media. WebRTC encrypts audio and video with
+DTLS-SRTP between the two devices, including when a TURN relay forwards the ciphertext.
+
+`VITE_STUN_URL` (default `stun:stun.l.google.com:19302`) and the optional
+`VITE_TURN_URL` / `VITE_TURN_USERNAME` / `VITE_TURN_CREDENTIAL` configure NAT traversal.
+Without TURN, strict networks cannot connect. The call UI mirrors Telegram: a dark
+full-screen call, a large avatar for audio, remote video with a local preview, mute,
+camera, hang up and an incoming accept/decline screen.
+
+Scope: this is an in-app 1:1 call. Group calls remain on the LiveKit meetings slice, and
+background ringing, push wake-ups, call history and Telegram-style safety-number
+verification are not part of it yet.
+
 ## Verified
 
 - Backend: messaging domain, tables/RLS, reads, sends and retries, edit/delete/reactions/

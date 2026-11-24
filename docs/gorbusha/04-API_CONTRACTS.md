@@ -492,6 +492,9 @@ are documented in the operational runbook; the open API is the contract, the bot
 - Subscribe to conversations the account may read; the server rejects a foreign conversation.
 - Heartbeat `ping`/`pong` every 25 s; a silent socket is closed after 60 s.
 - On reconnect, the client asks REST for messages after the last `seq` and then subscribes.
+- Call signalling is relayed to the conversation: `call.invite`, `call.answer`, `call.ice`,
+  `call.decline`, `call.end`. These frames are ephemeral, are not stored, and never carry
+  media; WebRTC media is DTLS-SRTP encrypted between the two devices.
 
 ## 19. Coded errors
 

@@ -7,6 +7,7 @@ import { cn } from "cn";
 import { useSearchParams } from "@/lib/navigation";
 
 import { useMessengerStore } from "../model/store";
+import { CallOverlay } from "./call-overlay";
 import { ChatList } from "./chat-list";
 import { ChatPane } from "./chat-pane";
 
@@ -46,34 +47,37 @@ export function MessengerScreen() {
   }
 
   return (
-    <div data-content-padding="false" className="flex h-[calc(100dvh-3rem)] w-full flex-col">
-      <h1 className="sr-only">Сообщения</h1>
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <aside
-          className={cn(
-            "w-full shrink-0 flex-col bg-background lg:flex lg:w-80 lg:border-e",
-            mobileOpen ? "hidden" : "flex",
-          )}
-        >
-          <ChatList
-            chats={chats}
-            activeId={activeId}
-            query={query}
-            onQueryChange={setQuery}
-            onSelect={(id) => {
-              select(id);
-              setMobileOpen(true);
-            }}
-            onPin={togglePin}
-            onBlock={toggleBlock}
-            onDelete={removeChat}
-          />
-        </aside>
+    <>
+      <div data-content-padding="false" className="flex h-[calc(100dvh-3rem)] w-full flex-col">
+        <h1 className="sr-only">Сообщения</h1>
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <aside
+            className={cn(
+              "w-full shrink-0 flex-col bg-background lg:flex lg:w-80 lg:border-e",
+              mobileOpen ? "hidden" : "flex",
+            )}
+          >
+            <ChatList
+              chats={chats}
+              activeId={activeId}
+              query={query}
+              onQueryChange={setQuery}
+              onSelect={(id) => {
+                select(id);
+                setMobileOpen(true);
+              }}
+              onPin={togglePin}
+              onBlock={toggleBlock}
+              onDelete={removeChat}
+            />
+          </aside>
 
-        <section className={cn("min-w-0 flex-1 flex-col", mobileOpen ? "flex" : "hidden lg:flex")}>
-          <ChatPane key={active.id} chat={active} chats={chats} onBack={() => setMobileOpen(false)} />
-        </section>
+          <section className={cn("min-w-0 flex-1 flex-col", mobileOpen ? "flex" : "hidden lg:flex")}>
+            <ChatPane key={active.id} chat={active} chats={chats} onBack={() => setMobileOpen(false)} />
+          </section>
+        </div>
       </div>
-    </div>
+      <CallOverlay />
+    </>
   );
 }
