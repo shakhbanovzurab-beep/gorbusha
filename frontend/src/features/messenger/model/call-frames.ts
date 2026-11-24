@@ -59,7 +59,7 @@ export function handleCallFrame(frame: Record<string, unknown>, accountId: strin
   }
 
   if (type === "call.end") {
-    toast.info("Звонок завершён");
+    toast.info(frame.outcome === "missed" ? "Пропущенный звонок" : "Звонок завершён");
     callRuntime.finish(false);
   }
 }

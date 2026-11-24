@@ -1,9 +1,9 @@
 import { cn } from "cn";
-import { Download, FileText, Play } from "lucide-react";
+import { Download, FileText, Phone, Play, Video } from "lucide-react";
 
 import type { MediaItem, Message } from "../domain/types";
 import { AudioPlayer } from "./audio-player";
-import { fileSize } from "./format";
+import { duration as durationLabel, fileSize } from "./format";
 import { LocationCard } from "./location-card";
 import { VideoNote } from "./video-note";
 
@@ -91,6 +91,36 @@ export function MessageContent({
 
   if (message.kind === "location") {
     return <LocationCard lat={message.lat} lon={message.lon} accuracy={message.accuracy} />;
+  }
+
+  if (message.kind === "call") {
+    const media = message.media === "video" ? "видеозвонок" : "аудиозвонок";
+    const label =
+      message.status === "missed"
+        ? `Пропущенный ${media}`
+        : message.status === "declined"
+          ? "Звонок отклонён"
+          : media.charAt(0).toUpperCase() + media.slice(1);
+    return (
+      <div className="flex min-w-44 items-center gap-2.5 px-0.5">
+        <span
+          className={cn(
+            "flex size-9 shrink-0 items-center justify-center rounded-full",
+            message.status === "missed" ? "bg-red-500/15 text-red-500" : mine ? "bg-muted" : "bg-primary-foreground/15",
+          )}
+        >
+          {message.media === "video" ? <Video className="size-4" /> : <Phone className="size-4" />}
+        </span>
+        <div className="min-w-0">
+          <p className="font-medium">{label}</p>
+          {message.status === "ended" ? (
+            <p className={cn("text-xs", mine ? "text-muted-foreground" : "text-primary-foreground/70")}>
+              {durationLabel(message.duration)}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    );
   }
 
   return null;

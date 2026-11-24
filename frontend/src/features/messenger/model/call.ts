@@ -9,6 +9,7 @@ let peer: RTCPeerConnection | null = null;
 let pendingOffer: RTCSessionDescriptionInit | null = null;
 let pendingCandidates: RTCIceCandidateInit[] = [];
 let remoteReady = false;
+let ringTimer: number | null = null;
 
 function rememberCandidates(candidate: RTCIceCandidateInit): void {
   pendingCandidates.push(candidate);
@@ -54,9 +55,22 @@ function addLocalTracks(connection: RTCPeerConnection, stream: MediaStream): voi
 }
 
 function finish(notify: boolean): void {
-  const { callId, conversationId } = useCallStore.getState();
+  const { callId, conversationId, media, status, startedAt } = useCallStore.getState();
   if (notify && callId && conversationId) {
-    sendCallFrame({ type: "call.end", conversation_id: conversationId, call_id: callId });
+    const outcome = status === "active" ? "ended" : "missed";
+    const duration = status === "active" && startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0;
+    sendCallFrame({
+      type: "call.end",
+      conversation_id: conversationId,
+      call_id: callId,
+      media,
+      outcome,
+      duration,
+    });
+  }
+  if (ringTimer !== null) {
+    window.clearTimeout(ringTimer);
+    ringTimer = null;
   }
   stopStream(useCallStore.getState().localStream);
   peer?.close();
@@ -96,6 +110,13 @@ export const useCallStore = create<CallStore>((set, get) => ({
         sdp: offer.sdp,
       });
       await peer.setLocalDescription(offer);
+      ringTimer = window.setTimeout(() => {
+        const state = useCallStore.getState();
+        if (state.status === "outgoing" || state.status === "connecting") {
+          toast.info("Нет ответа");
+          state.hangup();
+        }
+      }, 30_000);
     } catch {
       toast.error("Не удалось получить доступ к микрофону или камере");
       finish(false);
@@ -128,9 +149,9 @@ export const useCallStore = create<CallStore>((set, get) => ({
   },
 
   decline: () => {
-    const { callId, conversationId } = get();
+    const { callId, conversationId, media } = get();
     if (callId && conversationId) {
-      sendCallFrame({ type: "call.decline", conversation_id: conversationId, call_id: callId });
+      sendCallFrame({ type: "call.decline", conversation_id: conversationId, call_id: callId, media });
     }
     finish(false);
   },
@@ -160,6 +181,10 @@ export const callRuntime = {
     remoteReady = false;
   },
   answer: async (sdp: string) => {
+    if (ringTimer !== null) {
+      window.clearTimeout(ringTimer);
+      ringTimer = null;
+    }
     if (peer === null) return;
     await peer.setRemoteDescription({ type: "answer", sdp });
     remoteReady = true;

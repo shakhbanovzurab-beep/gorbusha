@@ -1,0 +1,45 @@
+import type { CreateMessageBody } from "../api/messaging-api";
+import type { MessageContent } from "../domain/types";
+import type { SendOptions } from "./state";
+
+/** The API request of a send; null when a file has not finished uploading. */
+export function requestOf(
+  content: MessageContent,
+  clientId: string,
+  options: SendOptions = {},
+): CreateMessageBody | null {
+  if (content.kind === "call") return null;
+  const common = {
+    client_id: clientId,
+    reply_to: options.replyTo ?? null,
+    forwarded_from: options.forwardedFrom ?? null,
+  };
+  if (content.kind === "text") return { ...common, kind: "text", body: { text: content.text } };
+  if (content.kind === "location") {
+    return {
+      ...common,
+      kind: "location",
+      body: { lat: content.lat, lon: content.lon, accuracy: content.accuracy },
+    };
+  }
+  if (!content.uploadId) return null;
+  const attachment = { upload_id: content.uploadId };
+  if (content.kind === "audio") {
+    return { ...common, kind: "audio", body: { duration: content.duration }, attachments: [attachment] };
+  }
+  if (content.kind === "videoNote") {
+    return {
+      ...common,
+      kind: "video_note",
+      body: { duration: content.duration },
+      attachments: [attachment],
+    };
+  }
+  if (content.kind === "image") {
+    return { ...common, kind: "image", body: {}, attachments: [attachment] };
+  }
+  if (content.kind === "video") {
+    return { ...common, kind: "video", body: {}, attachments: [attachment] };
+  }
+  return { ...common, kind: "document", body: {}, attachments: [attachment] };
+}

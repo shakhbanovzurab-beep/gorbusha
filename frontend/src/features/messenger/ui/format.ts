@@ -51,6 +51,12 @@ export const previewOf = (message: Message | undefined) => {
   if (message.kind === "document") return `${own}Документ`;
   if (message.kind === "audio") return `${own}Голосовое сообщение`;
   if (message.kind === "videoNote") return `${own}Видеосообщение`;
+  if (message.kind === "call") {
+    const media = message.media === "video" ? "видеозвонок" : "аудиозвонок";
+    if (message.status === "missed") return `${own}Пропущенный ${media}`;
+    if (message.status === "declined") return `${own}Звонок отклонён`;
+    return `${own}${media.charAt(0).toUpperCase()}${media.slice(1)}`;
+  }
   return `${own}Геопозиция`;
 };
 

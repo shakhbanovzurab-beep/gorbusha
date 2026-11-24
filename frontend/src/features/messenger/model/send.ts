@@ -3,9 +3,10 @@ import { toast } from "sonner";
 import { sendMessage } from "../api/messaging-api";
 import type { MessageContent } from "../domain/types";
 import { mergeMessage } from "./merge";
-import { revokeAttachmentUrl } from "./upload";
+import { requestOf } from "./request";
 import type { GetMessenger, SendOptions, SetMessenger } from "./state";
-import { messageOf, optimisticMessage, requestOf } from "./wire";
+import { revokeAttachmentUrl } from "./upload";
+import { messageOf, optimisticMessage } from "./wire";
 
 /** Show the bubble at once, then replace it with the stored one. */
 export function sendContent(
@@ -69,6 +70,7 @@ export function forwardContent(
   let sent = 0;
   for (const message of originals) {
     const forwardedFrom = message.forwardedFrom ?? source.name;
+    if (message.kind === "call") continue;
     if (message.kind === "text") {
       sendContent(set, get, targetChatId, { kind: "text", text: message.text }, { forwardedFrom });
       sent += 1;

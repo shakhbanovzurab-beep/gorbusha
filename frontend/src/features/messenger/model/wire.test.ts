@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { requestOf } from "./request";
 import type { ConversationRow, MessageRow } from "./wire";
-import { conversationOf, messageOf, optimisticMessage, requestOf, socketMessageOf } from "./wire";
+import { conversationOf, messageOf, optimisticMessage, socketMessageOf } from "./wire";
 
 const conversation: ConversationRow = {
   id: "c-1",

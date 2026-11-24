@@ -9,8 +9,6 @@ import {
   portalRole,
 } from "../api/messaging-api";
 import type { Chat } from "../domain/types";
-import { handleCallFrame, setCallAccount } from "./call-frames";
-import { setCallFrameSender } from "./call-transport";
 import { handleFrame } from "./incoming";
 import { withConversation } from "./merge";
 import { MessagingSocket } from "./socket";
@@ -25,22 +23,13 @@ function connectedSocket(set: SetMessenger, get: GetMessenger): MessagingSocket 
   socket ??= new MessagingSocket({
     frame: (frame) => {
       if (frame.type === "hello") {
-        const accountId = String(frame.account_id ?? "");
-        set({ accountId });
-        setCallAccount(accountId || null);
-        return;
-      }
-      if (String(frame.type).startsWith("call.")) {
-        const conversationId = String(frame.conversation_id ?? "");
-        const chat = get().chats.find((item) => item.id === conversationId);
-        handleCallFrame(frame, get().accountId, chat?.name);
+        set({ accountId: String(frame.account_id ?? "") });
         return;
       }
       handleFrame(set, get, frame);
     },
     status: (open) => set({ connected: open }),
   });
-  setCallFrameSender((frame) => socket?.send(frame));
   return socket;
 }
 

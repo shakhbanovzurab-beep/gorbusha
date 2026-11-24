@@ -6,6 +6,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { SidebarInset } from "@/components/ui/sidebar-panel";
 import { PLATFORM_CONTEXT } from "@/features/leo/domain/context";
 import { AgentLeo } from "@/features/leo/ui/agent-leo";
+import { GlobalCalls } from "@/features/messenger/ui/global-calls";
 import { readSidebarPreferences } from "@/features/preferences/domain/sidebar-preferences";
 import { LayoutControls } from "@/features/preferences/ui/layout-controls";
 import { SettingsDialog } from "@/features/settings/ui/settings-dialog";
@@ -71,6 +72,7 @@ export function PanelLayout({ panel, children }: Readonly<{ panel: Panel; childr
         </SidebarInset>
         {/* Leo в админке работает на платформе для её оператора (AG-D5); в магазине — как в личном кабинете. */}
         {panel === "dashboard" || panel === "store" ? <UserPanelLeo /> : <AgentLeo context={PLATFORM_CONTEXT} />}
+        {panel === "dashboard" || panel === "store" ? <GlobalCalls /> : null}
         <SettingsDialog />
       </SidebarProvider>
     </PanelProvider>

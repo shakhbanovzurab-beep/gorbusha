@@ -8,7 +8,8 @@ export type MessageContent =
   | { kind: "document"; url: string; name: string; size: number; uploadId?: string }
   | { kind: "audio"; url: string; duration: number; uploadId?: string }
   | { kind: "videoNote"; url: string; duration: number; uploadId?: string }
-  | { kind: "location"; lat: number; lon: number; accuracy?: number };
+  | { kind: "location"; lat: number; lon: number; accuracy?: number }
+  | { kind: "call"; media: "audio" | "video"; status: "ended" | "missed" | "declined"; duration: number };
 
 export type Message = MessageContent & {
   id: string;

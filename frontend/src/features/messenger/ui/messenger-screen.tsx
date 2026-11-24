@@ -7,7 +7,6 @@ import { cn } from "cn";
 import { useSearchParams } from "@/lib/navigation";
 
 import { useMessengerStore } from "../model/store";
-import { CallOverlay } from "./call-overlay";
 import { ChatList } from "./chat-list";
 import { ChatPane } from "./chat-pane";
 
@@ -77,7 +76,6 @@ export function MessengerScreen() {
           </section>
         </div>
       </div>
-      <CallOverlay />
     </>
   );
 }

@@ -1,7 +1,6 @@
 import type { components } from "@/lib/api/generated/schema";
 
 import type { CreateMessageBody } from "../api/messaging-api";
-
 import type { Chat, Message, MessageContent } from "../domain/types";
 
 export type ConversationRow = components["schemas"]["ConversationOut"];
@@ -32,11 +31,6 @@ export interface SocketMessage {
   }[];
 }
 
-export interface SendOptions {
-  replyTo?: string;
-  forwardedFrom?: string;
-}
-
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 const number = (value: unknown, fallback = 0) =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
@@ -51,6 +45,13 @@ export function contentOf(row: {
   const url = attachment?.url ?? "";
   const name = attachment?.name ?? "Файл";
   switch (row.kind) {
+    case "call":
+      return {
+        kind: "call",
+        media: row.body.media === "video" ? "video" : "audio",
+        status: row.body.status === "missed" ? "missed" : row.body.status === "declined" ? "declined" : "ended",
+        duration: number(row.body.duration),
+      };
     case "location":
       return {
         kind: "location",
@@ -155,45 +156,4 @@ export function conversationOf(row: ConversationRow): Chat {
 /** The optimistic copy shown before the server answers. */
 export function optimisticMessage(content: MessageContent, id: string, clientId: string, at: number): Message {
   return { ...content, id, clientId, from: "me", at, read: false };
-}
-
-/** The API request of a send; null when a file has not finished uploading. */
-export function requestOf(
-  content: MessageContent,
-  clientId: string,
-  options: SendOptions = {},
-): CreateMessageBody | null {
-  const common = {
-    client_id: clientId,
-    reply_to: options.replyTo ?? null,
-    forwarded_from: options.forwardedFrom ?? null,
-  };
-  if (content.kind === "text") return { ...common, kind: "text", body: { text: content.text } };
-  if (content.kind === "location") {
-    return {
-      ...common,
-      kind: "location",
-      body: { lat: content.lat, lon: content.lon, accuracy: content.accuracy },
-    };
-  }
-  if (!content.uploadId) return null;
-  const attachment = { upload_id: content.uploadId };
-  if (content.kind === "audio") {
-    return { ...common, kind: "audio", body: { duration: content.duration }, attachments: [attachment] };
-  }
-  if (content.kind === "videoNote") {
-    return {
-      ...common,
-      kind: "video_note",
-      body: { duration: content.duration },
-      attachments: [attachment],
-    };
-  }
-  if (content.kind === "image") {
-    return { ...common, kind: "image", body: {}, attachments: [attachment] };
-  }
-  if (content.kind === "video") {
-    return { ...common, kind: "video", body: {}, attachments: [attachment] };
-  }
-  return { ...common, kind: "document", body: {}, attachments: [attachment] };
 }

@@ -6,7 +6,7 @@ import { cn } from "cn";
 import { Lock, Mic, MicOff, Phone, PhoneOff, Video, VideoOff } from "lucide-react";
 
 import { useCallStore } from "../model/call";
-import { startRinging } from "../model/call-ring";
+import { startRingback, startRinging } from "../model/call-ring";
 import { ChatAvatar } from "./chat-avatar";
 
 function durationOf(startedAt: number | null, now: number): string {
@@ -82,8 +82,8 @@ export function CallOverlay() {
   }, [remoteStream, localStream, status]);
 
   useEffect(() => {
-    if (status !== "incoming") return;
-    return startRinging();
+    if (status === "incoming") return startRinging();
+    if (status === "outgoing") return startRingback();
   }, [status]);
 
   if (status === "idle") return null;
@@ -158,9 +158,6 @@ export function CallOverlay() {
               <PhoneOff className="size-6" />
             </RoundButton>
           )}
-          <p className="text-[11px] text-white/40">
-            {active ? "Звук и видео идут напрямую между устройствами" : "Сигнализация через кабинет"}
-          </p>
         </footer>
       </div>
 

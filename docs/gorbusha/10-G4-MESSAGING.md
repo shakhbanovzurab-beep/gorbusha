@@ -57,9 +57,16 @@ Without TURN, strict networks cannot connect. The call UI mirrors Telegram: a da
 full-screen call, a large avatar for audio, remote video with a local preview, mute,
 camera, hang up and an incoming accept/decline screen.
 
-Scope: this is an in-app 1:1 call. Group calls remain on the LiveKit meetings slice, and
-background ringing, push wake-ups, call history and Telegram-style safety-number
-verification are not part of it yet.
+A finished call leaves one `call` service message in the thread: a normal call with its
+duration, a declined call, or a missed call when the caller cancels or no one answers in
+30 seconds. The chat list previews it and the unread counter includes it, so a missed call
+is visible when the person returns. The call socket lives in the cabinet shell, not only
+on Messages, so an incoming call rings on any supplier or store page. The caller hears a
+425 Hz ringback while the call is outgoing; the callee hears a repeating two-note ring.
+
+Scope: this is an in-app 1:1 call. Group calls remain on the LiveKit meetings slice.
+Background ringing when the cabinet is closed, push wake-ups, group E2EE and
+Telegram-style safety-number verification are not part of it yet.
 
 ## Verified
 
