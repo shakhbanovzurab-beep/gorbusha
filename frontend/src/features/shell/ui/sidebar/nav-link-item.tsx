@@ -39,8 +39,8 @@ export function NavItemBadge({ badge, count }: { badge?: NavBadge; count?: numbe
   const t = useTranslations("shell");
   if (count !== undefined && count > 0) {
     return (
-      <SidebarMenuBadge className="min-w-5 rounded-full bg-primary px-1.5 font-semibold text-[10px] text-primary-foreground">
-        {count > 99 ? "99+" : count}
+      <SidebarMenuBadge className="min-w-5 rounded-full bg-primary px-1.5 font-semibold text-[10px]">
+        <span className="text-primary-foreground">{count > 99 ? "99+" : count}</span>
       </SidebarMenuBadge>
     );
   }
