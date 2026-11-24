@@ -25,6 +25,7 @@ from gorbusha.features.catalog.application.catalog_query import CatalogFilters
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.market_query import MarketFilters
 from gorbusha.features.catalog.application.market_reads import MarketReads
+from gorbusha.features.catalog.channels.agent_match import MATCH, match_tool
 from gorbusha.features.catalog.channels.agent_product import PRODUCT, product_tool
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
@@ -82,7 +83,7 @@ SEARCH_PRODUCTS: Final = ToolSpec(
     result_budget=BUDGET,
     timeout=timedelta(seconds=5),
 )
-CATALOG_TOOLS: Final = (SEARCH_PRODUCTS, PRODUCT)
+CATALOG_TOOLS: Final = (SEARCH_PRODUCTS, PRODUCT, MATCH)
 
 
 async def _kind(
@@ -148,4 +149,8 @@ def catalog_tools(transactions: HomeTransactions, ports: PortDirectory) -> tuple
             return ToolResult(FoundProducts(products=bought, more=offers.next_cursor is not None))
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
 
-    return (ReadTool(SEARCH_PRODUCTS, search), product_tool(transactions, ports))
+    return (
+        ReadTool(SEARCH_PRODUCTS, search),
+        product_tool(transactions, ports),
+        match_tool(transactions, ports),
+    )

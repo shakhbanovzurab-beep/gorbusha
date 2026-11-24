@@ -8,6 +8,7 @@ ACCOUNT_TOOLS = {
     "analytics.summary",
     "analytics.breakdown",
     "catalog.product",
+    "catalog.match",
     "orders.detail",
     "calendar.events",
     "messages.conversations",
