@@ -1,7 +1,7 @@
 import type { CatalogOffer, CatalogProduct } from "@/features/prices/domain/catalog";
 import { stockOf } from "@/features/prices/domain/catalog";
-import { countryName } from "@/features/prices/domain/places";
 import type { ProductCategory } from "@/features/prices/domain/categories";
+import { countryName } from "@/features/prices/domain/places";
 
 export interface StoreProductRow {
   /** The catalogue product id the draft API takes. */
@@ -132,3 +132,18 @@ export function storeProductTotals(rows: StoreProductRow[]) {
   const average = rows.length > 0 ? rows.reduce((sum, row) => sum + row.price, 0) / rows.length : 0;
   return { total: rows.length, suppliers: suppliers.size, inStock, average };
 }
+
+/** A row the store may order now: unknown stock counts as available, zero and below does not. */
+export const availableForOrder = (row: StoreProductRow) => row.stock === null || row.stock > 0;
+
+/** The supplier filter options of the market, one per real supplier. */
+export const supplierOptions = (rows: StoreProductRow[]) =>
+  [
+    ...new Map(
+      rows.map((row) => [row.best.supplierId, { id: row.best.supplierId, name: row.best.supplierName }]),
+    ).values(),
+  ].sort((left, right) => left.name.localeCompare(right.name, "ru"));
+
+/** The market rows after the toolbar filters and the chosen order. */
+export const visibleStoreRows = (rows: StoreProductRow[], filters: StoreProductFilters, sort: StoreProductSort) =>
+  sortStoreProducts(scopeRowsToSuppliers(filterStoreProducts(rows, filters), filters.suppliers), sort);

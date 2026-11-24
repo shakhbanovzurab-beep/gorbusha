@@ -151,6 +151,7 @@ stock, sku, uploaded_at}`. **No store may call this route.**
 | GET | `/v1/catalog/market` | `?q=&suppliers=&categories=&stock=all|in|out&min_price=&max_price=&sort=name|price-asc|price-desc|offers-desc|stock-desc|updated-desc&cursor=&limit=` | `MarketPage {items: MarketRow[], next_cursor, totals}` |
 | GET | `/v1/catalog/market/{product_id}` | — | `MarketProduct {product, offers: MarketOffer[], supplier}` |
 | GET | `/v1/catalog/market/facets` | `?q=&suppliers=&categories=` | `{categories: Facet[], suppliers: Facet[], price: {min,max}}` |
+| GET | `/v1/catalog/market/suppliers` | — | `{items: MarketSupplier[]}` (real directory with range and terms) |
 
 **`MarketRow`:** `{product_id, key, name, brand, category, price (sale), stock, supplier: {id, name, city,
 rating, delivery_days, min_order, status}, offers_count, supplier_count, updated_at}`. The price is the

@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CATEGORY_LABELS, money, stockLabel } from "@/features/products/ui/format";
 import { QuantityStepper } from "@/features/store-orders/ui/quantity-stepper";
 
-import type { StoreProductRow } from "../model/products";
+import { availableForOrder, type StoreProductRow } from "../model/products";
 
 interface ProductsCardsProps {
   rows: StoreProductRow[];
@@ -25,6 +25,7 @@ export function ProductsCards({ rows, selected, quantities, onToggle, onQuantity
       {rows.map((row) => {
         const quantity = quantities[row.product.key] ?? 1;
         const isSelected = selected.has(row.product.key);
+        const orderable = availableForOrder(row);
         return (
           <div
             key={row.product.key}
@@ -39,6 +40,7 @@ export function ProductsCards({ rows, selected, quantities, onToggle, onQuantity
                 onCheckedChange={(checked) => onToggle(row.product.key, checked === true)}
                 aria-label={`Выбрать ${row.product.name}`}
                 className="mt-0.5"
+                disabled={!orderable}
               />
               <button
                 type="button"
@@ -70,8 +72,9 @@ export function ProductsCards({ rows, selected, quantities, onToggle, onQuantity
                 ariaLabel={row.product.name}
                 compact
               />
-              <Button type="button" size="sm" onClick={() => onAdd(row, quantity)}>
-                <ShoppingCart />В заказ
+              <Button type="button" size="sm" onClick={() => onAdd(row, quantity)} disabled={!orderable}>
+                <ShoppingCart />
+                {orderable ? "В заказ" : "Нет в наличии"}
               </Button>
             </div>
           </div>

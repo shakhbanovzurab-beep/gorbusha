@@ -6,6 +6,7 @@ import { ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 import { useRouter } from "@/lib/navigation";
 
 import {
@@ -40,6 +41,7 @@ export function OrdersScreen() {
   useEffect(() => {
     void load().catch((error: unknown) => toast.error("Не удалось загрузить заказы", { description: String(error) }));
   }, [load]);
+  useRefreshOnFocus(() => void load().catch(() => undefined));
 
   const visible = useMemo(
     () =>

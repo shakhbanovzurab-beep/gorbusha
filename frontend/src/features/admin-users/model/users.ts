@@ -19,6 +19,7 @@ export function useUserSearch(search: UserSearch | null, directory: boolean) {
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor,
     enabled: search !== null || directory,
+    refetchOnWindowFocus: true,
   });
   const users: AdminUser[] = query.data?.pages.flatMap((page) => page.items) ?? [];
   return { ...query, users };
@@ -26,11 +27,14 @@ export function useUserSearch(search: UserSearch | null, directory: boolean) {
 
 /** Карточка аккаунта. Права и состояние читаются при каждом открытии: блокировка видна сразу. */
 export function useUserCard(id: string) {
-  return useQuery({ queryKey: cardKey(id), queryFn: () => readUser(id) });
+  return useQuery({ queryKey: cardKey(id), queryFn: () => readUser(id), refetchOnWindowFocus: true });
 }
 
 const DONE: Record<AccountAction, { title: string; description: string }> = {
-  block: { title: "Аккаунт заблокирован", description: "Портал и команда этого аккаунта закрыты; другое аккаунт человека не затронуто." },
+  block: {
+    title: "Аккаунт заблокирован",
+    description: "Портал и команда этого аккаунта закрыты; другое аккаунт человека не затронуто.",
+  },
   unblock: { title: "Аккаунт разблокирован", description: "Человек снова может работать в этом аккаунте." },
 };
 

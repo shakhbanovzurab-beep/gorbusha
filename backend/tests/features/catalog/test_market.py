@@ -257,3 +257,25 @@ async def test_a_supplier_cannot_enter_the_market(homes: DatabaseAccess, run_slo
         )
 
     assert raised.value.code == "store_only"
+
+
+async def test_the_directory_lists_every_supplier_with_its_range(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    supplier = await seed_supplier(
+        homes,
+        (
+            row("iPhone 15", "Apple", "1000", "A-1", 5),
+            row("AirPods Pro", "Apple", "200", "A-2", 10),
+        ),
+    )
+    reads = MarketReads(homes.transactions)
+
+    found = await reads.suppliers(Home.RU)
+
+    assert [(item.id, item.products, item.offers, item.min_price) for item in found] == [
+        (supplier, 2, 2, Decimal("200"))
+    ]
+    assert found[0].categories == ("audio", "phones")
+    assert found[0].status == "active"

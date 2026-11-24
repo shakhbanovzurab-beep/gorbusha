@@ -3,21 +3,19 @@ import { Boxes, ChevronRight, Clock, MapPin, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import type { ProductCategory } from "@/features/prices/domain/categories";
 import { CATEGORY_LABELS } from "@/features/products/ui/format";
 import { compactMoney, initials, integer } from "@/features/store-portal/domain/format";
 import { Link } from "@/lib/navigation";
 
 import { SUPPLIER_STATUS_LABELS, SUPPLIER_STATUS_STYLE, type SupplierProfile } from "../domain/supplier";
-import type { SupplierStats } from "../model/supplier-stats";
 
-/** One partner in the directory: who they are, what they stock and how fast they deliver. */
+/** One real partner in the directory: who they are, what they stock and how fast they deliver. */
 export function SupplierCard({
   supplier,
-  stats,
   onOpen,
 }: {
   supplier: SupplierProfile;
-  stats: SupplierStats | undefined;
   onOpen: (supplier: SupplierProfile) => void;
 }) {
   return (
@@ -35,34 +33,47 @@ export function SupplierCard({
               {SUPPLIER_STATUS_LABELS[supplier.status]}
             </span>
           </div>
-          <p className="truncate text-muted-foreground text-xs">{supplier.legalName}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
-            <span className="inline-flex items-center gap-1">
-              <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
-              {supplier.rating.toFixed(1)}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <MapPin className="size-3" aria-hidden="true" />
-              {supplier.city}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="size-3" aria-hidden="true" />
-              {supplier.deliveryDays} дн.
-            </span>
-          </div>
+          {supplier.rating !== null || supplier.city || supplier.deliveryDays !== null ? (
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
+              {supplier.rating !== null ? (
+                <span className="inline-flex items-center gap-1">
+                  <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
+                  {supplier.rating.toFixed(1)}
+                </span>
+              ) : null}
+              {supplier.city ? (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="size-3" aria-hidden="true" />
+                  {supplier.city}
+                </span>
+              ) : null}
+              {supplier.deliveryDays !== null ? (
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="size-3" aria-hidden="true" />
+                  {supplier.deliveryDays} дн.
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
 
-      <p className="line-clamp-2 text-muted-foreground text-sm">{supplier.description}</p>
+      <p className="line-clamp-2 text-muted-foreground text-sm">
+        {supplier.categories.length > 0
+          ? supplier.categories.map((category) => CATEGORY_LABELS[category as ProductCategory]).join(", ")
+          : "Поставщик каталога"}
+      </p>
 
       <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border bg-border">
         <div className="flex flex-col gap-0.5 bg-card px-3 py-2">
           <dt className="text-[11px] text-muted-foreground">Товаров</dt>
-          <dd className="font-medium text-sm tabular-nums">{integer(stats?.products ?? 0)}</dd>
+          <dd className="font-medium text-sm tabular-nums">{integer(supplier.products)}</dd>
         </div>
         <div className="flex flex-col gap-0.5 bg-card px-3 py-2">
           <dt className="text-[11px] text-muted-foreground">От</dt>
-          <dd className="font-medium text-sm tabular-nums">{stats?.minPrice ? compactMoney(stats.minPrice) : "—"}</dd>
+          <dd className="font-medium text-sm tabular-nums">
+            {supplier.minPrice === null ? "—" : compactMoney(supplier.minPrice)}
+          </dd>
         </div>
         <div className="flex flex-col gap-0.5 bg-card px-3 py-2">
           <dt className="text-[11px] text-muted-foreground">Мин. заказ</dt>
@@ -72,16 +83,16 @@ export function SupplierCard({
         </div>
       </dl>
 
-      {stats && stats.categories.length > 0 ? (
+      {supplier.categories.length > 0 ? (
         <div className="flex flex-wrap gap-1">
-          {stats.categories.slice(0, 3).map((item) => (
-            <Badge key={item.category} variant="secondary" className="font-normal">
-              {CATEGORY_LABELS[item.category]}
+          {supplier.categories.slice(0, 3).map((category) => (
+            <Badge key={category} variant="secondary" className="font-normal">
+              {CATEGORY_LABELS[category as ProductCategory]}
             </Badge>
           ))}
-          {stats.categories.length > 3 ? (
+          {supplier.categories.length > 3 ? (
             <Badge variant="outline" className="font-normal">
-              +{stats.categories.length - 3}
+              +{supplier.categories.length - 3}
             </Badge>
           ) : null}
         </div>

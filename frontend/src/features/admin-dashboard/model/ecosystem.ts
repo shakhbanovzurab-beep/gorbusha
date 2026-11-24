@@ -16,6 +16,7 @@ export function useEcosystemReport(period: DashboardPeriod) {
   return useQuery({
     queryKey: ecosystemKey(period),
     queryFn: async () => reportOf(await read(period), period),
+    refetchOnWindowFocus: true,
   });
 }
 

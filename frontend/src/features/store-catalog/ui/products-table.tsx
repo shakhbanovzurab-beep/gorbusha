@@ -8,7 +8,7 @@ import { CATEGORY_LABELS, money, placeLabel, stockLabel } from "@/features/produ
 import { QuantityStepper } from "@/features/store-orders/ui/quantity-stepper";
 import { integer } from "@/features/store-portal/domain/format";
 
-import type { StoreProductRow } from "../model/products";
+import { availableForOrder, type StoreProductRow } from "../model/products";
 
 interface ProductsTableProps {
   rows: StoreProductRow[];
@@ -58,6 +58,7 @@ export function ProductsTable({
           {rows.map((row) => {
             const quantity = quantities[row.product.key] ?? 1;
             const isSelected = selected.has(row.product.key);
+            const orderable = availableForOrder(row);
             return (
               <TableRow
                 key={row.product.key}
@@ -80,6 +81,7 @@ export function ProductsTable({
                     checked={isSelected}
                     onCheckedChange={(checked) => onToggle(row.product.key, checked === true)}
                     aria-label={`Выбрать ${row.product.name}`}
+                    disabled={!orderable}
                   />
                 </TableCell>
                 <TableCell className="max-w-80 px-3 py-3">
@@ -120,10 +122,11 @@ export function ProductsTable({
                     size="sm"
                     className="w-full"
                     onClick={() => onAdd(row, quantity)}
+                    disabled={!orderable}
                     aria-label={`Добавить ${row.product.name} в заказ`}
                   >
                     <ShoppingCart />
-                    <span className="hidden xl:inline">В заказ</span>
+                    <span className="hidden xl:inline">{orderable ? "В заказ" : "Нет в наличии"}</span>
                   </Button>
                 </TableCell>
               </TableRow>

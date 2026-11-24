@@ -1,17 +1,17 @@
-import { Boxes, Clock, Mail, MapPin, MessageSquare, Phone, Star, User } from "lucide-react";
+import { Boxes, Clock, MapPin, MessageSquare, Star } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import type { ProductCategory } from "@/features/prices/domain/categories";
 import { CATEGORY_LABELS, money, shortDate, stockLabel } from "@/features/products/ui/format";
-import { date, initials, integer } from "@/features/store-portal/domain/format";
+import { initials, integer } from "@/features/store-portal/domain/format";
 import { Link } from "@/lib/navigation";
 
 import { SUPPLIER_STATUS_LABELS, SUPPLIER_STATUS_STYLE, type SupplierProfile } from "../domain/supplier";
-import type { SupplierStats } from "../model/supplier-stats";
 import type { SupplierSheetProduct } from "./supplier-sheet";
 
-/** The partner's name, status, rating and the date they joined the platform. */
+/** The partner's name, status, rating and city. */
 export function SupplierHeader({ supplier }: { supplier: SupplierProfile }) {
   return (
     <SheetHeader className="gap-3 border-b p-5 pe-12">
@@ -21,7 +21,7 @@ export function SupplierHeader({ supplier }: { supplier: SupplierProfile }) {
         </span>
         <div className="min-w-0">
           <SheetTitle className="truncate">{supplier.name}</SheetTitle>
-          <SheetDescription className="truncate">{supplier.legalName}</SheetDescription>
+          {supplier.city ? <SheetDescription className="truncate">{supplier.city}</SheetDescription> : null}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -30,11 +30,18 @@ export function SupplierHeader({ supplier }: { supplier: SupplierProfile }) {
         >
           {SUPPLIER_STATUS_LABELS[supplier.status]}
         </span>
-        <Badge variant="outline" className="gap-1 font-normal">
-          <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
-          {supplier.rating.toFixed(1)}
-        </Badge>
-        <span className="text-muted-foreground text-xs">на платформе с {date(supplier.since)}</span>
+        {supplier.rating !== null ? (
+          <Badge variant="outline" className="gap-1 font-normal">
+            <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
+            {supplier.rating.toFixed(1)}
+          </Badge>
+        ) : null}
+        {supplier.city ? (
+          <Badge variant="outline" className="gap-1 font-normal">
+            <MapPin className="size-3" aria-hidden="true" />
+            {supplier.city}
+          </Badge>
+        ) : null}
       </div>
     </SheetHeader>
   );
@@ -49,63 +56,45 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Contact({ icon: Icon, value, href }: { icon: typeof Mail; value: string; href?: string }) {
-  return (
-    <div className="flex items-center gap-2.5 text-sm">
-      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      {href ? (
-        <a href={href} className="truncate hover:underline">
-          {value}
-        </a>
-      ) : (
-        <span className="truncate">{value}</span>
-      )}
-    </div>
-  );
-}
-
-/** Catalogue numbers, contacts and delivery terms of the partner. */
-export function SupplierDetails({ supplier, stats }: { supplier: SupplierProfile; stats: SupplierStats | undefined }) {
+/** Catalogue numbers, delivery terms and the categories of the partner. */
+export function SupplierDetails({ supplier }: { supplier: SupplierProfile }) {
   return (
     <>
-      <p className="text-muted-foreground text-sm">{supplier.description}</p>
+      <p className="text-muted-foreground text-sm">
+        {supplier.categories.length > 0
+          ? `Категории: ${supplier.categories.map((category) => CATEGORY_LABELS[category as ProductCategory]).join(", ")}.`
+          : "Поставщик каталога."}
+      </p>
 
       <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-        <Metric label="Товаров" value={integer(stats?.products ?? 0)} />
-        <Metric label="Предложений" value={integer(stats?.offers ?? 0)} />
-        <Metric label="Прайсов" value={integer(stats?.priceLists ?? 0)} />
-        <Metric label="Минимальная цена" value={stats?.minPrice ? money(stats.minPrice) : "—"} />
-        <Metric label="Остаток" value={stats ? `${integer(stats.stock)} шт` : "—"} />
-        <Metric label="Обновлено" value={stats?.updatedAt ? shortDate(stats.updatedAt) : "—"} />
+        <Metric label="Товаров" value={integer(supplier.products)} />
+        <Metric label="Предложений" value={integer(supplier.offers)} />
+        <Metric label="Минимальная цена" value={supplier.minPrice === null ? "—" : money(supplier.minPrice)} />
+        <Metric label="Максимальная цена" value={supplier.maxPrice === null ? "—" : money(supplier.maxPrice)} />
+        <Metric label="Обновлено" value={supplier.updatedAt ? shortDate(supplier.updatedAt) : "—"} />
       </dl>
-
-      <section className="flex flex-col gap-3">
-        <h3 className="font-medium text-sm">Контакты</h3>
-        <Contact icon={User} value={supplier.contact} />
-        <Contact icon={Phone} value={supplier.phone} href={`tel:${supplier.phone.replace(/[^\d+]/g, "")}`} />
-        <Contact icon={Mail} value={supplier.email} href={`mailto:${supplier.email}`} />
-        <Contact icon={MapPin} value={`${supplier.city}, ${supplier.address}`} />
-      </section>
 
       <section className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-4 text-sm">
         <div className="flex items-center justify-between gap-3">
           <span className="text-muted-foreground">Доставка</span>
           <span className="inline-flex items-center gap-1 font-medium">
             <Clock className="size-3.5" aria-hidden="true" />
-            {supplier.deliveryDays} дн.
+            {supplier.deliveryDays === null ? "—" : `${supplier.deliveryDays} дн.`}
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="text-muted-foreground">Минимальный заказ</span>
           <span className="font-medium">{supplier.minOrder > 0 ? money(supplier.minOrder) : "без ограничения"}</span>
         </div>
-        <div className="flex flex-wrap gap-1 pt-1">
-          {supplier.tags.map((tag) => (
-            <Badge key={tag} variant="secondary" className="font-normal">
-              {tag}
-            </Badge>
-          ))}
-        </div>
+        {supplier.categories.length > 0 ? (
+          <div className="flex flex-wrap gap-1 pt-1">
+            {supplier.categories.map((category) => (
+              <Badge key={category} variant="secondary" className="font-normal">
+                {CATEGORY_LABELS[category as ProductCategory]}
+              </Badge>
+            ))}
+          </div>
+        ) : null}
       </section>
     </>
   );

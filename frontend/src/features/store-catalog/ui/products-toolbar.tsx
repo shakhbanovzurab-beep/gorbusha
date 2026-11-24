@@ -11,7 +11,7 @@ import type { ProductCategory } from "@/features/prices/domain/categories";
 import { CATEGORY_LABELS } from "@/features/products/ui/format";
 import { integer } from "@/features/store-portal/domain/format";
 
-import type { SupplierProfile } from "../domain/supplier";
+import type { SupplierOption } from "../domain/supplier";
 import {
   EMPTY_STORE_PRODUCT_FILTERS,
   STORE_SORT_LABELS,
@@ -39,7 +39,7 @@ export function ProductsToolbar({
   onChange: (filters: StoreProductFilters) => void;
   sort: StoreProductSort;
   onSortChange: (sort: StoreProductSort) => void;
-  suppliers: SupplierProfile[];
+  suppliers: SupplierOption[];
   found: number;
 }) {
   const active =

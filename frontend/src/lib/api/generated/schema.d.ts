@@ -1410,6 +1410,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/market/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Market Suppliers
+         * @description Every supplier that has goods in the market, with its range and terms.
+         */
+        get: operations["list_market_suppliers_v1_catalog_market_suppliers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/catalog/market/{product_id}": {
         parameters: {
             query?: never;
@@ -11587,6 +11607,49 @@ export interface components {
             count: number;
         };
         /**
+         * MarketSupplierList
+         * @description The real supplier directory.
+         */
+        MarketSupplierList: {
+            /** Items */
+            items: components["schemas"]["MarketSupplierOut"][];
+        };
+        /**
+         * MarketSupplierOut
+         * @description One supplier of the store's directory.
+         */
+        MarketSupplierOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Status */
+            status: string;
+            /** Rating */
+            rating: string | null;
+            /** Delivery Days */
+            delivery_days: number | null;
+            /** Min Order */
+            min_order: number | null;
+            /** Products */
+            products: number;
+            /** Offers */
+            offers: number;
+            /** Min Price */
+            min_price: string | null;
+            /** Max Price */
+            max_price: string | null;
+            /** Categories */
+            categories: string[];
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /**
          * MarketTotalsOut
          * @description Counts and price bounds over the filtered market.
          */
@@ -20350,6 +20413,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketFacetsOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_market_suppliers_v1_catalog_market_suppliers_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSupplierList"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

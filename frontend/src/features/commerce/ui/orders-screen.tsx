@@ -6,10 +6,11 @@ import { PackageSearch } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 
 import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from "../domain/orders";
-import { loadOrders, moveOrder } from "../model/orders";
 import { matchesOrderFilter, matchesOrderQuery, type OrderFilter } from "../model/order-filters";
+import { loadOrders, moveOrder } from "../model/orders";
 import { OrderSheet } from "./order-sheet";
 import { OrdersStats } from "./orders-stats";
 import { OrdersTable } from "./orders-table";
@@ -28,6 +29,11 @@ export function OrdersScreen() {
       .then(setOrders)
       .catch((error: unknown) => toast.error("Не удалось загрузить заказы", { description: String(error) }));
   }, []);
+  useRefreshOnFocus(() => {
+    void loadOrders()
+      .then(setOrders)
+      .catch(() => undefined);
+  });
 
   const visible = useMemo(
     () =>

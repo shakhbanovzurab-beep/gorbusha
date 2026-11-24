@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PackageSearch } from "lucide-react";
 import { toast } from "sonner";
@@ -9,17 +9,18 @@ import { Button } from "@/components/ui/button";
 import { useStoreOrdersStore } from "@/features/store-orders/model/store";
 import { OrderDraftSheet } from "@/features/store-orders/ui/order-draft-sheet";
 import { integer } from "@/features/store-portal/domain/format";
+import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 import { useSearchParams } from "@/lib/navigation";
 
-import { listMarket, supplierProfileOf } from "../model/market-api";
+import { listMarket } from "../model/market-api";
 import {
+  availableForOrder,
   EMPTY_STORE_PRODUCT_FILTERS,
-  filterStoreProducts,
   type StoreProductFilters,
   type StoreProductRow,
   type StoreProductSort,
-  scopeRowsToSuppliers,
-  sortStoreProducts,
+  supplierOptions,
+  visibleStoreRows,
 } from "../model/products";
 import { rowToOrderItem } from "./product-order";
 import { ProductSheet } from "./product-sheet";
@@ -41,23 +42,18 @@ export function ProductsScreen() {
   const initialSupplier = params.get("supplier");
   const initialQuery = params.get("q") ?? "";
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     void listMarket()
       .then(setRows)
       .catch(() => undefined);
     void loadOrders().catch(() => undefined);
   }, [loadOrders]);
-  const suppliers = useMemo(
-    () => [
-      ...new Map(
-        rows.flatMap((row) => {
-          const profile = supplierProfileOf(row.product);
-          return profile ? [[profile.id, profile] as const] : [];
-        }),
-      ).values(),
-    ],
-    [rows],
-  );
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+  useRefreshOnFocus(refresh);
+  const suppliers = useMemo(() => supplierOptions(rows), [rows]);
   const [filters, setFilters] = useState<StoreProductFilters>({
     ...EMPTY_STORE_PRODUCT_FILTERS,
     query: initialQuery,
@@ -71,10 +67,7 @@ export function ProductsScreen() {
   const [limit, setLimit] = useState(80);
   const [draftOpen, setDraftOpen] = useState(false);
 
-  const visible = useMemo(() => {
-    const filtered = filterStoreProducts(rows, filters);
-    return sortStoreProducts(scopeRowsToSuppliers(filtered, filters.suppliers), sort);
-  }, [rows, filters, sort]);
+  const visible = useMemo(() => visibleStoreRows(rows, filters, sort), [rows, filters, sort]);
   const shown = useMemo(() => visible.slice(0, limit), [visible, limit]);
   const activeDraft = useMemo(
     () =>
@@ -101,12 +94,14 @@ export function ProductsScreen() {
     setSelected((current) => {
       const next = new Set(current);
       for (const row of shown) {
+        if (!availableForOrder(row)) continue;
         if (checked) next.add(row.product.key);
         else next.delete(row.product.key);
       }
       return next;
     });
-  const allShownSelected = shown.length > 0 && shown.every((row) => selected.has(row.product.key));
+  const orderableShown = shown.filter(availableForOrder);
+  const allShownSelected = orderableShown.length > 0 && orderableShown.every((row) => selected.has(row.product.key));
 
   const addRow = (row: StoreProductRow, quantity: number) => {
     void addItems([rowToOrderItem(row, quantity)])
@@ -114,8 +109,11 @@ export function ProductsScreen() {
       .catch((error: unknown) => toast.error("Не удалось добавить в заказ", { description: String(error) }));
   };
   const addSelected = () => {
-    const chosen = visible.filter((row) => selected.has(row.product.key));
-    if (chosen.length === 0) return;
+    const chosen = visible.filter((row) => selected.has(row.product.key) && availableForOrder(row));
+    if (chosen.length === 0) {
+      toast.error("Выбранные товары закончились");
+      return;
+    }
     void addItems(chosen.map((row) => rowToOrderItem(row, bulkQuantity)))
       .then(() => {
         toast.success(`Добавлено позиций: ${integer(chosen.length)}`);

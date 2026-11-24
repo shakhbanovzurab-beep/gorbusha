@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { ConfirmDestructive } from "@/components/feedback";
 import { Button } from "@/components/ui/button";
 import { integer, itemsLabel, money } from "@/features/store-portal/domain/format";
+import { ApiError } from "@/lib/api/errors";
 
 import { type StoreOrder, storeOrderTotal, storeOrderUnits } from "../domain/order";
 import { useStoreOrdersStore } from "../model/store";
@@ -33,7 +34,22 @@ export function DraftSheetFooter({
         toast.success(created > 1 ? `Заказ разделён на ${created} заказа поставщикам` : "Заказ отправлен поставщику");
         onClose();
       })
-      .catch((error: unknown) => toast.error("Не удалось отправить заказ", { description: String(error) }));
+      .catch((error: unknown) => {
+        const api = error instanceof ApiError ? error : null;
+        if (api?.code === "stock_unavailable" || api?.code === "listing_not_found") {
+          toast.error("Товара уже нет в наличии", {
+            description: "Удалите недоступную позицию из черновика и отправьте заказ снова.",
+          });
+          return;
+        }
+        if (api?.code === "price_changed") {
+          toast.error("Цена изменилась", {
+            description: "Обновите каталог, удалите старую позицию и добавьте её снова.",
+          });
+          return;
+        }
+        toast.error("Не удалось отправить заказ", { description: String(error) });
+      });
   };
 
   return (

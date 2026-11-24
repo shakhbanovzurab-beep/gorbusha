@@ -20,6 +20,7 @@ from gorbusha.features.catalog.application.market_reads import (
     MarketPageFacts,
     MarketReads,
     MarketRowFacts,
+    MarketSupplierFacts,
     SupplierFacts,
 )
 from gorbusha.features.catalog.channels.http.access import AccountAccess, require_store
@@ -49,6 +50,30 @@ class SupplierOut(BaseModel):
     delivery_days: int | None
     min_order: int | None
     status: str
+
+
+class MarketSupplierOut(BaseModel):
+    """One supplier of the store's directory."""
+
+    id: UUID
+    name: str
+    city: str
+    status: str
+    rating: Decimal | None
+    delivery_days: int | None
+    min_order: int | None
+    products: int
+    offers: int
+    min_price: Decimal | None
+    max_price: Decimal | None
+    categories: list[str]
+    updated_at: datetime | None
+
+
+class MarketSupplierList(BaseModel):
+    """The real supplier directory."""
+
+    items: list[MarketSupplierOut]
 
 
 class MarketRowOut(BaseModel):
@@ -169,6 +194,24 @@ def supplier_out(facts: SupplierFacts) -> SupplierOut:
     )
 
 
+def directory_supplier_out(facts: MarketSupplierFacts) -> MarketSupplierOut:
+    return MarketSupplierOut(
+        id=facts.id,
+        name=facts.name,
+        city=facts.city,
+        status=facts.status,
+        rating=facts.rating,
+        delivery_days=facts.delivery_days,
+        min_order=facts.min_order,
+        products=facts.products,
+        offers=facts.offers,
+        min_price=facts.min_price,
+        max_price=facts.max_price,
+        categories=list(facts.categories),
+        updated_at=facts.updated_at,
+    )
+
+
 def market_row_out(facts: MarketRowFacts) -> MarketRowOut:
     return MarketRowOut(
         listing_id=facts.listing_id,
@@ -270,6 +313,14 @@ def build_market_router(
     ) -> MarketFacetsOut:
         """The filter values and price bounds of the filtered market."""
         return facets_out(await reads.facets(access.home, filters_of(query)))
+
+    @router.get("/market/suppliers")
+    async def list_market_suppliers(
+        access: Annotated[AccountAccess, Depends(dependency)],
+    ) -> MarketSupplierList:
+        """Every supplier that has goods in the market, with its range and terms."""
+        found = await reads.suppliers(access.home)
+        return MarketSupplierList(items=[directory_supplier_out(item) for item in found])
 
     @router.get("/market/{product_id}")
     async def read_market_product(

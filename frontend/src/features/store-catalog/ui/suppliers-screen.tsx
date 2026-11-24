@@ -1,21 +1,23 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Factory, Search } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
+import { toast } from "sonner";
 
 import { SortSelect } from "@/components/sort-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { buildCatalog } from "@/features/prices/domain/catalog";
-import { usePricesStore } from "@/features/prices/model/prices-store";
+import type { ProductCategory } from "@/features/prices/domain/categories";
+import { CATEGORY_LABELS } from "@/features/products/ui/format";
+import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 import { useSearchParams } from "@/lib/navigation";
 
-import { SUPPLIER_CITIES, SUPPLIER_DIRECTORY } from "../data/suppliers";
 import type { SupplierProfile } from "../domain/supplier";
-import { supplierProducts, supplierStatsMap } from "../model/supplier-stats";
-import { SupplierCard } from "./supplier-card";
+import { listMarket, listMarketSuppliers } from "../model/market-api";
+import type { StoreProductRow } from "../model/products";
+import { SupplierDirectoryBody } from "./supplier-directory-body";
 import { SupplierSheet } from "./supplier-sheet";
 import { SuppliersStats } from "./suppliers-stats";
 
@@ -28,44 +30,68 @@ const SORT_LABELS: Record<SupplierSort, string> = {
   name: "По названию",
 };
 
-/** The supplier directory: every partner of the platform with their range, terms and contacts. */
+/** The real supplier directory of the platform, loaded from the market and kept in sync on focus. */
 export function SuppliersScreen() {
-  const lists = usePricesStore((state) => state.priceLists);
-  const products = usePricesStore((state) => state.products);
-  const suppliers = usePricesStore((state) => state.suppliers);
-  const catalog = useMemo(() => buildCatalog(lists, products, suppliers), [lists, products, suppliers]);
-  const stats = useMemo(
-    () =>
-      supplierStatsMap(
-        catalog,
-        lists,
-        SUPPLIER_DIRECTORY.map((supplier) => supplier.id),
-      ),
-    [catalog, lists],
-  );
-
   const params = useSearchParams();
   const [query, setQuery] = useState(() => params.get("q") ?? "");
   const [city, setCity] = useState("all");
   const [sort, setSort] = useState<SupplierSort>("rating");
+  const [suppliers, setSuppliers] = useState<SupplierProfile[]>([]);
+  const [rows, setRows] = useState<StoreProductRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<SupplierProfile | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [directory, market] = await Promise.all([listMarketSuppliers(), listMarket()]);
+      setSuppliers(directory);
+      setRows(market);
+      setSelected((current) => (current ? (directory.find((item) => item.id === current.id) ?? null) : null));
+    } catch {
+      toast.error("Не удалось загрузить поставщиков");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // Возвращение на вкладку подтягивает свежие прайсы и новых поставщиков.
+  useRefreshOnFocus(() => void load());
+
+  const cities = useMemo(
+    () =>
+      [...new Set(suppliers.map((supplier) => supplier.city).filter(Boolean))].sort((left, right) =>
+        left.localeCompare(right, "ru"),
+      ),
+    [suppliers],
+  );
 
   const visible = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
-    return SUPPLIER_DIRECTORY.filter((supplier) => {
-      if (city !== "all" && supplier.city !== city) return false;
-      if (!needle) return true;
-      return [supplier.name, supplier.legalName, supplier.specialization, supplier.city, ...supplier.tags]
-        .join(" ")
-        .toLocaleLowerCase()
-        .includes(needle);
-    }).toSorted((left, right) => {
-      if (sort === "name") return left.name.localeCompare(right.name, "ru");
-      if (sort === "delivery") return left.deliveryDays - right.deliveryDays;
-      if (sort === "products") return (stats[right.id]?.products ?? 0) - (stats[left.id]?.products ?? 0);
-      return right.rating - left.rating;
-    });
-  }, [query, city, sort, stats]);
+    return suppliers
+      .filter((supplier) => {
+        if (city !== "all" && supplier.city !== city) return false;
+        if (!needle) return true;
+        return [
+          supplier.name,
+          supplier.city,
+          ...supplier.categories.map((category) => CATEGORY_LABELS[category as ProductCategory]),
+        ]
+          .join(" ")
+          .toLocaleLowerCase()
+          .includes(needle);
+      })
+      .toSorted((left, right) => {
+        if (sort === "name") return left.name.localeCompare(right.name, "ru");
+        if (sort === "delivery") return (left.deliveryDays ?? 999) - (right.deliveryDays ?? 999);
+        if (sort === "products") return right.products - left.products;
+        return (right.rating ?? 0) - (left.rating ?? 0);
+      });
+  }, [query, city, sort, suppliers]);
 
   const reset = () => {
     setQuery("");
@@ -73,24 +99,23 @@ export function SuppliersScreen() {
   };
 
   const sheetProducts = selected
-    ? supplierProducts(catalog, selected.id).map((product) => {
-        const offer = product.offers.find((item) => item.supplierId === selected.id);
-        return {
-          key: product.key,
-          name: product.name,
-          category: product.category,
-          price: offer?.price ?? product.best.price,
-          stock: offer?.stock ?? null,
-          sku: offer?.sku ?? null,
-        };
-      })
+    ? rows
+        .filter((row) => row.best.supplierId === selected.id)
+        .map((row) => ({
+          key: row.product.key,
+          name: row.product.name,
+          category: row.product.category,
+          price: row.price,
+          stock: row.stock,
+          sku: row.best.sku,
+        }))
     : [];
 
   return (
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
       <h1 className="sr-only">Поставщики</h1>
 
-      <SuppliersStats suppliers={SUPPLIER_DIRECTORY} stats={stats} />
+      <SuppliersStats suppliers={suppliers} />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-56 flex-1">
@@ -102,8 +127,8 @@ export function SuppliersScreen() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Поиск по названию, городу или специализации"
-            aria-label="Поиск по названию, городу или специализации"
+            placeholder="Поиск по названию, городу или категории"
+            aria-label="Поиск по названию, городу или категории"
             className="ps-8"
           />
         </div>
@@ -114,7 +139,7 @@ export function SuppliersScreen() {
           <SelectContent>
             <SelectGroup>
               <SelectItem value="all">Все города</SelectItem>
-              {SUPPLIER_CITIES.map((item) => (
+              {cities.map((item) => (
                 <SelectItem key={item} value={item}>
                   {item}
                 </SelectItem>
@@ -123,6 +148,10 @@ export function SuppliersScreen() {
           </SelectContent>
         </Select>
         <SortSelect value={sort} onChange={setSort} options={SORT_LABELS} className="w-52" />
+        <Button type="button" variant="outline" onClick={() => void load()} disabled={loading}>
+          <RefreshCw className={loading ? "animate-spin" : undefined} />
+          Обновить
+        </Button>
         {query || city !== "all" ? (
           <Button type="button" variant="ghost" onClick={reset}>
             Сбросить
@@ -130,31 +159,15 @@ export function SuppliersScreen() {
         ) : null}
       </div>
 
-      {visible.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
-          <Factory className="size-8 text-muted-foreground" aria-hidden="true" />
-          <div>
-            <p className="font-medium">Поставщики не найдены</p>
-            <p className="text-muted-foreground text-sm">Измените запрос или сбросьте фильтры.</p>
-          </div>
-          <Button type="button" variant="outline" onClick={reset}>
-            Сбросить фильтры
-          </Button>
-        </div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((supplier) => (
-            <SupplierCard key={supplier.id} supplier={supplier} stats={stats[supplier.id]} onOpen={setSelected} />
-          ))}
-        </div>
-      )}
-
-      <SupplierSheet
-        supplier={selected}
-        stats={selected ? stats[selected.id] : undefined}
-        products={sheetProducts}
-        onClose={() => setSelected(null)}
+      <SupplierDirectoryBody
+        loading={loading}
+        suppliers={suppliers}
+        visible={visible}
+        onOpen={setSelected}
+        onReset={reset}
       />
+
+      <SupplierSheet supplier={selected} products={sheetProducts} onClose={() => setSelected(null)} />
     </div>
   );
 }

@@ -2,7 +2,6 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import type { CATEGORY_LABELS } from "@/features/products/ui/format";
 
 import type { SupplierProfile } from "../domain/supplier";
-import type { SupplierStats } from "../model/supplier-stats";
 import { SupplierActions, SupplierDetails, SupplierHeader, SupplierProducts } from "./supplier-sheet-sections";
 
 export interface SupplierSheetProduct {
@@ -17,12 +16,10 @@ export interface SupplierSheetProduct {
 /** The partner card behind a directory card: contacts, delivery terms and the goods they currently offer. */
 export function SupplierSheet({
   supplier,
-  stats,
   products,
   onClose,
 }: {
   supplier: SupplierProfile | null;
-  stats: SupplierStats | undefined;
   products: SupplierSheetProduct[];
   onClose: () => void;
 }) {
@@ -33,7 +30,7 @@ export function SupplierSheet({
           <>
             <SupplierHeader supplier={supplier} />
             <div className="flex flex-col gap-6 p-5">
-              <SupplierDetails supplier={supplier} stats={stats} />
+              <SupplierDetails supplier={supplier} />
               <SupplierProducts products={products} />
             </div>
             <SupplierActions supplierId={supplier.id} />
