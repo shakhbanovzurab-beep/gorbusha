@@ -11,9 +11,8 @@ import { useCatalogStore } from "../model/catalog-store";
 import { AutomationTab } from "./automation-tab";
 import { CatalogTab } from "./catalog-tab";
 import { MarkupTab } from "./markup-tab";
-import { PriceListsTab } from "./price-lists-tab";
+import { SourcesTab } from "./sources-tab";
 import { SqlTab } from "./sql-tab";
-import { SuppliersTab } from "./suppliers-tab";
 
 const AnalyticsTab = lazyComponent(
   () => import("./analytics-tab").then((module) => ({ default: module.AnalyticsTab })),
@@ -22,7 +21,7 @@ const AnalyticsTab = lazyComponent(
   },
 );
 
-type TabValue = "catalog" | "analytics" | "prices" | "suppliers" | "markup" | "sql" | "automation";
+type TabValue = "catalog" | "analytics" | "sources" | "markup" | "automation" | "sql";
 
 /** The products centre: one catalogue over every price list, markups, exports, SQL and automation. */
 export function ProductsScreen() {
@@ -67,20 +66,17 @@ export function ProductsScreen() {
           <TabsTrigger value="analytics" className="flex-none px-3">
             Аналитика
           </TabsTrigger>
-          <TabsTrigger value="prices" className="flex-none px-3">
-            Прайсы
-          </TabsTrigger>
-          <TabsTrigger value="suppliers" className="flex-none px-3">
-            Поставщики
+          <TabsTrigger value="sources" className="flex-none px-3">
+            Прайсы и поставщики
           </TabsTrigger>
           <TabsTrigger value="markup" className="flex-none px-3">
             Наценки
           </TabsTrigger>
-          <TabsTrigger value="sql" className="flex-none px-3">
-            SQL
-          </TabsTrigger>
           <TabsTrigger value="automation" className="flex-none px-3">
             Автоматизация
+          </TabsTrigger>
+          <TabsTrigger value="sql" className="flex-none px-3">
+            SQL
           </TabsTrigger>
         </TabsList>
 
@@ -99,11 +95,8 @@ export function ProductsScreen() {
         <TabsContent value="analytics" forceMount className="data-[state=inactive]:hidden">
           {tab === "analytics" ? <AnalyticsTab rows={rows} /> : null}
         </TabsContent>
-        <TabsContent value="prices" forceMount className="data-[state=inactive]:hidden">
-          <PriceListsTab onUpload={() => setUploading(true)} onShowProducts={showProducts} />
-        </TabsContent>
-        <TabsContent value="suppliers" forceMount className="data-[state=inactive]:hidden">
-          {tab === "suppliers" ? <SuppliersTab /> : null}
+        <TabsContent value="sources" forceMount className="data-[state=inactive]:hidden">
+          <SourcesTab onUpload={() => setUploading(true)} onShowProducts={showProducts} />
         </TabsContent>
         <TabsContent value="markup" forceMount className="data-[state=inactive]:hidden">
           <MarkupTab onChanged={refreshRows} />

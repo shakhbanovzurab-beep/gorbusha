@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -15,9 +15,11 @@ import { PriceBulkBar, PriceBulkDeleteDialog } from "./price-bulk-bar";
 
 /** The price-list side of the catalogue: upload, replace and delete the files the products come from. */
 export function PriceListsTab({
+  supplierId = null,
   onUpload,
   onShowProducts,
 }: {
+  supplierId?: string | null;
   onUpload: () => void;
   onShowProducts: (id: string) => void;
 }) {
@@ -33,16 +35,21 @@ export function PriceListsTab({
   // Заменяемый прайс нужен только обработчику выбора файла, поэтому живёт в ref.
   const replacing = useRef<PriceList | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const chosen = lists.filter((list) => selected.has(list.id));
+  const visible = useMemo(
+    () => (supplierId ? lists.filter((list) => list.supplier_id === supplierId) : lists),
+    [lists, supplierId],
+  );
+  const chosen = visible.filter((list) => selected.has(list.id));
+  const supplierName = suppliers.find((supplier) => supplier.id === supplierId)?.name ?? null;
 
-  // После удаления или перезагрузки список меняется: снимаем выделение с исчезнувших строк.
+  // После удаления, перезагрузки или смены поставщика снимаем выделение с невидимых строк.
   useEffect(() => {
     setSelected((current) => {
-      const ids = new Set(lists.map((list) => list.id));
+      const ids = new Set(visible.map((list) => list.id));
       const next = new Set([...current].filter((id) => ids.has(id)));
       return next.size === current.size ? current : next;
     });
-  }, [lists]);
+  }, [visible]);
 
   const toggle = (id: string, on: boolean) => {
     setSelected((current) => {
@@ -81,7 +88,9 @@ export function PriceListsTab({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-muted-foreground text-sm">
-          Файлы, из которых собран каталог. Нажмите на имя файла, чтобы увидеть его товары в каталоге.
+          {supplierName
+            ? `Прайсы поставщика «${supplierName}». Нажмите на имя файла, чтобы увидеть его товары в каталоге.`
+            : "Файлы, из которых собран каталог. Нажмите на имя файла, чтобы увидеть его товары в каталоге."}
         </p>
         <Button type="button" size="sm" onClick={onUpload}>
           <Upload />
@@ -97,23 +106,36 @@ export function PriceListsTab({
           onClear={() => setSelected(new Set())}
         />
       ) : null}
-      <PricesTable
-        priceLists={lists}
-        selection={{
-          selected,
-          onToggle: toggle,
-          onToggleAll: (on) => setSelected(on ? new Set(lists.map((list) => list.id)) : new Set()),
-          selectLabel: "Выбрать прайс",
-          selectAllLabel: "Выбрать все прайсы",
-        }}
-        supplierName={(id) => suppliers.find((supplier) => supplier.id === id)?.name ?? ""}
-        onOpen={(list) => onShowProducts(list.id)}
-        onReplace={(list) => {
-          replacing.current = list;
-          input.current?.click();
-        }}
-        onDelete={setDeleting}
-      />
+      {visible.length === 0 ? (
+        <div className="rounded-xl border bg-card p-8 text-center">
+          <p className="font-medium">
+            {supplierName ? `У поставщика «${supplierName}» пока нет прайсов` : "Прайсов пока нет"}
+          </p>
+          <p className="mt-1 text-muted-foreground text-sm">Загрузите файл — товары появятся в каталоге.</p>
+          <Button type="button" size="sm" className="mt-4" onClick={onUpload}>
+            <Upload />
+            Загрузить прайс
+          </Button>
+        </div>
+      ) : (
+        <PricesTable
+          priceLists={visible}
+          selection={{
+            selected,
+            onToggle: toggle,
+            onToggleAll: (on) => setSelected(on ? new Set(visible.map((list) => list.id)) : new Set()),
+            selectLabel: "Выбрать прайс",
+            selectAllLabel: "Выбрать все прайсы",
+          }}
+          supplierName={(id) => suppliers.find((supplier) => supplier.id === id)?.name ?? ""}
+          onOpen={(list) => onShowProducts(list.id)}
+          onReplace={(list) => {
+            replacing.current = list;
+            input.current?.click();
+          }}
+          onDelete={setDeleting}
+        />
+      )}
       <input
         ref={input}
         type="file"
