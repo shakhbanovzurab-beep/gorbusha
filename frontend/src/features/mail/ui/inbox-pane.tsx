@@ -38,6 +38,7 @@ export function InboxPane({ mails, onSelectMail }: InboxPaneProps) {
   const [{ selected, folder }] = useMail();
   const [inboxView, setInboxView] = React.useState<InboxView>(STORE_MAILBOX ? "all" : "focus");
   const [unreadOnly, setUnreadOnly] = React.useState(false);
+  React.useEffect(() => setUnreadOnly(false), [folder]);
   const sync = useSyncMailbox();
   const { state, views } = useLeoInbox();
   const isInbox = folder === "inbox";
@@ -136,15 +137,23 @@ export function InboxPane({ mails, onSelectMail }: InboxPaneProps) {
             <div className="px-3">
               <LeoInboxStatus state={state} brief={brief} />
             </div>
-            <MailList
-              groups={[
-                { id: "pinned", title: t("inbox.pinnedGroup", { count: pinnedMails.length }), items: pinnedMails },
-                { id: "inbox", title: t("inbox.inboxGroup", { count: unpinnedMails.length }), items: unpinnedMails },
-              ]}
-              views={views}
-              inboxView="all"
-              onSelectMail={onSelectMail}
-            />
+            {visible.length === 0 ? (
+              <p className="px-3 py-10 text-center text-muted-foreground text-sm">{t("inbox.empty")}</p>
+            ) : (
+              <MailList
+                groups={[
+                  { id: "pinned", title: t("inbox.pinnedGroup", { count: pinnedMails.length }), items: pinnedMails },
+                  {
+                    id: "inbox",
+                    title: t("inbox.inboxGroup", { count: unpinnedMails.length }),
+                    items: unpinnedMails,
+                  },
+                ]}
+                views={views}
+                inboxView="all"
+                onSelectMail={onSelectMail}
+              />
+            )}
           </TabsContent>
         </>
       ) : (

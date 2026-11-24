@@ -63,7 +63,12 @@ export function MailView({ mail: baseMail, onClose }: MailDisplayProps) {
   const { state, views } = useLeoInbox();
   const view = mail ? views.get(mail.id) : undefined;
   const draft = view?.draft ?? null;
-
+  if (!mail)
+    return (
+      <div className="grid h-full place-items-center px-4 text-center text-muted-foreground text-sm">
+        {t("inbox.noSelection")}
+      </div>
+    );
   function handleClose() {
     setMail({ ...config, selected: null });
     onClose?.();
@@ -83,114 +88,110 @@ export function MailView({ mail: baseMail, onClose }: MailDisplayProps) {
       <Separator />
 
       <div className="flex min-h-0 flex-1 flex-col">
-        {mail ? (
-          <div className="flex min-h-0 flex-1 flex-col gap-3">
-            <div className="space-y-1.5">
-              <div dir="auto" className="font-medium leading-none">
-                {mail.subject}
-              </div>
-
-              <div className="text-muted-foreground text-xs leading-none">{timestamp(mail.receivedAt)}</div>
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <div className="space-y-1.5">
+            <div dir="auto" className="font-medium leading-none">
+              {mail.subject}
             </div>
 
-            <Separator />
+            <div className="text-muted-foreground text-xs leading-none">{timestamp(mail.receivedAt)}</div>
+          </div>
 
-            <div className="flex gap-2">
-              <Avatar className="size-9 after:rounded-sm">
-                <AvatarFallback className="rounded-sm bg-background">{mail.from.name[0]}</AvatarFallback>
-              </Avatar>
+          <Separator />
 
-              <div className="flex h-full flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <div dir="auto" className="text-xs">
-                    {mail.from.name}
-                  </div>
-                  <Separator className="h-3 data-vertical:self-center" orientation="vertical" />
-                  <div className="text-muted-foreground text-xs">{mail.from.email}</div>
+          <div className="flex gap-2">
+            <Avatar className="size-9 after:rounded-sm">
+              <AvatarFallback className="rounded-sm bg-background">{mail.from.name[0]}</AvatarFallback>
+            </Avatar>
+
+            <div className="flex h-full flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <div dir="auto" className="text-xs">
+                  {mail.from.name}
                 </div>
-                <div className="flex items-center gap-2">
+                <Separator className="h-3 data-vertical:self-center" orientation="vertical" />
+                <div className="text-muted-foreground text-xs">{mail.from.email}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="text-muted-foreground text-xs">
+                  {t.rich("reader.to", { names: nameTag, list: names(mail.to) })}
+                </div>
+
+                {mail.cc?.length ? (
                   <div className="text-muted-foreground text-xs">
-                    {t.rich("reader.to", { names: nameTag, list: names(mail.to) })}
+                    {t.rich("reader.cc", { names: nameTag, list: names(mail.cc) })}
                   </div>
-
-                  {mail.cc?.length ? (
-                    <div className="text-muted-foreground text-xs">
-                      {t.rich("reader.cc", { names: nameTag, list: names(mail.cc) })}
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* The column inside grows with its content, so nothing in it is squeezed; the outer box scrolls. */}
-            <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto">
-              <div className="flex flex-col gap-3">
-                <LeoMailCard mail={mail} state={state} view={view} />
-
-                {mail.attachments?.length ? (
-                  <>
-                    <Collapsible defaultOpen>
-                      <CollapsibleTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className={cn(
-                            "group p-0 font-normal text-muted-foreground",
-                            "hover:bg-transparent hover:text-muted-foreground dark:hover:bg-transparent",
-                            "data-[state=open]:bg-transparent data-[state=open]:text-muted-foreground",
-                          )}
-                        >
-                          {t("reader.attachments", { count: mail.attachments.length })}
-                          <ChevronDown className="group-data-[state=open]:rotate-180" />
-                        </Button>
-                      </CollapsibleTrigger>
-
-                      <CollapsibleContent>
-                        <div className="flex flex-wrap gap-2">
-                          {mail.attachments.map((attachment) => (
-                            <Button
-                              size="xs"
-                              variant="secondary"
-                              key={attachment.id}
-                              onClick={() => void commands.download(attachment.id)}
-                            >
-                              <SimpleIcon icon={ATTACHMENT_ICONS[attachment.kind]} className="size-3 fill-current" />
-                              <span dir="auto" className="font-normal">
-                                {attachment.name}
-                              </span>
-                              <span className="font-normal text-muted-foreground">
-                                {formatBytes(locale, attachment.size)}
-                              </span>
-                            </Button>
-                          ))}
-                        </div>
-                      </CollapsibleContent>
-                    </Collapsible>
-
-                    <Separator className="my-2" />
-                  </>
                 ) : null}
-
-                <div dir="auto" className="whitespace-pre-wrap text-sm">
-                  {mail.body}
-                </div>
               </div>
-            </div>
-
-            <div className="mt-auto flex flex-col gap-3">
-              <Separator />
-              {draft !== null && !mail.repliedAt ? (
-                <LeoDraft key={mail.id} mail={mail} draft={draft} />
-              ) : (
-                <MailReplyBar key={mail.id} mail={mail} />
-              )}
             </div>
           </div>
-        ) : (
-          <div className="grid h-full place-items-center text-muted-foreground text-sm">{t("inbox.noSelection")}</div>
-        )}
+
+          <Separator />
+
+          {/* The column inside grows with its content, so nothing in it is squeezed; the outer box scrolls. */}
+          <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto">
+            <div className="flex flex-col gap-3">
+              <LeoMailCard mail={mail} state={state} view={view} />
+
+              {mail.attachments?.length ? (
+                <>
+                  <Collapsible defaultOpen>
+                    <CollapsibleTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={cn(
+                          "group p-0 font-normal text-muted-foreground",
+                          "hover:bg-transparent hover:text-muted-foreground dark:hover:bg-transparent",
+                          "data-[state=open]:bg-transparent data-[state=open]:text-muted-foreground",
+                        )}
+                      >
+                        {t("reader.attachments", { count: mail.attachments.length })}
+                        <ChevronDown className="group-data-[state=open]:rotate-180" />
+                      </Button>
+                    </CollapsibleTrigger>
+
+                    <CollapsibleContent>
+                      <div className="flex flex-wrap gap-2">
+                        {mail.attachments.map((attachment) => (
+                          <Button
+                            size="xs"
+                            variant="secondary"
+                            key={attachment.id}
+                            onClick={() => void commands.download(attachment.id)}
+                          >
+                            <SimpleIcon icon={ATTACHMENT_ICONS[attachment.kind]} className="size-3 fill-current" />
+                            <span dir="auto" className="font-normal">
+                              {attachment.name}
+                            </span>
+                            <span className="font-normal text-muted-foreground">
+                              {formatBytes(locale, attachment.size)}
+                            </span>
+                          </Button>
+                        ))}
+                      </div>
+                    </CollapsibleContent>
+                  </Collapsible>
+
+                  <Separator className="my-2" />
+                </>
+              ) : null}
+
+              <div dir="auto" className="whitespace-pre-wrap text-sm">
+                {mail.body}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-auto flex flex-col gap-3">
+            <Separator />
+            {draft !== null && !mail.repliedAt ? (
+              <LeoDraft key={mail.id} mail={mail} draft={draft} />
+            ) : (
+              <MailReplyBar key={mail.id} mail={mail} />
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
