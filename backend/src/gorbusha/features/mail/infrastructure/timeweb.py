@@ -32,6 +32,12 @@ class TimewebMail:
 
     async def create(self, local_part: str, password: str, owner_name: str) -> None:
         """Create the mailbox; an existing one gets the platform's password."""
+        existing = await self._call(
+            "GET", f"/api/v2/mail/domains/{self.domain}/mailboxes/{local_part}"
+        )
+        if existing.status_code == 200:
+            await self.set_password(local_part, password)
+            return
         response = await self._call(
             "POST",
             f"/api/v2/mail/domains/{self.domain}",
@@ -60,7 +66,9 @@ class TimewebMail:
         if response.status_code not in {200, 201, 204}:
             raise MailProviderRefusedError(_code(response.status_code))
 
-    async def _call(self, method: str, path: str, body: dict[str, object]) -> httpx.Response:
+    async def _call(
+        self, method: str, path: str, body: dict[str, object] | None = None
+    ) -> httpx.Response:
         try:
             return await self.client.request(
                 method,

@@ -18,6 +18,7 @@ CABINET_PAGES: Final[Mapping[str, str]] = {
     "/app/orders": "orders and their status",
     "/app/messages": "messages with buyers",
     "/app/mail": "the account mailbox",
+    "/app/inbox": "the full-screen mailbox",
     "/app/whiteboards": "whiteboards",
     "/app/whiteboards/:id": "one whiteboard",
     "/app/stores": "shops registered on the platform, our clients",

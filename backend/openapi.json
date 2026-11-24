@@ -3566,6 +3566,70 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Ensure Mailbox",
+        "description": "Create the account's mailbox if it was made before mail existed.",
+        "operationId": "ensure_mailbox_v1_mail_mailbox_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/mail/mailbox/retry": {
@@ -41492,6 +41556,17 @@
             "format": "uuid",
             "title": "Message Id"
           },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "key_points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Key Points"
+          },
           "next_step": {
             "anyOf": [
               {
@@ -41522,15 +41597,29 @@
           "priority": {
             "type": "string",
             "title": "Priority"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft"
           }
         },
         "type": "object",
         "required": [
           "message_id",
+          "summary",
+          "key_points",
           "next_step",
           "reply_by",
           "waiting",
-          "priority"
+          "priority",
+          "draft"
         ],
         "title": "MailInsightSummaryOut"
       },

@@ -1069,7 +1069,11 @@ export interface paths {
          */
         get: operations["read_mailbox_v1_mail_mailbox_get"];
         put?: never;
-        post?: never;
+        /**
+         * Ensure Mailbox
+         * @description Create the account's mailbox if it was made before mail existed.
+         */
+        post: operations["ensure_mailbox_v1_mail_mailbox_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11137,6 +11141,10 @@ export interface components {
              * Format: uuid
              */
             message_id: string;
+            /** Summary */
+            summary: string;
+            /** Key Points */
+            key_points: string[];
             /** Next Step */
             next_step: string | null;
             /** Reply By */
@@ -11145,6 +11153,8 @@ export interface components {
             waiting: boolean;
             /** Priority */
             priority: string;
+            /** Draft */
+            draft: string | null;
         };
         /** MailMessageDetailOut */
         MailMessageDetailOut: {
@@ -19351,6 +19361,38 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ensure_mailbox_v1_mail_mailbox_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

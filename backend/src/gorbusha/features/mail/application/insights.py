@@ -24,10 +24,13 @@ MEETING = re.compile(r"встреч|созвон|meeting|call|calendar|кале�
 @dataclass(frozen=True, slots=True)
 class MailInsightSummary:
     message_id: object
+    summary: str
+    key_points: tuple[str, ...]
     next_step: str | None
     reply_by: datetime | None
     waiting: bool
     priority: str
+    draft: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,10 +50,13 @@ def summary_of(message: Message) -> MailInsightSummary:
     insight = insight_of(message)
     return MailInsightSummary(
         message.id,
+        insight.summary,
+        insight.key_points,
         insight.next_step,
         insight.reply_by,
         insight.waiting,
         insight.priority,
+        insight.draft,
     )
 
 

@@ -11,6 +11,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.mail.application.provisioning import MailboxFacts, MailboxProvisioner
 from gorbusha.features.mail.channels.http.access import MailAccess, require_mail
+from gorbusha.features.mail.contracts import MailboxRequest
 
 
 class MailboxOut(BaseModel):
@@ -52,6 +53,20 @@ def build_mailbox_router(
         facts = await mailboxes.facts(who.home, who.account_id)
         if facts is None:
             raise AppError("mailbox_not_found", HTTPStatus.NOT_FOUND)
+        return mailbox_out(facts)
+
+    @router.post("/mailbox", status_code=HTTPStatus.CREATED)
+    async def ensure_mailbox(who: Annotated[MailAccess, Depends(access)]) -> MailboxOut:
+        """Create the account's mailbox if it was made before mail existed."""
+        found = await mailboxes.facts(who.home, who.account_id)
+        if found is not None and found.status != "failed":
+            return mailbox_out(found)
+        await mailboxes.provision(
+            MailboxRequest(who.home, who.account_id, who.user_id, who.slug, who.name, who.kind)
+        )
+        facts = await mailboxes.facts(who.home, who.account_id)
+        if facts is None:
+            raise AppError("mailbox_unavailable", HTTPStatus.SERVICE_UNAVAILABLE)
         return mailbox_out(facts)
 
     @router.post("/mailbox/retry", status_code=HTTPStatus.ACCEPTED)

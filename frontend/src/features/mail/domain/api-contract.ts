@@ -60,10 +60,13 @@ export type MailInsight = {
 
 export type MailInsightSummary = {
   message_id: string;
+  summary: string;
+  key_points: string[];
   next_step: string | null;
   reply_by: string | null;
   waiting: boolean;
   priority: string;
+  draft: string | null;
 };
 
 export type Mailbox = {

@@ -31,14 +31,18 @@ class MailboxTransport:
     smtp_port: int
 
 
-async def check_transports(target: MailboxTransport) -> None:
-    """Raise `MailboxUnreachableError` unless both transports accept the mailbox."""
+async def check_transports(target: MailboxTransport) -> str | None:
+    """Prove IMAP opens the mailbox; SMTP is best-effort and returns its refusal code."""
     await asyncio.to_thread(
         _imap, target.address, target.password, target.imap_host, target.imap_port
     )
-    await asyncio.to_thread(
-        _smtp, target.address, target.password, target.smtp_host, target.smtp_port
-    )
+    try:
+        await asyncio.to_thread(
+            _smtp, target.address, target.password, target.smtp_host, target.smtp_port
+        )
+    except MailboxUnreachableError as error:
+        return error.code
+    return None
 
 
 def _imap(address: str, password: str, host: str, port: int) -> None:

@@ -37,6 +37,8 @@ async def test_a_new_account_gets_a_connected_mailbox_once(homes: DatabaseAccess
     ring = keys()
 
     def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(404, json={})
         seen["path"] = request.url.path
         seen["body"] = json.loads(request.content)
         return httpx.Response(201, json={})

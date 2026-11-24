@@ -6,6 +6,11 @@ import { redirectRoute } from "./redirects";
 /** Пользовательская панель /app/*: отдельная почта, затем все страницы в рамке панели. */
 export const userPanelRoutes: RouteObject[] = [
   {
+    path: "/app/inbox",
+    ...page(() => import("../layouts/inbox")),
+    children: [{ index: true, ...page(() => import("../pages/user/inbox")) }],
+  },
+  {
     path: "/app",
     ...page(() => import("../layouts/user-panel")),
     children: [

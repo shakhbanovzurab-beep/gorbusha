@@ -115,10 +115,13 @@ class MailInsightOut(BaseModel):
 
 class MailInsightSummaryOut(BaseModel):
     message_id: UUID
+    summary: str
+    key_points: list[str]
     next_step: str | None
     reply_by: datetime | None
     waiting: bool
     priority: str
+    draft: str | None
 
 
 class MoveBody(BaseModel):
@@ -184,10 +187,13 @@ def detail_out(detail: MessageDetail) -> MailMessageDetailOut:
 def insight_summary_out(facts: MailInsightSummary) -> MailInsightSummaryOut:
     return MailInsightSummaryOut(
         message_id=facts.message_id,  # type: ignore[arg-type]
+        summary=facts.summary,
+        key_points=list(facts.key_points),
         next_step=facts.next_step,
         reply_by=facts.reply_by,
         waiting=facts.waiting,
         priority=facts.priority,
+        draft=facts.draft,
     )
 
 

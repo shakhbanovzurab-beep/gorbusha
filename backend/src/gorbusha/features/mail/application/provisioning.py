@@ -42,7 +42,7 @@ ADDRESS_ATTEMPTS = 3
 class Transports(Protocol):
     """The transport check the provisioner runs after the provider made the mailbox."""
 
-    async def __call__(self, target: MailboxTransport) -> None: ...
+    async def __call__(self, target: MailboxTransport) -> str | None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +111,7 @@ class MailboxProvisioner:
         settings = self._settings
         try:
             await timeweb_mail(settings, self._client).create(local, password, request.name)
-            await self._checks(
+            transport_error = await self._checks(
                 MailboxTransport(
                     address,
                     password,
@@ -130,7 +130,7 @@ class MailboxProvisioner:
                 ProvisionStatus(home, org_id, user_id, "failed", "provision_failed", slug)
             )
             return
-        await self._status(ProvisionStatus(home, org_id, user_id, "ready", None, slug))
+        await self._status(ProvisionStatus(home, org_id, user_id, "ready", transport_error, slug))
 
     async def retry(self, home: Home, org_id: UUID, user_id: UUID) -> None:
         """Ask the provider again for an account whose mailbox was not made."""

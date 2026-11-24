@@ -126,6 +126,7 @@ class AccountFacts:
     supplier: SupplierFacts | None
     store: StoreFacts | None
     created_at: datetime | None = None
+    slug: str = ""
 
 
 @dataclass(frozen=True, slots=True)

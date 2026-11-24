@@ -4,6 +4,12 @@
 moment the account is created, already connected to IMAP and SMTP. The owner never types
 mail-server credentials.
 
+## Where it lives
+
+The cabinet's full mailbox is `/app/inbox` and `/store/inbox`: the restored original
+three-panel screen with the standalone layout and `MailPreview` iframe at `/app/mail`.
+Its data layer is the new IMAP API, not the old demo store.
+
 ## Configuration
 
 ```env

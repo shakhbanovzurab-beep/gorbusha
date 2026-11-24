@@ -1,14 +1,11 @@
-import { useTranslations } from "use-intl";
-
 import { PageMeta } from "@/app/root/page-meta";
-import { MailScreen } from "@/features/mail/ui/mail-screen";
+import { MailPreview } from "@/features/mail/ui/mail-preview";
 
 export function Component() {
-  const t = useTranslations("mail");
   return (
     <>
-      <PageMeta title={t("title")} />
-      <MailScreen />
+      <PageMeta title="Почта" />
+      <MailPreview inboxHref="/store/inbox" />
     </>
   );
 }

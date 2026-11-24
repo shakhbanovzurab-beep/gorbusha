@@ -10,7 +10,7 @@ import type {
   MailInsightSummary,
   MailMessage,
   SendMail,
-} from "../domain/contract";
+} from "../domain/api-contract";
 
 const panel = () =>
   ({
@@ -21,6 +21,7 @@ const message = (id: string) => ({ params: { path: { message_id: id } } });
 
 export const mailApi = {
   mailbox: (): Promise<Mailbox> => dataOf(apiClient.GET("/v1/mail/mailbox", { headers: panel() })),
+  ensureMailbox: (): Promise<Mailbox> => dataOf(apiClient.POST("/v1/mail/mailbox", { headers: panel() })),
   folders: (): Promise<MailFolder[]> => dataOf(apiClient.GET("/v1/mail/folders", { headers: panel() })),
   sync: (): Promise<{ folders: number; messages: number }> =>
     dataOf(apiClient.POST("/v1/mail/sync", { headers: panel() })),

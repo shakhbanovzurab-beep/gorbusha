@@ -221,6 +221,7 @@ def _account_facts(
         ),
         store=StoreFacts(profile=store.profile) if store is not None else None,
         created_at=account.created_at,
+        slug=account.slug,
     )
 
 
