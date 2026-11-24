@@ -15,6 +15,7 @@ SURFACE_TOOLSETS: Final[Mapping[str, str]] = {
     "plans": "account", "upgrade": "account", "profile": "account",
     "products": "catalog", "suppliers": "catalog", "orders": "orders",
     "dashboard": "analytics", "sales": "analytics", "support": "support",
+    "whiteboards": "whiteboards",
 }  # fmt: skip
 SUBJECT_TOOLSETS: Final[Mapping[SubjectKind, str]] = {
     SubjectKind.MEETING: "notes",

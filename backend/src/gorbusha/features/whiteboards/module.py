@@ -5,7 +5,9 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.whiteboards.application.boards import Whiteboards
+from gorbusha.features.whiteboards.channels.agent_draw import DRAW, WhiteboardWrites
 from gorbusha.features.whiteboards.channels.agent_tools import BOARDS_TOOLS, whiteboard_tools
 from gorbusha.features.whiteboards.channels.http.boards import build_whiteboards_router
 from gorbusha.features.whiteboards.channels.live import SessionParts, WhiteboardSessions
@@ -23,7 +25,15 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     yield FeatureParts(
         http_routers=(build_whiteboards_router(boards, services.transactions, services.ports),),
         ws_routers=(build_whiteboards_ws_router(services.sockets, sessions),),
-        agent_tools=whiteboard_tools(boards),
+        agent_tools=(
+            *whiteboard_tools(boards, services.transactions, services.ports),
+            *WhiteboardWrites(
+                services.transactions,
+                boards,
+                ActionItems(services.effects, services.outbox),
+                services.ports,
+            ).bound(),
+        ),
     )
 
 
@@ -31,5 +41,5 @@ WHITEBOARDS: Final = FeatureModule(
     name="whiteboards",
     build=build,
     models=(Whiteboard, Scene),
-    agent_tools=BOARDS_TOOLS,
+    agent_tools=(*BOARDS_TOOLS, DRAW),
 )

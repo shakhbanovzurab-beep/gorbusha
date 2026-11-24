@@ -16,8 +16,11 @@ from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
+from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.features.whiteboards.application.boards import Access, Whiteboards
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.whiteboards.application.boards import Whiteboards
+from gorbusha.features.whiteboards.channels.agent_access import board_access, visible_boards
 
 TOOLSET: Final = "whiteboards"
 BUDGET: Final = 3_500
@@ -85,13 +88,6 @@ READ: Final = ToolSpec(
 BOARDS_TOOLS: Final = (LIST, READ)
 
 
-def _access(context: ToolContext) -> Access | None:
-    user, org = context.scope.user_id, context.scope.org_id
-    if user is None or org is None:
-        return None
-    return Access(context.scope.home, user, org)
-
-
 def _text_of(element: dict[str, object]) -> str | None:
     for field in ("text", "originalText"):
         value = element.get(field)
@@ -106,14 +102,11 @@ def _text_of(element: dict[str, object]) -> str | None:
 
 
 def whiteboard_tools(
-    boards: Whiteboards,
+    boards: Whiteboards, transactions: HomeTransactions, ports: PortDirectory
 ) -> tuple[ReadTool[ListBoards, BoardsOutput], ReadTool[ReadBoard, BoardRead]]:
     async def list_boards(arguments: ListBoards, context: ToolContext) -> ToolResult[BoardsOutput]:
         del arguments
-        access = _access(context)
-        if access is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        found = await boards.list(access)
+        found = await visible_boards(transactions, ports, boards, context)
         return ToolResult(
             BoardsOutput(
                 boards=[
@@ -124,7 +117,7 @@ def whiteboard_tools(
         )
 
     async def read_board(arguments: ReadBoard, context: ToolContext) -> ToolResult[BoardRead]:
-        access = _access(context)
+        access = await board_access(transactions, ports, boards, context, arguments.board_id)
         if access is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         try:

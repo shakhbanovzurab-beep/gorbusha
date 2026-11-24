@@ -25,7 +25,15 @@ from gorbusha.features.agent.domain.operator import offered_to
 from gorbusha.features.agent.domain.routing import CORE
 from gorbusha.features.agent.domain.wrapper import egress_needs_card
 
-TOOLSET_ORDER: Final[tuple[str, ...]] = (CORE, "notes", "tasks", "boards", "files", "account")
+TOOLSET_ORDER: Final[tuple[str, ...]] = (
+    CORE,
+    "notes",
+    "tasks",
+    "boards",
+    "whiteboards",
+    "files",
+    "account",
+)
 TOOLS_PER_TOOLSET: Final = 8
 OFFERED_EFFECTS: Final = frozenset(
     {ToolEffect.READ, ToolEffect.EGRESS, ToolEffect.CLIENT, ToolEffect.WRITE}
