@@ -23,8 +23,8 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.errors import ObjectNotFoundError
 from gorbusha.core.storage.port import ObjectStorage
+from gorbusha.features.catalog.application.product_matching import resolve_rows
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
-from gorbusha.features.catalog.domain.categories import category_of
 from gorbusha.features.catalog.domain.imports import (
     ParsedRow,
     ParseResult,
@@ -49,12 +49,12 @@ from gorbusha.features.catalog.domain.places import (
     PlaceKind,
     place_key,
 )
-from gorbusha.features.catalog.domain.products import product_key
 from gorbusha.features.catalog.infrastructure.readers import (
     UnreadablePriceListError,
     read_sheets,
 )
 from gorbusha.features.catalog.infrastructure.records import (
+    CatalogAlias,
     CatalogProduct,
     MarketListing,
     PriceList,
@@ -199,60 +199,48 @@ class PriceListImporter:
         now: datetime,
     ) -> int:
         kind = PriceListKind(record.kind)
-        deduped = _dedupe(rows)
         if kind is PriceListKind.STOCK:
-            return await _restock(session, org_id, record, deduped, self._outbox)
-        return await _replace(session, org_id, record, deduped, self._outbox)
-
-
-def _dedupe(rows: tuple[ParsedRow, ...]) -> list[ParsedRow]:
-    seen: dict[tuple[str, str], ParsedRow] = {}
-    for row in rows:
-        key = row.sku or product_key(row.brand, row.name)
-        seen[(key, place_key(row.place))] = row
-    return list(seen.values())
+            return await _restock(session, org_id, record, rows, self._outbox)
+        return await _replace(session, org_id, record, rows, self._outbox)
 
 
 async def _replace(
     session: AsyncSession,
     org_id: UUID,
     record: PriceList,
-    rows: Sequence[ParsedRow],
+    rows: tuple[ParsedRow, ...],
     outbox: EventOutbox | None,
 ) -> int:
-    """Replace the list's offers and recompute its products' listings."""
+    """Match the rows to products, replace the list's offers and recompute its listings."""
     if not rows:
         return 0
     now = datetime.now(UTC)
-    keys = {product_key(row.brand, row.name) for row in rows}
-    existing = {
-        product.key: product
-        for product in await session.scalars(
-            select(CatalogProduct).where(
-                CatalogProduct.org_id == org_id, CatalogProduct.key.in_(keys)
-            )
-        )
-    }
-    products: dict[str, UUID] = {key: item.id for key, item in existing.items()}
-    new_products: list[dict[str, Any]] = []
-    for row in rows:
-        key = product_key(row.brand, row.name)
-        if key in products:
+    resolved = await resolve_rows(session, org_id, rows)
+    if not resolved:
+        return 0
+    fresh = [item.new_product for item in resolved if item.new_product is not None]
+    await _insert_batches(session, CatalogProduct, fresh)
+    known_aliases = set(
+        await session.scalars(select(CatalogAlias.normalized).where(CatalogAlias.org_id == org_id))
+    )
+    aliases: list[dict[str, Any]] = []
+    for item in resolved:
+        if item.alias in known_aliases:
             continue
-        product_id = new_id()
-        products[key] = product_id
-        new_products.append(
+        known_aliases.add(item.alias)
+        aliases.append(
             {
-                "id": product_id,
+                "id": new_id(),
                 "org_id": org_id,
-                "key": key,
-                "name": row.name,
-                "brand": row.brand,
-                "storage": row.storage,
-                "category": category_of(row.name, row.brand).value,
+                "product_id": item.product_id,
+                "name": item.row.name,
+                "normalized": item.alias,
+                "method": item.method,
+                "confidence": item.confidence,
+                "created_at": now,
             }
         )
-    await _insert_batches(session, CatalogProduct, new_products)
+    await _insert_batches(session, CatalogAlias, aliases)
     old_products = set(
         await session.scalars(
             select(ProductOffer.product_id).where(
@@ -265,36 +253,48 @@ async def _replace(
             ProductOffer.org_id == org_id, ProductOffer.price_list_id == record.id
         )
     )
-    offers = [
-        {
+    offers: dict[tuple[UUID, str], dict[str, Any]] = {}
+    for item in resolved:
+        key = (item.product_id, place_key(item.row.place))
+        if key in offers:
+            continue
+        row = item.row
+        offers[key] = {
             "id": new_id(),
             "org_id": org_id,
-            "product_id": products[product_key(row.brand, row.name)],
+            "product_id": item.product_id,
             "price_list_id": record.id,
             "vendor_id": record.vendor_id,
             "price": row.price,
+            "currency": row.currency,
             "place_kind": None if row.place is None else row.place.kind.value,
             "place_code": None if row.place is None else row.place.code,
             "place_emoji": (None if row.place is None or not row.place.emoji else row.place.emoji),
             "stock": row.stock,
             "sku": row.sku,
+            "source_name": row.name,
+            "match_method": item.method,
+            "match_confidence": item.confidence,
             "uploaded_at": now,
         }
-        for row in rows
-    ]
-    await _insert_batches(session, ProductOffer, offers)
-    await _recompute(session, org_id, set(products.values()) | old_products, now, outbox)
-    return len(offers)
+    rows_to_insert = list(offers.values())
+    await _insert_batches(session, ProductOffer, rows_to_insert)
+    products = {item.product_id for item in resolved}
+    await _recompute(session, org_id, products | old_products, now, outbox)
+    return len(rows_to_insert)
 
 
 async def _restock(
     session: AsyncSession,
     org_id: UUID,
     record: PriceList,
-    rows: Sequence[ParsedRow],
+    rows: tuple[ParsedRow, ...],
     outbox: EventOutbox | None,
 ) -> int:
-    """Update the quantities of the vendor's existing offers; never create a price."""
+    """Update the quantities and prices of the vendor's existing offers; never invent a price."""
+    resolved = await resolve_rows(session, org_id, rows, create=False)
+    if not resolved:
+        return 0
     offers = list(
         await session.scalars(
             select(ProductOffer).where(
@@ -302,25 +302,17 @@ async def _restock(
             )
         )
     )
-    by_sku = {offer.sku: offer for offer in offers if offer.sku is not None}
     by_product = {offer.product_id: offer for offer in offers}
     affected: set[UUID] = set()
     changed = 0
-    for row in rows:
-        offer = by_sku.get(row.sku) if row.sku is not None else None
-        if offer is None:
-            product = await session.scalar(
-                select(CatalogProduct).where(
-                    CatalogProduct.org_id == org_id,
-                    CatalogProduct.key == product_key(row.brand, row.name),
-                )
-            )
-            offer = None if product is None else by_product.get(product.id)
+    for item in resolved:
+        offer = by_product.get(item.product_id)
         if offer is None:
             continue
-        offer.stock = row.stock
-        if row.price is not None:
-            offer.price = row.price
+        offer.stock = 1 if item.row.stock is None else item.row.stock
+        offer.in_stock = True
+        if item.row.price is not None:
+            offer.price = item.row.price
         affected.add(offer.product_id)
         changed += 1
     if affected:

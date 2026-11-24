@@ -6,7 +6,7 @@ import { CATALOG_RELATIONS, CATALOG_SCHEMA } from "../domain/schema";
 import { ErTableCard, ErViewCard } from "./er-card";
 import { type Box, layoutRelations } from "./er-paths";
 
-const CORE = ["vendors", "price_list_imports", "markup_rules"];
+const CORE = ["vendors", "price_list_imports", "catalog_product_aliases", "markup_rules"];
 const MIDDLE = ["price_lists", "catalog_products", "markup_overrides"];
 const RIGHT = ["product_offers", "market_listings"];
 

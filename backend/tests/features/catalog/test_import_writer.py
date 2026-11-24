@@ -56,12 +56,14 @@ def stock_row(name: str, stock: int) -> ParsedRow:
 
 
 async def seed_list(
-    homes: DatabaseAccess, org: uuid.UUID, *, kind: str = "price"
+    homes: DatabaseAccess, org: uuid.UUID, *, kind: str = "price", vendor_name: str = "Acme"
 ) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
     user, vendor = uuid.uuid4(), uuid.uuid4()
     price_id = uuid.uuid4()
     async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
-        session.add(Vendor(id=vendor, org_id=org, name="Acme", normalized_name="acme"))
+        session.add(
+            Vendor(id=vendor, org_id=org, name=vendor_name, normalized_name=vendor_name.casefold())
+        )
         await session.flush()
         session.add(
             PriceList(
@@ -254,3 +256,42 @@ async def test_a_changed_price_writes_an_event(homes: DatabaseAccess, run_slot: 
     assert len(rows) == 1
     assert Decimal(str(rows[0]["payload"]["new_sale"])) == Decimal("1200")
     assert Decimal(str(rows[0]["payload"]["old_sale"])) == Decimal("1000")
+
+
+async def test_two_vendors_spellings_join_one_product_and_the_cheapest_wins(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = uuid.uuid4()
+    _, _, first_list = await seed_list(homes, org)
+    _, _, second_list = await seed_list(homes, org, vendor_name="Beta")
+    service = importer(homes)
+
+    await service._write(
+        Home.RU,
+        org,
+        first_list,
+        ParseResult((row("iPhone 15 128Gb Black", "1000"),), ()),
+    )
+    await service._write(
+        Home.RU,
+        org,
+        second_list,
+        ParseResult((row("15 128GB Black", "900"),), ()),
+    )
+
+    async with homes.transactions.begin(
+        TenancyScope(Home.RU, org_id=org), read_only=True
+    ) as session:
+        products = list(await session.scalars(sa.select(CatalogProduct)))
+        offers = list(await session.scalars(sa.select(ProductOffer)))
+        listing = await session.scalar(sa.select(MarketListing))
+        aliases = list(
+            await session.scalars(sa.text("SELECT normalized FROM catalog_product_aliases"))
+        )
+
+    assert len(products) == 1
+    assert {offer.price for offer in offers} == {Decimal("1000"), Decimal("900")}
+    assert listing is not None
+    assert listing.purchase_price == Decimal("900")
+    assert set(aliases) == {"iphone 15 128gb black", "15 128gb black"}

@@ -202,12 +202,40 @@ class ProductOffer(ModelBase):
     source_sheet: Mapped[str | None] = mapped_column(Text)
     source_row: Mapped[int | None] = mapped_column(Integer)
     raw_line: Mapped[str | None] = mapped_column(Text)
+    source_name: Mapped[str | None] = mapped_column(Text)
+    match_method: Mapped[str | None] = mapped_column(Text)
+    match_confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
     place_kind: Mapped[str | None] = mapped_column(Text)
     place_code: Mapped[str | None] = mapped_column(Text)
     place_emoji: Mapped[str | None] = mapped_column(Text)
     stock: Mapped[int | None] = mapped_column(Integer)
     sku: Mapped[str | None] = mapped_column(Text)
     uploaded_at: Mapped[datetime] = moment(default_now=True)
+
+
+class CatalogAlias(ModelBase):
+    """A vendor's spelling of a product that the matcher resolved to one catalogue row."""
+
+    __tablename__ = "catalog_product_aliases"
+    __table_args__ = (
+        CheckConstraint("length(name) BETWEEN 1 AND 300", name="name_length"),
+        CheckConstraint("length(normalized) BETWEEN 1 AND 400", name="normalized_length"),
+        CheckConstraint("length(method) <= 20", name="method_length"),
+        CheckConstraint("confidence >= 0 AND confidence <= 1", name="confidence_range"),
+        UniqueConstraint("org_id", "normalized", name="uq_catalog_aliases_org_normalized"),
+        Index("ix_catalog_aliases_org_product", "org_id", "product_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = org_id()
+    product_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("catalog_products.id", ondelete="CASCADE")
+    )
+    name: Mapped[str] = mapped_column(Text)
+    normalized: Mapped[str] = mapped_column(Text)
+    method: Mapped[str] = mapped_column(Text)
+    confidence: Mapped[Decimal] = mapped_column(Numeric(5, 4))
+    created_at: Mapped[datetime] = moment(default_now=True)
 
 
 class MarkupRule(ModelBase):
@@ -389,6 +417,7 @@ CATALOG_MODELS = (
     PriceList,
     PriceListImport,
     CatalogProduct,
+    CatalogAlias,
     ProductOffer,
     MarkupRule,
     MarkupOverride,
