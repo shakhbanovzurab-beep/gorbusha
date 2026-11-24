@@ -60,17 +60,17 @@ export function ProductsScreen() {
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as TabValue)} className="gap-4">
         <TabsList variant="line" className="w-auto justify-start overflow-x-auto">
-          <TabsTrigger value="catalog" className="flex-none px-3">
-            Каталог
-          </TabsTrigger>
-          <TabsTrigger value="analytics" className="flex-none px-3">
-            Аналитика
-          </TabsTrigger>
           <TabsTrigger value="sources" className="flex-none px-3">
             Прайсы и поставщики
           </TabsTrigger>
+          <TabsTrigger value="catalog" className="flex-none px-3">
+            Каталог
+          </TabsTrigger>
           <TabsTrigger value="markup" className="flex-none px-3">
-            Наценки
+            Наценка
+          </TabsTrigger>
+          <TabsTrigger value="analytics" className="flex-none px-3">
+            Аналитика
           </TabsTrigger>
           <TabsTrigger value="automation" className="flex-none px-3">
             Автоматизация
@@ -80,6 +80,9 @@ export function ProductsScreen() {
           </TabsTrigger>
         </TabsList>
 
+        <TabsContent value="sources" forceMount className="data-[state=inactive]:hidden">
+          <SourcesTab onUpload={() => setUploading(true)} onShowProducts={showProducts} />
+        </TabsContent>
         <TabsContent value="catalog" forceMount className="data-[state=inactive]:hidden">
           <CatalogTab
             key={focusList ? `${focusList.id}:${focusList.nonce}` : "all"}
@@ -92,20 +95,17 @@ export function ProductsScreen() {
             onRowUpdated={updateRow}
           />
         </TabsContent>
-        <TabsContent value="analytics" forceMount className="data-[state=inactive]:hidden">
-          {tab === "analytics" ? <AnalyticsTab rows={rows} /> : null}
-        </TabsContent>
-        <TabsContent value="sources" forceMount className="data-[state=inactive]:hidden">
-          <SourcesTab onUpload={() => setUploading(true)} onShowProducts={showProducts} />
-        </TabsContent>
         <TabsContent value="markup" forceMount className="data-[state=inactive]:hidden">
           <MarkupTab onChanged={refreshRows} />
         </TabsContent>
-        <TabsContent value="sql" forceMount className="data-[state=inactive]:hidden">
-          <SqlTab />
+        <TabsContent value="analytics" forceMount className="data-[state=inactive]:hidden">
+          {tab === "analytics" ? <AnalyticsTab rows={rows} /> : null}
         </TabsContent>
         <TabsContent value="automation" forceMount className="data-[state=inactive]:hidden">
           <AutomationTab />
+        </TabsContent>
+        <TabsContent value="sql" forceMount className="data-[state=inactive]:hidden">
+          <SqlTab />
         </TabsContent>
       </Tabs>
 
