@@ -34,6 +34,8 @@ interface NavItemBase {
   title: string;
   icon?: LucideIcon;
   badge?: NavBadge;
+  /** Live queue size; zero hides the counter. */
+  count?: number;
   disabled?: boolean;
   newTab?: boolean;
 }

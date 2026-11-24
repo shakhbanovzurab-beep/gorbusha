@@ -92,7 +92,7 @@ export function NavCollapsibleItem({ item, isActive, defaultOpen, isSubItemActiv
             <ChevronRight className="ms-auto transition-transform duration-200 ltr:group-data-[state=open]/collapsible:rotate-90 rtl:-scale-x-100 rtl:group-data-[state=open]/collapsible:-rotate-90" />
           </SidebarMenuButton>
         </CollapsibleTrigger>
-        <NavItemBadge badge={item.badge} />
+        <NavItemBadge badge={item.badge} count={item.count} />
 
         <CollapsibleContent>
           <SidebarMenuSub>

@@ -30,13 +30,20 @@ export function NavLinkItem({ item, isActive }: { readonly item: NavMainLinkItem
           <span>{item.title}</span>
         </Link>
       </SidebarMenuButton>
-      <NavItemBadge badge={item.badge} />
+      <NavItemBadge badge={item.badge} count={item.count} />
     </SidebarMenuItem>
   );
 }
 
-export function NavItemBadge({ badge }: { badge?: NavBadge }) {
+export function NavItemBadge({ badge, count }: { badge?: NavBadge; count?: number }) {
   const t = useTranslations("shell");
+  if (count !== undefined && count > 0) {
+    return (
+      <SidebarMenuBadge className="min-w-5 rounded-full bg-primary px-1.5 font-semibold text-[10px] text-primary-foreground">
+        {count > 99 ? "99+" : count}
+      </SidebarMenuBadge>
+    );
+  }
   if (!badge) {
     return null;
   }

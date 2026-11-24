@@ -12,6 +12,8 @@ import { useSidebarPreferences } from "@/features/preferences/model/preferences-
 import type { Panel } from "@/lib/panel";
 
 import { panelHomeUrls } from "../../domain/panel";
+import { type NavigationCounts, useNavigationCounts } from "../../model/navigation-counts";
+import { useNotificationSound } from "../../model/use-notification-sound";
 import { adminSidebarItems } from "../admin-navigation";
 import { type NavGroup, userPanelItems } from "../navigation";
 import { storePanelItems } from "../store-navigation";
@@ -46,27 +48,44 @@ function SidebarParts({ panel, homeUrl, items, searchGroups, switcher, mark, foo
   );
 }
 
+function withCounts(items: NavGroup[], counts: NavigationCounts): NavGroup[] {
+  return items.map((group) => ({
+    ...group,
+    items: group.items.map((item) => {
+      const count = counts[item.id] ?? 0;
+      return count > 0 ? { ...item, count } : item;
+    }),
+  }));
+}
+
 /** The user panel's sidebar: the personal tools, with no workspace switch on top. */
-function UserPanelParts() {
+function UserPanelParts({ counts }: { counts: NavigationCounts }) {
   const t = useTranslations("shell");
   return (
-    <SidebarParts panel="dashboard" homeUrl={panelHomeUrls.dashboard} items={userPanelItems(t)} footer={<NavUser />} />
+    <SidebarParts
+      panel="dashboard"
+      homeUrl={panelHomeUrls.dashboard}
+      items={withCounts(userPanelItems(t), counts)}
+      footer={<NavUser />}
+    />
   );
 }
 
 /** The shop platform's sidebar: suppliers and the market instead of shops and the supplier's own products. */
-function StorePanelParts() {
+function StorePanelParts({ counts }: { counts: NavigationCounts }) {
   return (
     <SidebarParts
       panel="store"
       homeUrl={panelHomeUrls.store}
-      items={storePanelItems}
+      items={withCounts(storePanelItems, counts)}
       footer={<NavUser panel="store" />}
     />
   );
 }
 
 export function AppSidebar({ panel, ...props }: React.ComponentProps<typeof Sidebar> & { panel: Panel }) {
+  const { counts, ready } = useNavigationCounts(panel);
+  useNotificationSound(counts, panel, ready);
   const synced = useSidebarPreferences();
   const variant = synced ? synced.variant : props.variant;
   const collapsible = synced ? synced.collapsible : props.collapsible;
@@ -74,10 +93,15 @@ export function AppSidebar({ panel, ...props }: React.ComponentProps<typeof Side
   const side = useDirection() === "rtl" ? "right" : "left";
 
   let content = (
-    <SidebarParts panel={panel} homeUrl={panelHomeUrls[panel]} items={adminSidebarItems} footer={<AdminMenu />} />
+    <SidebarParts
+      panel={panel}
+      homeUrl={panelHomeUrls[panel]}
+      items={withCounts(adminSidebarItems, counts)}
+      footer={<AdminMenu />}
+    />
   );
-  if (panel === "dashboard") content = <UserPanelParts />;
-  else if (panel === "store") content = <StorePanelParts />;
+  if (panel === "dashboard") content = <UserPanelParts counts={counts} />;
+  else if (panel === "store") content = <StorePanelParts counts={counts} />;
 
   return (
     <Sidebar {...props} side={side} variant={variant} collapsible={collapsible}>
