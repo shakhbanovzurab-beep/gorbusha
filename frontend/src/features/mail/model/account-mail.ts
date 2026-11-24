@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { mailApi } from "../api/account-mail-api";
-import type { MailDetail, MailMessage } from "../domain/api-contract";
+import type { MailDetail, MailMessage, SendMail } from "../domain/api-contract";
 import type { Attachment, AttachmentKind, Mail } from "../domain/mail";
 import { replaceMails, useMailItems } from "./mail-store";
 
@@ -44,9 +44,12 @@ function withDetail(mail: Mail, detail: MailDetail): Mail {
     size: item.size_bytes,
     kind: attachmentKind(item.content_type),
   }));
+  const body = [detail.body_text, detail.body_html, detail.snippet].find(
+    (value) => value !== null && value.trim() !== "",
+  );
   return {
     ...mail,
-    body: detail.body_text || detail.body_html || detail.snippet,
+    body: body ?? "",
     attachments,
   };
 }
@@ -64,7 +67,6 @@ export function useAccountMail() {
   const client = useQueryClient();
   const mails = useMailItems();
   const mailbox = useMailboxAccount();
-  const prepared = useRef(false);
   const folders = useQuery({
     queryKey: ["mail", "folders", panel()],
     queryFn: mailApi.folders,
@@ -79,16 +81,13 @@ export function useAccountMail() {
     if (messages.data) replaceMails(messages.data.map(mailOf));
   }, [messages.data]);
   useEffect(() => {
-    if (prepared.current) return;
     if (mailbox.isError || mailbox.data?.status === "failed") {
-      prepared.current = true;
       void mailApi.ensureMailbox().then(() => {
         void client.invalidateQueries({ queryKey: ["mail"] });
       });
       return;
     }
     if (mailbox.data?.status === "ready") {
-      prepared.current = true;
       void mailApi.sync().then(() => {
         void client.invalidateQueries({ queryKey: ["mail", "folders"] });
         void client.invalidateQueries({ queryKey: ["mail", "messages"] });
@@ -96,6 +95,27 @@ export function useAccountMail() {
     }
   }, [client, mailbox.data?.status, mailbox.isError]);
   return { mails, folders, messages };
+}
+
+export function useSendMail() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SendMail) => mailApi.send(body),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["mail"] });
+    },
+  });
+}
+
+/** Pulls new mail from IMAP and lets every mail query render it. */
+export function useSyncMailbox() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: mailApi.sync,
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["mail"] });
+    },
+  });
 }
 
 export function useMailDetail(id: string | null) {

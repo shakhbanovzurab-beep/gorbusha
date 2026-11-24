@@ -21,6 +21,7 @@ import {
 
 import { useMailboxAccount } from "../model/account-mail";
 import { useMailItems } from "../model/mail-store";
+import { ComposeMail } from "./compose-mail";
 import { MailAccountSwitcher } from "./mail-account-switcher";
 import { type MailNavItem, mailNavigation } from "./mail-navigation";
 
@@ -28,6 +29,7 @@ export function MailSidebar() {
   const t = useTranslations("mail");
   const { state } = useSidebar();
   const isCollapsed = state === "collapsed";
+  const [composing, setComposing] = React.useState(false);
   const mailbox = useMailboxAccount();
   const address = mailbox.data?.address ?? "";
   const selectedAccount = { id: 1, name: address.split("@")[0] || "Почта", email: address };
@@ -66,7 +68,12 @@ export function MailSidebar() {
           <div className="truncate text-muted-foreground text-sm leading-none">{selectedAccount.email}</div>
         </div>
 
-        <Button size={isCollapsed ? "icon-sm" : "sm"} variant="outline" className="group-data-[state=expanded]:w-full">
+        <Button
+          size={isCollapsed ? "icon-sm" : "sm"}
+          variant="outline"
+          className="group-data-[state=expanded]:w-full"
+          onClick={() => setComposing(true)}
+        >
           <PenLine data-icon="inline-start" />
           <span className="group-data-[state=collapsed]:hidden">{t("sidebar.newEmail")}</span>
         </Button>
@@ -96,6 +103,7 @@ export function MailSidebar() {
           ))}
         </SidebarMenu>
       </SidebarFooter>
+      <ComposeMail open={composing} onOpenChange={setComposing} />
     </Sidebar>
   );
 }

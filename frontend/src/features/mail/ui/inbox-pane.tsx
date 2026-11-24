@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { STORE_MAILBOX } from "../data/scope";
 import { briefInbox, type InboxView } from "../domain/leo-triage";
 import type { Mail } from "../domain/mail";
+import { useSyncMailbox } from "../model/account-mail";
 import { insightsResource, useLeoInbox } from "../model/leo-insights";
 import { useMail } from "../model/use-mail";
 import { LeoFocusList } from "./leo-focus-list";
@@ -36,13 +37,18 @@ export function InboxPane({ mails, onSelectMail }: InboxPaneProps) {
   const format = useFormatter();
   const [{ selected }] = useMail();
   const [inboxView, setInboxView] = React.useState<InboxView>(STORE_MAILBOX ? "all" : "focus");
+  const sync = useSyncMailbox();
   const { state, views } = useLeoInbox();
   const inbox = mails.filter((mail) => mail.folder === "inbox");
   const pinnedMails = inbox.filter((mail) => mail.isPinned);
   const unpinnedMails = inbox.filter((mail) => !mail.isPinned);
   const selectedMail = inbox.find((mail) => mail.id === selected);
   const brief = briefInbox(mails, views);
-  const isRefreshing = state.status === "ready" && state.refreshing;
+  const isRefreshing = (state.status === "ready" && state.refreshing) || sync.isPending;
+  const refresh = async () => {
+    await sync.mutateAsync();
+    await insightsResource.refresh();
+  };
   const showAll = () => setInboxView("all");
 
   return (
@@ -66,7 +72,7 @@ export function InboxPane({ mails, onSelectMail }: InboxPaneProps) {
             size="icon-sm"
             aria-label={t("inbox.refresh")}
             disabled={isRefreshing}
-            onClick={() => void insightsResource.refresh()}
+            onClick={() => void refresh()}
           >
             <RotateCcw className={cn(isRefreshing && "motion-safe:animate-spin")} />
           </Button>
