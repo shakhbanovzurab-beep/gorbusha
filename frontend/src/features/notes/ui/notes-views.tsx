@@ -7,32 +7,21 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 
 import type { CardGroup, MeetingCard } from "../domain/library";
 import type { NoteFolder } from "../domain/types";
-import type { RecordingUpload } from "../model/recording-uploads";
-import { FeaturedNoteCard, FeaturedRecordingCard } from "./featured-card";
+import { FeaturedNoteCard } from "./featured-card";
 import { NoteCard } from "./note-card";
-import { NoteRow, NoteRowsHeader, RecordingRow } from "./note-row";
-import { TimelineDay, TimelineEntry, TimelineRecording } from "./note-timeline";
-import { RecordingCard } from "./recording-card";
+import { NoteRow, NoteRowsHeader } from "./note-row";
+import { TimelineDay, TimelineEntry } from "./note-timeline";
 
 export interface NotesViewProps {
   readonly groups: readonly CardGroup[];
-  readonly recordings: readonly RecordingUpload[];
   readonly folderOf: (note: MeetingCard) => NoteFolder | undefined;
   readonly withMenu: (note: MeetingCard, content: React.ReactNode) => React.ReactNode;
-  readonly onRemoveRecording: (id: string) => void;
 }
 
-export function TimelineView({ groups, recordings, folderOf, withMenu, onRemoveRecording }: NotesViewProps) {
+export function TimelineView({ groups, folderOf, withMenu }: NotesViewProps) {
   const t = useTranslations("notes");
   return (
     <div className="flex max-w-5xl flex-col gap-10">
-      {recordings.length > 0 ? (
-        <TimelineDay label={t("recordings.uploading")} dates={t("recordings.justNow")}>
-          {recordings.map((recording) => (
-            <TimelineRecording key={recording.id} recording={recording} onRemove={onRemoveRecording} />
-          ))}
-        </TimelineDay>
-      ) : null}
       {groups.map((group) => (
         <TimelineDay key={group.recency} label={t(`recency.${group.recency}`)} notes={group.items}>
           {group.items.map((note) => (
@@ -46,23 +35,13 @@ export function TimelineView({ groups, recordings, folderOf, withMenu, onRemoveR
 
 interface GridViewProps extends NotesViewProps {
   readonly featured: MeetingCard | undefined;
-  /** Загрузка в слоте последней встречи; остальные загрузки — в `recordings`. */
-  readonly lead: RecordingUpload | undefined;
 }
 
-export function GridView({ featured, lead, groups, recordings, folderOf, withMenu, onRemoveRecording }: GridViewProps) {
+export function GridView({ featured, groups, folderOf, withMenu }: GridViewProps) {
   const t = useTranslations("notes");
   return (
     <div className="flex flex-col gap-8">
-      {lead ? <FeaturedRecordingCard recording={lead} onRemove={onRemoveRecording} /> : null}
       {featured ? withMenu(featured, <FeaturedNoteCard note={featured} folder={folderOf(featured)} />) : null}
-      {recordings.length > 0 ? (
-        <CardSection label={t("recordings.uploading")}>
-          {recordings.map((recording) => (
-            <RecordingCard key={recording.id} recording={recording} onRemove={onRemoveRecording} />
-          ))}
-        </CardSection>
-      ) : null}
       {groups.map((group) => (
         <CardSection key={group.recency} label={t(`recency.${group.recency}`)}>
           {group.items.map((note) => withMenu(note, <NoteCard note={note} folder={folderOf(note)} />))}
@@ -72,18 +51,11 @@ export function GridView({ featured, lead, groups, recordings, folderOf, withMen
   );
 }
 
-export function ListView({ groups, recordings, folderOf, withMenu, onRemoveRecording }: NotesViewProps) {
+export function ListView({ groups, folderOf, withMenu }: NotesViewProps) {
   const t = useTranslations("notes");
   return (
     <div className="overflow-hidden rounded-2xl border bg-card">
       <NoteRowsHeader />
-      {recordings.length > 0 ? (
-        <RowSection label={t("recordings.uploading")}>
-          {recordings.map((recording) => (
-            <RecordingRow key={recording.id} recording={recording} onRemove={onRemoveRecording} />
-          ))}
-        </RowSection>
-      ) : null}
       {groups.map((group) => (
         <RowSection key={group.recency} label={t(`recency.${group.recency}`)}>
           {group.items.map((note) => withMenu(note, <NoteRow note={note} folder={folderOf(note)} />))}

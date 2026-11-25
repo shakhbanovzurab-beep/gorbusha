@@ -1,4 +1,4 @@
-import { CalendarPlus, History, Upload, Video, VideoOff } from "lucide-react";
+import { CalendarPlus, Video, VideoOff } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -10,21 +10,18 @@ const STATES = {
   none: { icon: Video, action: { href: "/app/calendar", labelKey: "schedule", icon: CalendarPlus } },
   upcoming: { icon: CalendarPlus, action: { href: "/app/calendar", labelKey: "schedule", icon: CalendarPlus } },
   live: { icon: VideoOff, action: null },
-  past: { icon: History, action: { href: "/app/meetings?view=notes", labelKey: "upload", icon: Upload } },
 } as const;
 
 export function MeetingsEmpty({
   kind,
   calendarHref = "/app/calendar",
-  notesHref = "/app/meetings?view=notes",
 }: {
   kind: keyof typeof STATES;
   calendarHref?: string;
-  notesHref?: string;
 }) {
   const t = useTranslations("meetings");
   const { icon: Icon, action: baseAction } = STATES[kind];
-  const action = baseAction ? { ...baseAction, href: kind === "past" ? notesHref : calendarHref } : null;
+  const action = baseAction ? { ...baseAction, href: calendarHref } : null;
   return (
     <Empty className="rounded-xl border border-dashed">
       <EmptyHeader>

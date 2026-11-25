@@ -72,9 +72,7 @@ const RecentGrid = ({ meetings, now }: { meetings: Meeting[]; now: number }) => 
 );
 
 const emptyHrefs = (basePath: string) =>
-  basePath.startsWith("/store")
-    ? { calendarHref: "/store/calendar", notesHref: "/store/file-manager" }
-    : { calendarHref: "/app/calendar", notesHref: "/app/meetings?view=notes" };
+  basePath.startsWith("/store") ? { calendarHref: "/store/calendar" } : { calendarHref: "/app/calendar" };
 
 const LiveList = ({ meetings, now }: { meetings: Meeting[]; now: number }) => (
   <div className="flex flex-col gap-3">
@@ -111,7 +109,7 @@ function Overview({ buckets, now, basePath }: { buckets: MeetingBuckets; now: nu
         </Section>
       ) : null}
       {recent.length > 0 ? (
-        <Section title={t("recent")} more="past" basePath={basePath}>
+        <Section title={t("recent")} basePath={basePath}>
           <RecentGrid meetings={recent} now={now} />
         </Section>
       ) : null}
@@ -155,9 +153,8 @@ export function MeetingsContent({
       <MeetingsEmpty kind="live" {...emptyHrefs(basePath)} />
     );
 
-  const meetings = buckets[view];
-  if (meetings.length === 0) return <MeetingsEmpty kind={view} {...emptyHrefs(basePath)} />;
-  // Past cards carry their own date, so they need no day headings.
-  if (view === "past") return <RecentGrid meetings={meetings} now={now} />;
+  if (view !== "upcoming") return null;
+  const meetings = buckets.upcoming;
+  if (meetings.length === 0) return <MeetingsEmpty kind="upcoming" {...emptyHrefs(basePath)} />;
   return <ByDay meetings={meetings} now={now} basePath={basePath} />;
 }

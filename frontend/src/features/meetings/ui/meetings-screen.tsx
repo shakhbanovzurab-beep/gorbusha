@@ -70,7 +70,6 @@ export function MeetingsScreen({
       all: state.data.length,
       upcoming: buckets.upcoming.length,
       live: buckets.live.length,
-      past: buckets.past.length,
     };
     body = <MeetingsContent view={view} buckets={buckets} now={now} basePath={basePath} />;
   }
@@ -78,12 +77,14 @@ export function MeetingsScreen({
   return (
     // Bottom padding keeps the last cards clear of the floating Leo button.
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-16">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
-        {ROOMS_SERVED ? (
-          <NewMeetingButton calendarHref={calendarHref} meetBase={scope === "store" ? "/store/meet" : "/app/meet"} />
-        ) : null}
-      </header>
+      {view === "notes" ? null : (
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
+          {ROOMS_SERVED ? (
+            <NewMeetingButton calendarHref={calendarHref} meetBase={scope === "store" ? "/store/meet" : "/app/meet"} />
+          ) : null}
+        </header>
+      )}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <aside className="flex min-w-0 flex-col gap-4">
           <MeetingsNav view={view} counts={counts} basePath={basePath} />

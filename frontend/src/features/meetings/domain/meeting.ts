@@ -53,7 +53,7 @@ export const isJoinable = (meeting: Meeting, now: number) =>
 
 /* ---------- Filters and sections ---------- */
 
-export const MEETINGS_VIEWS = ["all", "upcoming", "live", "past", "notes"] as const;
+export const MEETINGS_VIEWS = ["all", "upcoming", "live", "notes"] as const;
 export type MeetingsView = (typeof MEETINGS_VIEWS)[number];
 
 export const parseMeetingsView = (value: unknown): MeetingsView =>

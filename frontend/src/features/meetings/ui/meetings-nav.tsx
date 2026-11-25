@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { CalendarClock, History, LayoutList, NotebookPen, Radio } from "lucide-react";
+import { CalendarClock, LayoutList, NotebookPen, Radio } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { Link } from "@/lib/navigation";
@@ -13,7 +13,6 @@ const FILTERS: { view: MeetingsView; icon: typeof LayoutList }[] = [
   { view: "all", icon: LayoutList },
   { view: "upcoming", icon: CalendarClock },
   { view: "live", icon: Radio },
-  { view: "past", icon: History },
   { view: "notes", icon: NotebookPen },
 ];
 const ITEMS = FILTERS.filter((item) => SCHEDULE_SERVED || item.view !== "upcoming");

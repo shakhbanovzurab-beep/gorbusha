@@ -1,17 +1,12 @@
 "use client";
 
-import * as React from "react";
+import { GitCommitVertical, LayoutGrid, List } from "lucide-react";
+import { useTranslations } from "use-intl";
 
-import { GitCommitVertical, LayoutGrid, List, Upload } from "lucide-react";
-import { useLocale, useTranslations } from "use-intl";
-
-import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useRouter } from "@/lib/navigation";
 
 import { buildNotesHref, type NotesView } from "../domain/notes-href";
-import { RECORDING_ACCEPT } from "../domain/recordings";
-import { filterRecordings } from "../model/recordings";
 import { FolderPills, type FolderPillsProps } from "./folder-pills";
 
 const VIEW_OPTIONS = [
@@ -20,15 +15,11 @@ const VIEW_OPTIONS = [
   { value: "list", icon: List },
 ] as const satisfies readonly { value: NotesView; icon: typeof List }[];
 
-interface NotesToolbarProps extends FolderPillsProps {
-  readonly onUpload: (files: File[]) => void;
-}
+type NotesToolbarProps = FolderPillsProps;
 
-export function NotesToolbar({ onUpload, ...folderProps }: NotesToolbarProps) {
+export function NotesToolbar(folderProps: NotesToolbarProps) {
   const t = useTranslations("notes");
-  const locale = useLocale();
   const router = useRouter();
-  const inputRef = React.useRef<HTMLInputElement>(null);
   const { view, activeFolderId } = folderProps;
 
   return (
@@ -55,24 +46,6 @@ export function NotesToolbar({ onUpload, ...folderProps }: NotesToolbarProps) {
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        <input
-          ref={inputRef}
-          type="file"
-          accept={RECORDING_ACCEPT}
-          multiple
-          className="sr-only"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(event) => {
-            const accepted = event.target.files ? filterRecordings(event.target.files, t, locale) : [];
-            if (accepted.length > 0) onUpload(accepted);
-            event.target.value = "";
-          }}
-        />
-        <Button onClick={() => inputRef.current?.click()} title={t("upload.hint")}>
-          <Upload data-icon="inline-start" />
-          <span className="max-md:sr-only">{t("upload.button")}</span>
-        </Button>
       </div>
     </div>
   );
