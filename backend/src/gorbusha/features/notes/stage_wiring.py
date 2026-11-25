@@ -15,6 +15,7 @@ import structlog
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.features import CoreServices
 from gorbusha.features.notes.application.align_stage import AlignStage
+from gorbusha.features.notes.application.enhance_stage import EnhanceStage
 from gorbusha.features.notes.application.findings_stage import FindingsStage
 from gorbusha.features.notes.application.intake_stage import IntakeStage
 from gorbusha.features.notes.application.notes_model import NotesModel
@@ -74,7 +75,28 @@ def recording_stages(services: CoreServices) -> dict[Stage, StageHandler]:
     return {
         Stage.INTAKE: IntakeStage(transactions, (ports, objects, tools)),
         Stage.TRANSCRIBE: TranscribeStage(
-            transactions, (ports, objects, tools), (services.ai, route)
+            transactions,
+            (ports, objects, tools),
+            (services.ai, route),
+            EnhanceStage(
+                transactions,
+                (ports, objects),
+                (
+                    NotesModel(
+                        services.ai,
+                        route_of(
+                            settings.notes_enhance_model,
+                            settings.notes_enhance_fallback_model,
+                        ),
+                        NotesMetrics(services.registry),
+                    ),
+                    route_of(
+                        settings.notes_enhance_model,
+                        settings.notes_enhance_fallback_model,
+                    ),
+                ),
+                NotesMetrics(services.registry),
+            ),
         ),
         Stage.ALIGN: AlignStage(transactions, objects),
     }

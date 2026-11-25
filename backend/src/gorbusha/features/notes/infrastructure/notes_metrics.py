@@ -20,6 +20,7 @@ class NotesCall(StrEnum):
     WINDOW = "window"
     MERGE = "merge"
     SUMMARY = "summary"
+    ENHANCE = "enhance"
 
 
 class AnswerOutcome(StrEnum):

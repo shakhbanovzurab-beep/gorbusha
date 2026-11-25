@@ -30,6 +30,7 @@ from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import ObjectStorage
+from gorbusha.features.notes.application.enhance_stage import EnhanceStage
 from gorbusha.features.notes.application.pipeline import StageFailedError, StageWork
 from gorbusha.features.notes.application.scratch import fetched, scratch
 from gorbusha.features.notes.application.stage_reads import cross_border, present_meeting
@@ -62,10 +63,12 @@ class TranscribeStage:
         transactions: HomeTransactions,
         collaborators: tuple[PortDirectory, Mapping[Home, ObjectStorage], MediaTools],
         model: tuple[AiProviders, ModelRoute],
+        enhancer: EnhanceStage | None = None,
     ) -> None:
         self._transactions = transactions
         self._ports, self._storage, self._tools = collaborators
         self._ai, self._route = model
+        self._enhancer = enhancer
 
     async def run(self, work: StageWork) -> None:
         """Transcribe the recording and keep the raw transcript, once per run."""
@@ -88,6 +91,8 @@ class TranscribeStage:
             if locked is None:
                 raise StageFailedError(UNREADABLE)
             locked.raw_transcript_key = key
+        if self._enhancer is not None:
+            await self._enhancer.enhance(work, key)
         segments = [s for part in parts for s in part["segments"]]
         voiced = any(s["speaker"] is not None for s in segments)
         log.info(

@@ -28,6 +28,9 @@ class NotesSettings(SettingsSection):
     notes_transcribe_model: str | None = None
     # Запасная модель расшифровки; если она не размечает говорящих, строки будут без них.
     notes_transcribe_fallback_model: str | None = None
+    # Модель, которая после расшифровки чистит текст (DeepSeek Flash по умолчанию).
+    notes_enhance_model: str = "deepseek/deepseek-v4-flash"
+    notes_enhance_fallback_model: str | None = None
     # Пределы одного вызова ffprobe или ffmpeg (MT-D10): секунды и мегабайты адресного пространства.
     notes_media_seconds: PositiveInt = 300
     notes_media_memory_mb: PositiveInt = 1024
