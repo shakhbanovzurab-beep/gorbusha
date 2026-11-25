@@ -12,7 +12,13 @@ import { usePanel } from "@/lib/panel-context";
 import { getInitials } from "@/lib/utils";
 import { portalRoleOfPanel } from "@/features/identity/domain/portal-role";
 
-import { type Employee, isJobTitle, type JobTitle } from "../../domain/team";
+import {
+  type Employee,
+  isJobTitle,
+  isTeamPermission,
+  type JobTitle,
+  TEAM_LIMIT,
+} from "../../domain/team";
 import { useInvitations, useTeam, useTeamActions } from "../../model/team";
 import { SettingsGroup } from "../settings-row";
 import { AccessTable } from "./access-table";
@@ -21,13 +27,22 @@ import { InviteDialog } from "./invite-dialog";
 import { PositionsList } from "./positions-list";
 
 function employeeOf(
-  member: { membership_id: string; full_name: string; email: string | null; job_title: string; is_owner: boolean; is_you: boolean },
+  member: {
+    membership_id: string;
+    full_name: string;
+    email: string | null;
+    job_title: string;
+    permissions: string[];
+    is_owner: boolean;
+    is_you: boolean;
+  },
 ): Employee {
   return {
     id: member.membership_id,
     name: member.full_name,
     email: member.email ?? "",
-    position: isJobTitle(member.job_title) ? member.job_title : "assistant",
+    position: isJobTitle(member.job_title) ? member.job_title : "sales",
+    permissions: member.permissions.filter(isTeamPermission),
     owner: member.is_owner,
     you: member.is_you,
   };
@@ -57,18 +72,25 @@ export function TeamSection() {
   const me = employees.find((employee) => employee.you);
   const canTransfer = canManage && me?.owner === true;
   const pending = invitations.data ?? [];
+  const taken = employees.length + pending.length;
+  const full = taken >= TEAM_LIMIT;
 
   return (
     <div className="flex flex-col gap-6">
       <SettingsGroup title={t("employees")}>
         <div className="flex flex-wrap items-center justify-between gap-3 py-4">
           <p className="text-muted-foreground text-sm">{t("employeesHint")}</p>
-          {canManage ? (
-            <Button type="button" size="sm" onClick={() => setInviting(true)}>
-              <UserPlus />
-              {t("invite")}
-            </Button>
-          ) : null}
+          <div className="flex items-center gap-3">
+            <span className="text-muted-foreground text-sm tabular-nums">
+              {format.number(taken)} / {format.number(TEAM_LIMIT)}
+            </span>
+            {canManage ? (
+              <Button type="button" size="sm" disabled={full} onClick={() => setInviting(true)}>
+                <UserPlus />
+                {t("invite")}
+              </Button>
+            ) : null}
+          </div>
         </div>
         <ul className="divide-y">
           {employees.map((employee) => (
@@ -115,7 +137,7 @@ export function TeamSection() {
                       {invitation.email}
                     </span>
                     <span className="text-muted-foreground text-xs">
-                      {t(`jobTitles.${isJobTitle(invitation.job_title) ? invitation.job_title : "assistant"}`)} ·{" "}
+                      {t(`jobTitles.${isJobTitle(invitation.job_title) ? invitation.job_title : "sales"}`)} ·{" "}
                       {t("expires", { date: format.dateTime(new Date(invitation.expires_at), { dateStyle: "medium" }) })}
                     </span>
                   </span>
@@ -145,13 +167,10 @@ export function TeamSection() {
           canTransfer={canTransfer}
           busy={actions.changeTitle.isPending || actions.remove.isPending || actions.transfer.isPending}
           onClose={() => setEditing(null)}
-          onSave={(position: JobTitle) => {
-            if (position === editing.position) {
-              setEditing(null);
-              return;
-            }
+          positions={team.data.positions}
+          onSave={(position: JobTitle, permissions) => {
             actions.changeTitle.mutate(
-              { membershipId: editing.id, jobTitle: position },
+              { membershipId: editing.id, jobTitle: position, permissions },
               { onSuccess: () => setEditing(null) },
             );
           }}
@@ -166,10 +185,11 @@ export function TeamSection() {
       <InviteDialog
         open={inviting}
         busy={actions.invite.isPending}
+        positions={team.data.positions}
         onOpenChange={setInviting}
-        onInvite={(email, position) =>
+        onInvite={(email, position, permissions) =>
           actions.invite.mutate(
-            { email, jobTitle: position },
+            { email, jobTitle: position, permissions },
             { onSuccess: () => setInviting(false) },
           )
         }

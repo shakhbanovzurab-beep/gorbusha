@@ -39,8 +39,8 @@ def test_pending_invitations_hold_seats(
     assert use.admits(0) is (members + pending <= paid)
 
 
-@pytest.mark.parametrize(("seats", "valid"), [(1, False), (2, True), (100, True), (101, False)])
-def test_a_new_workspace_starts_with_2_to_100_seats(seats: int, *, valid: bool) -> None:
+@pytest.mark.parametrize(("seats", "valid"), [(0, False), (1, True), (5, True), (6, False)])
+def test_a_new_workspace_starts_with_1_to_5_seats(seats: int, *, valid: bool) -> None:
     assert seats_at_creation_valid(seats) is valid
 
 

@@ -14,19 +14,15 @@
   "positions": "Chức vụ",
   "positionsHint": "Chức vụ quyết định cả công việc và quyền truy cập.",
   "access": "Quyền truy cập",
-  "accessHint": "Quyền truy cập gắn với chức vụ.",
+  "accessHint": "Chức vụ quy định quyền mặc định; bạn có thể thay đổi cho từng người.",
   "permissionColumn": "Chức vụ",
   "allowed": "Được phép",
   "denied": "Không được phép",
   "jobTitles": {
     "head": "Trưởng nhóm",
     "headHint": "Phụ trách nhóm và ngân sách.",
-    "buyer": "Quản lý mua hàng",
-    "buyerHint": "Bảng giá, nhà cung cấp và giá.",
-    "analyst": "Chuyên viên phân tích",
-    "analystHint": "Báo cáo, danh mục và so sánh giá.",
-    "assistant": "Trợ lý",
-    "assistantHint": "Đơn hàng, tin nhắn và lịch."
+    "sales": "Kinh doanh",
+    "salesHint": "Đơn hàng, bảng giá và tin nhắn với khách hàng."
   },
   "permissions": {
     "cabinet": "Bảng điều khiển",

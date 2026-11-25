@@ -14,19 +14,15 @@
   "positions": "Cargos",
   "positionsHint": "O cargo define o trabalho e as permissões.",
   "access": "Permissões",
-  "accessHint": "As permissões vêm do cargo.",
+  "accessHint": "O cargo define as permissões padrão; você pode alterá-las para uma pessoa.",
   "permissionColumn": "Cargo",
   "allowed": "Permitido",
   "denied": "Não permitido",
   "jobTitles": {
     "head": "Responsável",
     "headHint": "Responde pela equipe e pelo orçamento.",
-    "buyer": "Gerente de compras",
-    "buyerHint": "Listas, fornecedores e preços.",
-    "analyst": "Analista",
-    "analystHint": "Relatórios, categorias e comparação de preços.",
-    "assistant": "Assistente",
-    "assistantHint": "Pedidos, mensagens e calendário."
+    "sales": "Vendas",
+    "salesHint": "Pedidos, listas de preços e mensagens com clientes."
   },
   "permissions": {
     "cabinet": "Painel",

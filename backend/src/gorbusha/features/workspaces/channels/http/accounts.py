@@ -14,7 +14,7 @@ from gorbusha.features.workspaces.application.lifecycle import Lifecycle
 from gorbusha.features.workspaces.application.portal import Portal
 from gorbusha.features.workspaces.application.team import Team, TeamFacts
 from gorbusha.features.workspaces.contracts import AccountFacts, AccountKind
-from gorbusha.features.workspaces.domain.accounts import JobTitle
+from gorbusha.features.workspaces.domain.accounts import JobTitle, Permission
 
 
 class PortalAccessView(BaseModel):
@@ -44,7 +44,7 @@ class NewAccountBody(BaseModel):
 
     kind: AccountKind
     name: str = Field(min_length=1, max_length=60)
-    seats: int = Field(default=2, ge=2, le=100)
+    seats: int = Field(default=5, ge=1, le=5)
 
 
 class NewAccountView(BaseModel):
@@ -79,6 +79,7 @@ class MemberView(BaseModel):
     full_name: str
     email: str | None
     job_title: str
+    permissions: list[str]
     is_owner: bool
     is_you: bool
 
@@ -95,7 +96,10 @@ class TeamView(BaseModel):
 
 
 class JobTitlePatch(BaseModel):
+    """A member's job title and, when the head overrides them, their rights."""
+
     job_title: JobTitle
+    permissions: list[Permission] | None = None
 
 
 class OwnershipTransfer(BaseModel):
@@ -143,6 +147,7 @@ def team_view(facts: TeamFacts) -> TeamView:
                 full_name=item.full_name,
                 email=item.email,
                 job_title=item.job_title.value,
+                permissions=sorted(permission.value for permission in item.permissions),
                 is_owner=item.is_owner,
                 is_you=item.is_you,
             )
@@ -215,7 +220,9 @@ def build_accounts_router(
         portal_role: portal_role_header = None,
     ) -> None:
         """The head gives a member a new job title."""
-        await team.change_title(person, portal_role, membership_id, body.job_title)
+        await team.change_title(
+            person, portal_role, membership_id, body.job_title, body.permissions
+        )
 
     @router.delete("/account/team/{membership_id}", status_code=204)
     async def remove_member(

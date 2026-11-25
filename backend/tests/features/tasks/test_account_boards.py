@@ -33,7 +33,7 @@ async def test_account_members_share_a_board_and_an_outsider_does_not(
     async with homes.transactions.begin(TenancyScope(Home.RU, user, store)) as session:
         session.add(
             Membership(
-                id=uuid.uuid4(), org_id=store, user_id=member, role="member", job_title="buyer"
+                id=uuid.uuid4(), org_id=store, user_id=member, role="member", job_title="sales"
             )
         )
     directions = ports()

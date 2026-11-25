@@ -167,9 +167,15 @@ def build_plans_router(
         """The plans on sale with the person's own, in their currency, and the month's minutes."""
         found = await views.plans(principal)
         minutes = found.minutes
+        seat = (
+            None
+            if found.seat is None
+            else SeatView(workspace_name=found.seat.workspace_name, plan_id=found.seat.plan.slug)
+        )
         return PlansView(
             plans=[card_of(plan, found.currency) for plan in found.plans],
-            current_plan_id=found.current.slug, seat=None, effective_plan_id=found.current.slug,
+            current_plan_id=found.current.slug, seat=seat,
+            effective_plan_id=found.effective.slug,
             usage=MeetingUsageView(
                 used_minutes=round(minutes.used_seconds / SECONDS_IN_MINUTE, 1),
                 limit_minutes=minutes.limit_minutes, resets_at=minutes.resets_at,

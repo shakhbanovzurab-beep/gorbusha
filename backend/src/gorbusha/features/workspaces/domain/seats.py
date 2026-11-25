@@ -8,8 +8,8 @@ Billing sells the seats; this slice only counts them (ADR 0053 point 7).
 from dataclasses import dataclass
 from typing import Final
 
-SEATS_AT_CREATION_MIN: Final = 2
-SEATS_AT_CREATION_MAX: Final = 100
+SEATS_AT_CREATION_MIN: Final = 1
+SEATS_AT_CREATION_MAX: Final = 5
 # Потолок, который ставит администратор платформы (экран admin workspaces).
 SEATS_MAX: Final = 500
 

@@ -7,7 +7,7 @@ the job title. The workspace role of the retained Shosai slices is derived here 
 G0.3 replaces the access policy.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from enum import StrEnum
 from typing import Final
 
@@ -38,12 +38,14 @@ class DirectoryStatus(StrEnum):
 
 
 class JobTitle(StrEnum):
-    """The job a person does in an account; it also sets what they may do."""
+    """The job a person does in an account; it also sets what they may do.
+
+    A supplier or a store is run by its head and worked by salespeople; there are no other
+    roles in such a team (owner's decision, 2026-11-25).
+    """
 
     HEAD = "head"
-    BUYER = "buyer"
-    ANALYST = "analyst"
-    ASSISTANT = "assistant"
+    SALES = "sales"
 
 
 class Permission(StrEnum):
@@ -60,29 +62,37 @@ JOB_TITLES: Final = tuple(JobTitle)
 
 JOB_TITLE_LABELS: Final[Mapping[JobTitle, str]] = {
     JobTitle.HEAD: "Head",
-    JobTitle.BUYER: "Buyer",
-    JobTitle.ANALYST: "Analyst",
-    JobTitle.ASSISTANT: "Assistant",
+    JobTitle.SALES: "Sales",
 }
 
 # The cabinet's access table (frontend `features/settings/domain/team.ts`).
 POSITION_ACCESS: Final[Mapping[JobTitle, frozenset[Permission]]] = {
     JobTitle.HEAD: frozenset(Permission),
-    JobTitle.BUYER: frozenset({Permission.CABINET, Permission.PRICES, Permission.ORDERS}),
-    JobTitle.ANALYST: frozenset({Permission.CABINET, Permission.PRICES}),
-    JobTitle.ASSISTANT: frozenset({Permission.CABINET, Permission.ORDERS}),
+    JobTitle.SALES: frozenset({Permission.CABINET, Permission.PRICES, Permission.ORDERS}),
 }
 
 # The head keeps billing and team to themselves; ownership adds nothing beyond the head.
 OWNER_ONLY: Final = frozenset({Permission.BILLING, Permission.TEAM})
 
 
-def permissions_of(job_title: JobTitle, *, is_owner: bool) -> frozenset[Permission]:
-    """The permissions a membership carries; a non-head never gets billing or team."""
+def permissions_of(
+    job_title: JobTitle,
+    *,
+    is_owner: bool,
+    overrides: Iterable[str] | None = None,
+) -> frozenset[Permission]:
+    """The permissions a membership carries.
+
+    An explicit set (the head edited them for this person) wins; without one the job title
+    decides, and a non-head never gets billing or team by default.
+    """
+    if is_owner:
+        return frozenset(Permission)
+    if overrides is not None:
+        return frozenset(Permission(value) for value in overrides)
     if job_title is JobTitle.HEAD:
         return POSITION_ACCESS[JobTitle.HEAD]
-    allowed = POSITION_ACCESS[job_title]
-    return allowed if is_owner else allowed - OWNER_ONLY
+    return POSITION_ACCESS[job_title] - OWNER_ONLY
 
 
 def role_of(job_title: JobTitle, *, is_owner: bool) -> WorkspaceRole:
@@ -103,10 +113,8 @@ def job_title_of(role: WorkspaceRole) -> JobTitle:
     match role:
         case WorkspaceRole.OWNER | WorkspaceRole.ADMIN:
             return JobTitle.HEAD
-        case WorkspaceRole.MEMBER:
-            return JobTitle.BUYER
-        case WorkspaceRole.GUEST:
-            return JobTitle.ASSISTANT
+        case WorkspaceRole.MEMBER | WorkspaceRole.GUEST:
+            return JobTitle.SALES
 
 
 def may_trade(status: AccountStatus) -> bool:

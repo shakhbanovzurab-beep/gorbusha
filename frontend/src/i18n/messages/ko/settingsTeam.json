@@ -14,19 +14,15 @@
   "positions": "직책",
   "positionsHint": "직책이 하는 일과 접근 권한을 정해요.",
   "access": "접근 권한",
-  "accessHint": "접근 권한은 직책에 따라 달라요.",
+  "accessHint": "직책이 기본 접근 권한을 정하며, 사람별로 바꿀 수 있어요.",
   "permissionColumn": "직책",
   "allowed": "허용됨",
   "denied": "허용 안 됨",
   "jobTitles": {
     "head": "책임자",
     "headHint": "팀과 예산을 맡아요.",
-    "buyer": "구매 매니저",
-    "buyerHint": "가격표, 공급업체, 가격.",
-    "analyst": "분석가",
-    "analystHint": "보고서, 카테고리, 가격 비교.",
-    "assistant": "어시스턴트",
-    "assistantHint": "주문, 메시지, 캘린더."
+    "sales": "영업",
+    "salesHint": "주문, 가격표, 고객과의 메시지."
   },
   "permissions": {
     "cabinet": "대시보드",

@@ -419,6 +419,10 @@ class KnowledgeTransfer(Protocol):
         ...
 
 
+# Сколько человек держит один аккаунт: владелец и продажники (решение владельца, 2026-11-25).
+ACCOUNT_TEAM_LIMIT: Final = 5
+
+
 @dataclass(frozen=True, slots=True)
 class PaidSeats:
     """The seats billing sells a workspace, and the end of its trial."""

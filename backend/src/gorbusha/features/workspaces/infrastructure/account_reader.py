@@ -77,6 +77,7 @@ class AccountDirectory(AccountReader):
                 Membership.org_id,
                 Membership.id,
                 Membership.job_title,
+                Membership.permissions,
                 Membership.is_owner,
                 Organization.kind,
                 Organization.status,
@@ -93,9 +94,9 @@ class AccountDirectory(AccountReader):
                 status=AccountStatus(status),
                 job_title=JobTitle(title),
                 is_owner=is_owner,
-                permissions=permissions_of(JobTitle(title), is_owner=is_owner),
+                permissions=permissions_of(JobTitle(title), is_owner=is_owner, overrides=overrides),
             )
-            for org_id, membership_id, title, is_owner, kind, status in rows
+            for org_id, membership_id, title, overrides, is_owner, kind, status in rows
         )
 
     async def accounts_of(
@@ -109,6 +110,7 @@ class AccountDirectory(AccountReader):
                 Membership.user_id,
                 Membership.org_id,
                 Membership.job_title,
+                Membership.permissions,
                 Membership.is_owner,
                 Organization.kind,
                 Organization.status,
@@ -149,7 +151,9 @@ class AccountDirectory(AccountReader):
                     ),
                     job_title=title,
                     is_owner=row.is_owner,
-                    permissions=permissions_of(title, is_owner=row.is_owner),
+                    permissions=permissions_of(
+                        title, is_owner=row.is_owner, overrides=row.permissions
+                    ),
                 )
             )
         return {user_id: tuple(items) for user_id, items in found.items()}

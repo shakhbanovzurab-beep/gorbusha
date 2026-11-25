@@ -28,7 +28,7 @@ from gorbusha.features.workspaces.contracts import (
 from gorbusha.features.workspaces.contracts.events import (
     MemberRoleChanged,
 )
-from gorbusha.features.workspaces.domain.accounts import JobTitle, job_title_of
+from gorbusha.features.workspaces.domain.accounts import JobTitle, Permission, job_title_of
 from gorbusha.features.workspaces.domain.memberships import STANDING, MembershipState, RemovalReason
 from gorbusha.features.workspaces.domain.roles import (
     TeamChange,
@@ -82,9 +82,13 @@ class Members:
             )
 
     async def change_job_title(
-        self, scope: TenancyScope, target_id: UUID, job_title: JobTitle
+        self,
+        scope: TenancyScope,
+        target_id: UUID,
+        job_title: JobTitle,
+        permissions: Collection[Permission] | None = None,
     ) -> None:
-        """The head changes a member's job title; the owner keeps their position."""
+        """The head changes a member's job title and rights; the owner keeps their position."""
         org_id, user_id = _org_and_user(scope)
         async with self._transactions.begin(scope) as session:
             actor = (
@@ -118,7 +122,15 @@ class Members:
             await session.execute(
                 update(Membership)
                 .where(Membership.id == target_id)
-                .values(job_title=job_title.value, role=role)
+                .values(
+                    job_title=job_title.value,
+                    role=role,
+                    permissions=(
+                        None
+                        if permissions is None
+                        else sorted(permission.value for permission in permissions)
+                    ),
+                )
             )
             entry = AuditEntry(
                 org_id,

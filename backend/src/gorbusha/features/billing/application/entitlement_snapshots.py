@@ -21,6 +21,7 @@ from gorbusha.core.db.errors import HomeUnavailableError
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.application.catalogue import CATALOGUE_SCOPE
 from gorbusha.features.billing.application.entitlement_build import (
     QueuedRow,
@@ -37,6 +38,7 @@ from gorbusha.features.billing.infrastructure.subscription_records import (
     SubscriptionRecord,
     SubscriptionSegmentRecord,
 )
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 
 # Сбой базы, недоступный дом и оборванное соединение значат одно: права неизвестны.
 OUTAGES: Final = (SQLAlchemyError, HomeUnavailableError, OSError, TimeoutError)
@@ -82,10 +84,13 @@ class EntitlementSnapshots:
         transactions: HomeTransactions,
         store: EntitlementStore,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        *,
+        ports: PortDirectory | None = None,
     ) -> None:
         self._transactions = transactions
         self._store = store
         self._clock = clock
+        self._ports = ports
 
     async def snapshot(self, home: Home, user_id: UUID) -> EntitlementSnapshot:
         """The person's snapshot; `EntitlementsUnavailableError` when it cannot be read."""
@@ -101,7 +106,8 @@ class EntitlementSnapshots:
         catalogue = await self._store.catalogue_mark(reading.catalogue)
         try:
             held, plans = await asyncio.gather(self._subscription(home, user_id), self._catalogue())
-            entry = build_entry(user_id, held, plans, (now, catalogue or ""))
+            seat = await self._seat_plan(home, user_id, plans)
+            entry = build_entry(user_id, held, plans, (now, catalogue or ""), seat)
         except OUTAGES as error:
             log.warning("Права не прочитаны: база недоступна", home=home.value)
             raise EntitlementsUnavailableError from error
@@ -134,6 +140,32 @@ class EntitlementSnapshots:
             version=record.version,
         )  # fmt: skip
         return row, tuple(QueuedRow(item.plan_id, item.remaining_days) for item in queued)
+
+    async def _seat_plan(
+        self, home: Home, user_id: UUID, plans: Mapping[UUID, Plan]
+    ) -> tuple[Plan, UUID] | None:
+        """The paid plan of the account the person belongs to, with that account's id.
+
+        An account's stored plan wins; without one the catalogue's featured paid plan
+        stands in for it (the single «Бизнес» tariff, 2026-11-25). No account, no seat.
+        """
+        if self._ports is None:
+            return None
+        reader = self._ports.get(ACCOUNT_READER)
+        async with self._transactions.begin(TenancyScope(home, user_id), read_only=True) as session:
+            for membership in await reader.memberships(session, user_id):
+                account = await reader.account(session, membership.org_id)
+                if account is None:
+                    continue
+                plan = plans.get(account.plan_id) if account.plan_id is not None else None
+                if plan is None:
+                    plan = next(
+                        (item for item in plans.values() if item.featured and item.on_sale),
+                        None,
+                    )
+                if plan is not None and plan.on_sale and not plan.archived and not plan.free:
+                    return plan, membership.org_id
+        return None
 
     async def _catalogue(self) -> Mapping[UUID, Plan]:
         async with self._transactions.begin(CATALOGUE_SCOPE, read_only=True) as session:

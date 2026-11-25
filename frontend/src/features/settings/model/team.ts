@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 
 import { apiErrorDescription } from "@/lib/api/error-description";
 
-import type { JobTitle } from "../domain/team";
+import type { JobTitle, TeamPermission } from "../domain/team";
 import {
   changeJobTitle,
   inviteMember,
@@ -61,8 +61,15 @@ export function useTeamActions(role: PortalScope | null) {
   const failed = (error: unknown) => toast.error(t("actionFailed"), { description: apiErrorDescription(error) });
 
   const changeTitle = useMutation({
-    mutationFn: ({ membershipId, jobTitle }: { membershipId: string; jobTitle: JobTitle }) =>
-      changeJobTitle(membershipId, jobTitle, role),
+    mutationFn: ({
+      membershipId,
+      jobTitle,
+      permissions,
+    }: {
+      membershipId: string;
+      jobTitle: JobTitle;
+      permissions: TeamPermission[];
+    }) => changeJobTitle(membershipId, jobTitle, permissions, role),
     onSuccess: () => done(t("updated")),
     onError: failed,
   });
@@ -77,8 +84,15 @@ export function useTeamActions(role: PortalScope | null) {
     onError: failed,
   });
   const invite = useMutation({
-    mutationFn: ({ email, jobTitle }: { email: string; jobTitle: JobTitle }) =>
-      inviteMember(email, jobTitle, role),
+    mutationFn: ({
+      email,
+      jobTitle,
+      permissions,
+    }: {
+      email: string;
+      jobTitle: JobTitle;
+      permissions: TeamPermission[];
+    }) => inviteMember(email, jobTitle, permissions, role),
     onSuccess: () => done(t("added")),
     onError: failed,
   });

@@ -14,19 +14,15 @@
   "positions": "Posizioni",
   "positionsHint": "La posizione definisce il lavoro e i diritti di accesso.",
   "access": "Diritti di accesso",
-  "accessHint": "I diritti di accesso dipendono dalla posizione.",
+  "accessHint": "La posizione stabilisce i diritti predefiniti; per una persona puoi modificarli.",
   "permissionColumn": "Posizione",
   "allowed": "Consentito",
   "denied": "Non consentito",
   "jobTitles": {
     "head": "Responsabile",
     "headHint": "Guida il team e il budget.",
-    "buyer": "Responsabile acquisti",
-    "buyerHint": "Listini, fornitori e prezzi.",
-    "analyst": "Analista",
-    "analystHint": "Report, categorie e confronto prezzi.",
-    "assistant": "Assistente",
-    "assistantHint": "Ordini, messaggi e calendario."
+    "sales": "Vendite",
+    "salesHint": "Ordini, listini prezzi e messaggi con i clienti."
   },
   "permissions": {
     "cabinet": "Cabinet",

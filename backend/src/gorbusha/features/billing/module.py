@@ -69,7 +69,7 @@ from gorbusha.features.billing.infrastructure.token_records import (
 )
 from gorbusha.features.billing.objectives import BILLING_MONITORS
 from gorbusha.features.identity.contracts import ME_CONTRIBUTIONS
-from gorbusha.features.workspaces.contracts import SEAT_ALLOWANCE
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER, SEAT_ALLOWANCE
 
 
 @asynccontextmanager
@@ -77,7 +77,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The admin's catalogue routes and the entitlement ports."""
     business = services.settings.calendar.business
     cache = EntitlementCache(services.valkey)
-    snapshots = EntitlementSnapshots(services.transactions, cache)
+    snapshots = EntitlementSnapshots(services.transactions, cache, ports=services.ports)
     meter = MinutesMeter(services.transactions, (snapshots, services.ports), business=business)
     views = PeopleViews(
         services.transactions, (snapshots, meter, services.ports), business=business
@@ -115,6 +115,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
 BILLING = FeatureModule(
     name="billing",
     build=build,
+    requires=(ACCOUNT_READER,),
     account_data=(ACCOUNT_DATA,),
     monitors=BILLING_MONITORS,
     agent_tools=BILLING_TOOLS,

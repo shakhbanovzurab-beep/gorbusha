@@ -14,19 +14,15 @@
   "positions": "Postes",
   "positionsHint": "Le poste définit le métier et les droits d’accès.",
   "access": "Droits d’accès",
-  "accessHint": "Les droits d’accès dépendent du poste.",
+  "accessHint": "Le poste définit les droits par défaut ; vous pouvez les modifier pour une personne.",
   "permissionColumn": "Poste",
   "allowed": "Autorisé",
   "denied": "Interdit",
   "jobTitles": {
     "head": "Responsable",
     "headHint": "Dirige l’équipe et le budget.",
-    "buyer": "Responsable achats",
-    "buyerHint": "Tarifs, fournisseurs et prix.",
-    "analyst": "Analyste",
-    "analystHint": "Rapports, catégories et comparaison des prix.",
-    "assistant": "Assistant",
-    "assistantHint": "Commandes, messages et calendrier."
+    "sales": "Ventes",
+    "salesHint": "Commandes, listes de prix et messages avec les clients."
   },
   "permissions": {
     "cabinet": "Cabinet",

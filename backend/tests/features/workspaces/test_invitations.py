@@ -5,6 +5,7 @@ from collections.abc import Collection, Mapping
 from typing import cast
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.email.messages import OutgoingEmail
@@ -28,7 +29,7 @@ from gorbusha.features.workspaces.application.invitations import (
 from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.application.team import Team
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
-from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle
+from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle, Permission
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.infrastructure.organization_records import (
@@ -153,13 +154,13 @@ async def test_an_invitation_is_mailed_and_accepted(
     invitations, mail, profiles = build(homes)
     profiles.emails.setdefault(buyer, BUYER_EMAIL)
 
-    created = await invitations.create(principal(owner), None, BUYER_EMAIL, JobTitle.BUYER)
+    created = await invitations.create(principal(owner), None, BUYER_EMAIL, JobTitle.SALES)
     assert created.email == BUYER_EMAIL
     assert mail.sent[0].recipient == BUYER_EMAIL
     assert mail.sent[0].template == "accounts.invitation"
 
     accepted = await invitations.accept(principal(buyer), token_of(mail))
-    assert (accepted.org_id, accepted.job_title) == (org, JobTitle.BUYER)
+    assert (accepted.org_id, accepted.job_title) == (org, JobTitle.SALES)
 
     facts = await Team(homes.transactions, _ports(profiles), _members(homes)).read(
         principal(buyer), None
@@ -175,7 +176,7 @@ async def test_a_wrong_address_cannot_accept(homes: DatabaseAccess, run_slot: Ru
     invitations, mail, profiles = build(homes)
     profiles.emails[buyer] = BUYER_EMAIL
     profiles.emails[stranger] = "stranger@example.test"
-    await invitations.create(principal(owner), None, BUYER_EMAIL, JobTitle.BUYER)
+    await invitations.create(principal(owner), None, BUYER_EMAIL, JobTitle.SALES)
 
     with pytest.raises(AppError) as raised:
         await invitations.accept(principal(stranger), token_of(mail))
@@ -188,7 +189,7 @@ async def test_revoke_stops_the_link(homes: DatabaseAccess, run_slot: RunSlot) -
     await seed(homes, owner, buyer)
     invitations, mail, profiles = build(homes)
     profiles.emails[buyer] = BUYER_EMAIL
-    created = await invitations.create(principal(owner), None, BUYER_EMAIL, JobTitle.BUYER)
+    created = await invitations.create(principal(owner), None, BUYER_EMAIL, JobTitle.SALES)
 
     await invitations.revoke(principal(owner), None, created.id)
 
@@ -205,7 +206,7 @@ async def test_a_blocked_account_accepts_no_new_member(
     org = await seed(homes, owner, buyer)
     invitations, mail, profiles = build(homes)
     profiles.emails[buyer] = BUYER_EMAIL
-    await invitations.create(principal(owner), None, BUYER_EMAIL, JobTitle.BUYER)
+    await invitations.create(principal(owner), None, BUYER_EMAIL, JobTitle.SALES)
     async with homes.transactions.begin(TenancyScope(Home.RU, owner, org)) as session:
         account = await session.get(Organization, org)
         assert account is not None
@@ -230,3 +231,53 @@ def _ports(profiles: Profiles) -> PortDirectory:
 
 def _members(homes: DatabaseAccess) -> Members:
     return Members(homes.transactions, cast(EventOutbox, Outbox()), WorkspaceAuditLog())
+
+
+async def test_the_account_holds_at_most_five_people(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    """The owner and four salespeople; a sixth invitation has no seat."""
+    del run_slot
+    owner, buyer = uuid.uuid4(), uuid.uuid4()
+    org = await seed(homes, owner, buyer)
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner, org)) as session:
+        for _ in range(4):
+            session.add(
+                Membership(
+                    id=uuid.uuid4(),
+                    org_id=org,
+                    user_id=uuid.uuid4(),
+                    role="member",
+                    job_title=JobTitle.SALES.value,
+                )
+            )
+    invitations, mail, _ = build(homes)
+
+    with pytest.raises(AppError) as raised:
+        await invitations.create(principal(owner), None, "sixth@example.test", JobTitle.SALES)
+
+    assert raised.value.code == "team_full"
+    assert mail.sent == []
+
+
+async def test_an_invitation_carries_the_rights_it_was_sent_with(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    owner, buyer = uuid.uuid4(), uuid.uuid4()
+    org = await seed(homes, owner, buyer)
+    invitations, mail, profiles = build(homes)
+    profiles.emails[buyer] = BUYER_EMAIL
+    await invitations.create(
+        principal(owner), None, BUYER_EMAIL, JobTitle.SALES, [Permission.CABINET]
+    )
+
+    accepted = await invitations.accept(principal(buyer), token_of(mail))
+
+    async with homes.transactions.begin(
+        TenancyScope(Home.RU, buyer, org), read_only=True
+    ) as session:
+        permissions = await session.scalar(
+            select(Membership.permissions).where(Membership.id == accepted.membership_id)
+        )
+    assert permissions == ["cabinet"]

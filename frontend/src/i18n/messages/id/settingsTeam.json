@@ -14,19 +14,15 @@
   "positions": "Jabatan",
   "positionsHint": "Jabatan menentukan pekerjaan dan hak akses.",
   "access": "Hak akses",
-  "accessHint": "Hak akses mengikuti jabatan.",
+  "accessHint": "Jabatan menentukan hak akses bawaan; Anda dapat mengubahnya untuk satu orang.",
   "permissionColumn": "Jabatan",
   "allowed": "Diizinkan",
   "denied": "Tidak diizinkan",
   "jobTitles": {
     "head": "Kepala",
     "headHint": "Bertanggung jawab atas tim dan anggaran.",
-    "buyer": "Manajer pengadaan",
-    "buyerHint": "Daftar harga, pemasok, dan harga.",
-    "analyst": "Analis",
-    "analystHint": "Laporan, kategori, dan perbandingan harga.",
-    "assistant": "Asisten",
-    "assistantHint": "Pesanan, pesan, dan kalender."
+    "sales": "Penjualan",
+    "salesHint": "Pesanan, daftar harga, dan pesan dengan pelanggan."
   },
   "permissions": {
     "cabinet": "Dasbor",

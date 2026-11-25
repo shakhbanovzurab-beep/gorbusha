@@ -14,19 +14,15 @@
   "positions": "Positions",
   "positionsHint": "A position sets both the job and the access rights.",
   "access": "Access rights",
-  "accessHint": "Access rights come with the position.",
+  "accessHint": "The position sets the default rights; you can change them for a person.",
   "permissionColumn": "Position",
   "allowed": "Allowed",
   "denied": "Not allowed",
   "jobTitles": {
     "head": "Head",
     "headHint": "Owns the team and the budget.",
-    "buyer": "Procurement manager",
-    "buyerHint": "Price lists, suppliers and prices.",
-    "analyst": "Analyst",
-    "analystHint": "Reports, categories and price comparison.",
-    "assistant": "Assistant",
-    "assistantHint": "Orders, messages and the calendar."
+    "sales": "Sales",
+    "salesHint": "Orders, price lists and messages with customers."
   },
   "permissions": {
     "cabinet": "Cabinet",

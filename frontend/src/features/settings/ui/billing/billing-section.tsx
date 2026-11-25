@@ -54,7 +54,7 @@ export function BillingSection() {
   return (
     <SectionState state={state} onRetry={() => void plansResource.refresh()}>
       {(data) => {
-        const plan = data.plans.find((item) => item.id === data.current_plan_id);
+        const plan = data.plans.find((item) => item.id === (data.seat?.plan_id ?? data.current_plan_id));
         return plan ? <BillingContent plan={plan} /> : null;
       }}
     </SectionState>

@@ -14,12 +14,13 @@ from gorbusha.features.workspaces.application.invitations import (
     InvitationFacts,
     Invitations,
 )
-from gorbusha.features.workspaces.domain.accounts import JobTitle
+from gorbusha.features.workspaces.domain.accounts import JobTitle, Permission
 
 
 class InvitationDraft(BaseModel):
     email: str
     job_title: JobTitle
+    permissions: list[Permission] | None = None
 
 
 class InvitationView(BaseModel):
@@ -71,7 +72,9 @@ def build_invitations_router(invitations: Invitations, ports: PortDirectory) -> 
         portal_role: portal_role_header = None,
     ) -> InvitationView:
         """Invite an address with a job title; the link is sent by e-mail."""
-        facts = await invitations.create(person, portal_role, body.email, body.job_title)
+        facts = await invitations.create(
+            person, portal_role, body.email, body.job_title, body.permissions
+        )
         return invitation_view(facts)
 
     @router.get("/account/team/invitations")

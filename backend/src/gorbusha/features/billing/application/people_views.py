@@ -28,7 +28,11 @@ from gorbusha.features.billing.application.catalogue import CATALOGUE_SCOPE
 from gorbusha.features.billing.application.entitlement_snapshots import EntitlementSnapshots
 from gorbusha.features.billing.application.minutes import MinutesMeter
 from gorbusha.features.billing.application.tokens import COUNTED_ORIGIN, WEEK, packs_left
-from gorbusha.features.billing.contracts import EntitlementSnapshot, EntitlementsUnavailableError
+from gorbusha.features.billing.contracts import (
+    EntitlementSnapshot,
+    EntitlementSource,
+    EntitlementsUnavailableError,
+)
 from gorbusha.features.billing.domain.currency import account_currency
 from gorbusha.features.billing.domain.money import Currency
 from gorbusha.features.billing.domain.plans import ModelTier, Plan
@@ -36,6 +40,7 @@ from gorbusha.features.billing.infrastructure.catalogue_rows import plan_of
 from gorbusha.features.billing.infrastructure.plan_records import TariffRecord
 from gorbusha.features.billing.infrastructure.token_records import TokenUsageRecord
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, Principal
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 
 FRONTIER_CLASS: Final = "expensive"
 
@@ -50,6 +55,14 @@ class MonthMinutes:
 
 
 @dataclass(frozen=True, slots=True)
+class WorkspaceSeat:
+    """The account whose plan covers this person, and the plan itself."""
+
+    workspace_name: str
+    plan: Plan
+
+
+@dataclass(frozen=True, slots=True)
 class PlansForPerson:
     """The plans to choose from, the person's own one and the currency they pay in."""
 
@@ -59,6 +72,10 @@ class PlansForPerson:
     minutes: MonthMinutes
     # Действующий тариф по времени: платный ли он и до какого момента.
     entitled: EntitlementSnapshot
+    # Место в аккаунте: его тариф важнее личного, `None` без аккаунта.
+    seat: WorkspaceSeat | None
+    # План, чьи лимиты действуют: тариф места, иначе собственный.
+    effective: Plan
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,11 +136,31 @@ class PeopleViews:
             # Снимок назвал тариф, которого нет в каталоге: гадать о тарифе нельзя (inv-3).
             raise EntitlementsUnavailableError
         listed = on_sale if current in on_sale else (*on_sale, current)
+        seat = await self._seat(principal, snapshot, catalogue)
+        if seat is not None and seat.plan not in listed:
+            listed = (*listed, seat.plan)
         minutes = MonthMinutes(
             used, snapshot.limits.meeting_minutes_per_month, self._business.month_window(now)[1]
         )
         currency = account_currency(country, russian_home=principal.home is Home.RU)
-        return PlansForPerson(listed, current, currency, minutes, snapshot)
+        effective = current if seat is None else seat.plan
+        return PlansForPerson(listed, current, currency, minutes, snapshot, seat, effective)
+
+    async def _seat(
+        self, principal: Principal, snapshot: EntitlementSnapshot, catalogue: tuple[Plan, ...]
+    ) -> WorkspaceSeat | None:
+        """The account seat behind the snapshot, with the account's name."""
+        if snapshot.source is not EntitlementSource.WORKSPACE_SEAT or snapshot.workspace_id is None:
+            return None
+        plan = next((item for item in catalogue if item.slug == snapshot.plan_slug), None)
+        if plan is None:
+            return None
+        reader = self._ports.get(ACCOUNT_READER)
+        async with self._transactions.begin(
+            TenancyScope(principal.home, principal.user_id), read_only=True
+        ) as session:
+            account = await reader.account(session, snapshot.workspace_id)
+        return WorkspaceSeat(account.name if account is not None else "", plan)
 
     async def usage(self, principal: Principal) -> WeekUsage:
         """The week's tokens per tier with the plan's allowances, packs and frontier models."""

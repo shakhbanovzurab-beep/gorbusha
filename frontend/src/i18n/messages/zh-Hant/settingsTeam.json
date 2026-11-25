@@ -14,19 +14,15 @@
   "positions": "職稱",
   "positionsHint": "職稱同時決定工作與存取權限。",
   "access": "存取權限",
-  "accessHint": "存取權限依職稱而定。",
+  "accessHint": "職稱決定預設權限，也可以為個別人員調整。",
   "permissionColumn": "職稱",
   "allowed": "允許",
   "denied": "不允許",
   "jobTitles": {
     "head": "主管",
     "headHint": "負責團隊與預算。",
-    "buyer": "採購經理",
-    "buyerHint": "價目表、供應商與價格。",
-    "analyst": "分析師",
-    "analystHint": "報表、類別與價格比較。",
-    "assistant": "助理",
-    "assistantHint": "訂單、訊息與行事曆。"
+    "sales": "業務",
+    "salesHint": "訂單、價目表與客戶訊息。"
   },
   "permissions": {
     "cabinet": "儀表板",

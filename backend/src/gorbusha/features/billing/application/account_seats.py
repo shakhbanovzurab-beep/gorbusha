@@ -10,9 +10,9 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.features.workspaces.contracts import PaidSeats, SeatAllowance
+from gorbusha.features.workspaces.contracts import ACCOUNT_TEAM_LIMIT, PaidSeats, SeatAllowance
 
-ACCOUNT_SEATS = 1_000
+ACCOUNT_SEATS = ACCOUNT_TEAM_LIMIT
 
 
 class AccountSeats(SeatAllowance):
@@ -23,5 +23,5 @@ class AccountSeats(SeatAllowance):
         return PaidSeats(ACCOUNT_SEATS, None)
 
     async def start_trial(self, session: AsyncSession, org_id: UUID, seats: int) -> PaidSeats:
-        del session, org_id
-        return PaidSeats(max(seats, ACCOUNT_SEATS), None)
+        del session, org_id, seats
+        return PaidSeats(ACCOUNT_SEATS, None)

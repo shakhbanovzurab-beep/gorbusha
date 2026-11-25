@@ -47,7 +47,7 @@ async def add_membership(
                 org_id=org,
                 user_id=user,
                 role="owner" if owner else "member",
-                job_title=JobTitle.HEAD.value if owner else JobTitle.BUYER.value,
+                job_title=JobTitle.HEAD.value if owner else JobTitle.SALES.value,
             )
         )
     return org

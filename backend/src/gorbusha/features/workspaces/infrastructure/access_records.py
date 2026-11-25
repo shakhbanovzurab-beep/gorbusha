@@ -26,6 +26,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase
 from gorbusha.features.workspaces.infrastructure.organization_records import (
+    JOB_TITLES,
     member_reference,
     org_reference,
 )
@@ -40,8 +41,11 @@ class Invitation(ModelBase):
     __table_args__ = (
         CheckConstraint("length(email) BETWEEN 3 AND 254", name="email_length"),
         CheckConstraint("role IN ('admin', 'member')", name="role_known"),
+        CheckConstraint(f"job_title IN ({JOB_TITLES})", name="job_title_known"),
         CheckConstraint(
-            "job_title IN ('head', 'buyer', 'analyst', 'assistant')", name="job_title_known"
+            "permissions IS NULL OR permissions <@ ARRAY"
+            "['cabinet', 'prices', 'orders', 'billing', 'team']::text[]",
+            name="permissions_known",
         ),
         CheckConstraint("length(token_sha256) = 32", name="token_digest_length"),
         CheckConstraint("expires_at > sent_at", name="expires_after_sent"),
@@ -63,7 +67,9 @@ class Invitation(ModelBase):
     org_id: Mapped[UUID] = org_reference()
     email: Mapped[str] = mapped_column(Text)
     role: Mapped[str] = mapped_column(Text)
-    job_title: Mapped[str] = mapped_column(Text, server_default="buyer")
+    job_title: Mapped[str] = mapped_column(Text, server_default="sales")
+    # Права, которые получит принявший: NULL — по должности.
+    permissions: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     team_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default=text("'{}'::uuid[]"))
     token_sha256: Mapped[bytes] = mapped_column(LargeBinary)
     invited_by_membership_id: Mapped[UUID | None] = member_reference("SET NULL")

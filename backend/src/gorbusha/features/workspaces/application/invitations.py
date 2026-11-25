@@ -6,12 +6,13 @@ their own invitation before membership, through the narrow `accept_own_invitatio
 """
 
 import secrets
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
@@ -24,7 +25,12 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AccountProfile, Principal
 from gorbusha.features.workspaces.application.team import Team
-from gorbusha.features.workspaces.contracts import AuditAction, AuditEntry, AuditLog
+from gorbusha.features.workspaces.contracts import (
+    ACCOUNT_TEAM_LIMIT,
+    AuditAction,
+    AuditEntry,
+    AuditLog,
+)
 from gorbusha.features.workspaces.contracts.events import JoinChannel, MemberJoined
 from gorbusha.features.workspaces.domain.accounts import (
     JOB_TITLE_LABELS,
@@ -38,7 +44,7 @@ from gorbusha.features.workspaces.domain.invitations import (
     InvitationToken,
     expires_at,
 )
-from gorbusha.features.workspaces.domain.memberships import MembershipState
+from gorbusha.features.workspaces.domain.memberships import STANDING, MembershipState
 from gorbusha.features.workspaces.emails.invitation import INVITATION_MAIL_KEY
 from gorbusha.features.workspaces.infrastructure.access_records import Invitation
 from gorbusha.features.workspaces.infrastructure.organization_records import (
@@ -98,8 +104,9 @@ class Invitations:
         role_hint: str | None,
         email: str,
         job_title: JobTitle,
+        permissions: Collection[Permission] | None = None,
     ) -> InvitationFacts:
-        """Invite an address to the current account with a job title."""
+        """Invite an address to the current account with a job title and its rights."""
         address = email.strip()
         if not ADDRESS.fullmatch(address):
             raise AppError("email_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
@@ -124,6 +131,21 @@ class Invitations:
             )
             if pending is not None:
                 raise AppError("invitation_exists", HTTPStatus.CONFLICT)
+            taken = await session.scalar(
+                select(func.count()).where(
+                    Membership.org_id == membership.org_id,
+                    Membership.state.in_([state.value for state in STANDING]),
+                )
+            )
+            invited = await session.scalar(
+                select(func.count()).where(
+                    Invitation.org_id == membership.org_id,
+                    Invitation.accepted_at.is_(None),
+                    Invitation.expires_at > now,
+                )
+            )
+            if (taken or 0) + (invited or 0) >= ACCOUNT_TEAM_LIMIT:
+                raise AppError("team_full", HTTPStatus.CONFLICT)
             await session.execute(
                 insert(Invitation).values(
                     id=invitation_id,
@@ -131,6 +153,11 @@ class Invitations:
                     email=address,
                     role=role,
                     job_title=job_title.value,
+                    permissions=(
+                        None
+                        if permissions is None
+                        else sorted(permission.value for permission in permissions)
+                    ),
                     token_sha256=token.digest(),
                     invited_by_membership_id=membership.membership_id,
                     sent_at=now,
@@ -252,7 +279,7 @@ class Invitations:
             raise AppError("invitation_expired", HTTPStatus.GONE)
         await self._require_active(principal, invitation.org_id)
         job_title = JobTitle(invitation.job_title)
-        membership_id = await self._accept_membership(principal, invitation, job_title)
+        membership_id = await self._accept_membership(principal, invitation)
         return AcceptedInvitation(
             org_id=invitation.org_id, membership_id=membership_id, job_title=job_title
         )
@@ -261,7 +288,6 @@ class Invitations:
         self,
         principal: Principal,
         invitation: Invitation,
-        job_title: JobTitle,
     ) -> UUID:
         """Lock the invitation, create or restore the membership and mark it accepted."""
         now = datetime.now(UTC)
@@ -276,7 +302,7 @@ class Invitations:
                 raise AppError("invitation_used", HTTPStatus.CONFLICT)
             if locked.expires_at <= now:
                 raise AppError("invitation_expired", HTTPStatus.GONE)
-            membership_id = await _membership_for(session, principal, org_id, job_title, now)
+            membership_id = await _membership_for(session, principal, org_id, locked, now)
             await session.execute(
                 update(Invitation)
                 .where(Invitation.id == invitation.id)
@@ -333,10 +359,12 @@ async def _membership_for(
     session: AsyncSession,
     principal: Principal,
     org_id: UUID,
-    job_title: JobTitle,
+    invitation: Invitation,
     now: datetime,
 ) -> UUID:
     """Create the membership, or bring a removed one back; an active one conflicts."""
+    job_title = JobTitle(invitation.job_title)
+    permissions = invitation.permissions
     role = "admin" if job_title is JobTitle.HEAD else "member"
     existing = (
         await session.execute(
@@ -359,6 +387,7 @@ async def _membership_for(
                 state=MembershipState.ACTIVE,
                 role=role,
                 job_title=job_title.value,
+                permissions=permissions,
                 joined_at=now,
                 removed_at=None,
                 removal_reason=None,
@@ -373,6 +402,7 @@ async def _membership_for(
             user_id=principal.user_id,
             role=role,
             job_title=job_title.value,
+            permissions=permissions,
         )
     )
     return membership_id

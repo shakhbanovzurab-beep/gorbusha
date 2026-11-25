@@ -68,8 +68,8 @@ async def test_no_workspace_is_created_before_billing_sells_seats(
     )
 
 
-@pytest.mark.parametrize("seats", [1, 101])
-async def test_a_new_workspace_starts_with_2_to_100_seats(
+@pytest.mark.parametrize("seats", [0, 6])
+async def test_a_new_workspace_starts_with_1_to_5_seats(
     homes: DatabaseAccess, seats: int
 ) -> None:
     found = services(homes, FixedSeats(paid=0))

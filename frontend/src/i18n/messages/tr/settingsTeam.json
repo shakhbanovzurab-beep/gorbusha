@@ -14,19 +14,15 @@
   "positions": "Pozisyonlar",
   "positionsHint": "Pozisyon hem işi hem de erişim haklarını belirler.",
   "access": "Erişim hakları",
-  "accessHint": "Erişim hakları pozisyona bağlıdır.",
+  "accessHint": "Pozisyon varsayılan hakları belirler; bir kişi için bunları değiştirebilirsiniz.",
   "permissionColumn": "Pozisyon",
   "allowed": "İzinli",
   "denied": "İzinli değil",
   "jobTitles": {
     "head": "Ekip lideri",
     "headHint": "Ekibi ve bütçeyi yönetir.",
-    "buyer": "Satın alma müdürü",
-    "buyerHint": "Fiyat listeleri, tedarikçiler ve fiyatlar.",
-    "analyst": "Analist",
-    "analystHint": "Raporlar, kategoriler ve fiyat karşılaştırması.",
-    "assistant": "Asistan",
-    "assistantHint": "Siparişler, mesajlar ve takvim."
+    "sales": "Satış",
+    "salesHint": "Siparişler, fiyat listeleri ve müşterilerle mesajlar."
   },
   "permissions": {
     "cabinet": "Panel",

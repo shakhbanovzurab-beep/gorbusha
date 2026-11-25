@@ -2,7 +2,7 @@ import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
 
-import type { JobTitle } from "../domain/team";
+import type { JobTitle, TeamPermission } from "../domain/team";
 
 export type AccountView = components["schemas"]["AccountView"];
 export type TeamView = components["schemas"]["TeamView"];
@@ -27,13 +27,14 @@ export async function readTeam(role: PortalScope | null): Promise<TeamView> {
 export async function changeJobTitle(
   membershipId: string,
   jobTitle: JobTitle,
+  permissions: TeamPermission[],
   role: PortalScope | null,
 ): Promise<void> {
   await dataOf(
     apiClient.PATCH("/v1/account/team/{membership_id}", {
       ...headed(role),
       params: { path: { membership_id: membershipId } },
-      body: { job_title: jobTitle },
+      body: { job_title: jobTitle, permissions },
     }),
   );
 }
@@ -64,12 +65,13 @@ export async function listInvitations(role: PortalScope | null): Promise<Invitat
 export async function inviteMember(
   email: string,
   jobTitle: JobTitle,
+  permissions: TeamPermission[],
   role: PortalScope | null,
 ): Promise<InvitationView> {
   return dataOf(
     apiClient.POST("/v1/account/team/invitations", {
       ...headed(role),
-      body: { email, job_title: jobTitle },
+      body: { email, job_title: jobTitle, permissions },
     }),
   );
 }

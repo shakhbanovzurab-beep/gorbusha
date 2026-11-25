@@ -6,6 +6,7 @@ account is used, supplier first. Reads show the account and its active members; 
 require the `team` permission and go through the existing membership rules.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from http import HTTPStatus
 from uuid import UUID
@@ -32,6 +33,7 @@ from gorbusha.features.workspaces.domain.accounts import (
     POSITION_ACCESS,
     JobTitle,
     Permission,
+    permissions_of,
 )
 from gorbusha.features.workspaces.domain.memberships import MembershipState
 from gorbusha.features.workspaces.infrastructure.organization_records import Membership
@@ -46,6 +48,7 @@ class MemberFacts:
     full_name: str
     email: str | None
     job_title: JobTitle
+    permissions: frozenset[Permission]
     is_owner: bool
     is_you: bool
 
@@ -102,6 +105,7 @@ class Team:
                         Membership.id,
                         Membership.user_id,
                         Membership.job_title,
+                        Membership.permissions,
                         Membership.is_owner,
                     )
                     .where(
@@ -125,6 +129,11 @@ class Team:
                         full_name=_name(profile),
                         email=profile.email if profile is not None else None,
                         job_title=JobTitle(row.job_title),
+                        permissions=permissions_of(
+                            JobTitle(row.job_title),
+                            is_owner=row.is_owner,
+                            overrides=row.permissions,
+                        ),
                         is_owner=row.is_owner,
                         is_you=row.user_id == principal.user_id,
                     )
@@ -136,15 +145,21 @@ class Team:
         )
 
     async def change_title(
-        self, principal: Principal, role_hint: str | None, target_id: UUID, job_title: JobTitle
+        self,
+        principal: Principal,
+        role_hint: str | None,
+        target_id: UUID,
+        job_title: JobTitle,
+        permissions: Collection[Permission] | None = None,
     ) -> None:
-        """The head changes a member's job title."""
+        """The head changes a member's job title and, optionally, their rights."""
         membership = await self.current(principal, role_hint)
         _require(membership, Permission.TEAM)
         await self._members.change_job_title(
             TenancyScope(principal.home, principal.user_id, membership.org_id),
             target_id,
             job_title,
+            permissions,
         )
 
     async def remove(self, principal: Principal, role_hint: str | None, target_id: UUID) -> None:

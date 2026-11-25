@@ -14,19 +14,15 @@
   "positions": "Functies",
   "positionsHint": "De functie bepaalt het beroep en de toegangsrechten.",
   "access": "Toegangsrechten",
-  "accessHint": "Toegangsrechten horen bij de functie.",
+  "accessHint": "De functie bepaalt de standaardrechten; voor een persoon kun je ze aanpassen.",
   "permissionColumn": "Functie",
   "allowed": "Toegestaan",
   "denied": "Niet toegestaan",
   "jobTitles": {
     "head": "Hoofd",
     "headHint": "Leidt het team en het budget.",
-    "buyer": "Inkoopmanager",
-    "buyerHint": "Prijslijsten, leveranciers en prijzen.",
-    "analyst": "Analist",
-    "analystHint": "Rapporten, categorieën en prijsvergelijking.",
-    "assistant": "Assistent",
-    "assistantHint": "Bestellingen, berichten en agenda."
+    "sales": "Verkoop",
+    "salesHint": "Bestellingen, prijslijsten en berichten met klanten."
   },
   "permissions": {
     "cabinet": "Kabinet",

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -29,22 +30,32 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import { type Employee, JOB_TITLES, type JobTitle } from "../../domain/team";
+import {
+  type Employee,
+  isTeamPermission,
+  JOB_TITLES,
+  type JobTitle,
+  TEAM_PERMISSIONS,
+  type TeamPermission,
+} from "../../domain/team";
 
 interface EmployeeDialogProps {
   employee: Employee;
+  /** The default rights of each job title, as the server gives them. */
+  positions: { job_title: string; permissions: string[] }[];
   canManage: boolean;
   canTransfer: boolean;
   busy: boolean;
   onClose: () => void;
-  onSave: (jobTitle: JobTitle) => void;
+  onSave: (jobTitle: JobTitle, permissions: TeamPermission[]) => void;
   onRemove: () => void;
   onTransfer: () => void;
 }
 
-/** One person's profile: the name and mail come from their own profile; the position sets the rights. */
+/** One person's profile: the position sets the default rights, which the head may edit. */
 export function EmployeeDialog({
   employee,
+  positions,
   canManage,
   canTransfer,
   busy,
@@ -56,6 +67,16 @@ export function EmployeeDialog({
   const t = useTranslations("settingsTeam");
   const common = useTranslations("common");
   const [position, setPosition] = useState<JobTitle>(employee.position);
+  const [rights, setRights] = useState<TeamPermission[]>(employee.permissions);
+  const editable = canManage && !employee.you && !employee.owner;
+
+  const rightsOf = (title: JobTitle) =>
+    (positions.find((item) => item.job_title === title)?.permissions ?? []).filter(isTeamPermission);
+
+  const toggle = (permission: TeamPermission, checked: boolean) =>
+    setRights((current) =>
+      checked ? [...new Set([...current, permission])] : current.filter((item) => item !== permission),
+    );
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
@@ -80,8 +101,12 @@ export function EmployeeDialog({
             <Label htmlFor="team-employee-position">{t("position")}</Label>
             <Select
               value={position}
-              disabled={!canManage || employee.you}
-              onValueChange={(value) => setPosition(value as JobTitle)}
+              disabled={!editable}
+              onValueChange={(value) => {
+                const next = value as JobTitle;
+                setPosition(next);
+                setRights(rightsOf(next));
+              }}
             >
               <SelectTrigger id="team-employee-position" className="w-full">
                 <SelectValue />
@@ -96,6 +121,22 @@ export function EmployeeDialog({
                 </SelectGroup>
               </SelectContent>
             </Select>
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="font-medium text-sm">{t("access")}</span>
+            <div className="grid gap-2">
+              {TEAM_PERMISSIONS.map((permission) => (
+                <label key={permission} className="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={rights.includes(permission)}
+                    disabled={!editable}
+                    onCheckedChange={(checked) => toggle(permission, checked === true)}
+                  />
+                  {t(`permissions.${permission}`)}
+                </label>
+              ))}
+            </div>
+            <p className="text-muted-foreground text-xs">{t("accessHint")}</p>
           </div>
           <p className="text-muted-foreground text-xs">{t("profileHint")}</p>
         </div>
@@ -144,7 +185,11 @@ export function EmployeeDialog({
             <Button type="button" variant="outline" onClick={onClose}>
               {common("actions.cancel")}
             </Button>
-            <Button type="button" onClick={() => onSave(position)} disabled={busy || !canManage || employee.you}>
+            <Button
+              type="button"
+              onClick={() => onSave(position, TEAM_PERMISSIONS.filter((item) => rights.includes(item)))}
+              disabled={busy || !editable}
+            >
               {common("actions.save")}
             </Button>
           </div>

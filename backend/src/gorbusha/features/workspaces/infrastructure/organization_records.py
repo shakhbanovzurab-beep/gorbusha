@@ -35,7 +35,7 @@ REMOVAL_REASONS = "'removed_by_admin', 'left', 'account_erased', 'workspace_dele
 TEAM_COLORS = "'blue', 'green', 'amber', 'violet', 'rose', 'sky'"
 KINDS = "'supplier', 'store'"
 STATUSES = "'pending', 'active', 'paused', 'frozen'"
-JOB_TITLES = "'head', 'buyer', 'analyst', 'assistant'"
+JOB_TITLES = "'head', 'sales'"
 DIRECTORY_STATUSES = "'verified', 'new'"
 
 
@@ -128,6 +128,11 @@ class Membership(ModelBase):
     __table_args__ = (
         CheckConstraint(f"role IN ({ROLES})", name="role_known"),
         CheckConstraint(f"job_title IN ({JOB_TITLES})", name="job_title_known"),
+        CheckConstraint(
+            "permissions IS NULL OR permissions <@ ARRAY"
+            "['cabinet', 'prices', 'orders', 'billing', 'team']::text[]",
+            name="permissions_known",
+        ),
         CheckConstraint("state IN ('active', 'hidden', 'removed')", name="state_known"),
         CheckConstraint(
             f"removal_reason IS NULL OR removal_reason IN ({REMOVAL_REASONS})",
@@ -146,7 +151,9 @@ class Membership(ModelBase):
     org_id: Mapped[UUID] = org_reference()
     user_id: Mapped[UUID] = mapped_column(Uuid)
     role: Mapped[str] = mapped_column(Text)
-    job_title: Mapped[str] = mapped_column(Text, server_default="buyer")
+    job_title: Mapped[str] = mapped_column(Text, server_default="sales")
+    # Права сверх должности: NULL — по должности, иначе ровно этот набор.
+    permissions: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     is_owner: Mapped[bool] = mapped_column(
         Boolean, Computed("role = 'owner'::text", persisted=True)
     )

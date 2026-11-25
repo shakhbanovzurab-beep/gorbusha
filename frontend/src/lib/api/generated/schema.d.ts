@@ -10355,6 +10355,8 @@ export interface components {
             /** Email */
             email: string;
             job_title: components["schemas"]["JobTitle"];
+            /** Permissions */
+            permissions?: components["schemas"]["Permission"][] | null;
         };
         /** InvitationList */
         InvitationList: {
@@ -10474,12 +10476,20 @@ export interface components {
         /**
          * JobTitle
          * @description The job a person does in an account; it also sets what they may do.
+         *
+         *     A supplier or a store is run by its head and worked by salespeople; there are no other
+         *     roles in such a team (owner's decision, 2026-11-25).
          * @enum {string}
          */
-        JobTitle: "head" | "buyer" | "analyst" | "assistant";
-        /** JobTitlePatch */
+        JobTitle: "head" | "sales";
+        /**
+         * JobTitlePatch
+         * @description A member's job title and, when the head overrides them, their rights.
+         */
         JobTitlePatch: {
             job_title: components["schemas"]["JobTitle"];
+            /** Permissions */
+            permissions?: components["schemas"]["Permission"][] | null;
         };
         /**
          * JoinBody
@@ -12195,6 +12205,8 @@ export interface components {
             email: string | null;
             /** Job Title */
             job_title: string;
+            /** Permissions */
+            permissions: string[];
             /** Is Owner */
             is_owner: boolean;
             /** Is You */
@@ -12390,7 +12402,7 @@ export interface components {
          * MessageKind
          * @enum {string}
          */
-        MessageKind: "text" | "image" | "video" | "document" | "audio" | "video_note" | "location";
+        MessageKind: "text" | "image" | "video" | "document" | "audio" | "video_note" | "location" | "call";
         /**
          * MessageOut
          * @description A row of the history: a question, an answer (with how it ended, the steps it took, its
@@ -12515,7 +12527,7 @@ export interface components {
             name: string;
             /**
              * Seats
-             * @default 2
+             * @default 5
              */
             seats: number;
         };
@@ -13247,6 +13259,12 @@ export interface components {
         };
         /** @enum {string} */
         PeriodScope: "month" | "year" | "both";
+        /**
+         * Permission
+         * @description What a membership may do in its account.
+         * @enum {string}
+         */
+        Permission: "cabinet" | "prices" | "orders" | "billing" | "team";
         /**
          * PersonOut
          * @description A person by id and name.

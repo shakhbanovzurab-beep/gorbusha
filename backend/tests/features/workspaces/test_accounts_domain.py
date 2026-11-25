@@ -20,32 +20,30 @@ def test_the_head_keeps_every_permission() -> None:
     assert permissions_of(JobTitle.HEAD, is_owner=False) == ALL
 
 
-def test_the_other_titles_follow_the_cabinet_matrix() -> None:
-    assert permissions_of(JobTitle.BUYER, is_owner=False) == frozenset(
+def test_the_sales_title_follows_the_cabinet_matrix() -> None:
+    assert permissions_of(JobTitle.SALES, is_owner=False) == frozenset(
         {Permission.CABINET, Permission.PRICES, Permission.ORDERS}
     )
-    assert permissions_of(JobTitle.ANALYST, is_owner=False) == frozenset(
-        {Permission.CABINET, Permission.PRICES}
-    )
-    assert permissions_of(JobTitle.ASSISTANT, is_owner=False) == frozenset(
-        {Permission.CABINET, Permission.ORDERS}
-    )
 
 
-def test_ownership_never_widens_a_non_head() -> None:
-    assert permissions_of(JobTitle.BUYER, is_owner=True) == permissions_of(
-        JobTitle.BUYER, is_owner=False
-    )
+def test_the_owner_keeps_every_right() -> None:
+    assert permissions_of(JobTitle.SALES, is_owner=True) == ALL
+
+
+def test_explicit_rights_replace_the_title_defaults() -> None:
+    assert permissions_of(
+        JobTitle.SALES, is_owner=False, overrides=[Permission.CABINET]
+    ) == frozenset({Permission.CABINET})
 
 
 def test_the_legacy_role_is_derived_from_the_title_and_the_owner_flag() -> None:
     assert role_of(JobTitle.HEAD, is_owner=True) is WorkspaceRole.OWNER
     assert role_of(JobTitle.HEAD, is_owner=False) is WorkspaceRole.ADMIN
-    assert role_of(JobTitle.BUYER, is_owner=False) is WorkspaceRole.MEMBER
+    assert role_of(JobTitle.SALES, is_owner=False) is WorkspaceRole.MEMBER
     assert job_title_of(WorkspaceRole.OWNER) is JobTitle.HEAD
     assert job_title_of(WorkspaceRole.ADMIN) is JobTitle.HEAD
-    assert job_title_of(WorkspaceRole.MEMBER) is JobTitle.BUYER
-    assert job_title_of(WorkspaceRole.GUEST) is JobTitle.ASSISTANT
+    assert job_title_of(WorkspaceRole.MEMBER) is JobTitle.SALES
+    assert job_title_of(WorkspaceRole.GUEST) is JobTitle.SALES
 
 
 def test_only_an_active_account_trades() -> None:

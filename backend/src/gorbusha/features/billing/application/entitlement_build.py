@@ -58,19 +58,34 @@ def build_entry(
     held: tuple[SubscriptionRow | None, Sequence[QueuedRow]],
     plans: Mapping[UUID, Plan],
     at: tuple[datetime, str],
+    seat: tuple[Plan, UUID] | None = None,
 ) -> EntitlementEntry:
-    """The person's entry at `now`, built on the catalogue of mark `catalogue`."""
+    """The person's entry at `now`, built on the catalogue of mark `catalogue`.
+
+    A seat in an account whose plan covers its team overrides the personal plan: the
+    person works with the account's limits wherever they are (ADR 0054, `WORKSPACE_SEAT`).
+    """
     row, queue = held
     now, catalogue = at
     facts = None if row is None else facts_of(row, queue, plans)
     got = entitled(facts, plan_named(plans, FREE_PLAN_ID), now)
-    plan = got.plan
-    snapshot = EntitlementSnapshot(
-        user_id=user_id, plan_slug=plan.slug, plan_name=plan.name, audience=plan.audience,
-        paid=got.paid, in_grace=got.in_grace, paid_until=got.paid_until, limits=plan.limits,
-        capabilities=plan.capabilities, source=EntitlementSource.PERSONAL, workspace_id=None,
-        version=0 if row is None else row.version,
-    )  # fmt: skip
+    version = 0 if row is None else row.version
+    if seat is None:
+        plan = got.plan
+        snapshot = EntitlementSnapshot(
+            user_id=user_id, plan_slug=plan.slug, plan_name=plan.name, audience=plan.audience,
+            paid=got.paid, in_grace=got.in_grace, paid_until=got.paid_until, limits=plan.limits,
+            capabilities=plan.capabilities, source=EntitlementSource.PERSONAL, workspace_id=None,
+            version=version,
+        )  # fmt: skip
+    else:
+        plan, workspace_id = seat
+        snapshot = EntitlementSnapshot(
+            user_id=user_id, plan_slug=plan.slug, plan_name=plan.name, audience=plan.audience,
+            paid=True, in_grace=False, paid_until=None, limits=plan.limits,
+            capabilities=plan.capabilities, source=EntitlementSource.WORKSPACE_SEAT,
+            workspace_id=workspace_id, version=version,
+        )  # fmt: skip
     card = None if row is None else card_of(row, plan_named(plans, row.plan_id))
     return EntitlementEntry(snapshot, card, next_change(facts, now), catalogue)
 

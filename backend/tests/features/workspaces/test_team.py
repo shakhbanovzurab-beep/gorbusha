@@ -103,7 +103,7 @@ async def seed(
                 org_id=org,
                 user_id=buyer,
                 role="member",
-                job_title=JobTitle.BUYER.value,
+                job_title=JobTitle.SALES.value,
             )
         )
     return owner_membership, buyer_membership
@@ -121,7 +121,7 @@ async def test_the_team_lists_active_members_and_positions(
     assert facts.account.kind is AccountKind.SUPPLIER
     assert [(item.user_id, item.job_title, item.is_owner) for item in facts.members] == [
         (owner, JobTitle.HEAD, True),
-        (buyer, JobTitle.BUYER, False),
+        (buyer, JobTitle.SALES, False),
     ]
     assert [title for title, _ in facts.positions] == list(JobTitle)
     assert next(item for item in facts.members if item.user_id == buyer).membership_id == (
@@ -137,14 +137,14 @@ async def test_the_head_changes_a_job_title_but_not_their_own(
     owner_membership, buyer_membership = await seed(homes, owner, buyer)
     team = services(homes)
 
-    await team.change_title(principal(owner), None, buyer_membership, JobTitle.ANALYST)
+    await team.change_title(principal(owner), None, buyer_membership, JobTitle.HEAD)
     facts = await team.read(principal(owner), None)
     assert (
-        next(item for item in facts.members if item.user_id == buyer).job_title is JobTitle.ANALYST
+        next(item for item in facts.members if item.user_id == buyer).job_title is JobTitle.HEAD
     )
 
     with pytest.raises(AppError) as own:
-        await team.change_title(principal(owner), None, owner_membership, JobTitle.BUYER)
+        await team.change_title(principal(owner), None, owner_membership, JobTitle.SALES)
     assert own.value.code == "own_position_locked"
 
 
@@ -217,3 +217,26 @@ async def test_a_blocked_account_is_refused_by_the_team(
         await team.read(principal(owner), None)
 
     assert raised.value.code == "account_blocked"
+
+
+async def test_the_head_edits_a_member_s_rights(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    owner, buyer = uuid.uuid4(), uuid.uuid4()
+    _, buyer_membership = await seed(homes, owner, buyer)
+    team = services(homes)
+
+    await team.change_title(
+        principal(owner), None, buyer_membership, JobTitle.SALES, [Permission.CABINET]
+    )
+    facts = await team.read(principal(owner), None)
+    edited = next(item for item in facts.members if item.user_id == buyer)
+    assert edited.permissions == frozenset({Permission.CABINET})
+
+    await team.change_title(principal(owner), None, buyer_membership, JobTitle.SALES)
+    facts = await team.read(principal(owner), None)
+    default = next(item for item in facts.members if item.user_id == buyer)
+    assert default.permissions == frozenset(
+        {Permission.CABINET, Permission.PRICES, Permission.ORDERS}
+    )

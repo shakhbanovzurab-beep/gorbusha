@@ -14,19 +14,15 @@
   "positions": "Puestos",
   "positionsHint": "El puesto define el trabajo y los permisos.",
   "access": "Permisos",
-  "accessHint": "Los permisos dependen del puesto.",
+  "accessHint": "El puesto define los permisos predeterminados; puedes cambiarlos para una persona.",
   "permissionColumn": "Puesto",
   "allowed": "Permitido",
   "denied": "No permitido",
   "jobTitles": {
     "head": "Responsable",
     "headHint": "Dirige el equipo y el presupuesto.",
-    "buyer": "Responsable de compras",
-    "buyerHint": "Listas, proveedores y precios.",
-    "analyst": "Analista",
-    "analystHint": "Informes, categorías y comparación de precios.",
-    "assistant": "Asistente",
-    "assistantHint": "Pedidos, mensajes y calendario."
+    "sales": "Ventas",
+    "salesHint": "Pedidos, listas de precios y mensajes con clientes."
   },
   "permissions": {
     "cabinet": "Panel",

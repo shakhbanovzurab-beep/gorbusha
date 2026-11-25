@@ -14,19 +14,15 @@
   "positions": "Positionen",
   "positionsHint": "Die Position bestimmt Beruf und Zugriffsrechte.",
   "access": "Zugriffsrechte",
-  "accessHint": "Zugriffsrechte hängen von der Position ab.",
+  "accessHint": "Die Position legt die Standardrechte fest; für eine Person lassen sie sich ändern.",
   "permissionColumn": "Position",
   "allowed": "Erlaubt",
   "denied": "Nicht erlaubt",
   "jobTitles": {
     "head": "Leitung",
     "headHint": "Verantwortet Team und Budget.",
-    "buyer": "Einkaufsleiter",
-    "buyerHint": "Preislisten, Lieferanten und Preise.",
-    "analyst": "Analyst",
-    "analystHint": "Berichte, Kategorien und Preisvergleich.",
-    "assistant": "Assistent",
-    "assistantHint": "Bestellungen, Nachrichten und Kalender."
+    "sales": "Vertrieb",
+    "salesHint": "Bestellungen, Preislisten und Nachrichten mit Kunden."
   },
   "permissions": {
     "cabinet": "Kabinett",
