@@ -8,16 +8,12 @@
   "loading": "Loading your files…",
   "loadFailed": "Couldn’t load your files",
   "allFiles": {
-    "heading": "All files",
     "emptyTitle": "No files yet",
     "emptyDescription": "Upload files or drop them here. Then choose which ones Leo can use."
   },
   "folders": {
-    "heading": "Folders",
     "new": "New folder",
     "untitled": "Untitled folder",
-    "emptyTitle": "No folders yet",
-    "emptyDescription": "Create a folder to organize your files, or to let Leo read a whole set at once.",
     "fileCount": "{count, plural, one {# file} other {# files}}",
     "dropHere": "Drop to move here",
     "dropHereLeo": "Drop to move here. Leo will use it.",

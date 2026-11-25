@@ -8,16 +8,12 @@
   "loading": "Chargement de vos fichiers…",
   "loadFailed": "Impossible de charger vos fichiers",
   "allFiles": {
-    "heading": "Tous les fichiers",
     "emptyTitle": "Aucun fichier pour l’instant",
     "emptyDescription": "Importez des fichiers ou déposez-les ici. Choisissez ensuite ceux que Leo peut utiliser."
   },
   "folders": {
-    "heading": "Dossiers",
     "new": "Nouveau dossier",
     "untitled": "Dossier sans titre",
-    "emptyTitle": "Aucun dossier pour l’instant",
-    "emptyDescription": "Créez un dossier pour organiser vos fichiers ou pour que Leo lise tout un ensemble d’un coup.",
     "fileCount": "{count, plural, one {# fichier} many {# de fichiers} other {# fichiers}}",
     "dropHere": "Déposer pour déplacer ici",
     "dropHereLeo": "Déposer pour déplacer ici. Leo l’utilisera.",

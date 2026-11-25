@@ -8,16 +8,12 @@
   "loading": "Caricamento dei file…",
   "loadFailed": "Impossibile caricare i file",
   "allFiles": {
-    "heading": "Tutti i file",
     "emptyTitle": "Ancora nessun file",
     "emptyDescription": "Carica i file o trascinali qui. Poi scegli quali può usare Leo."
   },
   "folders": {
-    "heading": "Cartelle",
     "new": "Nuova cartella",
     "untitled": "Cartella senza titolo",
-    "emptyTitle": "Ancora nessuna cartella",
-    "emptyDescription": "Crea una cartella per organizzare i file o per far leggere a Leo un intero gruppo in una volta.",
     "fileCount": "{count, plural, one {# file} many {# di file} other {# file}}",
     "dropHere": "Rilascia per spostare qui",
     "dropHereLeo": "Rilascia per spostare qui. Leo lo userà.",

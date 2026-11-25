@@ -12,11 +12,13 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { formatBytes } from "@/i18n/format-units";
 
 import type { FileItem } from "../domain/contract";
+import { type FileManagerView, folderStats } from "../domain/files";
 import { toggleStar } from "../model/file-actions";
 import { useFileActionWords } from "../model/words";
 import { ItemActionsButton, ItemContextMenu } from "./file-actions";
 import { FileBadges } from "./file-badges";
 import { fileIcons } from "./file-icons";
+import { FolderCard } from "./folder-card";
 import { useFileManager } from "./file-manager-store";
 import { useAgo } from "./use-ago";
 
@@ -83,14 +85,32 @@ function GridFileCard({ file, folderName }: { file: FileItem; folderName: string
   );
 }
 
-/** `showFolder` labels each file with its folder; pointless inside a folder, where they all share it. */
-export function FileGridView({ files, showFolder }: { files: FileItem[]; showFolder: boolean }) {
-  const { folders } = useFileManager();
+/**
+ * `showFolder` labels each file with its folder; pointless inside a folder, where they all share it.
+ * `showFolders` puts the folders first in the same grid, so the page has one list rather than two sections.
+ */
+export function FileGridView({
+  files,
+  showFolder,
+  showFolders,
+  view,
+}: {
+  files: FileItem[];
+  showFolder: boolean;
+  showFolders?: boolean;
+  view: FileManagerView;
+}) {
+  const { folders, files: allFiles } = useFileManager();
   const folderName = (file: FileItem) =>
     showFolder ? (folders.find((folder) => folder.id === file.folder_id)?.name ?? null) : null;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {showFolders
+        ? folders.map((folder) => (
+            <FolderCard key={folder.id} folder={folder} stats={folderStats(folder, allFiles)} view={view} />
+          ))
+        : null}
       {files.map((file) => (
         <GridFileCard key={file.id} file={file} folderName={folderName(file)} />
       ))}

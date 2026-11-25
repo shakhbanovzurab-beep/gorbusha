@@ -8,16 +8,12 @@
   "loading": "Deine Dateien werden geladen…",
   "loadFailed": "Deine Dateien konnten nicht geladen werden",
   "allFiles": {
-    "heading": "Alle Dateien",
     "emptyTitle": "Noch keine Dateien",
     "emptyDescription": "Lade Dateien hoch oder zieh sie hierher. Wähle dann, welche Leo nutzen darf."
   },
   "folders": {
-    "heading": "Ordner",
     "new": "Neuer Ordner",
     "untitled": "Unbenannter Ordner",
-    "emptyTitle": "Noch keine Ordner",
-    "emptyDescription": "Erstelle einen Ordner, um deine Dateien zu ordnen oder Leo eine ganze Sammlung auf einmal lesen zu lassen.",
     "fileCount": "{count, plural, one {# Datei} other {# Dateien}}",
     "dropHere": "Zum Verschieben hier ablegen",
     "dropHereLeo": "Zum Verschieben hier ablegen. Leo wird sie nutzen.",

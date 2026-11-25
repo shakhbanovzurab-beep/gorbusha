@@ -8,16 +8,12 @@
   "loading": "جارٍ تحميل الملفات…",
   "loadFailed": "تعذر تحميل الملفات",
   "allFiles": {
-    "heading": "كل الملفات",
     "emptyTitle": "لا توجد ملفات بعد",
     "emptyDescription": "يمكن رفع الملفات أو إفلاتها هنا، ثم اختيار ما يمكن أن يستخدمه Leo منها."
   },
   "folders": {
-    "heading": "المجلدات",
     "new": "مجلد جديد",
     "untitled": "مجلد بلا عنوان",
-    "emptyTitle": "لا توجد مجلدات بعد",
-    "emptyDescription": "يمكن إنشاء مجلد لتنظيم الملفات، أو ليقرأ Leo مجموعة كاملة منها دفعة واحدة.",
     "fileCount": "{count, plural, zero {# ملف} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}}",
     "dropHere": "الإفلات للنقل إلى هنا",
     "dropHereLeo": "الإفلات للنقل إلى هنا. سيستخدمه Leo.",

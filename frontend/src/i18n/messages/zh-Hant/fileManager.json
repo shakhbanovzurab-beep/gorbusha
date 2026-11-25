@@ -8,16 +8,12 @@
   "loading": "正在載入你的檔案…",
   "loadFailed": "無法載入你的檔案",
   "allFiles": {
-    "heading": "所有檔案",
     "emptyTitle": "還沒有檔案",
     "emptyDescription": "上傳檔案或拖放到這裡，再選擇 Leo 可以使用哪些檔案。"
   },
   "folders": {
-    "heading": "資料夾",
     "new": "新增資料夾",
     "untitled": "未命名資料夾",
-    "emptyTitle": "還沒有資料夾",
-    "emptyDescription": "建立資料夾來整理檔案，或讓 Leo 一次讀取整組檔案。",
     "fileCount": "{count, plural, other {# 個檔案}}",
     "dropHere": "放開即可移到這裡",
     "dropHereLeo": "放開即可移到這裡。Leo 會使用這個檔案。",

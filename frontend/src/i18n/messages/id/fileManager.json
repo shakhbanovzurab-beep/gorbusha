@@ -8,16 +8,12 @@
   "loading": "Memuat file Anda…",
   "loadFailed": "Tidak dapat memuat file Anda",
   "allFiles": {
-    "heading": "Semua file",
     "emptyTitle": "Belum ada file",
     "emptyDescription": "Unggah file atau letakkan di sini. Lalu pilih file yang boleh digunakan Leo."
   },
   "folders": {
-    "heading": "Folder",
     "new": "Folder baru",
     "untitled": "Folder tanpa judul",
-    "emptyTitle": "Belum ada folder",
-    "emptyDescription": "Buat folder untuk mengatur file Anda, atau agar Leo dapat membaca satu set file sekaligus.",
     "fileCount": "{count, plural, other {# file}}",
     "dropHere": "Letakkan untuk memindahkan ke sini",
     "dropHereLeo": "Letakkan untuk memindahkan ke sini. Leo akan menggunakannya.",

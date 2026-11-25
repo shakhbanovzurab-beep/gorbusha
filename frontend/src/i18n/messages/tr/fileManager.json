@@ -8,16 +8,12 @@
   "loading": "Dosyalarınız yükleniyor…",
   "loadFailed": "Dosyalarınız yüklenemedi",
   "allFiles": {
-    "heading": "Tüm dosyalar",
     "emptyTitle": "Henüz dosya yok",
     "emptyDescription": "Dosya yükleyin veya buraya bırakın. Sonra Leo’nun hangilerini kullanabileceğini seçin."
   },
   "folders": {
-    "heading": "Klasörler",
     "new": "Yeni klasör",
     "untitled": "Adsız klasör",
-    "emptyTitle": "Henüz klasör yok",
-    "emptyDescription": "Dosyalarınızı düzenlemek ya da Leo’nun bir dosya grubunu tek seferde okuması için klasör oluşturun.",
     "fileCount": "{count, plural, one {# dosya} other {# dosya}}",
     "dropHere": "Buraya taşımak için bırakın",
     "dropHereLeo": "Buraya taşımak için bırakın. Leo bunu kullanacak.",

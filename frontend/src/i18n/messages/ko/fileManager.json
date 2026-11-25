@@ -8,16 +8,12 @@
   "loading": "파일을 불러오는 중…",
   "loadFailed": "파일을 불러오지 못했어요",
   "allFiles": {
-    "heading": "모든 파일",
     "emptyTitle": "아직 파일이 없어요",
     "emptyDescription": "파일을 업로드하거나 여기에 끌어다 놓아 보세요. 그런 다음 Leo가 사용할 파일을 고르세요."
   },
   "folders": {
-    "heading": "폴더",
     "new": "새 폴더",
     "untitled": "제목 없는 폴더",
-    "emptyTitle": "아직 폴더가 없어요",
-    "emptyDescription": "폴더를 만들어 파일을 정리하거나, Leo가 여러 파일을 한 번에 읽게 해 보세요.",
     "fileCount": "{count, plural, other {파일 #개}}",
     "dropHere": "놓아서 여기로 이동",
     "dropHereLeo": "놓아서 여기로 이동하세요. Leo가 이 파일을 사용해요.",

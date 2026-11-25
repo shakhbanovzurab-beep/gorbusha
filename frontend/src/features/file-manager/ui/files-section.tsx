@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { FilterX, FolderOpen, Grid2X2, List } from "lucide-react";
+import { FilterX, FolderOpen, FolderPlus, Grid2X2, List } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,8 @@ type FilesSectionProps = {
   showFolder: boolean;
   /** Where uploads go: the folder being shown, or My files. */
   folderId: string | null;
+  /** Show the account's folders first in the same grid or list, as the file manager's home does. */
+  showFolders?: boolean;
   empty: { title: string; description: string };
 };
 
@@ -59,11 +61,24 @@ function NothingHere({
 }
 
 /** A heading row with filter, view toggle and upload, then the files as a grid or a table. Files dropped here upload. */
-export function FilesSection({ files, view, heading, leading, showFolder, folderId, empty }: FilesSectionProps) {
+export function FilesSection({
+  files,
+  view,
+  heading,
+  leading,
+  showFolder,
+  folderId,
+  showFolders,
+  empty,
+}: FilesSectionProps) {
   const t = useTranslations("fileManager");
   const format = useFormatter();
-  const { filter, setFilter } = useFileManager();
+  const { filter, setFilter, folders, actions } = useFileManager();
   const shown = applyFilter(files, filter);
+  const folderCount = showFolders ? folders.length : 0;
+  const total = shown.length + folderCount;
+  const nothing = files.length === 0 && folderCount === 0;
+  const noMatch = files.length > 0 && shown.length === 0 && folderCount === 0;
 
   return (
     <FileDropZone folderId={folderId}>
@@ -71,7 +86,7 @@ export function FilesSection({ files, view, heading, leading, showFolder, folder
         <div className="flex min-w-0 items-center gap-2">
           {leading}
           <h2 className="flex min-w-0 items-center gap-1 font-medium text-lg">{heading}</h2>
-          <span className="text-muted-foreground text-sm tabular-nums">{format.number(shown.length)}</span>
+          <span className="text-muted-foreground text-sm tabular-nums">{format.number(total)}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <FileManagerToolbar />
@@ -96,12 +111,18 @@ export function FilesSection({ files, view, heading, leading, showFolder, folder
               </Link>
             </ToggleGroupItem>
           </ToggleGroup>
+          {showFolders ? (
+            <Button variant="outline" size="sm" onClick={actions.newFolder}>
+              <FolderPlus data-icon="inline-start" />
+              {t("folders.new")}
+            </Button>
+          ) : null}
           <UploadButton folderId={folderId} />
         </div>
       </div>
       <UploadTray />
-      {files.length === 0 ? <NothingHere icon={FolderOpen} {...empty} /> : null}
-      {files.length > 0 && shown.length === 0 ? (
+      {nothing ? <NothingHere icon={FolderOpen} {...empty} /> : null}
+      {noMatch ? (
         <NothingHere
           icon={FilterX}
           title={t("section.noMatch")}
@@ -113,8 +134,12 @@ export function FilesSection({ files, view, heading, leading, showFolder, folder
           }
         />
       ) : null}
-      {shown.length > 0 && view === "list" ? <FileListView files={shown} showFolder={showFolder} /> : null}
-      {shown.length > 0 && view === "grid" ? <FileGridView files={shown} showFolder={showFolder} /> : null}
+      {total > 0 && view === "list" ? (
+        <FileListView files={shown} showFolder={showFolder} showFolders={showFolders} view={view} />
+      ) : null}
+      {total > 0 && view === "grid" ? (
+        <FileGridView files={shown} showFolder={showFolder} showFolders={showFolders} view={view} />
+      ) : null}
     </FileDropZone>
   );
 }

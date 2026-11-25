@@ -8,16 +8,12 @@
   "loading": "Je bestanden laden…",
   "loadFailed": "Kan je bestanden niet laden",
   "allFiles": {
-    "heading": "Alle bestanden",
     "emptyTitle": "Nog geen bestanden",
     "emptyDescription": "Upload bestanden of sleep ze hierheen. Kies daarna welke Leo mag gebruiken."
   },
   "folders": {
-    "heading": "Mappen",
     "new": "Nieuwe map",
     "untitled": "Naamloze map",
-    "emptyTitle": "Nog geen mappen",
-    "emptyDescription": "Maak een map om je bestanden te ordenen, of om Leo een hele set tegelijk te laten lezen.",
     "fileCount": "{count, plural, one {# bestand} other {# bestanden}}",
     "dropHere": "Loslaten om hierheen te verplaatsen",
     "dropHereLeo": "Loslaten om hierheen te verplaatsen. Leo gaat het gebruiken.",

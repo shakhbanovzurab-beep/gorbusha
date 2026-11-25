@@ -8,16 +8,12 @@
   "loading": "Cargando tus archivos…",
   "loadFailed": "No se pudieron cargar tus archivos",
   "allFiles": {
-    "heading": "Todos los archivos",
     "emptyTitle": "Aún no hay archivos",
     "emptyDescription": "Sube archivos o suéltalos aquí. Luego elige cuáles puede usar Leo."
   },
   "folders": {
-    "heading": "Carpetas",
     "new": "Nueva carpeta",
     "untitled": "Carpeta sin nombre",
-    "emptyTitle": "Aún no hay carpetas",
-    "emptyDescription": "Crea una carpeta para organizar tus archivos o para que Leo lea un conjunto completo de una vez.",
     "fileCount": "{count, plural, one {# archivo} many {# de archivos} other {# archivos}}",
     "dropHere": "Suelta para mover aquí",
     "dropHereLeo": "Suelta para mover aquí. Leo lo usará.",

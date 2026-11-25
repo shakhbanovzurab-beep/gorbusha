@@ -8,16 +8,12 @@
   "loading": "Đang tải tệp của bạn…",
   "loadFailed": "Không thể tải tệp của bạn",
   "allFiles": {
-    "heading": "Tất cả tệp",
     "emptyTitle": "Chưa có tệp nào",
     "emptyDescription": "Tải tệp lên hoặc thả vào đây. Sau đó chọn tệp nào Leo được dùng."
   },
   "folders": {
-    "heading": "Thư mục",
     "new": "Thư mục mới",
     "untitled": "Thư mục chưa đặt tên",
-    "emptyTitle": "Chưa có thư mục nào",
-    "emptyDescription": "Tạo thư mục để sắp xếp tệp, hoặc để Leo đọc cả một nhóm tệp cùng lúc.",
     "fileCount": "{count, plural, other {# tệp}}",
     "dropHere": "Thả để chuyển vào đây",
     "dropHereLeo": "Thả để chuyển vào đây. Leo sẽ dùng tệp này.",

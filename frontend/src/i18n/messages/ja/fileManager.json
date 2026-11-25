@@ -8,16 +8,12 @@
   "loading": "ファイルを読み込み中…",
   "loadFailed": "ファイルを読み込めませんでした",
   "allFiles": {
-    "heading": "すべてのファイル",
     "emptyTitle": "ファイルはまだありません",
     "emptyDescription": "ファイルをアップロードするか、ここにドロップしてください。そのあと Leo が使えるファイルを選べます。"
   },
   "folders": {
-    "heading": "フォルダ",
     "new": "新しいフォルダ",
     "untitled": "無題のフォルダ",
-    "emptyTitle": "フォルダはまだありません",
-    "emptyDescription": "フォルダを作成すると、ファイルを整理したり、まとめて Leo に読ませたりできます。",
     "fileCount": "{count, plural, other {# 件のファイル}}",
     "dropHere": "ドロップしてここに移動",
     "dropHereLeo": "ドロップしてここに移動します。Leo が使用します。",

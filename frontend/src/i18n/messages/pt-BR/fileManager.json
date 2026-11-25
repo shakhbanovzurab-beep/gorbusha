@@ -8,16 +8,12 @@
   "loading": "Carregando seus arquivos…",
   "loadFailed": "Não foi possível carregar seus arquivos",
   "allFiles": {
-    "heading": "Todos os arquivos",
     "emptyTitle": "Nenhum arquivo ainda",
     "emptyDescription": "Faça upload de arquivos ou solte-os aqui. Depois escolha quais o Leo pode usar."
   },
   "folders": {
-    "heading": "Pastas",
     "new": "Nova pasta",
     "untitled": "Pasta sem título",
-    "emptyTitle": "Nenhuma pasta ainda",
-    "emptyDescription": "Crie uma pasta para organizar seus arquivos ou para deixar o Leo ler um conjunto inteiro de uma vez.",
     "fileCount": "{count, plural, one {# arquivo} many {# de arquivos} other {# arquivos}}",
     "dropHere": "Solte para mover para cá",
     "dropHereLeo": "Solte para mover para cá. O Leo vai usá-lo.",

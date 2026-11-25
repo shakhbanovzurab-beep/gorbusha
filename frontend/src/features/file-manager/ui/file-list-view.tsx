@@ -1,21 +1,26 @@
 "use client";
 
-import { useDraggable } from "@dnd-kit/react";
+import { useDraggable, useDroppable } from "@dnd-kit/react";
 import { cn } from "cn";
-import { Star } from "lucide-react";
+import { Folder, FolderOpen, Star } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBytes } from "@/i18n/format-units";
+import { Link } from "@/lib/navigation";
 
-import type { FileItem } from "../domain/contract";
+import type { FileFolder, FileItem } from "../domain/contract";
+import { type FileManagerView, folderStats } from "../domain/files";
+import { folderHref } from "../domain/paths";
 import { toggleStar } from "../model/file-actions";
 import { useFileActionWords } from "../model/words";
 import { ItemActionsButton, ItemContextMenu } from "./file-actions";
 import { FileBadges } from "./file-badges";
 import { fileIcons } from "./file-icons";
 import { useFileManager } from "./file-manager-store";
+import { LeoFileIcon } from "./leo-file-icon";
 import { useAgo } from "./use-ago";
 
 function FileRow({ file, folderName }: { file: FileItem; folderName: string | null }) {
@@ -61,8 +66,74 @@ function FileRow({ file, folderName }: { file: FileItem; folderName: string | nu
   );
 }
 
-/** `showFolder` labels each file with its folder; pointless inside a folder, where they all share it. */
-export function FileListView({ files, showFolder }: { files: FileItem[]; showFolder: boolean }) {
+/** A folder as a row of the same list as the files; a dropped file moves into it. */
+function FolderRow({ folder, view }: { folder: FileFolder; view: FileManagerView }) {
+  const { ref, isDropTarget } = useDroppable({
+    id: `folder:${folder.id}`,
+    type: "folder",
+    accept: "file",
+    data: { folderId: folder.id },
+  });
+  const t = useTranslations("fileManager");
+  const locale = useLocale();
+  const ago = useAgo();
+  const { base, files } = useFileManager();
+  const stats = folderStats(folder, files);
+  const Icon = isDropTarget ? FolderOpen : Folder;
+
+  return (
+    <ItemContextMenu target={{ kind: "folder", folder }}>
+      <TableRow ref={ref} className={cn(isDropTarget && "bg-primary/5 ring-2 ring-primary ring-inset")}>
+        <TableCell className="ps-0">
+          <div className="flex min-w-0 items-center gap-3">
+            <Icon className={cn("size-5 shrink-0", isDropTarget ? "text-primary" : "text-muted-foreground")} />
+            <Link
+              href={folderHref(folder.id, view, base)}
+              className="max-w-72 truncate font-medium hover:underline"
+              dir="auto"
+            >
+              {folder.name}
+            </Link>
+            <span className="hidden text-muted-foreground text-xs sm:inline">
+              {t("folders.fileCount", { count: stats.count })}
+            </span>
+            {folder.leo ? (
+              <Badge variant="secondary" title={t("folders.leoReadsAll")}>
+                <LeoFileIcon />
+                Leo
+              </Badge>
+            ) : null}
+          </div>
+        </TableCell>
+        <TableCell className="hidden text-muted-foreground md:table-cell">{ago(stats.updated)}</TableCell>
+        <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
+          {formatBytes(locale, stats.bytes)}
+        </TableCell>
+        <TableCell>
+          <div className="flex items-center justify-end">
+            <ItemActionsButton target={{ kind: "folder", folder }} />
+          </div>
+        </TableCell>
+      </TableRow>
+    </ItemContextMenu>
+  );
+}
+
+/**
+ * `showFolder` labels each file with its folder; pointless inside a folder, where they all share it.
+ * `showFolders` puts the folders first in the same table, so the page has one list rather than two sections.
+ */
+export function FileListView({
+  files,
+  showFolder,
+  showFolders,
+  view,
+}: {
+  files: FileItem[];
+  showFolder: boolean;
+  showFolders?: boolean;
+  view: FileManagerView;
+}) {
   const t = useTranslations("fileManager");
   const common = useTranslations("common");
   const { folders } = useFileManager();
@@ -82,6 +153,9 @@ export function FileListView({ files, showFolder }: { files: FileItem[]; showFol
         </TableRow>
       </TableHeader>
       <TableBody>
+        {showFolders
+          ? folders.map((folder) => <FolderRow key={folder.id} folder={folder} view={view} />)
+          : null}
         {files.map((file) => (
           <FileRow key={file.id} file={file} folderName={folderName(file)} />
         ))}
