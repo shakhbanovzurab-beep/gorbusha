@@ -29,9 +29,9 @@ function MessageMeta({
       {message.editedAt ? <span className="opacity-80">изм.</span> : null}
       {mine ? (
         message.read ? (
-          <CheckCheck className="size-3.5" aria-label="Прочитано" />
+          <CheckCheck className="size-3.5 shrink-0" aria-label="Прочитано" />
         ) : (
-          <Check className="size-3.5" aria-label="Отправлено" />
+          <Check className="size-3.5 shrink-0" aria-label="Отправлено" />
         )
       ) : null}
       {message.kind === "audio" || message.kind === "videoNote" ? (
@@ -140,7 +140,9 @@ export function MessageBubble({
   return (
     <div
       className={cn(
-        "flex animate-in duration-200 fade-in-0 slide-in-from-bottom-1",
+        // Полная ширина строки: иначе `max-w-[82%]` у пузыря считается от ширины, которую сам текст
+        // и задаёт, и сообщение ломается на 3–4 символа.
+        "flex w-full animate-in duration-200 fade-in-0 slide-in-from-bottom-1",
         mine ? "justify-end" : "justify-start",
       )}
     >
