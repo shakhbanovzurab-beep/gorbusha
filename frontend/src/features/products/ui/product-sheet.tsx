@@ -7,10 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
-
-import { readCatalogProduct } from "../model/catalog-api";
 import type { MarkupKind, MarkupOverride } from "@/features/prices/domain/markup";
 
+import { readCatalogProduct } from "../model/catalog-api";
 import { CATEGORY_LABELS, markupLabel, money, shortDate } from "./format";
 import { ProductOffers } from "./product-offers";
 
