@@ -5,10 +5,12 @@ export function parseNotesView(value: unknown): NotesView {
 }
 
 /** Builds a Notes library URL that keeps the folder filter and the chosen layout together. */
+/** The Notes library is a view of Meetings now; `layout` keeps the note layout apart from the view. */
 export function buildNotesHref({ folder, view }: { folder?: string; view: NotesView }) {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({ view: "notes" });
   if (folder) params.set("folder", folder);
-  if (view !== "timeline") params.set("view", view);
-  const query = params.toString();
-  return query ? `/app/notes?${query}` : "/app/notes";
+  if (view !== "timeline") params.set("layout", view);
+  return `/app/meetings?${params.toString()}`;
 }
+
+export const noteDetailHref = (id: string) => `/app/meetings/notes/${encodeURIComponent(id)}`;

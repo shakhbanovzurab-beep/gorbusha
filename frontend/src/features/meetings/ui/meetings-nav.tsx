@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { CalendarClock, History, LayoutList, Radio } from "lucide-react";
+import { CalendarClock, History, LayoutList, NotebookPen, Radio } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { Link } from "@/lib/navigation";
@@ -14,6 +14,7 @@ const FILTERS: { view: MeetingsView; icon: typeof LayoutList }[] = [
   { view: "upcoming", icon: CalendarClock },
   { view: "live", icon: Radio },
   { view: "past", icon: History },
+  { view: "notes", icon: NotebookPen },
 ];
 const ITEMS = FILTERS.filter((item) => SCHEDULE_SERVED || item.view !== "upcoming");
 
@@ -24,10 +25,11 @@ export function MeetingsNav({
   basePath = "/app/meetings",
 }: {
   view: MeetingsView | null;
-  counts: Record<MeetingsView, number> | null;
+  counts: Partial<Record<MeetingsView, number>> | null;
   basePath?: string;
 }) {
   const t = useTranslations("meetings");
+  const notes = useTranslations("notes");
   const format = useFormatter();
   return (
     <nav aria-label={t("filters")} className="-mx-1 overflow-x-auto px-1 lg:mx-0 lg:overflow-visible lg:px-0">
@@ -49,7 +51,7 @@ export function MeetingsNav({
                 )}
               >
                 <Icon className="size-4" aria-hidden="true" />
-                {t(`views.${item}`)}
+                {item === "notes" ? notes("meta.title") : t(`views.${item}`)}
                 {item === "live" && count ? (
                   <span className="size-1.5 rounded-full bg-destructive" aria-hidden="true" />
                 ) : null}

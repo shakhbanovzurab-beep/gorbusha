@@ -16,7 +16,7 @@ const BY_PREFIX: readonly [prefix: string, set: SuggestionSet][] = [
   ["/app/calendar", "calendar"],
   ["/app/kanban", "kanban"],
   ["/app/meetings", "meetings"],
-  ["/app/notes", "notes"],
+  ["/app/meetings?view=notes", "notes"],
   ["/app/file-manager", "fileManager"],
 ];
 

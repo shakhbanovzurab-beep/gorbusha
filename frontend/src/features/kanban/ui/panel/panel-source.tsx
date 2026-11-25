@@ -54,7 +54,7 @@ export function PanelSource({ source }: { source: TaskSource }) {
     <p className="flex items-center gap-2 text-muted-foreground text-sm">
       <Video className="size-4 shrink-0" aria-hidden="true" />
       <Link
-        href={`/app/notes/${encodeURIComponent(source.meeting.id)}`}
+        href={`/app/meetings/notes/${encodeURIComponent(source.meeting.id)}`}
         className="underline-offset-4 hover:text-foreground hover:underline"
       >
         {t("source.meeting", { meeting: source.meeting.title, date })}

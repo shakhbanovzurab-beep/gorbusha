@@ -26,7 +26,7 @@ export function RecentMeetingCard({ meeting, now }: { meeting: Meeting; now: num
           <h3 dir="auto" className="truncate font-medium">
             {noteId ? (
               <Link
-                href={`/app/notes/${noteId}`}
+                href={`/app/meetings/notes/${noteId}`}
                 className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
               >
                 {meeting.title}

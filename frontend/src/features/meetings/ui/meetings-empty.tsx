@@ -10,13 +10,13 @@ const STATES = {
   none: { icon: Video, action: { href: "/app/calendar", labelKey: "schedule", icon: CalendarPlus } },
   upcoming: { icon: CalendarPlus, action: { href: "/app/calendar", labelKey: "schedule", icon: CalendarPlus } },
   live: { icon: VideoOff, action: null },
-  past: { icon: History, action: { href: "/app/notes", labelKey: "upload", icon: Upload } },
+  past: { icon: History, action: { href: "/app/meetings?view=notes", labelKey: "upload", icon: Upload } },
 } as const;
 
 export function MeetingsEmpty({
   kind,
   calendarHref = "/app/calendar",
-  notesHref = "/app/notes",
+  notesHref = "/app/meetings?view=notes",
 }: {
   kind: keyof typeof STATES;
   calendarHref?: string;

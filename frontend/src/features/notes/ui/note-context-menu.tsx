@@ -53,7 +53,7 @@ export function NoteContextMenu({
   const common = useTranslations("common");
   const router = useRouter();
   const transcript = useTranscriptDownload();
-  const href = `/app/notes/${note.id}`;
+  const href = `/app/meetings/notes/${note.id}`;
 
   const copyLink = async () => {
     try {

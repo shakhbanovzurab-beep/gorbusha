@@ -13,7 +13,7 @@ const HOME = "/app/dashboard";
 
 // Section names come from the shell's navigation catalog, so they read as they do in the sidebar.
 const SHORTCUTS = [
-  { href: "/app/notes", key: "nav.notes", icon: NotebookPen },
+  { href: "/app/meetings?view=notes", key: "nav.notes", icon: NotebookPen },
   { href: "/app/calendar", key: "nav.calendar", icon: CalendarDays },
   { href: "/app/kanban", key: "nav.kanban", icon: KanbanSquare },
   { href: "/app/support", key: "userMenu.support", icon: LifeBuoy },

@@ -44,7 +44,7 @@ export function NoteRow({ note, folder }: NoteRowProps) {
       <div className="flex min-w-0 flex-col gap-0.5">
         <h3 className="flex min-w-0 items-center gap-2 font-medium text-sm">
           <Link
-            href={`/app/notes/${note.id}`}
+            href={`/app/meetings/notes/${note.id}`}
             dir="auto"
             className="truncate outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
           >

@@ -41,7 +41,7 @@ export function NoteDetail({ note, actions, renderActionItems, meta, moment }: N
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-6" aria-labelledby="note-title">
       <header className="flex flex-col gap-3">
         <Button variant="ghost" size="sm" className="-ms-2 w-fit text-muted-foreground" asChild>
-          <Link href="/app/notes">
+          <Link href="/app/meetings?view=notes">
             <ArrowLeft data-icon="inline-start" className="rtl:-scale-x-100" />
             {t("back")}
           </Link>

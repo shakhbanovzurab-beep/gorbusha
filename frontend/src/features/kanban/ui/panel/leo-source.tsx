@@ -50,7 +50,7 @@ export function LeoSource({ source }: { source: TaskSource }) {
         ) : null}
         {meeting ? (
           <Button asChild variant="outline" size="sm" className="self-start">
-            <Link href={`/app/notes/${encodeURIComponent(meeting.id)}?t=${seconds}`}>
+            <Link href={`/app/meetings/notes/${encodeURIComponent(meeting.id)}?t=${seconds}`}>
               <ExternalLink data-icon="inline-start" className="rtl:-scale-x-100" />
               {t("leo.open")}
             </Link>

@@ -33,7 +33,14 @@ export const userPanelRoutes: RouteObject[] = [
       { path: "whiteboards", ...page(() => import("../pages/user/whiteboards")) },
       { path: "whiteboards/:id", ...page(() => import("../pages/user/whiteboard")) },
       { path: "meetings", ...page(() => import("../pages/user/meetings")) },
-      { path: "notes", ...page(() => import("../pages/user/notes")) },
+      {
+        path: "meetings/notes/:id",
+        ...pageWithData(
+          () => import("../pages/user/note-loader"),
+          () => import("../pages/user/note"),
+        ),
+      },
+      redirectRoute("notes", "/app/meetings?view=notes"),
       {
         path: "notes/:id",
         ...pageWithData(

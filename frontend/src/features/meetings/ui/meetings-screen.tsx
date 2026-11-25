@@ -6,8 +6,11 @@ import { useTranslations } from "use-intl";
 
 import { LoadError } from "@/components/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
+import { parseNotesView } from "@/features/notes/domain/notes-href";
+import { NotesScreen } from "@/features/notes/ui/notes-screen";
 import { MeetingAllowance } from "@/features/upgrade/ui/meeting-allowance";
 import { useNow } from "@/hooks/use-now";
+import { useSearchParams } from "@/lib/navigation";
 
 import { bucketMeetings, type MeetingsView } from "../domain/meeting";
 import { meetingsResourceFor, ROOMS_SERVED, SCHEDULE_SERVED, useMeetings } from "../model/meetings-resource";
@@ -48,15 +51,20 @@ export function MeetingsScreen({
   const state = useMeetings(scope);
   const resource = meetingsResourceFor(scope);
   const now = useNow();
+  const params = useSearchParams();
+  const notesFolder = params.get("folder") ?? undefined;
+  const notesLayout = parseNotesView(params.get("layout"));
 
-  let counts: Record<MeetingsView, number> | null = null;
+  let counts: Partial<Record<MeetingsView, number>> | null = null;
   let body: ReactNode = <Loading />;
   if (state.status === "error")
     body = (
       // The meetings load in the browser, with no reason worded by a server: say what to do instead.
       <LoadError title={t("loadFailed")} message={t("loadFailedHint")} onRetry={() => void resource.refresh()} />
     );
-  else if (state.status === "ready" && now !== null) {
+  else if (view === "notes") {
+    body = <NotesScreen activeFolderId={notesFolder} view={notesLayout} />;
+  } else if (state.status === "ready" && now !== null) {
     const buckets = bucketMeetings(state.data, now);
     counts = {
       all: state.data.length,

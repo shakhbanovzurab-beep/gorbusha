@@ -40,7 +40,7 @@ export function LiveMeetingCard({ meeting, now }: { meeting: Meeting; now: numbe
       </div>
       {recording ? (
         <Button asChild size="lg" variant="outline" className="shrink-0">
-          <Link href={`/app/notes/${recording.noteId}`}>
+          <Link href={`/app/meetings/notes/${recording.noteId}`}>
             {t("openRecording")}
             <ArrowRight data-icon="inline-end" className="rtl:-scale-x-100" />
           </Link>

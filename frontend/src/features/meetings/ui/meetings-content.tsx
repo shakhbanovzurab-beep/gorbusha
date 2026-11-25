@@ -74,7 +74,7 @@ const RecentGrid = ({ meetings, now }: { meetings: Meeting[]; now: number }) => 
 const emptyHrefs = (basePath: string) =>
   basePath.startsWith("/store")
     ? { calendarHref: "/store/calendar", notesHref: "/store/file-manager" }
-    : { calendarHref: "/app/calendar", notesHref: "/app/notes" };
+    : { calendarHref: "/app/calendar", notesHref: "/app/meetings?view=notes" };
 
 const LiveList = ({ meetings, now }: { meetings: Meeting[]; now: number }) => (
   <div className="flex flex-col gap-3">
@@ -146,6 +146,7 @@ export function MeetingsContent({
   now: number;
   basePath?: string;
 }) {
+  if (view === "notes") return null;
   if (view === "all") return <Overview buckets={buckets} now={now} basePath={basePath} />;
   if (view === "live")
     return buckets.live.length > 0 ? (
