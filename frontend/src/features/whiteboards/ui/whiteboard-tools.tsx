@@ -60,16 +60,13 @@ export function WhiteboardTools({
     };
   };
 
-  const png = async () => {
+  const png = () => {
     const found = scene();
     if (!found) return;
     setBusy(true);
-    try {
-      const blob = await exportToBlob({ ...found, mimeType: "image/png" });
-      download(blob, `${title || "board"}.png`);
-    } finally {
-      setBusy(false);
-    }
+    void exportToBlob({ ...found, mimeType: "image/png" })
+      .then((blob: Blob) => download(blob, `${title || "board"}.png`))
+      .finally(() => setBusy(false));
   };
 
   const json = () => {
@@ -86,7 +83,7 @@ export function WhiteboardTools({
   return (
     <div className="flex items-center gap-2">
       <span className="text-muted-foreground text-xs">{save}</span>
-      <Button variant="outline" size="sm" disabled={busy} onClick={() => void png()}>
+      <Button variant="outline" size="sm" disabled={busy} onClick={png}>
         <ImageIcon data-icon="inline-start" />
         PNG
       </Button>

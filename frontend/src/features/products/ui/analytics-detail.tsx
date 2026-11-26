@@ -1,15 +1,15 @@
-import { CartesianGrid, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis, ZAxis } from "recharts";
-
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import type { Opportunity, ScatterPoint } from "../model/catalog-analytics";
 import { integer, money } from "./format";
+import { useRecharts } from "./recharts-provider";
 
 const SCATTER: ChartConfig = { margin: { label: "Маржа, %", color: "var(--chart-2)" } };
 const COMPACT = new Intl.NumberFormat("ru-RU", { notation: "compact", maximumFractionDigits: 1 });
 
 export function PriceMarginScatter({ data }: { data: ScatterPoint[] }) {
+  const { CartesianGrid, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis, ZAxis } = useRecharts();
   return (
     <ChartContainer config={SCATTER} className="aspect-auto h-72 w-full">
       <ScatterChart margin={{ top: 12, right: 16, bottom: 8, left: 0 }}>

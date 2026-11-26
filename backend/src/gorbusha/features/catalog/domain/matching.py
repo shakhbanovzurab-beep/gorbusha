@@ -209,13 +209,10 @@ def _storage_and_ram(name: str) -> tuple[str | None, str | None]:
     return storage, ram
 
 
-def identity(name: str, brand: str | None = None) -> Identity:
-    """The normal form of a name, with the attributes that guard a match."""
-    normalized = normalize(name)
-    storage, ram = _storage_and_ram(normalized)
-    tokens = frozenset(TOKEN.findall(normalized))
-    colors = frozenset(color for color in COLORS if color in normalized)
-    qualifiers = tokens & QUALIFIERS
+def _without_storage_and_ram(
+    tokens: frozenset[str], storage: str | None, ram: str | None
+) -> frozenset[str]:
+    """Drop the storage size and RAM tokens the attributes already carry."""
     if storage:
         size = storage.split()[0]
         tokens = frozenset(
@@ -223,20 +220,36 @@ def identity(name: str, brand: str | None = None) -> Identity:
         )
     if ram:
         tokens = frozenset(token for token in tokens if not token.startswith(f"{ram}+"))
-    numbers = frozenset(
-        token
-        for token in tokens
-        if token.isdigit() and token not in {storage.split()[0] if storage else "", ram or ""}
-    )
-    brand_name = (brand or "").strip().casefold() or brand_of(name) or None
+    return tokens
+
+
+def _numbers(tokens: frozenset[str], storage: str | None, ram: str | None) -> frozenset[str]:
+    """The digits that are neither the storage size nor the RAM."""
+    excluded = {storage.split()[0] if storage else "", ram or ""}
+    return frozenset(token for token in tokens if token.isdigit() and token not in excluded)
+
+
+def _brand(name: str, brand: str | None) -> str | None:
+    """The brand given by the sheet or implied by the name."""
+    return (brand or "").strip().casefold() or brand_of(name) or None
+
+
+def identity(name: str, brand: str | None = None) -> Identity:
+    """The normal form of a name, with the attributes that guard a match."""
+    normalized = normalize(name)
+    storage, ram = _storage_and_ram(normalized)
+    found = frozenset(TOKEN.findall(normalized))
+    qualifiers = found & QUALIFIERS
+    tokens = _without_storage_and_ram(found, storage, ram)
+    numbers = _numbers(tokens, storage, ram)
     words = tokens - BRAND_WORDS - GENERIC - qualifiers - numbers
     return Identity(
         normalized=normalized,
         tokens=frozenset(word for word in words if word),
-        brand=brand_name,
+        brand=_brand(name, brand),
         storage=storage,
         ram=ram,
-        colors=colors,
+        colors=frozenset(color for color in COLORS if color in normalized),
         qualifiers=qualifiers,
         numbers=numbers,
     )

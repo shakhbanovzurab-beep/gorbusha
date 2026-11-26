@@ -249,17 +249,17 @@ class LiveKitServer:
         try:
             answer = await call
         except (aiohttp.ClientError, TimeoutError) as error:
-            self._failed(operation, started, "unreachable", type(error).__qualname__)
+            _failed(self._metrics, operation, started, "unreachable", type(error).__qualname__)
             raise VideoUnavailableError from error
         except ServerError as error:
             if error.status >= FIRST_SERVER_ERROR:
-                self._failed(operation, started, "server_error", error.code)
+                _failed(self._metrics, operation, started, "server_error", error.code)
                 raise VideoUnavailableError from error
             if error.code == NOT_FOUND:
                 # Комнаты уже нет — обычный ответ, решает вызывающий; не авария.
                 self._metrics.called(operation, NOT_FOUND, _since(started))
                 raise
-            self._failed(operation, started, "refused", error.code)
+            _failed(self._metrics, operation, started, "refused", error.code)
             raise
         self._metrics.called(operation, "ok", _since(started))
         return answer
@@ -273,11 +273,13 @@ class LiveKitServer:
             raise
         return True
 
-    def _failed(self, operation: str, started: float, outcome: str, reason: str) -> None:
-        self._metrics.called(operation, outcome, _since(started))
-        log.warning(
-            "LiveKit не выполнил вызов", operation=operation, outcome=outcome, reason=reason
-        )
+
+def _failed(
+    metrics: LiveKitMetrics, operation: str, started: float, outcome: str, reason: str
+) -> None:
+    """Count a failed SFU call and log why the metrics say it failed."""
+    metrics.called(operation, outcome, _since(started))
+    log.warning("LiveKit не выполнил вызов", operation=operation, outcome=outcome, reason=reason)
 
 
 def _since(started: float) -> float:

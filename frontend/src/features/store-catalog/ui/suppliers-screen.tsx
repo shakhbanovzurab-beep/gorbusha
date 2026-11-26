@@ -30,6 +30,12 @@ const SORT_LABELS: Record<SupplierSort, string> = {
   name: "По названию",
 };
 
+/** Справочник поставщиков и рыночные строки одной пачкой. */
+async function loadDirectory(): Promise<{ directory: SupplierProfile[]; market: StoreProductRow[] }> {
+  const [directory, market] = await Promise.all([listMarketSuppliers(), listMarket()]);
+  return { directory, market };
+}
+
 /** The real supplier directory of the platform, loaded from the market and kept in sync on focus. */
 export function SuppliersScreen() {
   const params = useSearchParams();
@@ -41,26 +47,26 @@ export function SuppliersScreen() {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<SupplierProfile | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [directory, market] = await Promise.all([listMarketSuppliers(), listMarket()]);
-      setSuppliers(directory);
-      setRows(market);
-      setSelected((current) => (current ? (directory.find((item) => item.id === current.id) ?? null) : null));
-    } catch {
-      toast.error("Не удалось загрузить поставщиков");
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback((showSpinner: boolean) => {
+    if (showSpinner) setLoading(true);
+    return loadDirectory()
+      .then(({ directory, market }) => {
+        setSuppliers(directory);
+        setRows(market);
+        setSelected((current) => (current ? (directory.find((item) => item.id === current.id) ?? null) : null));
+      })
+      .catch(() => toast.error("Не удалось загрузить поставщиков"))
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
-    void load();
+    // Начальная загрузка: состояние приходит из сети, а не вычисляется из props.
+    // react-doctor-disable-next-line react-hooks-js/set-state-in-effect
+    void load(false);
   }, [load]);
 
   // Возвращение на вкладку подтягивает свежие прайсы и новых поставщиков.
-  useRefreshOnFocus(() => void load());
+  useRefreshOnFocus(() => void load(true));
 
   const cities = useMemo(
     () =>
@@ -148,7 +154,7 @@ export function SuppliersScreen() {
           </SelectContent>
         </Select>
         <SortSelect value={sort} onChange={setSort} options={SORT_LABELS} className="w-52" />
-        <Button type="button" variant="outline" onClick={() => void load()} disabled={loading}>
+        <Button type="button" variant="outline" onClick={() => void load(true)} disabled={loading}>
           <RefreshCw className={loading ? "animate-spin" : undefined} />
           Обновить
         </Button>

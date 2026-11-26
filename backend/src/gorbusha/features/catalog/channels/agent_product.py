@@ -21,8 +21,8 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.catalog.application.catalog_reads import CatalogReads
-from gorbusha.features.catalog.application.market_reads import MarketReads
+from gorbusha.features.catalog.application.catalog_reads import CatalogDetailFacts, CatalogReads
+from gorbusha.features.catalog.application.market_reads import MarketDetailFacts, MarketReads
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
 TOOLSET: Final = "catalog"
@@ -104,6 +104,76 @@ async def _kind(
     return None if facts is None else facts.kind
 
 
+def _own_detail(found: CatalogDetailFacts) -> ProductDetail:
+    """A supplier's product with cost, sale, margin and its offer history."""
+    return ProductDetail(
+        key=found.key,
+        name=found.name,
+        brand=found.brand,
+        storage=found.storage,
+        category=found.category,
+        purchase=found.purchase,
+        sale=found.sale,
+        margin=found.margin,
+        margin_percent=found.margin_percent,
+        markup_kind=found.markup_kind,
+        markup_value=found.markup_value,
+        stock=found.stock,
+        currency=None,
+        supplier=None,
+        supplier_city=None,
+        supplier_rating=None,
+        delivery_days=None,
+        offers=[
+            ProductOffer(
+                vendor=offer.vendor,
+                price=offer.price,
+                stock=offer.stock,
+                sku=offer.sku,
+                country=offer.country,
+                uploaded_at=offer.uploaded_at,
+            )
+            for offer in found.offers
+        ],
+        updated_at=found.updated_at,
+    )
+
+
+def _market_detail(found: MarketDetailFacts) -> ProductDetail:
+    """A store's market row with the supplier's offer."""
+    return ProductDetail(
+        key=found.key,
+        name=found.name,
+        brand=found.brand,
+        storage=found.storage,
+        category=found.category,
+        purchase=None,
+        sale=found.price,
+        margin=None,
+        margin_percent=None,
+        markup_kind=None,
+        markup_value=None,
+        stock=found.stock,
+        currency=found.currency,
+        supplier=found.supplier.name,
+        supplier_city=found.supplier.city,
+        supplier_rating=found.supplier.rating,
+        delivery_days=found.supplier.delivery_days,
+        offers=[
+            ProductOffer(
+                vendor=None,
+                price=offer.price,
+                stock=offer.stock,
+                sku=offer.sku,
+                country=offer.country,
+                uploaded_at=offer.uploaded_at,
+            )
+            for offer in found.offers
+        ],
+        updated_at=None,
+    )
+
+
 def product_tool(
     transactions: HomeTransactions, ports: PortDirectory
 ) -> ReadTool[ProductArgs, ProductDetail]:
@@ -117,74 +187,12 @@ def product_tool(
         kind = await _kind(transactions, ports, context.scope.home, org)
         try:
             if kind is AccountKind.SUPPLIER and arguments.key:
-                own_found = await own_reads.product(context.scope.home, org, arguments.key)
                 return ToolResult(
-                    ProductDetail(
-                        key=own_found.key,
-                        name=own_found.name,
-                        brand=own_found.brand,
-                        storage=own_found.storage,
-                        category=own_found.category,
-                        purchase=own_found.purchase,
-                        sale=own_found.sale,
-                        margin=own_found.margin,
-                        margin_percent=own_found.margin_percent,
-                        markup_kind=own_found.markup_kind,
-                        markup_value=own_found.markup_value,
-                        stock=own_found.stock,
-                        currency=None,
-                        supplier=None,
-                        supplier_city=None,
-                        supplier_rating=None,
-                        delivery_days=None,
-                        offers=[
-                            ProductOffer(
-                                vendor=offer.vendor,
-                                price=offer.price,
-                                stock=offer.stock,
-                                sku=offer.sku,
-                                country=offer.country,
-                                uploaded_at=offer.uploaded_at,
-                            )
-                            for offer in own_found.offers
-                        ],
-                        updated_at=own_found.updated_at,
-                    )
+                    _own_detail(await own_reads.product(context.scope.home, org, arguments.key))
                 )
             if kind is AccountKind.STORE and arguments.listing_id:
-                market_found = await market.detail(context.scope.home, arguments.listing_id)
                 return ToolResult(
-                    ProductDetail(
-                        key=market_found.key,
-                        name=market_found.name,
-                        brand=market_found.brand,
-                        storage=market_found.storage,
-                        category=market_found.category,
-                        purchase=None,
-                        sale=market_found.price,
-                        margin=None,
-                        margin_percent=None,
-                        markup_kind=None,
-                        markup_value=None,
-                        stock=market_found.stock,
-                        currency=market_found.currency,
-                        supplier=market_found.supplier.name,
-                        supplier_city=market_found.supplier.city,
-                        supplier_rating=market_found.supplier.rating,
-                        delivery_days=market_found.supplier.delivery_days,
-                        offers=[
-                            ProductOffer(
-                                vendor=None,
-                                price=offer.price,
-                                stock=offer.stock,
-                                sku=offer.sku,
-                                country=offer.country,
-                                uploaded_at=offer.uploaded_at,
-                            )
-                            for offer in market_found.offers
-                        ],
-                        updated_at=None,
-                    )
+                    _market_detail(await market.detail(context.scope.home, arguments.listing_id))
                 )
         except AppError:
             return ToolResult.failed(ToolErrorCode.NOT_FOUND)

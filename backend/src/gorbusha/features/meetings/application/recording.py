@@ -17,6 +17,7 @@ failure's code — for the alerts on failing and lost egress (§3.7, A15c).
 
 import asyncio
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from typing import Final
@@ -90,8 +91,19 @@ CHANNEL_STATES: Final = {
 }
 
 
-class Recordings:
-    """Video recordings of the owner's calls."""
+@dataclass(frozen=True, slots=True)
+class _StartPlan:
+    """What a start prepared under the lock, before the egress and its marks."""
+
+    scope: TenancyScope
+    record: RoomRecordingRecord
+    room_name: str
+    notes_on: bool
+    upgraded: bool
+
+
+class _RecordingBase:
+    """The services and clock every recording collaborator shares."""
 
     def __init__(
         self,
@@ -105,6 +117,53 @@ class Recordings:
         self._limits = limits
         self._clock = clock
 
+
+class _RecordingPorts(_RecordingBase):
+    """The calls the capture collaborators make across their split."""
+
+    async def start_automatically(self, found: FoundRoom, room_id: UUID) -> None:
+        raise NotImplementedError
+
+    async def _capture_tracks(
+        self, scope: TenancyScope, recording_id: UUID, room_name: str, home: Home
+    ) -> None:
+        raise NotImplementedError
+
+    async def _active(self, session: AsyncSession, room_id: UUID) -> RoomRecordingRecord | None:
+        raise NotImplementedError
+
+    def _target(self, home: Home, key: str | None) -> BucketTarget:
+        raise NotImplementedError
+
+    async def _settle(
+        self,
+        scope: TenancyScope,
+        recording_id: UUID,
+        state: RecordingState,
+        failure: RecordingFailure | None,
+    ) -> RoomRecordingRecord:
+        raise NotImplementedError
+
+    async def _downgrade(self, scope: TenancyScope, recording_id: UUID) -> None:
+        raise NotImplementedError
+
+    async def _stop_channels(self, scope: TenancyScope, recording_id: UUID) -> None:
+        raise NotImplementedError
+
+    async def _recent(self, session: AsyncSession, room_id: UUID) -> RoomRecordingRecord | None:
+        raise NotImplementedError
+
+    async def _stop_egresses(self, egresses: list[str]) -> None:
+        raise NotImplementedError
+
+    @staticmethod
+    async def _room_name(session: AsyncSession, room_id: UUID) -> str:
+        raise NotImplementedError
+
+
+class _RecordingStart(_RecordingPorts):
+    """Starting and stopping the owner's capture."""
+
     async def start(
         self, person: Person, room_id: UUID, *, video: bool = True
     ) -> RoomRecordingRecord:
@@ -114,31 +173,40 @@ class Recordings:
         capture with `video=False` and keep only the voices, the channels of each microphone.
         """
         running = len(await self._server.egresses())
+        plan = await self._prepare_start(person, room_id, video=video, running=running)
+        if video:
+            await self._start_video(plan, person)
+        # Метка «идёт запись» — только у видео: голоса для заметок людям не показываются.
+        marks = RoomMarks(notes=plan.notes_on, recording=video)
+        await self._server.set_metadata(
+            plan.room_name, room_metadata(room_id, person.user_id, marks)
+        )
+        await self._capture_tracks(plan.scope, plan.record.id, plan.room_name, person.home)
+        log.info(
+            "Запись звонка начата",
+            room_id=str(room_id),
+            recording_id=str(plan.record.id),
+            video=video,
+        )
+        return plan.record
+
+    async def _prepare_start(
+        self, person: Person, room_id: UUID, *, video: bool, running: int
+    ) -> _StartPlan:
+        """Lock the room, check the refusal order and prepare the row before the egress."""
         async with self._transactions.begin(person.scope(), read_only=True) as session:
             room = await owned_room(session, person.user_id, room_id, account_id=person.account_id)
         scope = TenancyScope(person.home, person.user_id, room.org_id)
-        upgraded: RoomRecordingRecord | None = None
         async with self._transactions.begin(scope) as session:
             room = await owned_room(
                 session, person.user_id, room_id, account_id=person.account_id, lock=True
             )
             active = await self._active(session, room_id)
             call_live = await live_call(session, room_id) is not None
-            # Голоса уже пишутся для заметок: «записать встречу» добавляет к ним видео.
-            if video and active is not None and not active.video and room.state == "open":
-                if not call_live:
-                    raise AppError(
-                        RecordingRefusal.NO_LIVE_CALL.value,
-                        REFUSAL_STATUS[RecordingRefusal.NO_LIVE_CALL],
-                    )
-                active.video = True
-                active.state = RecordingState.STARTING.value
-                active.s3_key = self._ports.get(WRITTEN_FILES).key_for(
-                    person.user_id, active.id
-                )
-                upgraded = active
-                refusal = None
-            else:
+            upgraded = (
+                self._upgrade_if_asked(person, room, active, call_live=call_live) if video else None
+            )
+            if upgraded is None:
                 refusal = start_refusal(
                     StartFacts(
                         is_owner=True, room_open=room.state == "open",
@@ -148,53 +216,71 @@ class Recordings:
                         platform_concurrent=self._limits.concurrent,
                     )
                 )  # fmt: skip
-            if refusal is not None:
-                raise AppError(refusal.value, REFUSAL_STATUS[refusal])
-            if upgraded is None:
-                record = RoomRecordingRecord(
-                    id=new_id(), room_id=room_id, owner_id=person.user_id, org_id=room.org_id,
-                    state=(
-                        RecordingState.STARTING.value if video else RecordingState.ACTIVE.value
-                    ),
-                    started_at=self._clock(), video=video,
-                )  # fmt: skip
-                if video:
-                    record.s3_key = self._ports.get(WRITTEN_FILES).key_for(
-                        person.user_id, record.id
-                    )
+                if refusal is not None:
+                    raise AppError(refusal.value, REFUSAL_STATUS[refusal])
+                record = self._new_record(person, room_id, room.org_id, video=video)
                 session.add(record)
             else:
                 record = upgraded
-            lk_room_name, notes_on = room.lk_room_name, room.notes_on
+            return _StartPlan(scope, record, room.lk_room_name, room.notes_on, upgraded is not None)
+
+    def _upgrade_if_asked(
+        self,
+        person: Person,
+        room: RoomRecord,
+        active: RoomRecordingRecord | None,
+        *,
+        call_live: bool,
+    ) -> RoomRecordingRecord | None:
+        """Add video to a voices-only capture, or None when this is not that case."""
+        # Голоса уже пишутся для заметок: «записать встречу» добавляет к ним видео.
+        if active is None or active.video or room.state != "open":
+            return None
+        if not call_live:
+            raise AppError(
+                RecordingRefusal.NO_LIVE_CALL.value,
+                REFUSAL_STATUS[RecordingRefusal.NO_LIVE_CALL],
+            )
+        active.video = True
+        active.state = RecordingState.STARTING.value
+        active.s3_key = self._ports.get(WRITTEN_FILES).key_for(person.user_id, active.id)
+        return active
+
+    def _new_record(
+        self, person: Person, room_id: UUID, org_id: UUID | None, *, video: bool
+    ) -> RoomRecordingRecord:
+        """The row a new capture starts with, before its egress is asked for."""
+        record = RoomRecordingRecord(
+            id=new_id(), room_id=room_id, owner_id=person.user_id, org_id=org_id,
+            state=(RecordingState.STARTING.value if video else RecordingState.ACTIVE.value),
+            started_at=self._clock(), video=video,
+        )  # fmt: skip
         if video:
-            target = self._target(person.home, record.s3_key)
-            try:
-                egress_id = await self._server.record(lk_room_name, target)
-            except AppError:
-                if upgraded is None:
-                    await self._settle(
-                        scope, record.id, RecordingState.FAILED, RecordingFailure.START_REFUSED
-                    )
-                else:
-                    await self._downgrade(scope, record.id)
-                raise
-            async with self._transactions.begin(scope) as session:
-                await session.execute(
-                    update(RoomRecordingRecord)
-                    .where(RoomRecordingRecord.id == record.id)
-                    .values(egress_id=egress_id)
-                )
-        # Метка «идёт запись» — только у видео: голоса для заметок людям не показываются.
-        marks = RoomMarks(notes=notes_on, recording=video)
-        await self._server.set_metadata(lk_room_name, room_metadata(room_id, person.user_id, marks))
-        await self._capture_tracks(scope, record.id, lk_room_name, person.home)
-        log.info(
-            "Запись звонка начата",
-            room_id=str(room_id),
-            recording_id=str(record.id),
-            video=video,
-        )
+            record.s3_key = self._ports.get(WRITTEN_FILES).key_for(person.user_id, record.id)
         return record
+
+    async def _start_video(self, plan: _StartPlan, person: Person) -> None:
+        """Ask the SFU for the composite and record its egress id on the row."""
+        target = self._target(person.home, plan.record.s3_key)
+        try:
+            egress_id = await self._server.record(plan.room_name, target)
+        except AppError:
+            if plan.upgraded:
+                await self._downgrade(plan.scope, plan.record.id)
+            else:
+                await self._settle(
+                    plan.scope,
+                    plan.record.id,
+                    RecordingState.FAILED,
+                    RecordingFailure.START_REFUSED,
+                )
+            raise
+        async with self._transactions.begin(plan.scope) as session:
+            await session.execute(
+                update(RoomRecordingRecord)
+                .where(RoomRecordingRecord.id == plan.record.id)
+                .values(egress_id=egress_id)
+            )
 
     async def start_automatically(self, found: FoundRoom, room_id: UUID) -> None:
         """Start recording for a room that takes notes when its call is already live.
@@ -246,6 +332,10 @@ class Recordings:
         await self._stop_channels(scope, recording_id)
         if not video:
             await self._settle(scope, recording_id, RecordingState.ENDING, None)
+
+
+class _ChannelCapture(_RecordingPorts):
+    """The composite and the per-microphone channels of a running capture."""
 
     async def on_report(self, found: FoundRoom, report: EgressReport) -> None:
         """Move the recording of the egress forward; its first `complete` becomes a file."""
@@ -385,9 +475,7 @@ class Recordings:
                 await session.execute(
                     select(RoomRecordingRecord, RoomRecord.lk_room_name)
                     .join(RoomRecord, RoomRecord.id == RoomRecordingRecord.room_id)
-                    .where(
-                        RoomRecordingRecord.state.in_([state.value for state in ACTIVE_STATES])
-                    )
+                    .where(RoomRecordingRecord.state.in_([state.value for state in ACTIVE_STATES]))
                 )
             ).all()
             stale = (
@@ -468,9 +556,7 @@ class Recordings:
                 await asyncio.sleep(0.15)
             async with self._transactions.begin(scope, read_only=True) as session:
                 record = await self._recent(session, found.room_id)
-                if record is None or record.state not in {
-                    state.value for state in ACTIVE_STATES
-                }:
+                if record is None or record.state not in {state.value for state in ACTIVE_STATES}:
                     continue
                 return record.id, await self._room_name(session, found.room_id)
         return None
@@ -496,23 +582,49 @@ class Recordings:
         record.channels = [channel.as_json() for channel in numbered(channels)]
         room = await session.get_one(RoomRecord, record.room_id)
         if not record.video and not channels:
-            # Голосов не записалось: заметкам нечего расшифровывать, и файла тоже нет.
-            record.state = RecordingState.FAILED.value
-            record.error_code = RecordingFailure.EGRESS_FAILED.value
-            record.ready_at = record.ended_at = self._clock()
-            self._metrics.recording_ended(RecordingFailure.EGRESS_FAILED)
+            self._fail_empty(record)
             return
-        channel_seconds = max((channel.duration_seconds for channel in channels), default=0)
-        seconds = record.duration_seconds or channel_seconds
+        seconds = record.duration_seconds or max(
+            (channel.duration_seconds for channel in channels), default=0
+        )
         if record.video:
-            written = WrittenFile(
-                file_id=record.id, user_id=record.owner_id,
-                name=recording_file_name(room.title, record.started_at),
-                content_type=CONTENT_TYPE, size_bytes=record.size_bytes or 0,
-                folder_name="Встречи",
-            )  # fmt: skip
-            record.file_id = await self._ports.get(WRITTEN_FILES).adopt(session, written)
-            seconds = record.duration_seconds or seconds
+            seconds = await self._adopt_recording(session, record, room, seconds)
+        await self._publish(session, found, room, record, seconds)
+
+    def _fail_empty(self, record: RoomRecordingRecord) -> None:
+        """A voices-only capture that recorded no channel has nothing to publish."""
+        # Голосов не записалось: заметкам нечего расшифровывать, и файла тоже нет.
+        record.state = RecordingState.FAILED.value
+        record.error_code = RecordingFailure.EGRESS_FAILED.value
+        record.ready_at = record.ended_at = self._clock()
+        self._metrics.recording_ended(RecordingFailure.EGRESS_FAILED)
+
+    async def _adopt_recording(
+        self,
+        session: AsyncSession,
+        record: RoomRecordingRecord,
+        room: RoomRecord,
+        seconds: int,
+    ) -> int:
+        """Adopt the composite MP4 into File Manager and answer its duration."""
+        written = WrittenFile(
+            file_id=record.id, user_id=record.owner_id,
+            name=recording_file_name(room.title, record.started_at),
+            content_type=CONTENT_TYPE, size_bytes=record.size_bytes or 0,
+            folder_name="Встречи",
+        )  # fmt: skip
+        record.file_id = await self._ports.get(WRITTEN_FILES).adopt(session, written)
+        return record.duration_seconds or seconds
+
+    async def _publish(
+        self,
+        session: AsyncSession,
+        found: FoundRoom,
+        room: RoomRecord,
+        record: RoomRecordingRecord,
+        seconds: int,
+    ) -> None:
+        """Mark the recording complete and publish it to the other slices."""
         record.state = RecordingState.COMPLETE.value
         record.ready_at = self._clock()
         record.ended_at = record.ended_at or record.ready_at
@@ -526,7 +638,6 @@ class Recordings:
         )  # fmt: skip
         if not record.video:
             self._metrics.recording_ended(None)
-            return
 
     async def _channel_report(
         self, session: AsyncSession, found: FoundRoom, report: EgressReport
@@ -681,6 +792,10 @@ class Recordings:
                 for channel in channels_of(record.channels)
             ]
 
+
+class _RecordingStore(_RecordingPorts):
+    """The rows, egresses and buckets a capture reads and settles."""
+
     async def _recent(self, session: AsyncSession, room_id: UUID) -> RoomRecordingRecord | None:
         """The room's running recording, else the newest finished one: a late channel report
         still finds the recording it belongs to."""
@@ -768,6 +883,10 @@ class Recordings:
             secret=bucket.s3_secret_access_key.get_secret_value(),
             key=key or "",
         )  # fmt: skip
+
+
+class Recordings(_RecordingStart, _ChannelCapture, _RecordingStore):
+    """Video recordings of the owner's calls."""
 
 
 def microphone(source: str | None) -> bool:

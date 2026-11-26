@@ -44,6 +44,18 @@ class ResolvedRow:
     alias: str
 
 
+@dataclass(slots=True)
+class _CatalogIndex:
+    """The account's products, aliases and SKUs, read once for the file."""
+
+    by_key: dict[str, UUID]
+    aliases: dict[str, UUID]
+    by_sku: dict[str, UUID]
+    known: set[UUID]
+    pool: list[tuple[UUID, str, str | None]]
+    cache: dict[UUID, Identity]
+
+
 def _new_product(row: ParsedRow, org_id: UUID) -> tuple[UUID, dict[str, object]]:
     facts = identity(row.name, row.brand)
     product_id = new_id()
@@ -85,64 +97,104 @@ def _best(
     return best[1], best[0]
 
 
+async def _load_products(session: AsyncSession, org_id: UUID) -> list[CatalogProduct]:
+    """The account's products, read once for every row of the file."""
+    return list(
+        await session.scalars(select(CatalogProduct).where(CatalogProduct.org_id == org_id))
+    )
+
+
+async def _load_aliases(session: AsyncSession, org_id: UUID) -> dict[str, UUID]:
+    """The known names and the product each one already points to."""
+    return {
+        item.normalized: item.product_id
+        for item in await session.scalars(select(CatalogAlias).where(CatalogAlias.org_id == org_id))
+    }
+
+
+async def _load_skus(session: AsyncSession, org_id: UUID, skus: set[str]) -> dict[str, UUID]:
+    """The offers' SKUs of this account, when the file has any."""
+    if not skus:
+        return {}
+    offers = (
+        await session.execute(
+            select(ProductOffer.sku, ProductOffer.product_id).where(
+                ProductOffer.org_id == org_id, ProductOffer.sku.in_(skus)
+            )
+        )
+    ).all()
+    return {sku: product_id for sku, product_id in offers if sku is not None}
+
+
+def _known(
+    row: ParsedRow, key: str, alias: str, index: _CatalogIndex
+) -> tuple[UUID, str, Decimal] | None:
+    """The product a key, alias or SKU names, when the file may still use it."""
+    product_id = (
+        index.by_key.get(key)
+        or index.aliases.get(alias)
+        or (index.by_sku.get(row.sku) if row.sku else None)
+    )
+    if product_id is None or product_id not in index.known:
+        return None
+    method = "exact" if index.by_key.get(key) else "alias" if index.aliases.get(alias) else "sku"
+    return product_id, method, Decimal("1")
+
+
+def _fuzzy(row: ParsedRow, index: _CatalogIndex) -> tuple[UUID, str, Decimal] | None:
+    """The closest product, when the fuzzy match is confident enough."""
+    best = _best(identity(row.name, row.brand), index.pool, index.cache, row.brand)
+    if best is None:
+        return None
+    product_id, score = best
+    return product_id, "fuzzy", Decimal(str(round(score, 4)))
+
+
+def _create(
+    row: ParsedRow,
+    org_id: UUID,
+    key: str,
+    index: _CatalogIndex,
+    fresh: dict[UUID, dict[str, object]],
+) -> tuple[UUID, str, Decimal]:
+    """A new product, kept in the pool so a later row of the same file can join it."""
+    product_id, created = _new_product(row, org_id)
+    fresh[product_id] = created
+    index.known.add(product_id)
+    index.by_key[key] = product_id
+    index.pool.append((product_id, row.name, row.brand))
+    return product_id, "new", Decimal("1")
+
+
 async def resolve_rows(
     session: AsyncSession, org_id: UUID, rows: tuple[ParsedRow, ...], *, create: bool = True
 ) -> list[ResolvedRow]:
     """The product of every row, by key, alias, SKU or a guarded fuzzy match."""
-    products = list(
-        await session.scalars(select(CatalogProduct).where(CatalogProduct.org_id == org_id))
-    )
-    aliases = {
-        item.normalized: item.product_id
-        for item in await session.scalars(select(CatalogAlias).where(CatalogAlias.org_id == org_id))
-    }
-    by_key = {item.key: item.id for item in products}
-    known = {item.id for item in products}
-    pool: list[tuple[UUID, str, str | None]] = [
-        (item.id, item.name, item.brand) for item in products
-    ]
-    cache: dict[UUID, Identity] = {item.id: identity(item.name, item.brand) for item in products}
+    products = await _load_products(session, org_id)
+    aliases = await _load_aliases(session, org_id)
     skus = {row.sku for row in rows if row.sku is not None}
-    offers = (
-        (
-            await session.execute(
-                select(ProductOffer.sku, ProductOffer.product_id).where(
-                    ProductOffer.org_id == org_id, ProductOffer.sku.in_(skus)
-                )
-            )
-        ).all()
-        if skus
-        else []
+    index = _CatalogIndex(
+        by_key={item.key: item.id for item in products},
+        aliases=aliases,
+        by_sku=await _load_skus(session, org_id, skus),
+        known={item.id for item in products},
+        pool=[(item.id, item.name, item.brand) for item in products],
+        cache={item.id: identity(item.name, item.brand) for item in products},
     )
-    by_sku = {sku: product_id for sku, product_id in offers if sku is not None}
-
     resolved: list[ResolvedRow] = []
     fresh: dict[UUID, dict[str, object]] = {}
     emitted: set[UUID] = set()
     for row in rows:
         key = product_key(row.brand, row.name)
         alias = normalize(row.name)
-        product_id = (
-            by_key.get(key) or aliases.get(alias) or (by_sku.get(row.sku) if row.sku else None)
-        )
-        method = "exact" if by_key.get(key) else "alias" if aliases.get(alias) else "sku"
-        confidence = Decimal("1")
-        if product_id is not None and product_id not in known:
-            product_id = None
-        if product_id is None:
-            best = _best(identity(row.name, row.brand), pool, cache, row.brand)
-            if best is not None:
-                product_id, score = best
-                method, confidence = "fuzzy", Decimal(str(round(score, 4)))
-            elif create:
-                product_id, created = _new_product(row, org_id)
-                fresh[product_id] = created
-                known.add(product_id)
-                by_key[key] = product_id
-                pool.append((product_id, row.name, row.brand))
-                method, confidence = "new", Decimal("1")
-            else:
-                continue
+        found = _known(row, key, alias, index)
+        if found is None:
+            found = _fuzzy(row, index)
+        if found is None and create:
+            found = _create(row, org_id, key, index, fresh)
+        if found is None:
+            continue
+        product_id, method, confidence = found
         new_product = None
         if method == "new" and product_id not in emitted:
             emitted.add(product_id)

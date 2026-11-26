@@ -525,7 +525,8 @@ def build_catalog_router(  # noqa: PLR0913, PLR0917
     router = APIRouter(prefix="/v1/catalog", tags=["catalog"])
     dependency = require_prices(transactions, ports)
     _vendor_routes(router, vendors, dependency)
-    _price_list_routes(router, price_lists, dependency)
+    _price_list_read_routes(router, price_lists, dependency)
+    _price_list_write_routes(router, price_lists, dependency)
     _product_routes(router, reads, edits, dependency)
     return router
 
@@ -566,7 +567,7 @@ def _vendor_routes(router: APIRouter, vendors: Vendors, dependency: PricesDepend
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
-def _price_list_routes(
+def _price_list_read_routes(
     router: APIRouter, price_lists: PriceLists, dependency: PricesDependency
 ) -> None:
     @router.get("/price-lists")
@@ -586,6 +587,17 @@ def _price_list_routes(
         )
         return PriceListList(items=[price_list_out(item) for item in found])
 
+    @router.get("/price-lists/{price_list_id}")
+    async def read_price_list(
+        price_list_id: UUID, access: Annotated[AccountAccess, Depends(dependency)]
+    ) -> PriceListDetailOut:
+        """The list, its counts and its five latest runs."""
+        return detail_out(await price_lists.detail(access.home, access.account_id, price_list_id))
+
+
+def _price_list_write_routes(
+    router: APIRouter, price_lists: PriceLists, dependency: PricesDependency
+) -> None:
     @router.post("/price-lists", status_code=HTTPStatus.ACCEPTED)
     async def create_price_list(
         body: PriceListIn, access: Annotated[AccountAccess, Depends(dependency)]
@@ -598,13 +610,6 @@ def _price_list_routes(
             PriceListDraft(body.vendor_id, body.kind, body.upload_id, body.comment),
         )
         return price_list_out(facts)
-
-    @router.get("/price-lists/{price_list_id}")
-    async def read_price_list(
-        price_list_id: UUID, access: Annotated[AccountAccess, Depends(dependency)]
-    ) -> PriceListDetailOut:
-        """The list, its counts and its five latest runs."""
-        return detail_out(await price_lists.detail(access.home, access.account_id, price_list_id))
 
     @router.put("/price-lists/{price_list_id}/file", status_code=HTTPStatus.ACCEPTED)
     async def replace_price_list(

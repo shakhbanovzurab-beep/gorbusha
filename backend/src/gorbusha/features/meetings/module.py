@@ -14,6 +14,7 @@ A15c counts recordings by their outcome.
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import timedelta
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
@@ -47,7 +48,7 @@ from gorbusha.features.meetings.application.recording_rules import RecordingLimi
 from gorbusha.features.meetings.application.removals import Removals
 from gorbusha.features.meetings.application.rooms import RoomBook
 from gorbusha.features.meetings.application.sweep import Sweep
-from gorbusha.features.meetings.application.video_server import VideoUnavailableError
+from gorbusha.features.meetings.application.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.channels.agent_specs import SPECS
 from gorbusha.features.meetings.channels.agent_tools import MeetingTools
 from gorbusha.features.meetings.channels.http.admin_livekit import build_admin_livekit_router
@@ -64,7 +65,7 @@ from gorbusha.features.meetings.channels.tasks import PERIODIC_JOBS, task_handle
 from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
 from gorbusha.features.meetings.contracts.recordings import RECORDING_CHANNELS
 from gorbusha.features.meetings.infrastructure.broadcast_queues import BroadcastQueues
-from gorbusha.features.meetings.infrastructure.livekit_load import open_sfu_metrics
+from gorbusha.features.meetings.infrastructure.livekit_load import PrometheusLoad, open_sfu_metrics
 from gorbusha.features.meetings.infrastructure.livekit_metrics import LiveKitMetrics
 from gorbusha.features.meetings.infrastructure.livekit_server import open_video_server
 from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
@@ -91,71 +92,90 @@ async def build_meetings(services: CoreServices) -> AsyncIterator[FeatureParts]:
             if settings.configured
             else ()
         )
-        transactions, ports = services.transactions, services.ports
-        book = RoomBook(transactions, (services.effects, ports), server)
-        passes = RoomPasses(services.valkey)
-        removals = Removals(transactions, server, passes)
-        metrics = MeetingsMetrics(services.registry)
-        calls = Calls(transactions, (services.outbox, services.tasks))
-        recordings = Recordings(
-            transactions, (server, ports, services.outbox, metrics), recording_limits(services)
-        )
-        sweep = Sweep(transactions, (server, calls, ports, metrics, recordings))
-        boards = Boards(transactions, (ports, services.rate_limiter, services.objects))
-        desk = JoinDesk(
-            transactions, (server, passes, ports), meetings.meetings_room_participants_ceiling
-        )
-        facts = ServerFacts(
-            url=None if settings.livekit_url is None else str(settings.livekit_url),
-            configured=settings.configured,
-            memory_limit_mb=meetings.meetings_livekit_memory_limit_mb,
-        )
-        origin = str(services.settings.email.public_base_url)
-        queues = BroadcastQueues(services.valkey)
-        door = BroadcastDoor(transactions, (desk, server, passes, queues))
-        stage = BroadcastStage(transactions, (server, queues))
-        broadcast_chat = BroadcastChat(
-            transactions, (services.effects, services.rate_limiter, server)
-        )
-        check = PassCheck(transactions, passes)
-        yield FeatureParts(
-            http_routers=(
-                build_rooms_router((book, removals), transactions, ports, origin),
-                build_webhook_router(server, (calls, recordings), metrics),
-                build_recording_router(recordings, transactions, ports),
-                build_chat_router(
-                    Chat(transactions, (services.effects, services.rate_limiter, server)),
-                    PassCheck(transactions, passes),
-                ),
-                build_joining_router(
-                    desk, PassCheck(transactions, passes), ports, services.rate_limiter
-                ),
-                build_board_router(boards, PassCheck(transactions, passes)),
-                build_broadcasts_router(
-                    Broadcasts(transactions, (services.effects, ports, server, desk)), ports, origin
-                ),
-                build_live_router(
-                    (door, stage, broadcast_chat), desk, check, (ports, services.rate_limiter)
-                ),
-                build_live_stage_router((door, stage), desk, check),
-                build_admin_livekit_router(
-                    LiveKitWatch(server, load, facts),
-                    AdminRoomActions(transactions, (server, passes, ports), calls.find),
-                    ports,
-                ),
+        yield _parts(services, server, load, _MeetingsConfig(settings, meetings, probes))
+
+
+@dataclass(frozen=True, slots=True)
+class _MeetingsConfig:
+    """The settings and probes a built slice reads."""
+
+    settings: LiveKitSettings
+    meetings: MeetingsSettings
+    probes: tuple[DependencyProbe, ...]
+
+
+def _parts(
+    services: CoreServices,
+    server: VideoServer,
+    load: PrometheusLoad,
+    config: _MeetingsConfig,
+) -> FeatureParts:
+    """The slice's parts, built once the SFU client and its metrics are open."""
+    transactions, ports = services.transactions, services.ports
+    book = RoomBook(transactions, (services.effects, ports), server)
+    passes = RoomPasses(services.valkey)
+    removals = Removals(transactions, server, passes)
+    metrics = MeetingsMetrics(services.registry)
+    calls = Calls(transactions, (services.outbox, services.tasks))
+    recordings = Recordings(
+        transactions, (server, ports, services.outbox, metrics), recording_limits(services)
+    )
+    sweep = Sweep(transactions, (server, calls, ports, metrics, recordings))
+    boards = Boards(transactions, (ports, services.rate_limiter, services.objects))
+    desk = JoinDesk(
+        transactions,
+        (server, passes, ports),
+        config.meetings.meetings_room_participants_ceiling,
+    )
+    facts = ServerFacts(
+        url=None if config.settings.livekit_url is None else str(config.settings.livekit_url),
+        configured=config.settings.configured,
+        memory_limit_mb=config.meetings.meetings_livekit_memory_limit_mb,
+    )
+    origin = str(services.settings.email.public_base_url)
+    queues = BroadcastQueues(services.valkey)
+    door = BroadcastDoor(transactions, (desk, server, passes, queues))
+    stage = BroadcastStage(transactions, (server, queues))
+    broadcast_chat = BroadcastChat(transactions, (services.effects, services.rate_limiter, server))
+    check = PassCheck(transactions, passes)
+    return FeatureParts(
+        http_routers=(
+            build_rooms_router((book, removals), transactions, ports, origin),
+            build_webhook_router(server, (calls, recordings), metrics),
+            build_recording_router(recordings, transactions, ports),
+            build_chat_router(
+                Chat(transactions, (services.effects, services.rate_limiter, server)),
+                PassCheck(transactions, passes),
             ),
-            task_handlers=task_handlers(AccountRooms(transactions, server), calls, sweep, boards),
-            agent_tools=MeetingTools(
-                transactions, (book, ActionItems(services.effects, services.outbox), server), origin
-            ).bound(),
-            periodic_jobs=PERIODIC_JOBS,
-            subscriptions=subscriptions(services.tasks),
-            probes=probes,
-            provides=(
-                ACCOUNT_DATA_HANDLERS.bind(MeetingsAccountData(services.transactions)),
-                RECORDING_CHANNELS.bind(RecordingChannelReader()),
+            build_joining_router(
+                desk, PassCheck(transactions, passes), ports, services.rate_limiter
             ),
-        )
+            build_board_router(boards, PassCheck(transactions, passes)),
+            build_broadcasts_router(
+                Broadcasts(transactions, (services.effects, ports, server, desk)), ports, origin
+            ),
+            build_live_router(
+                (door, stage, broadcast_chat), desk, check, (ports, services.rate_limiter)
+            ),
+            build_live_stage_router((door, stage), desk, check),
+            build_admin_livekit_router(
+                LiveKitWatch(server, load, facts),
+                AdminRoomActions(transactions, (server, passes, ports), calls.find),
+                ports,
+            ),
+        ),
+        task_handlers=task_handlers(AccountRooms(transactions, server), calls, sweep, boards),
+        agent_tools=MeetingTools(
+            transactions, (book, ActionItems(services.effects, services.outbox), server), origin
+        ).bound(),
+        periodic_jobs=PERIODIC_JOBS,
+        subscriptions=subscriptions(services.tasks),
+        probes=config.probes,
+        provides=(
+            ACCOUNT_DATA_HANDLERS.bind(MeetingsAccountData(services.transactions)),
+            RECORDING_CHANNELS.bind(RecordingChannelReader()),
+        ),
+    )
 
 
 def recording_limits(services: CoreServices) -> RecordingLimits:

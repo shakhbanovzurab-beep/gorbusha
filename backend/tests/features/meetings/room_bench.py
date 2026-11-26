@@ -4,6 +4,7 @@ import uuid
 from collections.abc import AsyncIterator, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
+from typing import cast
 
 import httpx
 import pytest_asyncio
@@ -55,6 +56,7 @@ from gorbusha.features.workspaces.contracts import (
     MEMBERSHIP_READER,
     AccountKind,
     AccountMembership,
+    AccountReader,
     AccountStatus,
     Permission,
 )
@@ -310,7 +312,7 @@ async def rooms_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[Roo
             MEMBERSHIP_READER.bind(spaces),
             ENTITLEMENTS.bind(people),
             ACCOUNT_PROFILE_READER.bind(people),
-            ACCOUNT_READER.bind(people),
+            ACCOUNT_READER.bind(cast("AccountReader", people)),
         ]
     )
     registry = CollectorRegistry()

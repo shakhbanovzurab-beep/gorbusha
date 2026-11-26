@@ -9,6 +9,7 @@ the write is one transaction, so a failed run leaves the previous catalogue unto
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -23,7 +24,7 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.errors import ObjectNotFoundError
 from gorbusha.core.storage.port import ObjectStorage
-from gorbusha.features.catalog.application.product_matching import resolve_rows
+from gorbusha.features.catalog.application.product_matching import ResolvedRow, resolve_rows
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import (
     ParsedRow,
@@ -292,6 +293,101 @@ async def _replace(
     return len(rows_to_insert)
 
 
+async def _store_aliases(session: AsyncSession, org_id: UUID, resolved: list[ResolvedRow]) -> None:
+    """Keep one alias per new name, so the next import matches it exactly."""
+    known = set(
+        await session.scalars(select(CatalogAlias.normalized).where(CatalogAlias.org_id == org_id))
+    )
+    aliases: list[dict[str, Any]] = []
+    for item in resolved:
+        if item.alias in known:
+            continue
+        known.add(item.alias)
+        aliases.append(
+            {
+                "id": new_id(),
+                "org_id": org_id,
+                "product_id": item.product_id,
+                "name": item.row.name,
+                "normalized": item.alias,
+                "method": item.method,
+                "confidence": item.confidence,
+                "created_at": datetime.now(UTC),
+            }
+        )
+    await _insert_batches(session, CatalogAlias, aliases)
+
+
+def _new_offer(
+    item: ResolvedRow, org_id: UUID, record: PriceList, now: datetime, price: Decimal
+) -> ProductOffer:
+    """A priced offer for a product the vendor did not have yet."""
+    row = item.row
+    return ProductOffer(
+        id=new_id(),
+        org_id=org_id,
+        product_id=item.product_id,
+        price_list_id=record.id,
+        vendor_id=record.vendor_id,
+        price=price,
+        currency=row.currency,
+        place_kind=None if row.place is None else row.place.kind.value,
+        place_code=None if row.place is None else row.place.code,
+        place_emoji=None if row.place is None or not row.place.emoji else row.place.emoji,
+        stock=1 if row.stock is None else row.stock,
+        in_stock=True,
+        sku=row.sku,
+        source_name=row.name,
+        match_method=item.method,
+        match_confidence=item.confidence,
+        uploaded_at=now,
+    )
+
+
+def _restock_existing(offer: ProductOffer, row: ParsedRow) -> None:
+    """The stored offer takes the file's quantity and, when priced, its price."""
+    offer.stock = 1 if row.stock is None else row.stock
+    offer.in_stock = True
+    if row.price is not None:
+        offer.price = row.price
+
+
+async def _restock_offers(
+    session: AsyncSession,
+    org_id: UUID,
+    record: PriceList,
+    resolved: list[ResolvedRow],
+    outbox: EventOutbox | None,
+) -> int:
+    """Update the vendor's offers and add the priced ones it did not have."""
+    offers = list(
+        await session.scalars(
+            select(ProductOffer).where(
+                ProductOffer.org_id == org_id, ProductOffer.vendor_id == record.vendor_id
+            )
+        )
+    )
+    by_product = {offer.product_id: offer for offer in offers}
+    affected: set[UUID] = set()
+    changed = 0
+    now = datetime.now(UTC)
+    for item in resolved:
+        offer = by_product.get(item.product_id)
+        if offer is None:
+            if item.row.price is None:
+                continue
+            offer = _new_offer(item, org_id, record, now, item.row.price)
+            session.add(offer)
+            by_product[item.product_id] = offer
+        else:
+            _restock_existing(offer, item.row)
+        affected.add(item.product_id)
+        changed += 1
+    if affected:
+        await _recompute(session, org_id, affected, now, outbox)
+    return changed
+
+
 async def _restock(
     session: AsyncSession,
     org_id: UUID,
@@ -310,75 +406,8 @@ async def _restock(
         return 0
     fresh = [item.new_product for item in resolved if item.new_product is not None]
     await _insert_batches(session, CatalogProduct, fresh)
-    known_aliases = set(
-        await session.scalars(select(CatalogAlias.normalized).where(CatalogAlias.org_id == org_id))
-    )
-    aliases: list[dict[str, Any]] = []
-    for item in resolved:
-        if item.alias in known_aliases:
-            continue
-        known_aliases.add(item.alias)
-        aliases.append(
-            {
-                "id": new_id(),
-                "org_id": org_id,
-                "product_id": item.product_id,
-                "name": item.row.name,
-                "normalized": item.alias,
-                "method": item.method,
-                "confidence": item.confidence,
-                "created_at": datetime.now(UTC),
-            }
-        )
-    await _insert_batches(session, CatalogAlias, aliases)
-    offers = list(
-        await session.scalars(
-            select(ProductOffer).where(
-                ProductOffer.org_id == org_id, ProductOffer.vendor_id == record.vendor_id
-            )
-        )
-    )
-    by_product = {offer.product_id: offer for offer in offers}
-    affected: set[UUID] = set()
-    changed = 0
-    now = datetime.now(UTC)
-    for item in resolved:
-        row = item.row
-        offer = by_product.get(item.product_id)
-        if offer is None:
-            if row.price is None:
-                continue
-            offer = ProductOffer(
-                id=new_id(),
-                org_id=org_id,
-                product_id=item.product_id,
-                price_list_id=record.id,
-                vendor_id=record.vendor_id,
-                price=row.price,
-                currency=row.currency,
-                place_kind=None if row.place is None else row.place.kind.value,
-                place_code=None if row.place is None else row.place.code,
-                place_emoji=(None if row.place is None or not row.place.emoji else row.place.emoji),
-                stock=1 if row.stock is None else row.stock,
-                in_stock=True,
-                sku=row.sku,
-                source_name=row.name,
-                match_method=item.method,
-                match_confidence=item.confidence,
-                uploaded_at=now,
-            )
-            session.add(offer)
-            by_product[item.product_id] = offer
-        else:
-            offer.stock = 1 if row.stock is None else row.stock
-            offer.in_stock = True
-            if row.price is not None:
-                offer.price = row.price
-        affected.add(item.product_id)
-        changed += 1
-    if affected:
-        await _recompute(session, org_id, affected, now, outbox)
-    return changed
+    await _store_aliases(session, org_id, resolved)
+    return await _restock_offers(session, org_id, record, resolved, outbox)
 
 
 async def drop_orphan_products(session: AsyncSession, org_id: UUID, product_ids: set[UUID]) -> None:

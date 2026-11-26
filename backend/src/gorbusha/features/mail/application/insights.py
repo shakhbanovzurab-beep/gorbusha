@@ -60,13 +60,15 @@ def summary_of(message: Message) -> MailInsightSummary:
     )
 
 
-def insight_of(message: Message) -> MailInsight:
-    """A short reading of the stored message and the next action it invites."""
-    text = " ".join((message.body_text or "").split())
+def _summary(text: str, message: Message) -> tuple[str, list[str]]:
+    """The first two sentences, or the message's own hint when it has no body."""
     sentences = [item.strip() for item in SENTENCE.split(text) if item.strip()]
     summary = " ".join(sentences[:2])[:500] or message.snippet or message.subject
-    waiting = bool(WAITING.search(text)) or bool(WAITING.search(message.subject))
-    urgent = bool(URGENT.search(text)) or bool(URGENT.search(message.subject))
+    return summary, sentences
+
+
+def _labels(text: str, *, waiting: bool, urgent: bool) -> tuple[str, ...]:
+    """The labels the message earns from its words."""
     labels: list[str] = []
     if waiting:
         labels.append("reply")
@@ -76,19 +78,32 @@ def insight_of(message: Message) -> MailInsight:
         labels.append("invoice")
     if MEETING.search(text):
         labels.append("meeting")
-    next_step = None
-    draft = None
+    return tuple(labels)
+
+
+def _next_step(text: str, message: Message, *, waiting: bool) -> tuple[str | None, str | None]:
+    """The action the message invites and, for a request, a draft reply."""
     if waiting:
-        next_step = "Ответить отправителю"
-        draft = (
+        return (
+            "Ответить отправителю",
             f"Здравствуйте, {message.from_name or 'коллеги'}!\n\n"
             "Спасибо за письмо. Подтверждаю получение и вернусь с ответом в ближайшее время.\n\n"
-            "С уважением"
+            "С уважением",
         )
-    elif INVOICE.search(text):
-        next_step = "Проверить счёт и оплату"
-    elif MEETING.search(text):
-        next_step = "Проверить встречу в календаре"
+    if INVOICE.search(text):
+        return "Проверить счёт и оплату", None
+    if MEETING.search(text):
+        return "Проверить встречу в календаре", None
+    return None, None
+
+
+def insight_of(message: Message) -> MailInsight:
+    """A short reading of the stored message and the next action it invites."""
+    text = " ".join((message.body_text or "").split())
+    summary, sentences = _summary(text, message)
+    waiting = bool(WAITING.search(text)) or bool(WAITING.search(message.subject))
+    urgent = bool(URGENT.search(text)) or bool(URGENT.search(message.subject))
+    next_step, draft = _next_step(text, message, waiting=waiting)
     reply_by = (
         message.sent_at + timedelta(days=1) if waiting and message.sent_at is not None else None
     )
@@ -99,6 +114,6 @@ def insight_of(message: Message) -> MailInsight:
         reply_by=reply_by,
         waiting=waiting,
         priority="high" if urgent or waiting else "normal",
-        labels=tuple(labels),
+        labels=_labels(text, waiting=waiting, urgent=urgent),
         draft=draft,
     )

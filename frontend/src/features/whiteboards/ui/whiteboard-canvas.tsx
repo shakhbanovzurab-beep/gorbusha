@@ -67,7 +67,7 @@ export function WhiteboardCanvas({
   const theme = usePreferencesStore((state) => state.resolvedThemeMode);
   const container = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
-  const known = useRef(getSceneVersion(elementsOf(initial)));
+  const known = useRef<number | null>(null);
   const scene = initial;
 
   useEffect(() => {
@@ -116,6 +116,7 @@ export function WhiteboardCanvas({
         name="Gorbusha"
         excalidrawAPI={(api) => {
           apiRef.current = api;
+          known.current = getSceneVersion(elementsOf(scene));
           merge(api, scene);
         }}
         initialData={{

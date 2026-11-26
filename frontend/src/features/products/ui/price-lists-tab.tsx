@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -43,15 +43,6 @@ export function PriceListsTab({
   const chosen = visible.filter((list) => selected.has(list.id));
   const supplierName = suppliers.find((supplier) => supplier.id === supplierId)?.name ?? null;
 
-  // После удаления, перезагрузки или смены поставщика снимаем выделение с невидимых строк.
-  useEffect(() => {
-    setSelected((current) => {
-      const ids = new Set(visible.map((list) => list.id));
-      const next = new Set([...current].filter((id) => ids.has(id)));
-      return next.size === current.size ? current : next;
-    });
-  }, [visible]);
-
   const toggle = (id: string, on: boolean) => {
     setSelected((current) => {
       const next = new Set(current);
@@ -61,35 +52,39 @@ export function PriceListsTab({
     });
   };
 
-  const refreshChosen = async () => {
+  const refreshChosen = () => {
     const listsToRefresh = chosen.filter((list) => list.status !== "processing");
     setBusy(true);
-    const results = await Promise.allSettled(listsToRefresh.map((list) => refreshPriceList(list.id)));
-    setBusy(false);
-    const done = results.filter((result) => result.status === "fulfilled").length;
-    const failed = results.length - done;
-    if (done > 0) toast.success(`Отправлено на обновление: ${done}`);
-    if (failed > 0) toast.error(`Не удалось обновить: ${failed}`);
-    setSelected(new Set());
+    void Promise.allSettled(listsToRefresh.map((list) => refreshPriceList(list.id)))
+      .then((results) => {
+        const done = results.filter((result) => result.status === "fulfilled").length;
+        const failed = results.length - done;
+        if (done > 0) toast.success(`Отправлено на обновление: ${done}`);
+        if (failed > 0) toast.error(`Не удалось обновить: ${failed}`);
+        setSelected(new Set());
+      })
+      .finally(() => setBusy(false));
   };
 
-  const deleteChosen = async () => {
+  const deleteChosen = () => {
     setBulkDeleting(false);
     setBusy(true);
-    const results = await Promise.allSettled(chosen.map((list) => removePriceList(list.id)));
-    setBusy(false);
-    const done = results.filter((result) => result.status === "fulfilled").length;
-    const failed = results.length - done;
-    if (done > 0) toast.success(`Удалено прайсов: ${done}`);
-    if (failed > 0) toast.error(`Не удалось удалить: ${failed}`);
-    setSelected(new Set());
+    void Promise.allSettled(chosen.map((list) => removePriceList(list.id)))
+      .then((results) => {
+        const done = results.filter((result) => result.status === "fulfilled").length;
+        const failed = results.length - done;
+        if (done > 0) toast.success(`Удалено прайсов: ${done}`);
+        if (failed > 0) toast.error(`Не удалось удалить: ${failed}`);
+        setSelected(new Set());
+      })
+      .finally(() => setBusy(false));
   };
 
   return (
     <div className="flex flex-col gap-4">
-      {selected.size > 0 ? (
+      {chosen.length > 0 ? (
         <PriceBulkBar
-          count={selected.size}
+          count={chosen.length}
           busy={busy}
           onRefresh={() => void refreshChosen()}
           onDelete={() => setBulkDeleting(true)}

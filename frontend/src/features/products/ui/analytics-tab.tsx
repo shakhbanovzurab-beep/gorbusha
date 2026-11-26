@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 
 import { Card } from "@/components/ui/card";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
@@ -8,17 +8,31 @@ import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import { catalogAnalytics } from "../model/catalog-analytics";
 import { type CatalogAnalyticsSummary, readCatalogAnalytics } from "../model/catalog-api";
 import { AnalyticsCard, KpiCard } from "./analytics-card";
-import {
-  CategoryChart,
-  CategoryPriceChart,
-  CountryChart,
-  MarginBucketsChart,
-  ModelChart,
-  PriceBucketsChart,
-} from "./analytics-charts";
-import { OpportunityTable, PriceMarginScatter } from "./analytics-detail";
-import { StockChart, SupplierWinsChart } from "./analytics-offer-charts";
 import { integer, money } from "./format";
+import { RechartsProvider } from "./recharts-provider";
+
+const PriceBucketsChart = lazy(() =>
+  import("./analytics-charts").then((module) => ({ default: module.PriceBucketsChart })),
+);
+const ModelChart = lazy(() => import("./analytics-charts").then((module) => ({ default: module.ModelChart })));
+const CountryChart = lazy(() => import("./analytics-charts").then((module) => ({ default: module.CountryChart })));
+const MarginBucketsChart = lazy(() =>
+  import("./analytics-charts").then((module) => ({ default: module.MarginBucketsChart })),
+);
+const CategoryChart = lazy(() => import("./analytics-charts").then((module) => ({ default: module.CategoryChart })));
+const CategoryPriceChart = lazy(() =>
+  import("./analytics-charts").then((module) => ({ default: module.CategoryPriceChart })),
+);
+const PriceMarginScatter = lazy(() =>
+  import("./analytics-detail").then((module) => ({ default: module.PriceMarginScatter })),
+);
+const OpportunityTable = lazy(() =>
+  import("./analytics-detail").then((module) => ({ default: module.OpportunityTable })),
+);
+const SupplierWinsChart = lazy(() =>
+  import("./analytics-offer-charts").then((module) => ({ default: module.SupplierWinsChart })),
+);
+const StockChart = lazy(() => import("./analytics-offer-charts").then((module) => ({ default: module.StockChart })));
 
 /** The catalogue's analytical view: prices, models, countries, suppliers and where the spread is. */
 export function AnalyticsTab({ rows }: { rows: CatalogRow[] }) {
@@ -70,42 +84,55 @@ export function AnalyticsTab({ rows }: { rows: CatalogRow[] }) {
         </Card>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <AnalyticsCard title="Цены закупки" hint="Сколько товаров в каком ценовом диапазоне.">
-          <PriceBucketsChart data={data.prices} />
-        </AnalyticsCard>
-        <AnalyticsCard title="Модели" hint="Самые широкие модельные линейки в каталоге.">
-          <ModelChart data={data.models} />
-        </AnalyticsCard>
-        <AnalyticsCard title="Страны" hint="Откуда предложения и где чаще всего лучшая цена.">
-          <CountryChart data={data.countries} />
-        </AnalyticsCard>
-        <AnalyticsCard title="Маржинальность" hint="Распределение товаров по марже после наценки.">
-          <MarginBucketsChart data={data.margins} />
-        </AnalyticsCard>
-        <AnalyticsCard title="Категории" hint="Где сосредоточен ассортимент.">
-          <CategoryChart data={data.categories} />
-        </AnalyticsCard>
-        <AnalyticsCard title="Средняя закупка по категориям" hint="Сколько в среднем стоит товар из категории.">
-          <CategoryPriceChart data={data.categories} />
-        </AnalyticsCard>
-        <AnalyticsCard title="Кто выигрывает по цене" hint="Поставщики, чьё предложение оказалось лучшим.">
-          <SupplierWinsChart data={data.suppliers} />
-        </AnalyticsCard>
-        <AnalyticsCard title="Наличие" hint="Товары с остатком, без остатка и без данных.">
-          <StockChart data={data.stock} />
-        </AnalyticsCard>
-        <AnalyticsCard title="Цена и маржа" hint="Каждый круг — товар; размер — число предложений.">
-          <PriceMarginScatter data={data.scatter} />
-        </AnalyticsCard>
-      </div>
-
-      <AnalyticsCard
-        title="Где есть ценовой разброс"
-        hint="Товары с самой большой разницей между лучшей и максимальной ценой."
+      <Suspense
+        fallback={
+          <div
+            className="flex h-64 items-center justify-center rounded-xl border bg-card text-muted-foreground text-sm"
+            role="status"
+          >
+            Загружаются графики…
+          </div>
+        }
       >
-        <OpportunityTable data={data.opportunities} />
-      </AnalyticsCard>
+        <RechartsProvider>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <AnalyticsCard title="Цены закупки" hint="Сколько товаров в каком ценовом диапазоне.">
+              <PriceBucketsChart data={data.prices} />
+            </AnalyticsCard>
+            <AnalyticsCard title="Модели" hint="Самые широкие модельные линейки в каталоге.">
+              <ModelChart data={data.models} />
+            </AnalyticsCard>
+            <AnalyticsCard title="Страны" hint="Откуда предложения и где чаще всего лучшая цена.">
+              <CountryChart data={data.countries} />
+            </AnalyticsCard>
+            <AnalyticsCard title="Маржинальность" hint="Распределение товаров по марже после наценки.">
+              <MarginBucketsChart data={data.margins} />
+            </AnalyticsCard>
+            <AnalyticsCard title="Категории" hint="Где сосредоточен ассортимент.">
+              <CategoryChart data={data.categories} />
+            </AnalyticsCard>
+            <AnalyticsCard title="Средняя закупка по категориям" hint="Сколько в среднем стоит товар из категории.">
+              <CategoryPriceChart data={data.categories} />
+            </AnalyticsCard>
+            <AnalyticsCard title="Кто выигрывает по цене" hint="Поставщики, чьё предложение оказалось лучшим.">
+              <SupplierWinsChart data={data.suppliers} />
+            </AnalyticsCard>
+            <AnalyticsCard title="Наличие" hint="Товары с остатком, без остатка и без данных.">
+              <StockChart data={data.stock} />
+            </AnalyticsCard>
+            <AnalyticsCard title="Цена и маржа" hint="Каждый круг — товар; размер — число предложений.">
+              <PriceMarginScatter data={data.scatter} />
+            </AnalyticsCard>
+          </div>
+
+          <AnalyticsCard
+            title="Где есть ценовой разброс"
+            hint="Товары с самой большой разницей между лучшей и максимальной ценой."
+          >
+            <OpportunityTable data={data.opportunities} />
+          </AnalyticsCard>
+        </RechartsProvider>
+      </Suspense>
     </div>
   );
 }

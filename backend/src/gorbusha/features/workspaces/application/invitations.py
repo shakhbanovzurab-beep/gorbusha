@@ -86,6 +86,23 @@ class InvitationWiring:
     base_url: str
 
 
+@dataclass(frozen=True, slots=True)
+class _InvitationDraft:
+    """Everything one invitation writes, gathered before the transaction."""
+
+    org_id: UUID
+    membership_id: UUID
+    invitation_id: UUID
+    email: str
+    role: str
+    job_title: JobTitle
+    permissions: Collection[Permission] | None
+    token: InvitationToken
+    now: datetime
+    account_name: str
+    locale: str
+
+
 class Invitations:
     """Creates, lists, revokes and accepts account invitations."""
 
@@ -114,90 +131,110 @@ class Invitations:
         _require_team(membership.permissions)
         facts = await self._team.read(principal, role_hint)
         profile = await self._profile(principal)
-        token = InvitationToken.from_random(secrets.token_bytes(32))
         now = datetime.now(UTC)
-        invitation_id = new_id()
-        role = "admin" if job_title is JobTitle.HEAD else "member"
+        draft = _InvitationDraft(
+            org_id=membership.org_id,
+            membership_id=membership.membership_id,
+            invitation_id=new_id(),
+            email=address,
+            role="admin" if job_title is JobTitle.HEAD else "member",
+            job_title=job_title,
+            permissions=permissions,
+            token=InvitationToken.from_random(secrets.token_bytes(32)),
+            now=now,
+            account_name=facts.account.name,
+            locale=profile.language if profile is not None else "en",
+        )
         async with self._transactions.begin(
             TenancyScope(principal.home, principal.user_id, membership.org_id)
         ) as session:
-            pending = await session.scalar(
-                select(Invitation.id).where(
-                    Invitation.org_id == membership.org_id,
-                    Invitation.accepted_at.is_(None),
-                    Invitation.expires_at > now,
-                    Invitation.email.ilike(address),
-                )
-            )
-            if pending is not None:
-                raise AppError("invitation_exists", HTTPStatus.CONFLICT)
-            taken = await session.scalar(
-                select(func.count()).where(
-                    Membership.org_id == membership.org_id,
-                    Membership.state.in_([state.value for state in STANDING]),
-                )
-            )
-            invited = await session.scalar(
-                select(func.count()).where(
-                    Invitation.org_id == membership.org_id,
-                    Invitation.accepted_at.is_(None),
-                    Invitation.expires_at > now,
-                )
-            )
-            if (taken or 0) + (invited or 0) >= ACCOUNT_TEAM_LIMIT:
-                raise AppError("team_full", HTTPStatus.CONFLICT)
-            await session.execute(
-                insert(Invitation).values(
-                    id=invitation_id,
-                    org_id=membership.org_id,
-                    email=address,
-                    role=role,
-                    job_title=job_title.value,
-                    permissions=(
-                        None
-                        if permissions is None
-                        else sorted(permission.value for permission in permissions)
-                    ),
-                    token_sha256=token.digest(),
-                    invited_by_membership_id=membership.membership_id,
-                    sent_at=now,
-                    expires_at=expires_at(now),
-                )
-            )
-            await self._audit.record(
-                session,
-                AuditEntry(
-                    membership.org_id,
-                    AuditAction.MEMBER_INVITED,
-                    membership.membership_id,
-                    "invitation",
-                    invitation_id,
-                    job_title.value,
-                ),
-            )
-            await self._email.enqueue(
-                session,
-                OutgoingEmail(
-                    recipient=address,
-                    kind=EmailKind.ACCOUNT,
-                    template=INVITATION_MAIL_KEY,
-                    locale=profile.language if profile is not None else "en",
-                    params={
-                        "account": facts.account.name,
-                        "job_title": JOB_TITLE_LABELS[job_title],
-                        "days": INVITATION_LIFETIME.days,
-                    },
-                    secrets={
-                        "link": f"{self._base_url}/app/invitations/{token.value}",
-                    },
-                ),
-            )
+            await self._ensure_capacity(session, membership.org_id, address, now)
+            await self._issue(session, draft)
         return InvitationFacts(
-            id=invitation_id,
+            id=draft.invitation_id,
             email=address,
             job_title=job_title,
             sent_at=now,
             expires_at=expires_at(now),
+        )
+
+    async def _ensure_capacity(
+        self, session: AsyncSession, org_id: UUID, address: str, now: datetime
+    ) -> None:
+        """Refuse a duplicate pending address or a team that is already full."""
+        pending = await session.scalar(
+            select(Invitation.id).where(
+                Invitation.org_id == org_id,
+                Invitation.accepted_at.is_(None),
+                Invitation.expires_at > now,
+                Invitation.email.ilike(address),
+            )
+        )
+        if pending is not None:
+            raise AppError("invitation_exists", HTTPStatus.CONFLICT)
+        taken = await session.scalar(
+            select(func.count()).where(
+                Membership.org_id == org_id,
+                Membership.state.in_([state.value for state in STANDING]),
+            )
+        )
+        invited = await session.scalar(
+            select(func.count()).where(
+                Invitation.org_id == org_id,
+                Invitation.accepted_at.is_(None),
+                Invitation.expires_at > now,
+            )
+        )
+        if (taken or 0) + (invited or 0) >= ACCOUNT_TEAM_LIMIT:
+            raise AppError("team_full", HTTPStatus.CONFLICT)
+
+    async def _issue(self, session: AsyncSession, draft: _InvitationDraft) -> None:
+        """Write the invitation, its audit entry and its mail."""
+        await session.execute(
+            insert(Invitation).values(
+                id=draft.invitation_id,
+                org_id=draft.org_id,
+                email=draft.email,
+                role=draft.role,
+                job_title=draft.job_title.value,
+                permissions=(
+                    None
+                    if draft.permissions is None
+                    else sorted(permission.value for permission in draft.permissions)
+                ),
+                token_sha256=draft.token.digest(),
+                invited_by_membership_id=draft.membership_id,
+                sent_at=draft.now,
+                expires_at=expires_at(draft.now),
+            )
+        )
+        await self._audit.record(
+            session,
+            AuditEntry(
+                draft.org_id,
+                AuditAction.MEMBER_INVITED,
+                draft.membership_id,
+                "invitation",
+                draft.invitation_id,
+                draft.job_title.value,
+            ),
+        )
+        await self._email.enqueue(
+            session,
+            OutgoingEmail(
+                recipient=draft.email,
+                kind=EmailKind.ACCOUNT,
+                template=INVITATION_MAIL_KEY,
+                locale=draft.locale,
+                params={
+                    "account": draft.account_name,
+                    "job_title": JOB_TITLE_LABELS[draft.job_title],
+                    "days": INVITATION_LIFETIME.days,
+                },
+                secrets={
+                    "link": f"{self._base_url}/app/invitations/{draft.token.value}",
+                },
+            ),
         )
 
     async def pending(

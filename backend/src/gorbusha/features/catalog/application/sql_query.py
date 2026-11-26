@@ -146,7 +146,7 @@ class SqlRunner:
                 _check_plan(plan)
                 result = await session.execute(
                     text(
-                        f"SELECT * FROM ({statement}) AS catalogue_query "  # noqa: S608
+                        f"SELECT * FROM ({statement}) AS q "  # noqa: S608  # nosec B608
                         f"LIMIT {MAX_ROWS + 1}"
                     )
                 )

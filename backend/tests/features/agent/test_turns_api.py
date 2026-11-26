@@ -8,7 +8,8 @@ from gorbusha.core.ai.requests import ReasoningEffort
 from gorbusha.features.agent.domain.runs import ENDED_LOG
 from gorbusha.features.agent.infrastructure.run_keys import log_key
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
-from tests.features.agent.turn_bench import HOME, TurnBench, bearer, stream_of
+from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
+from tests.features.billing.people_bench import bearer
 from tests.harness.connections import fetch_rows, fetch_value
 from tests.support.access_model import MemberRow, WorkspaceRow, World
 from tests.support.isolation import write_world

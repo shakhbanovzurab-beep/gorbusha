@@ -1,7 +1,7 @@
 """Store the source of a parsed price list's offer (G1.2).
 
-The three imported workbooks differ in what an offer carries: the price list has a SKU, a
-date, a country and a quantity; the pre-order list has a date, a country and a price; the
+The three imported workbooks differ in what an offer carries. The price list has a SKU, a
+date, a country and a quantity. The pre-order list has a date, a country and a price. The
 stock list has a country, a price and no quantity. The catalogue already keeps the product
 and the offer; these columns keep the part that was lost on import — the printed date, the
 currency, whether the stock list said the item is available, and where in the workbook the

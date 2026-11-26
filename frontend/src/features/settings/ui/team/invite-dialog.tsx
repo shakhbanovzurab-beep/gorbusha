@@ -18,13 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import {
-  isTeamPermission,
-  JOB_TITLES,
-  type JobTitle,
-  TEAM_PERMISSIONS,
-  type TeamPermission,
-} from "../../domain/team";
+import { isTeamPermission, JOB_TITLES, type JobTitle, TEAM_PERMISSIONS, type TeamPermission } from "../../domain/team";
 
 interface InviteDialogProps {
   open: boolean;
@@ -45,7 +39,7 @@ export function InviteDialog({ open, busy, positions, onOpenChange, onInvite }: 
 
   const rightsOf = (title: JobTitle) =>
     (positions.find((item) => item.job_title === title)?.permissions ?? []).filter(isTeamPermission);
-  const [rights, setRights] = useState<TeamPermission[]>(rightsOf("sales"));
+  const [rights, setRights] = useState<TeamPermission[]>(() => rightsOf("sales"));
 
   const close = () => {
     setEmail("");
@@ -100,8 +94,13 @@ export function InviteDialog({ open, busy, positions, onOpenChange, onInvite }: 
             <span className="font-medium text-sm">{t("access")}</span>
             <div className="grid gap-2">
               {TEAM_PERMISSIONS.map((permission) => (
-                <label key={permission} className="flex items-center gap-2 text-sm">
+                <label
+                  key={permission}
+                  htmlFor={`permission-${permission}`}
+                  className="flex items-center gap-2 text-sm"
+                >
                   <Checkbox
+                    id={`permission-${permission}`}
                     checked={rights.includes(permission)}
                     onCheckedChange={(checked) =>
                       setRights((current) =>

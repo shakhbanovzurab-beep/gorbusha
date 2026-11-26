@@ -227,6 +227,17 @@ class CatalogAnalyticsFacts:
     opportunities: tuple[OpportunityFacts, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class _CatalogueTotals:
+    """The aggregates one pass over the catalogue's rows produces."""
+
+    wins: dict[UUID, int]
+    country_wins: dict[str, int]
+    opportunities: list[OpportunityFacts]
+    margins: list[Decimal]
+    in_stock: int
+
+
 class CatalogReads:
     """Reads the supplier's catalogue in the account's scope."""
 
@@ -413,81 +424,97 @@ class CatalogReads:
             vendors = (await session.execute(vendor_offers)).all()
             countries = (await session.execute(country_offers)).all()
             rules, overrides = await _markup(session, org_id)
-        wins: dict[UUID, int] = {}
-        country_wins: dict[str, int] = {}
-        opportunities: list[OpportunityFacts] = []
-        margins: list[Decimal] = []
-        in_stock = 0
-        for product, listing, offer, top in rows:
-            wins[offer.vendor_id] = wins.get(offer.vendor_id, 0) + 1
-            if offer.place_kind == PlaceKind.COUNTRY.value and offer.place_code:
-                code = offer.place_code
-                country_wins[code] = country_wins.get(code, 0) + 1
-            if listing.stock is not None and listing.stock > 0:
-                in_stock += 1
-            markup = resolve_markup(
-                product.key,
-                product.category,
-                offer.vendor_id,
-                rules,
-                overrides.get(product.id),
-            )
-            margin = price_with_markup(listing.purchase_price, markup) - listing.purchase_price
-            margin_percent = _percent(margin, listing.purchase_price)
-            margins.append(margin_percent)
-            if top > listing.purchase_price:
-                opportunities.append(
-                    OpportunityFacts(
-                        name=product.name,
-                        best=listing.purchase_price,
-                        highest=top,
-                        spread=top - listing.purchase_price,
-                        margin_percent=margin_percent,
-                    )
-                )
-        stats = tuple(
-            SupplierStatFacts(
-                name=name,
-                wins=wins.get(vendor_id, 0),
-                offers=count,
-            )
-            for vendor_id, name, count in vendors
-        )
-        opportunities.sort(key=lambda item: item.spread, reverse=True)
-        average = (
-            (sum(margins, Decimal("0")) / Decimal(len(margins))).quantize(
-                CENTS, rounding=ROUND_HALF_UP
-            )
-            if margins
-            else Decimal("0")
-        )
+        totals = _catalogue_totals(rows, rules, overrides)
+        stats = _supplier_stats(vendors, totals.wins)
+        opportunities = sorted(totals.opportunities, key=lambda item: item.spread, reverse=True)
         return CatalogAnalyticsFacts(
             products=len(rows),
             offers=sum(item.offers for item in stats),
             suppliers=len(stats),
-            in_stock=in_stock,
-            average_margin_percent=average,
+            in_stock=totals.in_stock,
+            average_margin_percent=_average_margin(totals.margins),
             savings=sum((item.spread for item in opportunities), Decimal("0")),
             suppliers_top=tuple(
                 sorted(stats, key=lambda item: (item.wins, item.offers), reverse=True)[:8]
             ),
-            countries_top=tuple(
-                sorted(
-                    (
-                        CountryStatFacts(
-                            code=code,
-                            wins=country_wins.get(code, 0),
-                            offers=count,
-                        )
-                        for code, count in countries
-                        if code is not None
-                    ),
-                    key=lambda item: (item.offers, item.wins),
-                    reverse=True,
-                )[:8]
-            ),
+            countries_top=_country_stats(countries, totals.country_wins),
             opportunities=tuple(opportunities[:8]),
         )
+
+
+def _catalogue_totals(
+    rows: Sequence[Any],
+    rules: tuple[MarkupRule, ...],
+    overrides: dict[UUID, MarkupOverride],
+) -> _CatalogueTotals:
+    """One pass over the rows: wins, stock, margins and price spreads."""
+    wins: dict[UUID, int] = {}
+    country_wins: dict[str, int] = {}
+    opportunities: list[OpportunityFacts] = []
+    margins: list[Decimal] = []
+    in_stock = 0
+    for product, listing, offer, top in rows:
+        wins[offer.vendor_id] = wins.get(offer.vendor_id, 0) + 1
+        if offer.place_kind == PlaceKind.COUNTRY.value and offer.place_code:
+            code = offer.place_code
+            country_wins[code] = country_wins.get(code, 0) + 1
+        if listing.stock is not None and listing.stock > 0:
+            in_stock += 1
+        markup = resolve_markup(
+            product.key,
+            product.category,
+            offer.vendor_id,
+            rules,
+            overrides.get(product.id),
+        )
+        margin = price_with_markup(listing.purchase_price, markup) - listing.purchase_price
+        margin_percent = _percent(margin, listing.purchase_price)
+        margins.append(margin_percent)
+        if top > listing.purchase_price:
+            opportunities.append(
+                OpportunityFacts(
+                    name=product.name,
+                    best=listing.purchase_price,
+                    highest=top,
+                    spread=top - listing.purchase_price,
+                    margin_percent=margin_percent,
+                )
+            )
+    return _CatalogueTotals(wins, country_wins, opportunities, margins, in_stock)
+
+
+def _supplier_stats(vendors: Sequence[Any], wins: dict[UUID, int]) -> tuple[SupplierStatFacts, ...]:
+    """Each vendor's offers and how often one of them was the cheapest."""
+    return tuple(
+        SupplierStatFacts(name=name, wins=wins.get(vendor_id, 0), offers=count)
+        for vendor_id, name, count in vendors
+    )
+
+
+def _country_stats(
+    countries: Sequence[Any], country_wins: dict[str, int]
+) -> tuple[CountryStatFacts, ...]:
+    """The countries with the most offers, and their wins, at most eight."""
+    return tuple(
+        sorted(
+            (
+                CountryStatFacts(code=code, wins=country_wins.get(code, 0), offers=count)
+                for code, count in countries
+                if code is not None
+            ),
+            key=lambda item: (item.offers, item.wins),
+            reverse=True,
+        )[:8]
+    )
+
+
+def _average_margin(margins: Sequence[Decimal]) -> Decimal:
+    """The mean margin as a percent, or zero when no row carried one."""
+    if not margins:
+        return Decimal("0")
+    return (sum(margins, Decimal("0")) / Decimal(len(margins))).quantize(
+        CENTS, rounding=ROUND_HALF_UP
+    )
 
 
 def _row(

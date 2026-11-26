@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { cn } from "cn";
 import { Loader2, TriangleAlert } from "lucide-react";
@@ -82,6 +82,7 @@ export function CatalogExcel({
                   </td>
                   <td className="min-w-64 px-1 py-1 align-middle">
                     <EditableText
+                      key={row.product.name}
                       value={row.product.name}
                       label={`Название: ${row.product.name}`}
                       maxLength={300}
@@ -91,6 +92,7 @@ export function CatalogExcel({
                   </td>
                   <td className="px-1 py-1 align-middle">
                     <EditableText
+                      key={row.product.brand}
                       value={row.product.brand}
                       label={`Бренд: ${row.product.name}`}
                       maxLength={120}
@@ -119,6 +121,7 @@ export function CatalogExcel({
                   </td>
                   <td className="px-1 py-1 align-middle">
                     <EditableText
+                      key={row.product.storage ?? ""}
                       value={row.product.storage ?? ""}
                       label={`Память: ${row.product.name}`}
                       maxLength={32}
@@ -127,6 +130,7 @@ export function CatalogExcel({
                   </td>
                   <td className="px-1 py-1 align-middle">
                     <EditableText
+                      key={row.product.color ?? ""}
                       value={row.product.color ?? ""}
                       label={`Цвет: ${row.product.name}`}
                       maxLength={60}
@@ -135,6 +139,7 @@ export function CatalogExcel({
                   </td>
                   <td className="px-1 py-1 align-middle">
                     <MoneyCell
+                      key={row.purchase}
                       value={row.purchase}
                       label={`Закупка: ${row.product.name}`}
                       onCommit={(value) => save(key, () => updateCatalogProduct(key, { purchase: value }))}
@@ -142,6 +147,7 @@ export function CatalogExcel({
                   </td>
                   <td className="px-1 py-1 align-middle">
                     <MarkupCell
+                      key={row.markup.kind === "percent" ? row.markup.value : row.markupPercent}
                       value={row.markup.kind === "percent" ? row.markup.value : row.markupPercent}
                       label={`Наценка, %: ${row.product.name}`}
                       onCommit={(value) => save(key, () => setProductOverride(key, "percent", value))}
@@ -149,6 +155,7 @@ export function CatalogExcel({
                   </td>
                   <td className="px-1 py-1 align-middle">
                     <MoneyCell
+                      key={row.sale}
                       value={row.sale}
                       label={`Цена продажи: ${row.product.name}`}
                       onCommit={(value) => save(key, () => updateCatalogProduct(key, { sale: value }))}
@@ -166,6 +173,7 @@ export function CatalogExcel({
                   </td>
                   <td className="px-1 py-1 align-middle">
                     <StockCell
+                      key={row.stock ?? "none"}
                       value={row.stock}
                       label={`Остаток: ${row.product.name}`}
                       onCommit={(value) => save(key, () => updateCatalogProduct(key, { stock: value }))}
@@ -210,10 +218,6 @@ function EditableText({
 }) {
   const [draft, setDraft] = useState(value);
 
-  useEffect(() => {
-    setDraft(value);
-  }, [value]);
-
   const commit = () => {
     if (draft.trim() === value.trim()) return;
     onCommit(draft.trim());
@@ -225,7 +229,7 @@ function EditableText({
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
       onKeyDown={(event) => {
-        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
         if (event.key === "Escape") {
           setDraft(value);
           event.currentTarget.blur();
@@ -241,10 +245,6 @@ function EditableText({
 /** A price cell: roubles with kopecks, committed on blur or Enter. */
 function MoneyCell({ value, label, onCommit }: { value: number; label: string; onCommit: (value: number) => void }) {
   const [draft, setDraft] = useState(String(round2(value)));
-
-  useEffect(() => {
-    setDraft(String(round2(value)));
-  }, [value]);
 
   const commit = () => {
     const parsed = Number(draft.replace(",", "."));
@@ -281,10 +281,6 @@ function MoneyCell({ value, label, onCommit }: { value: number; label: string; o
 /** A percentage cell: a number, committed on blur or Enter. */
 function MarkupCell({ value, label, onCommit }: { value: number; label: string; onCommit: (value: number) => void }) {
   const [draft, setDraft] = useState(String(round2(value)));
-
-  useEffect(() => {
-    setDraft(String(round2(value)));
-  }, [value]);
 
   const commit = () => {
     const parsed = Number(draft.replace(",", "."));
@@ -329,10 +325,6 @@ function StockCell({
   onCommit: (value: number) => void;
 }) {
   const [draft, setDraft] = useState(value === null ? "" : String(value));
-
-  useEffect(() => {
-    setDraft(value === null ? "" : String(value));
-  }, [value]);
 
   const commit = () => {
     if (draft.trim() === "") {

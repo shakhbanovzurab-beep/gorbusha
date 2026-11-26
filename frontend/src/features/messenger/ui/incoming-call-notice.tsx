@@ -19,11 +19,9 @@ export function IncomingCallNotice() {
 
   return (
     <div className="pointer-events-none fixed end-3 top-3 z-[70] w-[min(23rem,calc(100vw-1.5rem))] sm:end-4 sm:top-4">
-      <div
-        role="dialog"
-        aria-modal="false"
+      <section
         aria-label={video ? "Входящий видеозвонок" : "Входящий аудиозвонок"}
-        className="pointer-events-auto animate-in overflow-hidden rounded-2xl border bg-popover/95 text-popover-foreground shadow-2xl ring-1 ring-foreground/5 backdrop-blur-xl duration-200 fade-in-0 slide-in-from-top-2 motion-reduce:animate-none"
+        className="fade-in-0 slide-in-from-top-2 pointer-events-auto animate-in overflow-hidden rounded-2xl border bg-popover/95 text-popover-foreground shadow-2xl ring-1 ring-foreground/5 backdrop-blur-xl duration-200 motion-reduce:animate-none"
       >
         <div className="flex items-center gap-3 p-3">
           <div className="relative shrink-0">
@@ -69,7 +67,7 @@ export function IncomingCallNotice() {
             </button>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

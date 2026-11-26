@@ -1,9 +1,8 @@
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, XAxis, YAxis } from "recharts";
-
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { ChartTooltipContent } from "@/components/ui/chart-tooltip";
 
 import type { StockSlice, SupplierWin } from "../model/catalog-analytics";
+import { useRecharts } from "./recharts-provider";
 
 const WINS: ChartConfig = {
   wins: { label: "Лучшая цена", color: "var(--chart-2)" },
@@ -17,6 +16,7 @@ const STOCK: ChartConfig = {
 const STOCK_COLORS = ["var(--chart-1)", "var(--chart-4)", "var(--chart-3)"];
 
 export function SupplierWinsChart({ data }: { data: SupplierWin[] }) {
+  const { Bar, BarChart, CartesianGrid, Legend, XAxis, YAxis } = useRecharts();
   return (
     <ChartContainer config={WINS} className="aspect-auto h-64 w-full">
       <BarChart data={data} layout="vertical" margin={{ top: 12, right: 12, bottom: 4, left: 4 }}>
@@ -41,6 +41,7 @@ export function SupplierWinsChart({ data }: { data: SupplierWin[] }) {
 }
 
 export function StockChart({ data }: { data: StockSlice[] }) {
+  const { Cell, Legend, Pie, PieChart } = useRecharts();
   return (
     <ChartContainer config={STOCK} className="aspect-auto h-64 w-full">
       <PieChart>

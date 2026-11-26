@@ -175,7 +175,10 @@ async def test_a_refresh_parses_the_stored_file_again(
         None,
     )
     assert len(tasks.sent) == 2
-    assert tasks.sent[1][1].file_key == tasks.sent[0][1].file_key
+    first, second = tasks.sent[0][1], tasks.sent[1][1]
+    assert isinstance(first, ParsePriceListPayload)
+    assert isinstance(second, ParsePriceListPayload)
+    assert second.file_key == first.file_key
 
 
 async def test_a_running_import_cannot_be_refreshed(

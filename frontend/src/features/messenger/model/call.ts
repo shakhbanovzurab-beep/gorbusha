@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { create } from "zustand";
 
-import { type CallMedia, cameraEnabled, iceServers, requestMicrophone, stopStream } from "./call-peer";
+import { cameraEnabled, iceServers, requestMicrophone, stopStream } from "./call-peer";
 import { type CallStore, IDLE } from "./call-state";
 import { sendCallFrame } from "./call-transport";
 
@@ -16,10 +16,11 @@ function rememberCandidates(candidate: RTCIceCandidateInit): void {
 }
 
 async function flushCandidates(): Promise<void> {
-  if (peer === null || !remoteReady) return;
+  const connection = peer;
+  if (connection === null || !remoteReady) return;
   const queued = pendingCandidates;
   pendingCandidates = [];
-  for (const candidate of queued) await peer.addIceCandidate(candidate).catch(() => undefined);
+  await Promise.all(queued.map((candidate) => connection.addIceCandidate(candidate).catch(() => undefined)));
 }
 
 function buildPeer(): RTCPeerConnection {

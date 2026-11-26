@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { cn } from "cn";
 import { Loader2, Search } from "lucide-react";
@@ -49,24 +49,33 @@ export function CatalogOverlaps({
       )
     : overlaps;
 
-  useEffect(() => {
-    if (!open || activeKey === null) return;
-    let active = true;
+  const request = useRef(0);
+  const choose = (key: string) => {
+    const ticket = ++request.current;
+    setActiveKey(key);
+    setDetail(null);
     setLoading(true);
-    void readCatalogProduct(activeKey)
+    void readCatalogProduct(key)
       .then((row) => {
-        if (active) setDetail({ key: activeKey, row });
+        if (ticket === request.current) setDetail({ key, row });
       })
       .catch(() => {
-        if (active) toast.error("Не удалось прочитать предложения товара");
+        if (ticket === request.current) toast.error("Не удалось прочитать предложения товара");
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (ticket === request.current) setLoading(false);
       });
-    return () => {
-      active = false;
-    };
-  }, [open, activeKey]);
+  };
+
+  const change = (next: boolean) => {
+    if (!next) {
+      request.current += 1;
+      setActiveKey(null);
+      setDetail(null);
+      setLoading(false);
+    }
+    onOpenChange(next);
+  };
 
   const prefer = (priceListId: string | null, placeKey: string) => {
     if (!detail) return;
@@ -117,7 +126,7 @@ export function CatalogOverlaps({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="flex max-h-[88dvh] flex-col gap-3 sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>Пересечения прайс-листов</DialogTitle>
@@ -150,7 +159,7 @@ export function CatalogOverlaps({
                 <button
                   key={row.product.key}
                   type="button"
-                  onClick={() => setActiveKey(row.product.key)}
+                  onClick={() => choose(row.product.key)}
                   className={cn(
                     "flex w-full flex-col items-start gap-0.5 border-b px-3 py-2 text-start last:border-0",
                     row.product.key === activeKey ? "bg-muted/60" : "hover:bg-muted/40",

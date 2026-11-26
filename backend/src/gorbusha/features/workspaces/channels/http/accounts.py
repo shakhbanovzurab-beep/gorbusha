@@ -163,13 +163,55 @@ def team_view(facts: TeamFacts) -> TeamView:
     )
 
 
+PortalRoleHeader = Annotated[str | None, Header(alias="X-Portal-Role")]
+
+
 def build_accounts_router(
     portal: Portal, team: Team, lifecycle: Lifecycle, ports: PortDirectory
 ) -> APIRouter:
     """The portal role, the current account and its team."""
     router = APIRouter(prefix="/v1", tags=["accounts"])
+    _account_read_routes(router, portal, team, ports)
+    _account_write_routes(router, lifecycle, team, ports)
+    return router
+
+
+def _account_read_routes(
+    router: APIRouter, portal: Portal, team: Team, ports: PortDirectory
+) -> None:
     person_dependency = bearer_principal(ports)
-    portal_role_header = Annotated[str | None, Header(alias="X-Portal-Role")]
+
+    @router.get("/access/role")
+    async def access_role(
+        person: Annotated[Principal, Depends(person_dependency)],
+    ) -> PortalAccessView:
+        """The roles of the person's active accounts; 403 when there is none."""
+        access = await portal.access(person)
+        return PortalAccessView(role=access.role, roles=list(access.roles), home=access.home)
+
+    @router.get("/account")
+    async def current_account(
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: PortalRoleHeader = None,
+    ) -> AccountView:
+        """The account the current panel works in."""
+        facts = await team.read(person, portal_role)
+        return account_view(facts.account)
+
+    @router.get("/account/team")
+    async def account_team(
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: PortalRoleHeader = None,
+    ) -> TeamView:
+        """The active members of the current account and the position matrix."""
+        facts = await team.read(person, portal_role)
+        return team_view(facts)
+
+
+def _account_write_routes(
+    router: APIRouter, lifecycle: Lifecycle, team: Team, ports: PortDirectory
+) -> None:
+    person_dependency = bearer_principal(ports)
 
     @router.post("/accounts", status_code=201)
     async def create_account(
@@ -186,38 +228,12 @@ def build_accounts_router(
             name=body.name,
         )
 
-    @router.get("/access/role")
-    async def access_role(
-        person: Annotated[Principal, Depends(person_dependency)],
-    ) -> PortalAccessView:
-        """The roles of the person's active accounts; 403 when there is none."""
-        access = await portal.access(person)
-        return PortalAccessView(role=access.role, roles=list(access.roles), home=access.home)
-
-    @router.get("/account")
-    async def current_account(
-        person: Annotated[Principal, Depends(person_dependency)],
-        portal_role: portal_role_header = None,
-    ) -> AccountView:
-        """The account the current panel works in."""
-        facts = await team.read(person, portal_role)
-        return account_view(facts.account)
-
-    @router.get("/account/team")
-    async def account_team(
-        person: Annotated[Principal, Depends(person_dependency)],
-        portal_role: portal_role_header = None,
-    ) -> TeamView:
-        """The active members of the current account and the position matrix."""
-        facts = await team.read(person, portal_role)
-        return team_view(facts)
-
     @router.patch("/account/team/{membership_id}", status_code=204)
     async def change_job_title(
         membership_id: UUID,
         body: JobTitlePatch,
         person: Annotated[Principal, Depends(person_dependency)],
-        portal_role: portal_role_header = None,
+        portal_role: PortalRoleHeader = None,
     ) -> None:
         """The head gives a member a new job title."""
         await team.change_title(
@@ -228,7 +244,7 @@ def build_accounts_router(
     async def remove_member(
         membership_id: UUID,
         person: Annotated[Principal, Depends(person_dependency)],
-        portal_role: portal_role_header = None,
+        portal_role: PortalRoleHeader = None,
     ) -> None:
         """The head removes a member; the owner and themselves stay."""
         await team.remove(person, portal_role, membership_id)
@@ -237,9 +253,7 @@ def build_accounts_router(
     async def transfer_ownership(
         body: OwnershipTransfer,
         person: Annotated[Principal, Depends(person_dependency)],
-        portal_role: portal_role_header = None,
+        portal_role: PortalRoleHeader = None,
     ) -> None:
         """The owner hands the account to an active member."""
         await team.transfer_ownership(person, portal_role, body.membership_id)
-
-    return router

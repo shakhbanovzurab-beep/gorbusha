@@ -493,7 +493,7 @@ class Mail:
         attachments: Sequence[ParsedAttachment],
     ) -> None:
         for item in attachments:
-            key = self._key(org_id, message_id, item.id, item.filename)
+            key = _attachment_key(org_id, message_id, item.id, item.filename)
             await self._objects[home].put(key, item.content, content_type=item.content_type)
             session.add(
                 Attachment(
@@ -588,9 +588,11 @@ class Mail:
                 return
             await self._client(mailbox).flags(target.folder, target.uid, target.flag, on=target.on)
 
-    def _key(self, org_id: UUID, message_id: UUID, attachment_id: str, filename: str) -> str:
-        safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in filename)[:100]
-        return f"mail/{org_id}/{message_id}/{attachment_id}/{safe}"
+
+def _attachment_key(org_id: UUID, message_id: UUID, attachment_id: str, filename: str) -> str:
+    """The bucket key of one attachment, with a filename safe for a URL path."""
+    safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in filename)[:100]
+    return f"mail/{org_id}/{message_id}/{attachment_id}/{safe}"
 
 
 def _summary(row: Message) -> MessageFacts:

@@ -1,10 +1,9 @@
-import { Bar, BarChart, CartesianGrid, Legend, XAxis, YAxis } from "recharts";
-
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { ChartTooltipContent } from "@/components/ui/chart-tooltip";
 
 import type { Bucket, CategoryRow, CountryRow, ModelRow } from "../model/catalog-analytics";
 import { money } from "./format";
+import { useRecharts } from "./recharts-provider";
 
 const COUNT: ChartConfig = { count: { label: "Товары", color: "var(--chart-1)" } };
 const CATEGORIES: ChartConfig = { products: { label: "Товары", color: "var(--chart-3)" } };
@@ -19,6 +18,7 @@ const AXIS = new Intl.NumberFormat("ru-RU", { notation: "compact", maximumFracti
 const tickMoney = (value: number) => AXIS.format(value);
 
 export function PriceBucketsChart({ data }: { data: Bucket[] }) {
+  const { Bar, BarChart, CartesianGrid, XAxis, YAxis } = useRecharts();
   return (
     <ChartContainer config={COUNT} className="aspect-auto h-64 w-full">
       <BarChart data={data} margin={{ top: 8, right: 8, bottom: 18, left: 0 }}>
@@ -47,6 +47,7 @@ export function PriceBucketsChart({ data }: { data: Bucket[] }) {
 }
 
 export function MarginBucketsChart({ data }: { data: Bucket[] }) {
+  const { Bar, BarChart, CartesianGrid, XAxis, YAxis } = useRecharts();
   return (
     <ChartContainer config={COUNT} className="aspect-auto h-64 w-full">
       <BarChart data={data} margin={{ top: 8, right: 8, bottom: 8, left: 0 }}>
@@ -61,6 +62,7 @@ export function MarginBucketsChart({ data }: { data: Bucket[] }) {
 }
 
 export function CategoryChart({ data }: { data: CategoryRow[] }) {
+  const { Bar, BarChart, CartesianGrid, XAxis, YAxis } = useRecharts();
   return (
     <ChartContainer config={CATEGORIES} className="aspect-auto h-64 w-full">
       <BarChart data={data} layout="vertical" margin={{ top: 12, right: 12, bottom: 4, left: 4 }}>
@@ -75,6 +77,7 @@ export function CategoryChart({ data }: { data: CategoryRow[] }) {
 }
 
 export function ModelChart({ data }: { data: ModelRow[] }) {
+  const { Bar, BarChart, CartesianGrid, XAxis, YAxis } = useRecharts();
   return (
     <ChartContainer config={MODELS} className="aspect-auto h-64 w-full">
       <BarChart data={data} layout="vertical" margin={{ top: 12, right: 12, bottom: 4, left: 4 }}>
@@ -115,6 +118,7 @@ export function ModelChart({ data }: { data: ModelRow[] }) {
 }
 
 export function CategoryPriceChart({ data }: { data: CategoryRow[] }) {
+  const { Bar, BarChart, CartesianGrid, XAxis, YAxis } = useRecharts();
   const prices = data.toSorted((left, right) => right.averagePrice - left.averagePrice);
   return (
     <ChartContainer config={CATEGORY_PRICES} className="aspect-auto h-64 w-full">
@@ -130,6 +134,7 @@ export function CategoryPriceChart({ data }: { data: CategoryRow[] }) {
 }
 
 export function CountryChart({ data }: { data: CountryRow[] }) {
+  const { Bar, BarChart, CartesianGrid, Legend, XAxis, YAxis } = useRecharts();
   return (
     <ChartContainer config={COUNTRIES} className="aspect-auto h-64 w-full">
       <BarChart data={data} layout="vertical" margin={{ top: 12, right: 12, bottom: 4, left: 4 }}>

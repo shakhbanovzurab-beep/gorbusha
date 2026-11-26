@@ -1,7 +1,9 @@
 """The support flow: open, reply, notes, resolve, rate and reopen (G7.2-G7.3)."""
 
 import uuid
+from collections.abc import Collection, Mapping
 from datetime import UTC, datetime
+from typing import cast
 
 import pytest
 
@@ -11,7 +13,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.core.storage.port import Disposition, PresignedRequest
+from gorbusha.core.storage.port import Disposition, ObjectStorage, PresignedRequest
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AccountProfile
 from gorbusha.features.support.application.facts import (
     IncomingFile,
@@ -75,6 +77,12 @@ class Profiles:
         del session, user_id
         return AccountProfile("Анна", "ru", None, "RU", "anna@example.ru")
 
+    async def names(
+        self, session: object, user_ids: Collection[uuid.UUID]
+    ) -> Mapping[uuid.UUID, str]:
+        del session
+        return {user_id: "Анна" for user_id in user_ids}
+
 
 def ports() -> PortDirectory:
     directory = PortDirectory()
@@ -89,11 +97,10 @@ def services(homes: DatabaseAccess) -> tuple[Tickets, OperatorTickets, MemoryObj
     mail = MailSink()
     notifier = SupportNotifier(mail, ports())  # type: ignore[arg-type]
     outbox = EventOutbox(EventTypes(SUPPORT_EVENTS))
+    storage = cast("dict[Home, ObjectStorage]", {Home.RU: objects, Home.EU: objects})
     return (
-        Tickets(
-            homes.transactions, ports(), {Home.RU: objects, Home.EU: objects}, notifier, outbox
-        ),
-        OperatorTickets(homes.transactions, {Home.RU: objects, Home.EU: objects}, notifier, outbox),
+        Tickets(homes.transactions, ports(), storage, notifier, outbox),
+        OperatorTickets(homes.transactions, storage, notifier, outbox),
         objects,
         mail,
     )

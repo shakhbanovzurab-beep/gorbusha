@@ -45,15 +45,14 @@ const MARGIN_BUCKETS = [
 ] as const;
 
 const niceStep = (raw: number) => {
-  if (raw <= 0) return 1;
-  const power = 10 ** Math.floor(Math.log10(raw));
+  const power = raw > 0 ? 10 ** Math.floor(Math.log10(raw)) : 1;
   const unit = raw / power;
-  const nice = unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 5 ? 5 : 10;
+  const nice = [1, 2, 5, 10].find((step) => unit <= step) ?? 10;
   return nice * power;
 };
 
-const shortNumber = (value: number) =>
-  new Intl.NumberFormat("ru-RU", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+const COMPACT = new Intl.NumberFormat("ru-RU", { notation: "compact", maximumFractionDigits: 1 });
+const shortNumber = (value: number) => COMPACT.format(value);
 
 function priceBuckets(rows: CatalogRow[]): Bucket[] {
   const max = Math.max(...rows.map((row) => row.purchase), 1);
