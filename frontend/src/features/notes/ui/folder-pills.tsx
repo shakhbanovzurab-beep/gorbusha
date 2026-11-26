@@ -11,6 +11,7 @@ import { ContextMenuItem } from "@/components/ui/context-menu-items";
 import { Link } from "@/lib/navigation";
 
 import { buildNotesHref, type NotesView } from "../domain/notes-href";
+import { useNotesBase } from "../model/notes-base";
 import type { NoteFolder } from "../domain/types";
 import { FOLDER_DOT_CLASSES } from "./folder-color-classes";
 import { FolderNameInput } from "./folder-name-input";
@@ -73,6 +74,7 @@ export function FolderPills({
   ...actions
 }: FolderPillsProps) {
   const t = useTranslations("notes");
+  const base = useNotesBase();
   const scrollerRef = React.useRef<HTMLDivElement>(null);
   useHorizontalWheel(scrollerRef);
 
@@ -83,12 +85,12 @@ export function FolderPills({
         ref={scrollerRef}
         className="no-scrollbar scroll-fade-x flex min-w-0 items-center gap-1.5 overflow-x-auto overscroll-x-contain px-1 py-1.5"
       >
-        <AllMeetingsPill href={buildNotesHref({ view })} isActive={!activeFolderId} count={totalCount} />
+        <AllMeetingsPill href={buildNotesHref({ view, base })} isActive={!activeFolderId} count={totalCount} />
         {folders.map((folder) => (
           <FolderPill
             key={folder.id}
             folder={folder}
-            href={buildNotesHref({ folder: folder.id, view })}
+            href={buildNotesHref({ folder: folder.id, view, base })}
             isActive={folder.id === activeFolderId}
             isEditing={folder.id === actions.editingId}
             count={countByFolder.get(folder.id) ?? 0}

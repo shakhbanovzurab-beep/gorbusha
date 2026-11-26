@@ -7,6 +7,7 @@ and its `import` run pointing at the object for at most 72 hours, unique by
 `import:{object}`. A person who keeps no meetings (MT-D6) has none made.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import PurePosixPath
@@ -19,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.notes.application.run_rows import ensure_run
 from gorbusha.features.notes.domain.meetings import MeetingSource, MeetingStatus, title_or_default
+from gorbusha.features.notes.domain.recordings import ChannelAudio
 from gorbusha.features.notes.domain.runs import RunSource, idempotency_key
 from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
 from gorbusha.features.notes.infrastructure.notes_records import SettingsRecord
@@ -67,33 +69,54 @@ async def existing_import(
     return None if found is None else ImportRows(found[0], found[1], created=False)
 
 
-async def open_import(
-    session: AsyncSession, user_id: UUID, recording: RecordingObject, now: datetime
+async def open_import(  # noqa: PLR0913
+    session: AsyncSession,
+    user_id: UUID,
+    recording: RecordingObject | None,
+    now: datetime,
+    *,
+    keep_audio: bool = False,
+    channels: Sequence[ChannelAudio] = (),
+    recording_id: UUID | None = None,
 ) -> ImportRows:
-    """The meeting and run of the recording, made once; `MeetingsNotKeptError` otherwise."""
-    existing = await existing_import(session, user_id, recording.object_id)
+    """The meeting and run of the recording, made once; `MeetingsNotKeptError` otherwise.
+
+    A room recorded for notes has no file of its own: `recording` is none and `recording_id`
+    names the row the channels belong to, so a repeat answers the same run.
+    """
+    object_id = recording.object_id if recording is not None else recording_id
+    if object_id is None:
+        message = "импорту нужна запись или её файл"
+        raise ValueError(message)
+    existing = await existing_import(session, user_id, object_id)
     if existing is not None:
         return existing
     settings = await session.get(SettingsRecord, user_id)
     if settings is not None and not settings.keep_meetings:
         raise MeetingsNotKeptError
+    filename = recording.filename if recording is not None else ""
+    title = title_or_default(PurePosixPath(filename).stem, now)
     meeting = MeetingRecord(
         id=new_id(), user_id=user_id,
-        title=title_or_default(PurePosixPath(recording.filename).stem, now),
+        title=title,
         status=MeetingStatus.COMPLETED.value, source=MeetingSource.IMPORT.value,
         started_at=now, ended_at=now, seconds=0, created_at=now, updated_at=now,
         account_hidden=settings is not None and settings.account_hidden,
     )  # fmt: skip
     session.add(meeting)
     await session.flush()
-    key = idempotency_key(RunSource.IMPORT, upload_id=recording.object_id)
+    key = idempotency_key(RunSource.IMPORT, upload_id=object_id)
     run_id = await ensure_run(session, meeting, RunSource.IMPORT, key)
     run = await session.get(RunRecord, run_id)
     if run is None:
         message = "прогон импорта не создан"
         raise RuntimeError(message)
-    run.audio_key, run.audio_content_type = recording.object_key, recording.content_type
-    run.audio_size_bytes, run.audio_expires_at = recording.size_bytes, now + AUDIO_KEPT_FOR
-    run.source_filename = recording.filename
+    if recording is not None:
+        run.audio_key, run.audio_content_type = recording.object_key, recording.content_type
+        run.audio_size_bytes = recording.size_bytes
+    run.audio_expires_at = now + AUDIO_KEPT_FOR
+    run.keep_audio = keep_audio
+    run.channels = [channel.as_json() for channel in channels]
+    run.source_filename = filename or title
     meeting.latest_run_id = run_id
     return ImportRows(meeting.id, run_id, created=True)

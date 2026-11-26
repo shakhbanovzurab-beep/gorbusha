@@ -5,9 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "cn";
 import { Lock, Mic, MicOff, Phone, PhoneOff, Video, VideoOff } from "lucide-react";
 
+import { usePathname } from "@/lib/navigation";
+
+import { inMessenger } from "../domain/call-surface";
 import { useCallStore } from "../model/call";
 import { startRingback, startRinging } from "../model/call-ring";
 import { ChatAvatar } from "./chat-avatar";
+import { IncomingCallNotice } from "./incoming-call-notice";
 
 function durationOf(startedAt: number | null, now: number): string {
   if (startedAt === null) return "00:00";
@@ -51,6 +55,7 @@ function RoundButton({
 
 /** The in-chat call: full-screen and dark like Telegram, with the encrypted media direct between peers. */
 export function CallOverlay() {
+  const pathname = usePathname();
   const status = useCallStore((state) => state.status);
   const peerName = useCallStore((state) => state.peerName);
   const media = useCallStore((state) => state.media);
@@ -87,6 +92,10 @@ export function CallOverlay() {
   }, [status]);
 
   if (status === "idle") return null;
+
+  // Outside Messages a call is a quiet top-right notice, like the system call banner;
+  // the full-screen surface starts when the person accepts it.
+  if (status === "incoming" && !inMessenger(pathname)) return <IncomingCallNotice />;
 
   const video = media === "video";
   const active = status === "active";

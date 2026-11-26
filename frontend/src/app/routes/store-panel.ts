@@ -1,6 +1,6 @@
 import type { RouteObject } from "react-router";
 
-import { page } from "./lazy-page";
+import { page, pageWithData } from "./lazy-page";
 import { redirectRoute } from "./redirects";
 
 /** Панель магазина /store/*: независимая навигация и общая рамка панели. */
@@ -25,6 +25,21 @@ export const storePanelRoutes: RouteObject[] = [
       { path: "upgrade", ...page(() => import("../pages/store/upgrade")) },
       { path: "support", ...page(() => import("../pages/store/support")) },
       { path: "meetings", ...page(() => import("../pages/store/meetings")) },
+      {
+        path: "meetings/notes/:id",
+        ...pageWithData(
+          () => import("../pages/user/note-loader"),
+          () => import("../pages/user/note"),
+        ),
+      },
+      redirectRoute("notes", "/store/meetings?view=notes"),
+      {
+        path: "notes/:id",
+        ...pageWithData(
+          () => import("../pages/user/note-loader"),
+          () => import("../pages/user/note"),
+        ),
+      },
       { path: "calendar", ...page(() => import("../pages/store/calendar")) },
       { path: "kanban", ...page(() => import("../pages/store/kanban")) },
       { path: "whiteboards", ...page(() => import("../pages/store/whiteboards")) },

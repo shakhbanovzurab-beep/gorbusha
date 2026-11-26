@@ -5,7 +5,7 @@ from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import HomeTransactions
@@ -215,9 +215,11 @@ def _override_routes(
         await markups.clear_all(access.home, access.account_id)
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
-    @router.post("/products/{key}/override")
+    @router.post("/products/by-key/override")
     async def set_override(
-        key: str, body: OverrideIn, access: Annotated[AccountAccess, Depends(dependency)]
+        key: Annotated[str, Query(min_length=1, max_length=400)],
+        body: OverrideIn,
+        access: Annotated[AccountAccess, Depends(dependency)],
     ) -> CatalogRowOut:
         """Set one product's markup and return its row."""
         await markups.override(
@@ -225,9 +227,10 @@ def _override_routes(
         )
         return row_out(await reads.row(access.home, access.account_id, key))
 
-    @router.delete("/products/{key}/override")
+    @router.delete("/products/by-key/override")
     async def clear_override(
-        key: str, access: Annotated[AccountAccess, Depends(dependency)]
+        key: Annotated[str, Query(min_length=1, max_length=400)],
+        access: Annotated[AccountAccess, Depends(dependency)],
     ) -> CatalogRowOut:
         """Remove one product's markup and return its row."""
         await markups.clear_override(access.home, access.account_id, key)

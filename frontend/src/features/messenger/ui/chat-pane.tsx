@@ -35,8 +35,8 @@ export function ChatPane({ chat, chats, onBack }: { chat: Chat; chats: Chat[]; o
   const [forwarding, setForwarding] = useState<Message[] | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
 
-  const sendMessage = (content: MessageContent) => {
-    send(chat.id, content, reply ? { replyTo: reply.id } : undefined);
+  const sendMessage = (content: MessageContent, options?: { onFailed?: () => void }) => {
+    send(chat.id, content, { ...(reply ? { replyTo: reply.id } : {}), ...options });
     setReply(null);
   };
 

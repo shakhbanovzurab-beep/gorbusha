@@ -237,7 +237,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             http_routers=http_routers(services, (lifecycle, engine), (PartLinks(http), *extras)),
             task_handlers=task_handlers((sweeps, hidden, archiver), (engine, recovery)),
             agent_tools=agent_tools(services, engine),
-            subscriptions=subscriptions(),
+            subscriptions=subscriptions(ports),
             periodic_jobs=PERIODIC_JOBS,
             provides=(
                 ACCOUNT_DATA_HANDLERS.bind(handler),

@@ -15,6 +15,14 @@ fi
 if [ -z "${SHOSAI_TURN_SERVER_NAME:-}" ]; then
   rm -f "${NGINX_ENVSUBST_OUTPUT_DIR:?}/stream-routes/turn.map" "${NGINX_ENVSUBST_OUTPUT_DIR:?}/stream/turn.conf"
 fi
+# LiveKit по пути /rtc — только у single-host выкладки; отдельный rtc.* остаётся выше.
+if [ -z "${SHOSAI_RTC_PATH:-}" ]; then
+  rm -f "${NGINX_ENVSUBST_OUTPUT_DIR:?}/shosai/rtc-path.conf"
+fi
+# Бакетный S3-эндпоинт за edge — только у single-host выкладки; у внешнего S3 он не нужен.
+if [ -z "${SHOSAI_S3_PROXY:-}" ]; then
+  rm -f "${NGINX_ENVSUBST_OUTPUT_DIR:?}/shosai/buckets.conf"
+fi
 # Скачивание через edge (FL-D9) — только когда заданы бакеты обоих домов.
 if [ -z "${SHOSAI_DOWNLOAD_RU_ORIGIN:-}" ] || [ -z "${SHOSAI_DOWNLOAD_EU_ORIGIN:-}" ]; then
   rm -f "${NGINX_ENVSUBST_OUTPUT_DIR:?}/shosai/downloads.conf"

@@ -2,7 +2,7 @@
 
 import { addMinutes } from "date-fns";
 
-import { isServed, MOCK_API } from "@/config/unserved-slices";
+import { isServed } from "@/config/unserved-slices";
 import { isBusyCard, type MeetingCard } from "@/features/notes/domain/library";
 import { recentRecordings } from "@/features/notes/model/recent-notes";
 import { usePollingResource } from "@/hooks/use-polling-resource";
@@ -16,10 +16,11 @@ import { roomPathOf } from "./start-meeting";
 /** Свои комнаты Shosai отвечают (meetings A10): «Новая встреча» и идущие звонки. */
 export const ROOMS_SERVED = isServed("meetings");
 /**
- * Расписание — у «Календаря»: пока у него нет API, запланированных встреч, фильтра «Предстоящие» и плана дня нет —
- * раздел состоит из идущих звонков и записей «Заметок».
+ * Calendar events with rooms are not wired into this section yet: no scheduled meetings,
+ * no «Предстоящие» filter and no plan of the day. The section is the live rooms and the
+ * recordings from Notes only.
  */
-export const SCHEDULE_SERVED = isServed("calendar");
+export const SCHEDULE_SERVED = false;
 // Записи — страница библиотеки «Заметок»: идущие, «Недавние» и «Прошедшие» раздела.
 const RECORDINGS = 50;
 
@@ -42,14 +43,13 @@ export function meetingOfRecording(card: MeetingCard): Meeting {
   };
 }
 
-// У «Заметок» есть API и нет моков (F2-D1): на моках раздел показывает их образцы, как до API.
+// Recordings are the Notes library: the meetings section never carries sample data.
 async function recordings(): Promise<Meeting[]> {
-  if (MOCK_API) return (await import("./sample-recordings")).sampleRecordings();
   return (await recentRecordings(RECORDINGS)).map(meetingOfRecording);
 }
 
 async function scheduled(): Promise<Meeting[]> {
-  return SCHEDULE_SERVED ? (await import("../data/demo-meetings")).demoMeetings() : [];
+  return [];
 }
 
 /** Идущий звонок своей комнаты как встреча раздела: вход — её страница в кабинете. */
@@ -70,9 +70,9 @@ export function meetingOfRoom(room: OwnedRoom): Meeting {
   };
 }
 
-// На моках идущая комната — среди образцов расписания; на API — свои комнаты со звонком.
+// A live room comes from the meetings API; there is no sample fallback in production.
 async function liveRooms(): Promise<Meeting[]> {
-  return ROOMS_SERVED && !MOCK_API ? (await roomApi.live()).map(meetingOfRoom) : [];
+  return ROOMS_SERVED ? (await roomApi.live()).map(meetingOfRoom) : [];
 }
 
 /**
@@ -95,9 +95,7 @@ const storeMeetingsResource = inDomain(
   "meetings",
   createPollingResource(
     async () => {
-      if (!ROOMS_SERVED || MOCK_API) {
-        return (await import("../data/store-meetings")).demoStoreMeetings();
-      }
+      if (!ROOMS_SERVED) return [];
       return (await roomApi.live()).map(meetingOfRoom);
     },
     (meetings) => meetings.some((meeting) => meeting.endless === true),

@@ -53,6 +53,7 @@ class FilesReader:
                 content_type=record.content_type,
                 size_bytes=record.size_bytes,
                 leo_readable=leo_readable(record.name, record.size_bytes),
+                object_key=record.object_key,
                 owner_id=record.user_id,
                 org_id=record.org_id,
             )

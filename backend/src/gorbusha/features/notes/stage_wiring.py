@@ -41,11 +41,17 @@ def route_of(model: str, fallback: str | None) -> ModelRoute:
     )
 
 
-def notes_stages(services: CoreServices) -> dict[Stage, StageHandler]:
+def notes_stages(
+    services: CoreServices, metrics: NotesMetrics | None = None
+) -> dict[Stage, StageHandler]:
     """The findings and write-up stages on studio's `notes` role; `NOTES_MODEL` stands in while
-    the role has no default (studio step 12)."""
+    the role has no default (studio step 12).
+
+    The counter is created once for the whole pipeline: Prometheus refuses a second collector
+    with the same name in one registry, and the recording stages count the same answers.
+    """
     settings = services.settings.features.get(NotesSettings)
-    metrics = NotesMetrics(services.registry)
+    metrics = metrics or NotesMetrics(services.registry)
     legacy = settings.notes_model
     route = route_of(legacy, settings.notes_fallback_model) if legacy else None
     model = NotesModel(services.ai, route, metrics)
@@ -60,17 +66,22 @@ def notes_stages(services: CoreServices) -> dict[Stage, StageHandler]:
     }
 
 
-def recording_stages(services: CoreServices) -> dict[Stage, StageHandler]:
+def recording_stages(
+    services: CoreServices, metrics: NotesMetrics | None = None
+) -> dict[Stage, StageHandler]:
     """The recording's stages over the transcription model and the tools."""
     settings = services.settings.features.get(NotesSettings)
-    if not settings.notes_transcribe_model:
-        return {}
     missing = [tool for tool in TOOLS if shutil.which(tool) is None]
     if missing:
         log.warning("Нет инструментов медиа: записи не расшифровываются", missing=missing)
         return {}
+    metrics = metrics or NotesMetrics(services.registry)
     tools = MediaTools(MediaLimits(settings.notes_media_seconds, settings.notes_media_memory_mb))
-    route = route_of(settings.notes_transcribe_model, settings.notes_transcribe_fallback_model)
+    route = (
+        route_of(settings.notes_transcribe_model, settings.notes_transcribe_fallback_model)
+        if settings.notes_transcribe_model
+        else None
+    )
     transactions, ports, objects = services.transactions, services.ports, services.objects
     return {
         Stage.INTAKE: IntakeStage(transactions, (ports, objects, tools)),
@@ -88,14 +99,14 @@ def recording_stages(services: CoreServices) -> dict[Stage, StageHandler]:
                             settings.notes_enhance_model,
                             settings.notes_enhance_fallback_model,
                         ),
-                        NotesMetrics(services.registry),
+                        metrics,
                     ),
                     route_of(
                         settings.notes_enhance_model,
                         settings.notes_enhance_fallback_model,
                     ),
                 ),
-                NotesMetrics(services.registry),
+                metrics,
             ),
         ),
         Stage.ALIGN: AlignStage(transactions, objects),
@@ -103,5 +114,6 @@ def recording_stages(services: CoreServices) -> dict[Stage, StageHandler]:
 
 
 def pipeline_stages(services: CoreServices) -> dict[Stage, StageHandler]:
-    """Every stage handler this process runs."""
-    return {**notes_stages(services), **recording_stages(services)}
+    """Every stage handler this process runs, on one counter of the model's answers."""
+    metrics = NotesMetrics(services.registry)
+    return {**notes_stages(services, metrics), **recording_stages(services, metrics)}

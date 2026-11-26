@@ -7,6 +7,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useRouter } from "@/lib/navigation";
 
 import { buildNotesHref, type NotesView } from "../domain/notes-href";
+import { useNotesBase } from "../model/notes-base";
 import { FolderPills, type FolderPillsProps } from "./folder-pills";
 
 const VIEW_OPTIONS = [
@@ -20,6 +21,7 @@ type NotesToolbarProps = FolderPillsProps;
 export function NotesToolbar(folderProps: NotesToolbarProps) {
   const t = useTranslations("notes");
   const router = useRouter();
+  const base = useNotesBase();
   const { view, activeFolderId } = folderProps;
 
   return (
@@ -35,7 +37,9 @@ export function NotesToolbar(folderProps: NotesToolbarProps) {
           onValueChange={(next) => {
             const option = VIEW_OPTIONS.find((o) => o.value === next);
             if (option)
-              router.replace(buildNotesHref({ folder: activeFolderId, view: option.value }), { scroll: false });
+              router.replace(buildNotesHref({ folder: activeFolderId, view: option.value, base }), {
+                scroll: false,
+              });
           }}
         >
           {/* On small screens the name stays for screen readers, as the item's accessible name. */}

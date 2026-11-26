@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from typing import Final
 
 from livekit.protocol.egress import (
+    DirectFileOutput,
     EgressInfo,
     EgressStatus,
     EncodedFileOutput,
@@ -17,6 +18,7 @@ from livekit.protocol.egress import (
     EncodingOptions,
     RoomCompositeEgressRequest,
     S3Upload,
+    TrackEgressRequest,
 )
 from livekit.protocol.models import AudioCodec, VideoCodec
 
@@ -55,6 +57,20 @@ def composite(room_name: str, target: BucketTarget) -> RoomCompositeEgressReques
     return RoomCompositeEgressRequest(
         room_name=room_name, layout=LAYOUT, file_outputs=[output], advanced=RECORDING_PRESET
     )
+
+
+def track(room_name: str, track_sid: str, target: BucketTarget) -> TrackEgressRequest:
+    """The request of one audio track into the bucket, a channel for its speaker."""
+    upload = S3Upload(
+        access_key=target.access_key,
+        secret=target.secret,
+        region=target.region,
+        endpoint=target.endpoint,
+        bucket=target.bucket,
+        force_path_style=True,
+    )
+    output = DirectFileOutput(filepath=target.key, disable_manifest=True, s3=upload)
+    return TrackEgressRequest(room_name=room_name, track_id=track_sid, file=output)
 
 
 def report_of(info: EgressInfo) -> EgressReport:

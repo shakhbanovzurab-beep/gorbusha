@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Check, CheckCheck } from "lucide-react";
+import { Check, CheckCheck, Loader2 } from "lucide-react";
 
 import type { MediaItem, Message } from "../domain/types";
 import { clock, duration, previewOf } from "./format";
@@ -28,7 +28,9 @@ function MessageMeta({
       <span className="tabular-nums">{clock(message.at)}</span>
       {message.editedAt ? <span className="opacity-80">изм.</span> : null}
       {mine ? (
-        message.read ? (
+        message.uploading ? (
+          <Loader2 className="size-3.5 shrink-0 animate-spin" aria-label="Загружается" />
+        ) : message.read ? (
           <CheckCheck className="size-3.5 shrink-0" aria-label="Прочитано" />
         ) : (
           <Check className="size-3.5 shrink-0" aria-label="Отправлено" />

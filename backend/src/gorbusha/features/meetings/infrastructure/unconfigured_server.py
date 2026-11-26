@@ -74,6 +74,10 @@ class UnconfiguredVideoServer:
         """Calls are unavailable."""
         raise VideoUnavailableError
 
+    async def record_track(self, room_name: str, track_sid: str, target: BucketTarget) -> str:
+        """Calls are unavailable."""
+        raise VideoUnavailableError
+
     async def stop_egress(self, egress_id: str) -> None:
         """Calls are unavailable."""
         raise VideoUnavailableError

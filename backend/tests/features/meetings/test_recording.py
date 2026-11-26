@@ -5,7 +5,6 @@ import uuid
 from collections.abc import AsyncIterator
 from dataclasses import replace
 from datetime import timedelta
-from typing import Any
 
 import pytest
 from prometheus_client import CollectorRegistry
@@ -23,12 +22,22 @@ from gorbusha.features.billing.contracts import ENTITLEMENTS
 from gorbusha.features.files.application.written_files import WrittenFilesService
 from gorbusha.features.files.contracts.events import FileUploaded
 from gorbusha.features.files.contracts.written_files import WRITTEN_FILES
-from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
+from gorbusha.features.files.infrastructure.file_records import (
+    FileFolderRecord,
+    StorageFileRecord,
+)
 from gorbusha.features.identity.contracts import Principal as Person
 from gorbusha.features.meetings.application.joining import FoundRoom
 from gorbusha.features.meetings.application.recording import Recordings
 from gorbusha.features.meetings.application.recording_rules import RecordingLimits
-from gorbusha.features.meetings.application.video_server import EgressReport, RoomSpec
+from gorbusha.features.meetings.application.video_server import (
+    EgressReport,
+    RoomSpec,
+    SfuTrack,
+    SfuWebhook,
+    TrackKind,
+    WebhookKind,
+)
 from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
 from gorbusha.features.meetings.infrastructure.call_records import RoomRecordingRecord
 from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
@@ -136,39 +145,33 @@ async def test_a_paid_owner_records_into_their_file_key_and_the_file_lands_in_fi
     async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
         row = await session.get_one(RoomRecordingRecord, record.id)
         files = (await session.scalars(select(StorageFileRecord))).all()
+        folders = (await session.scalars(select(FileFolderRecord))).all()
     assert (row.state, row.size_bytes, row.duration_seconds, row.file_id) == (
         "complete", 5_000, 90, record.id,
     )  # fmt: skip
     assert [(item.id, item.object_key, item.content_type) for item in files] == [
         (record.id, target.key, "video/mp4")
     ]
+    # Запись лежит в папке «Встречи», которую файлы заводят сами при первом сохранении.
+    assert [(folder.user_id, folder.name) for folder in folders] == [(owner, "Встречи")]
+    assert files[0].folder_id == folders[0].id
     assert json.loads(next(iter(sfu.metadata.values())))["marks"]["recording"] is False
     # Повторный отчёт о конце запись не считает дважды.
     assert ended(registry, "complete") == 1
 
 
-@pytest.mark.parametrize(
-    ("setup", "refusal"),
-    [
-        ({"paid": False}, (403, "recording_not_in_plan")),
-        ({"storage_gb": 0}, (413, "storage_limit")),
-        ({"busy": True}, (503, "recordings_busy")),
-    ],
-)
-async def test_a_start_is_refused_in_the_domains_order(
-    homes: DatabaseAccess, setup: dict[str, Any], refusal: tuple[int, str]
+async def test_only_the_platform_s_concurrency_still_refuses_a_start(
+    homes: DatabaseAccess,
 ) -> None:
     owner, sfu = uuid.uuid4(), SfuDouble()
-    people = People(paid=setup.get("paid", True), file_manager_gb=setup.get("storage_gb"))
     room_id = await live_room(homes, sfu, owner)
-    if setup.get("busy"):
-        sfu.egress_reports["EG_busy"] = EgressReport("EG_busy", "r-other", "EGRESS_ACTIVE")
-    recordings = recordings_of(homes, sfu, people)
+    sfu.egress_reports["EG_busy"] = EgressReport("EG_busy", "r-other", "EGRESS_ACTIVE")
+    recordings = recordings_of(homes, sfu, People(paid=False, file_manager_gb=0))
 
     with pytest.raises(AppError) as refused:
         await recordings.start(Person(owner, Home.RU, 0), room_id)
 
-    assert code_of(refused) == refusal
+    assert code_of(refused) == (503, "recordings_busy")
 
 
 async def test_a_failed_egress_keeps_its_code(
@@ -247,3 +250,149 @@ async def test_a_recording_whose_egress_vanished_fails_as_lost_and_is_counted_on
         row = await session.get_one(RoomRecordingRecord, record.id)
     assert (row.state, row.error_code) == ("failed", "egress_lost")
     assert ended(registry, "egress_lost") == 1
+
+
+async def test_a_published_microphone_becomes_its_own_channel_and_the_recording_waits_for_it(
+    homes: DatabaseAccess,
+) -> None:
+    """Diarization is the channel a voice came on, not a guess over the mixed recording."""
+    owner, sfu, people = uuid.uuid4(), SfuDouble(), People()
+    room = await add_room(homes, room_row(owner))
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+        await session.execute(update(RoomRecordingRecord).values(state="complete", ended_at=NOW))
+    await sfu.create_room(RoomSpec(room.lk_room_name, 4, "{}"))
+    recordings = recordings_of(homes, sfu, people)
+    found = FoundRoom(Home.RU, room.id, owner, None)
+    person = Person(owner, Home.RU, 0)
+    record = await recordings.start(person, room.id)
+    composite = next(iter(sfu.targets))
+    sfu.seat(room.lk_room_name, ["u1"])
+    sfu.sessions[room.lk_room_name] = [
+        replace(
+            sfu.sessions[room.lk_room_name][0],
+            tracks=(SfuTrack("TR_a1", TrackKind.AUDIO, muted=False, source="MICROPHONE"),),
+        )
+    ]
+
+    await recordings.capture_track(
+        found,
+        SfuWebhook(
+            "EV_track",
+            WebhookKind.TRACK_PUBLISHED,
+            NOW,
+            room.lk_room_name,
+            "RM_room",
+            identity="u1",
+            participant_name="Анна",
+            track_sid="TR_a1",
+            track_kind=TrackKind.AUDIO,
+            track_source="MICROPHONE",
+        ),
+    )
+
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+        row = await session.get_one(RoomRecordingRecord, record.id)
+    channels = row.channels
+    assert len(channels) == 1
+    channel = channels[0]
+    assert (channel["track_sid"], channel["identity"], channel["state"]) == (
+        "TR_a1",
+        "u1",
+        "active",
+    )
+    assert channel["key"].endswith("/channels/TR_a1.ogg")
+    channel_egress = channel["egress_id"]
+    assert channel_egress is not None
+    assert channel_egress in sfu.targets
+
+    # The composite ends first: the file is adopted only once the channel's egress has settled.
+    await recordings.on_report(found, EgressReport(composite, "", "EGRESS_COMPLETE", 5_000, 90))
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+        waiting = await session.get_one(RoomRecordingRecord, record.id)
+    assert (waiting.state, waiting.file_id) == ("complete", None)
+
+    await recordings.on_report(
+        found, EgressReport(channel_egress, "", "EGRESS_COMPLETE", 1_000, 88)
+    )
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+        done = await session.get_one(RoomRecordingRecord, record.id)
+        file = await session.get_one(StorageFileRecord, record.id)
+    assert (done.file_id, file.folder_id is not None) == (record.id, True)
+    assert (done.channels[0]["state"], done.channels[0]["speaker"]) == ("ready", 0)
+
+
+async def test_notes_start_only_the_voices_and_the_video_joins_when_the_owner_asks(
+    homes: DatabaseAccess,
+) -> None:
+    """«Записать встречу» is the person's action: notes record the voices alone."""
+    owner, sfu, people = uuid.uuid4(), SfuDouble(), People()
+    room = await add_room(homes, room_row(owner, notes_on=True))
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+        await session.execute(update(RoomRecordingRecord).values(state="complete", ended_at=NOW))
+    await sfu.create_room(RoomSpec(room.lk_room_name, 4, "{}"))
+    sfu.seat(room.lk_room_name, ["u1"])
+    sfu.sessions[room.lk_room_name] = [
+        replace(
+            sfu.sessions[room.lk_room_name][0],
+            tracks=(SfuTrack("TR_a1", TrackKind.AUDIO, muted=False, source="MICROPHONE"),),
+        )
+    ]
+    recordings = recordings_of(homes, sfu, people)
+    person = Person(owner, Home.RU, 0)
+
+    record = await recordings.start(person, room.id, video=False)
+
+    # Никакого композитного egress: только канал микрофона.
+    assert len(sfu.targets) == 1
+    assert "/channels/TR_a1.ogg" in next(iter(sfu.targets.values())).key
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+        row = await session.get_one(RoomRecordingRecord, record.id)
+    assert (row.video, row.egress_id, row.s3_key, row.state) == (False, None, None, "active")
+
+    # «Записать встречу» добавляет видео к уже идущим голосам, не начиная вторую запись.
+    await recordings.start(person, room.id, video=True)
+    composite = [key for key, target in sfu.targets.items() if "/channels/" not in target.key]
+    assert len(composite) == 1
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+        upgraded = await session.get_one(RoomRecordingRecord, record.id)
+        rows = (await session.scalars(select(RoomRecordingRecord))).all()
+    assert (upgraded.video, upgraded.egress_id, upgraded.s3_key) == (
+        True, composite[0], f"u/{owner}/f/{record.id}",
+    )
+    assert [row.id for row in rows if row.state in {"starting", "active", "ending"}] == [record.id]
+
+
+async def test_a_voices_only_capture_is_published_without_a_file(
+    homes: DatabaseAccess,
+) -> None:
+    """Notes read the channels; nothing lands in File Manager without a video recording."""
+    owner, sfu, people = uuid.uuid4(), SfuDouble(), People()
+    room = await add_room(homes, room_row(owner, notes_on=True))
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+        await session.execute(update(RoomRecordingRecord).values(state="complete", ended_at=NOW))
+    await sfu.create_room(RoomSpec(room.lk_room_name, 4, "{}"))
+    sfu.seat(room.lk_room_name, ["u1"])
+    sfu.sessions[room.lk_room_name] = [
+        replace(
+            sfu.sessions[room.lk_room_name][0],
+            tracks=(SfuTrack("TR_a1", TrackKind.AUDIO, muted=False, source="MICROPHONE"),),
+        )
+    ]
+    recordings = recordings_of(homes, sfu, people)
+    record = await recordings.start(Person(owner, Home.RU, 0), room.id, video=False)
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+        row = await session.get_one(RoomRecordingRecord, record.id)
+    channel_egress = row.channels[0]["egress_id"]
+
+    found = FoundRoom(Home.RU, room.id, owner, None)
+    await recordings.finish_capture(found)
+    await recordings.on_report(
+        found, EgressReport(channel_egress, "", "EGRESS_COMPLETE", 900, 42)
+    )
+
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+        done = await session.get_one(RoomRecordingRecord, record.id)
+        files = (await session.scalars(select(StorageFileRecord))).all()
+    assert (done.state, done.file_id, done.ready_at is not None) == ("complete", None, True)
+    assert files == []
+    assert (done.channels[0]["state"], done.channels[0]["speaker"]) == ("ready", 0)

@@ -141,8 +141,12 @@ class StudioModelRoutes:
     async def _settings(
         session: AsyncSession, person: RoutePerson, role: ModelRole
     ) -> RoleSettings:
-        """The person's settings of a Studio role, its defaults when unset; Leo's are agent's."""
-        if role is ModelRole.LEO:
+        """The person's settings of a Studio role, its defaults when unset.
+
+        Leo's are agent's and the platform transcription role has no person's choice: both
+        answer with the platform's call defaults.
+        """
+        if role is ModelRole.LEO or role is ModelRole.TRANSCRIPT:
             return LEO_SETTINGS
         prompt_role = PromptRole(role.value)
         stored = await role_settings(session, person.user_id, prompt_role)

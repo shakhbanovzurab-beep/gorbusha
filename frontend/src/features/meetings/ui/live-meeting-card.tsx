@@ -2,6 +2,8 @@ import { ArrowRight } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { noteDetailHref } from "@/features/notes/domain/notes-href";
+import { useNotesBase } from "@/features/notes/model/notes-base";
 import { Link } from "@/lib/navigation";
 
 import type { Meeting } from "../domain/meeting";
@@ -17,6 +19,7 @@ export function LiveMeetingCard({ meeting, now }: { meeting: Meeting; now: numbe
   const t = useTranslations("meetings");
   const room = useTranslations("meetingRoom");
   const times = useMeetingTimes();
+  const base = useNotesBase();
   const titleId = `meeting-${meeting.id}`;
   const { recording } = meeting;
   return (
@@ -40,7 +43,7 @@ export function LiveMeetingCard({ meeting, now }: { meeting: Meeting; now: numbe
       </div>
       {recording ? (
         <Button asChild size="lg" variant="outline" className="shrink-0">
-          <Link href={`/app/meetings/notes/${recording.noteId}`}>
+          <Link href={noteDetailHref(recording.noteId, base)}>
             {t("openRecording")}
             <ArrowRight data-icon="inline-end" className="rtl:-scale-x-100" />
           </Link>

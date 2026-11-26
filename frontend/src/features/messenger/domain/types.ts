@@ -6,8 +6,10 @@ export type MessageContent =
   | { kind: "image"; url: string; name: string; uploadId?: string }
   | { kind: "video"; url: string; name: string; uploadId?: string }
   | { kind: "document"; url: string; name: string; size: number; uploadId?: string }
-  | { kind: "audio"; url: string; duration: number; uploadId?: string }
-  | { kind: "videoNote"; url: string; duration: number; uploadId?: string }
+  // `pending` — the bytes of a recording that is already on screen and still uploading:
+  // the bubble shows at once, the upload goes on in the background.
+  | { kind: "audio"; url: string; duration: number; uploadId?: string; pending?: File }
+  | { kind: "videoNote"; url: string; duration: number; uploadId?: string; pending?: File }
   | { kind: "location"; lat: number; lon: number; accuracy?: number }
   | { kind: "call"; media: "audio" | "video"; status: "ended" | "missed" | "declined"; duration: number };
 
@@ -19,6 +21,9 @@ export type Message = MessageContent & {
   at: number;
   /** Outgoing messages start unread (one check) and become read (two checks). */
   read?: boolean;
+  /** The recording is on screen and its bytes are still uploading: 0..1. */
+  uploading?: boolean;
+  uploadProgress?: number;
   replyTo?: string;
   forwardedFrom?: string;
   editedAt?: number;

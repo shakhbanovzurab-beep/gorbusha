@@ -42,7 +42,7 @@ from gorbusha.features.notes.application.stored_findings import findings_of
 from gorbusha.features.notes.application.write_up_layout import layout_of
 from gorbusha.features.notes.contracts.events import NotesReady
 from gorbusha.features.notes.domain.findings import Finding, FindingKind
-from gorbusha.features.notes.domain.mind_map import project_map
+from gorbusha.features.notes.domain.mind_map import MapNode, project_map
 from gorbusha.features.notes.domain.runs import RunSource
 from gorbusha.features.notes.domain.templates import ENHANCED, LEO_LAYOUT, SectionKind
 from gorbusha.features.notes.domain.transcript_text import SpokenLine, rendered, tail
@@ -59,10 +59,12 @@ from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
 from gorbusha.features.notes.infrastructure.notes_metrics import NotesCall
 from gorbusha.features.notes.infrastructure.notes_records import NotesRecord
 from gorbusha.features.notes.infrastructure.prompts import (
+    MIND_MAP_INSTRUCTIONS,
     OWN_FOCUS,
     SUMMARY_FOCUS,
     SUMMARY_INSTRUCTIONS,
     TRANSCRIPT_END_HEADER,
+    MindMapAnswer,
     SummaryAnswer,
 )
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
@@ -83,6 +85,7 @@ class Draft:
     findings: list[tuple[UUID, Finding]]
     closing: list[SpokenLine]
     consent: bool
+    title: str
     studio: NotesStudio = field(default_factory=NotesStudio)
 
 
@@ -125,7 +128,8 @@ class WriteUpStage:
         plan = next((p for p in draft.layout if p.kind is SectionKind.SUMMARY), None)
         if plan is not None:
             summary = summary_text(await self._summary(work, draft, plan))
-        await self._write(work, draft, summary)
+        mind_map = await self._mind_map(work, draft)
+        await self._write(work, draft, summary, mind_map)
 
     async def _read(self, work: StageWork) -> Draft | None:
         """What the notes need, or None when this run already wrote them."""
@@ -147,7 +151,7 @@ class WriteUpStage:
             summarised = any(plan.kind is SectionKind.SUMMARY for plan in layout)
             archived = meeting.transcript_archive_key if summarised else None
             lines = await spoken_lines(session, meeting) if summarised and archived is None else []
-            consent = summarised and await cross_border(session, self._ports, meeting.user_id)
+            consent = await cross_border(session, self._ports, meeting.user_id)
             # Модель зовёт только раздел итогов: без него studio не спрашивается.
             studio = (
                 await notes_studio(self._ports, session, work.scope, legacy=self._model.legacy)
@@ -156,7 +160,11 @@ class WriteUpStage:
             )
         if archived is not None:
             lines = await archived_spoken(self._archive, work.scope.home, archived)
-        return Draft(template_id, layout, findings_run, findings, lines, consent, studio)
+        return Draft(
+            template_id, layout, findings_run, findings, lines, consent,
+            meeting.title or "",
+            studio,
+        )  # fmt: skip
 
     async def _layout(
         self, session: AsyncSession, meeting: MeetingRecord, run_id: UUID
@@ -190,7 +198,40 @@ class WriteUpStage:
             work, question, SummaryAnswer, consent=draft.consent, studio=draft.studio
         )
 
-    async def _write(self, work: StageWork, draft: Draft, summary: str | None) -> None:
+    async def _mind_map(self, work: StageWork, draft: Draft) -> MapNode:
+        """The model's map of the findings; the deterministic projection when it is unavailable."""
+        findings = [finding for _, finding in draft.findings]
+        fallback = project_map(draft.title, findings)
+        if not draft.consent:
+            return fallback
+        question = Question(
+            NotesCall.MAP,
+            1,
+            draft.studio.styled(MIND_MAP_INSTRUCTIONS),
+            listed(findings),
+            2_048,
+        )
+        answer = await self._model.ask(
+            work, question, MindMapAnswer, consent=True, studio=draft.studio
+        )
+        if answer is None:
+            return fallback
+        topics = [
+            MapNode(
+                topic.label.strip()[:120],
+                tuple(MapNode(text.strip()[:120]) for text in topic.children[:5] if text.strip()),
+            )
+            for topic in answer.topics[:6]
+            if topic.label.strip()
+        ]
+        topics = [topic for topic in topics if len(topic.children) >= 2]
+        if not topics:
+            return fallback
+        return MapNode(draft.title[:120], tuple(topics))
+
+    async def _write(
+        self, work: StageWork, draft: Draft, summary: str | None, mind_map: MapNode
+    ) -> None:
         now = self._clock()
         async with self._transactions.begin(work.scope) as session:
             meeting = await session.scalar(
@@ -214,7 +255,7 @@ class WriteUpStage:
             notes.write_up_template, notes.write_up_run_id = draft.template_id, work.run_id
             notes.findings_run_id = draft.findings_run
             notes.write_up_automatic = work.source is not RunSource.REGENERATE
-            notes.map = map_json(project_map(meeting.title, findings))
+            notes.map = map_json(mind_map)
             notes.write_up_written_at = notes.updated_at = now
             meeting.notes_revision += 1
             meeting.updated_at = now

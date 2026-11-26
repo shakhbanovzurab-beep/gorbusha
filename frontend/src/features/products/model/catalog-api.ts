@@ -1,12 +1,14 @@
 import type { CatalogOffer, CatalogProduct } from "@/features/prices/domain/catalog";
+import { overlapVendorsOf } from "@/features/prices/domain/catalog-view";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
-import { type ProductCategory, productCategoryOf } from "@/features/prices/domain/categories";
+import { type ProductCategory, catalogCategoryCode, productCategoryOf } from "@/features/prices/domain/categories";
 import { type Markup, type MarkupKind, type MarkupScope, markupPercent } from "@/features/prices/domain/markup";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
 
 type CatalogRowOut = components["schemas"]["CatalogRowOut"];
+type CatalogProductEditIn = components["schemas"]["CatalogProductEditIn"];
 type CatalogDetailOut = components["schemas"]["CatalogDetailOut"];
 
 export async function listCatalog(limit = 100): Promise<CatalogRow[]> {
@@ -25,7 +27,42 @@ export async function listCatalog(limit = 100): Promise<CatalogRow[]> {
 }
 
 export async function readCatalogProduct(key: string): Promise<CatalogRow> {
-  const detail = await dataOf(apiClient.GET("/v1/catalog/products/{key}", { params: { path: { key } } }));
+  const detail = await dataOf(apiClient.GET("/v1/catalog/products/by-key", { params: { query: { key } } }));
+  return catalogDetailOf(detail);
+}
+
+/** What the Excel-like catalogue edits by hand: every column of a product it owns. */
+export async function updateCatalogProduct(
+  key: string,
+  changes: {
+    name?: string;
+    brand?: string;
+    category?: ProductCategory;
+    storage?: string | null;
+    color?: string | null;
+    purchase?: number;
+    sale?: number;
+    stock?: number;
+    preferredPriceListId?: string | null;
+    preferredPlace?: string | null;
+  },
+): Promise<CatalogRow> {
+  const body: CatalogProductEditIn = {};
+  if (changes.name !== undefined) body.name = changes.name;
+  if (changes.brand !== undefined) body.brand = changes.brand;
+  if (changes.category !== undefined) {
+    body.category = catalogCategoryCode(changes.category) as CatalogProductEditIn["category"];
+  }
+  if ("storage" in changes) body.storage = changes.storage ?? "";
+  if ("color" in changes) body.color = changes.color ?? "";
+  if (changes.purchase !== undefined) body.purchase = changes.purchase;
+  if (changes.sale !== undefined) body.sale = changes.sale;
+  if (changes.stock !== undefined) body.stock = changes.stock;
+  if ("preferredPriceListId" in changes) {
+    body.preferred_price_list_id = changes.preferredPriceListId ?? null;
+    body.preferred_place = changes.preferredPlace ?? null;
+  }
+  const detail = await dataOf(apiClient.PATCH("/v1/catalog/products/by-key", { params: { query: { key } }, body }));
   return catalogDetailOf(detail);
 }
 
@@ -40,6 +77,7 @@ function offerOf(offer: CatalogRowOut["best_offer"]): CatalogOffer {
     price: Number(offer.price),
     stock: offer.stock,
     sku: offer.sku,
+    placeKey: offer.place_key,
     uploadedAt: offer.uploaded_at,
     best: true,
   };
@@ -52,11 +90,19 @@ function productOf(
   category: string,
   offers: CatalogOffer[],
   updatedAt: string,
+  storage: string | null = null,
+  color: string | null = null,
+  preferredPriceListId: string | null = null,
+  preferredPlace: string | null = null,
 ): CatalogProduct {
   return {
     key,
     name,
     brand,
+    storage,
+    color,
+    preferredPriceListId,
+    preferredPlace,
     category: productCategoryOf(category),
     offers,
     best: offers.find((offer) => offer.best) ?? offers[0],
@@ -77,7 +123,7 @@ export function catalogRowOf(row: CatalogRowOut): CatalogRow {
   const markup = markupOf(row.markup.kind, Number(row.markup.value), row.markup.source);
   const purchase = Number(row.purchase);
   return {
-    product: productOf(row.key, row.name, row.brand, row.category, [offer], row.updated_at),
+    product: productOf(row.key, row.name, row.brand, row.category, [offer], row.updated_at, row.storage, row.color),
     markup,
     purchase,
     sale: Number(row.sale),
@@ -86,6 +132,7 @@ export function catalogRowOf(row: CatalogRowOut): CatalogRow {
     markupPercent: markupPercent(purchase, markup),
     stock: row.stock,
     offersCount: row.offers_count,
+    overlapVendors: row.overlap_vendors,
   };
 }
 
@@ -100,6 +147,7 @@ function catalogDetailOf(detail: CatalogDetailOut): CatalogRow {
     price: Number(offer.price),
     stock: offer.stock,
     sku: offer.sku,
+    placeKey: offer.place_key,
     uploadedAt: offer.uploaded_at,
     best: offer.id === detail.best_offer_id,
   }));
@@ -112,6 +160,10 @@ function catalogDetailOf(detail: CatalogDetailOut): CatalogRow {
       detail.product.category,
       offers,
       detail.updated_at,
+      detail.product.storage,
+      detail.product.color,
+      detail.product.preferred_price_list_id,
+      detail.product.preferred_place,
     ),
     markup,
     purchase: Number(detail.purchase),
@@ -121,6 +173,7 @@ function catalogDetailOf(detail: CatalogDetailOut): CatalogRow {
     markupPercent: markupPercent(Number(detail.purchase), markup),
     stock: detail.stock,
     offersCount: detail.offers.length,
+    overlapVendors: overlapVendorsOf(offers),
   };
 }
 

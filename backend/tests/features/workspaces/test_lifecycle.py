@@ -69,9 +69,7 @@ async def test_no_workspace_is_created_before_billing_sells_seats(
 
 
 @pytest.mark.parametrize("seats", [0, 6])
-async def test_a_new_workspace_starts_with_1_to_5_seats(
-    homes: DatabaseAccess, seats: int
-) -> None:
+async def test_a_new_workspace_starts_with_1_to_5_seats(homes: DatabaseAccess, seats: int) -> None:
     found = services(homes, FixedSeats(paid=0))
 
     with pytest.raises(AppError, match="seats_invalid"):

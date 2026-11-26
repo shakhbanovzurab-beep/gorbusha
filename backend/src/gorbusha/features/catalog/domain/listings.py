@@ -18,7 +18,7 @@ from gorbusha.features.catalog.domain.markup import (
     price_with_markup,
     resolve_markup,
 )
-from gorbusha.features.catalog.domain.places import OfferPlace
+from gorbusha.features.catalog.domain.places import OfferPlace, offer_place_key
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,9 +58,27 @@ class ListingTerms:
     rules: tuple[MarkupRule, ...] = ()
     override: MarkupOverride | None = None
     currency: str = "RUB"
+    # The price list and place of the offer shown; none means the cheapest offer.
+    preferred_price_list_id: UUID | None = None
+    preferred_place: str | None = None
 
 
 DEFAULT_TERMS = ListingTerms()
+
+
+def preferred_offer(
+    offers: tuple[Offer, ...], price_list_id: UUID | None, place: str | None
+) -> Offer | None:
+    """The offer of the chosen list and place; none when the list no longer has it."""
+    if price_list_id is None:
+        return None
+    chosen = tuple(
+        offer
+        for offer in offers
+        if offer.price_list_id == price_list_id
+        and offer_place_key(offer.place) == (place or "none")
+    )
+    return best_offer(chosen)
 
 
 def best_offer(offers: tuple[Offer, ...]) -> Offer | None:
@@ -84,7 +102,10 @@ def build_listing(
     terms: ListingTerms = DEFAULT_TERMS,
 ) -> Listing | None:
     """The listing of a product, or None when it has no offers."""
-    best = best_offer(offers)
+    best = (
+        preferred_offer(offers, terms.preferred_price_list_id, terms.preferred_place)
+        or best_offer(offers)
+    )
     if best is None:
         return None
     key = str(product_id)

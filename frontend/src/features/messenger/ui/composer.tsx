@@ -5,13 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { Chat, Message, MessageContent } from "../domain/types";
-import { attachmentMessage, recordingMessage } from "../model/upload";
+import { attachmentMessage, recordingContent } from "../model/upload";
 import { AttachMenu } from "./attach-menu";
 import { ComposerActions } from "./composer-actions";
 import { ComposerInput } from "./composer-input";
 import { ComposerReply } from "./composer-reply";
-import { RecordingBar } from "./recording-bar";
-import { type RecordingMode, useRecorder } from "./use-recorder";
+import { RecordedBar, RecordingBar } from "./recording-bar";
+import { MAX_RECORDING_SECONDS, type RecordingMode, useRecorder } from "./use-recorder";
 import { useRecordingLimit } from "./use-recording-limit";
 
 /** Text, emoji, attachments, location, voice messages and video notes. */
@@ -24,11 +24,18 @@ export function Composer({
   chat: Chat;
   replyTo?: Message | null;
   onCancelReply?: () => void;
-  onSend: (content: MessageContent) => void;
+  onSend: (content: MessageContent, options?: { onFailed?: () => void }) => void;
 }) {
   const [text, setText] = useState("");
   const caret = useRef(0);
   const [mode, setMode] = useState<RecordingMode>("voice");
+  // Готовая запись, ещё не отправленная: лимит остановил её, решает человек.
+  const [recorded, setRecorded] = useState<{
+    blob: Blob;
+    seconds: number;
+    mode: RecordingMode;
+    levels: number[];
+  } | null>(null);
   const [locating, setLocating] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const clickTimer = useRef<number | null>(null);
@@ -105,8 +112,9 @@ export function Composer({
     );
   };
 
-  const beginRecording = async () => {
-    const result = await recorder.start(mode);
+  const beginRecording = async (next: RecordingMode = mode) => {
+    setRecorded(null);
+    const result = await recorder.start(next);
     if (!result.ok) toast.error(result.message);
   };
 
@@ -130,14 +138,41 @@ export function Composer({
   const finishRecording = async () => {
     const result = await recorder.stop();
     if (!result) return;
-    try {
-      onSend(await recordingMessage(result.blob, result.seconds, mode));
-    } catch {
-      toast.error("Не удалось отправить запись");
-    }
+    // The bubble appears at once; the bytes upload behind it.
+    onSend(recordingContent(result.blob, result.seconds, mode));
   };
 
-  useRecordingLimit(recorder.recording, () => void finishRecording());
+  // Two minutes is the longest recording, not a reason to send it: it waits for the person.
+  const holdRecording = async () => {
+    const levels = recorder.levels;
+    const result = await recorder.stop();
+    if (!result) return;
+    setRecorded({ ...result, mode, levels });
+  };
+
+  useRecordingLimit(recorder.recording, () => void holdRecording());
+
+  if (recorded) {
+    return (
+      <div className="border-t bg-background p-3">
+        <RecordedBar
+          seconds={recorded.seconds}
+          levels={recorded.levels}
+          atLimit={recorded.seconds >= MAX_RECORDING_SECONDS}
+          onDiscard={() => setRecorded(null)}
+          onRerecord={() => void beginRecording(recorded.mode)}
+          onSend={() => {
+            const kept = recorded;
+            onSend(recordingContent(kept.blob, kept.seconds, kept.mode), {
+              // Не ушло — запись возвращается в поле ввода, а не пропадает.
+              onFailed: () => setRecorded(kept),
+            });
+            setRecorded(null);
+          }}
+        />
+      </div>
+    );
+  }
 
   if (recorder.recording) {
     return (

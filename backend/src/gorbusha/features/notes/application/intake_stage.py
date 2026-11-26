@@ -33,7 +33,12 @@ from gorbusha.features.notes.domain.minutes import (
     meeting_seconds,
     seconds_between,
 )
-from gorbusha.features.notes.domain.recordings import MediaFacts, readable, too_long
+from gorbusha.features.notes.domain.recordings import (
+    MediaFacts,
+    channel_audios,
+    readable,
+    too_long,
+)
 from gorbusha.features.notes.domain.runs import RunSource
 from gorbusha.features.notes.infrastructure.media_tools import (
     UNREADABLE,
@@ -69,14 +74,28 @@ class IntakeStage:
             present = await present_meeting(session, work.meeting_id)
             run = await session.get(RunRecord, work.run_id)
             key = run.audio_key if run is not None else None
+            channels_ms = (
+                max(
+                    (
+                        channel.start_ms + channel.duration_ms
+                        for channel in channel_audios(run.channels)
+                    ),
+                    default=0,
+                )
+                if run is not None
+                else 0
+            )
             waiting = run is not None and (
                 run.audio_expires_at is None or present.status == MeetingStatus.ACTIVE.value
             )
-        if key is None:
+        # Комната, записанная для заметок, файла не имеет: её длина — по каналам голосов.
+        if key is None and channels_ms <= 0:
             raise StageFailedError(UNREADABLE)
         if waiting:
             raise StageFailedError(PENDING)
-        facts = await self._measured(work.scope.home, key)
+        duration_ms = (
+            (await self._measured(work.scope.home, key)).duration_ms if key else channels_ms
+        )
         async with self._transactions.begin(work.scope) as session:
             meeting = await session.scalar(
                 select(MeetingRecord).where(MeetingRecord.id == work.meeting_id).with_for_update()
@@ -85,16 +104,16 @@ class IntakeStage:
             if meeting is None or run is None:
                 raise StageFailedError(UNREADABLE)
             if work.source is RunSource.RECORDING:
-                recorded = capped(facts.duration_ms // 1000)
+                recorded = capped(duration_ms // 1000)
                 await self._covered(session, meeting, added_by_recording(meeting.seconds, recorded))
                 meeting.seconds = meeting_seconds(meeting.seconds, recorded)
             else:
-                ended_at = meeting.started_at + timedelta(milliseconds=facts.duration_ms)
+                ended_at = meeting.started_at + timedelta(milliseconds=duration_ms)
                 meeting.ended_at = ended_at
                 meeting.seconds = seconds_between(meeting.started_at, ended_at)
                 await self._covered(session, meeting, meeting.seconds)
             meeting.updated_at = self._clock()
-            run.audio_duration_ms = facts.duration_ms
+            run.audio_duration_ms = duration_ms
 
     async def _covered(self, session: AsyncSession, meeting: MeetingRecord, seconds: int) -> None:
         if seconds <= 0:

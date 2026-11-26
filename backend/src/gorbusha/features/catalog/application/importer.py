@@ -503,7 +503,13 @@ def _listing_rows(data: ListingInput) -> tuple[list[dict[str, Any]], set[UUID]]:
             product_id,
             product.category,
             tuple(_offer(item) for item in rows),
-            ListingTerms(rules=data.rules, override=data.overrides.get(product_id), currency="RUB"),
+            ListingTerms(
+                rules=data.rules,
+                override=data.overrides.get(product_id),
+                currency="RUB",
+                preferred_price_list_id=product.preferred_price_list_id,
+                preferred_place=product.preferred_place,
+            ),
         )
         if listing is None:
             without.add(product_id)

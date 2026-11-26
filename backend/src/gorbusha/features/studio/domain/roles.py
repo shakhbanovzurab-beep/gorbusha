@@ -37,10 +37,13 @@ class ModelRole(StrEnum):
     CODE = "code"
     SYSTEM_DESIGN = "system_design"
     NOTES = "notes"
+    # The platform's transcription model, set by the operator for every person: it is not a
+    # Studio prompt role and a person cannot choose it.
+    TRANSCRIPT = "transcript"
 
 
 class PromptRole(StrEnum):
-    """A role that takes a person's prompt: every model role but Leo's."""
+    """A role that takes a person's prompt: every model role but Leo's and the transcript's."""
 
     LIVE_ANSWERS = "live_answers"
     SCREENSHOTS = "screenshots"
@@ -66,9 +69,9 @@ DEFAULT_REQUIRED: Final[Mapping[ModelRole, frozenset[ModelCapability]]] = Mappin
 )
 # Заметки пишутся в фоне: их стандартные вызовы не считаются (F6-D6), лимит их не останавливает;
 # frontier-выбор считается в неделю человека и уступает умолчанию, когда она кончилась (ST-D5).
-BACKGROUND_ROLES: Final = frozenset({ModelRole.NOTES})
+BACKGROUND_ROLES: Final = frozenset({ModelRole.NOTES, ModelRole.TRANSCRIPT})
 # Ответы человеку берут его контекст; записи встреч читают коллеги — им контекст не идёт.
-CONTEXT_ROLES: Final = frozenset(ModelRole) - {ModelRole.NOTES}
+CONTEXT_ROLES: Final = frozenset(ModelRole) - {ModelRole.NOTES, ModelRole.TRANSCRIPT}
 
 TEMPERATURE_MIN: Final = Decimal(0)
 TEMPERATURE_MAX: Final = Decimal(2)

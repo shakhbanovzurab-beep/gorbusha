@@ -53,6 +53,7 @@ export function useCatalogFilters(rows: CatalogRow[], focusListId: string | null
     setActiveViewId(null);
     setVisibleCount(PAGE_SIZE);
   };
+  const clearView = () => setActiveViewId(null);
   const applyView = (id: string) => {
     const view = views.find((item) => item.id === id);
     if (!view) return;
@@ -82,6 +83,7 @@ export function useCatalogFilters(rows: CatalogRow[], focusListId: string | null
     changeSort,
     resetFilters,
     applyView,
+    clearView,
     saveView,
     deleteView,
     showMore: () => setVisibleCount((count) => count + PAGE_SIZE),

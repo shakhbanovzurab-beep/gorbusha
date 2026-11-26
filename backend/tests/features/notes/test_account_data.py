@@ -31,7 +31,8 @@ from tests.core.storage.adapters import slot_storage
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.shared_services import SlotBucket
 
-STARTED = datetime(2026, 10, 19, 9, tzinfo=UTC)
+# The transcript's partitions cover this month forward: a fixed past month has none.
+STARTED = datetime.now(UTC).replace(day=1, hour=9, minute=0, second=0, microsecond=0)
 TOKEN = "secret-link-token"
 
 

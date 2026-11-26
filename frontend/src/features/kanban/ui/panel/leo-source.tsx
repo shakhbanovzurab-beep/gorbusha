@@ -5,6 +5,8 @@ import { useFormatter, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { noteDetailHref } from "@/features/notes/domain/notes-href";
+import { useNotesBase } from "@/features/notes/model/notes-base";
 import { Link } from "@/lib/navigation";
 
 import type { TaskSource } from "../../domain/tasks-contract";
@@ -14,6 +16,7 @@ import { LeoOrb } from "../leo-orb";
 export function LeoSource({ source }: { source: TaskSource }) {
   const t = useTranslations("kanbanPanel");
   const format = useFormatter();
+  const base = useNotesBase();
   const meeting = source.meeting;
   const seconds = source.finding ? Math.floor(source.finding.start_ms / 1000) : 0;
   // Момент встречи: часы — только у длинной встречи («1:05:00»), иначе минуты и секунды.
@@ -50,7 +53,7 @@ export function LeoSource({ source }: { source: TaskSource }) {
         ) : null}
         {meeting ? (
           <Button asChild variant="outline" size="sm" className="self-start">
-            <Link href={`/app/meetings/notes/${encodeURIComponent(meeting.id)}?t=${seconds}`}>
+            <Link href={`${noteDetailHref(meeting.id, base)}?t=${seconds}`}>
               <ExternalLink data-icon="inline-start" className="rtl:-scale-x-100" />
               {t("leo.open")}
             </Link>

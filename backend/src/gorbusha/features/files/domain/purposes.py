@@ -53,7 +53,9 @@ PURPOSES: Final = {
     UploadPurpose.WORKSPACE_UPLOAD: PurposeRules(25 * MIB, in_file_manager=False),
     UploadPurpose.APP_BUILD: PurposeRules(500 * MIB, in_file_manager=False),
     UploadPurpose.TASK_ATTACHMENT: PurposeRules(25 * MIB, in_file_manager=False, held=True),
-    UploadPurpose.MESSAGE_ATTACHMENT: PurposeRules(10 * MIB, in_file_manager=False, held=True),
+    # Голосовое на две минуты — около 2 МиБ, видеокружок того же лимита — десятки: 100 МиБ
+    # покрывают самый длинный кружок с запасом.
+    UploadPurpose.MESSAGE_ATTACHMENT: PurposeRules(100 * MIB, in_file_manager=False, held=True),
     # A supplier's price list is parsed by catalog and never becomes a File Manager file.
     UploadPurpose.PRICE_LIST: PurposeRules(100 * MIB, in_file_manager=False),
 }

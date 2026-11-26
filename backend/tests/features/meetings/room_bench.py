@@ -181,6 +181,14 @@ class SfuDouble:
         self.targets[egress_id] = target
         return egress_id
 
+    async def record_track(self, room_name: str, track_sid: str, target: BucketTarget) -> str:
+        """A started channel's egress."""
+        self._answering()
+        egress_id = f"EG_{uuid.uuid4().hex[:12]}"
+        self.egress_reports[egress_id] = EgressReport(egress_id, room_name, "EGRESS_STARTING")
+        self.targets[egress_id] = replace(target, key=f"{target.key}/{track_sid}")
+        return egress_id
+
     async def stop_egress(self, egress_id: str) -> None:
         """Mark the egress ending."""
         self._answering()

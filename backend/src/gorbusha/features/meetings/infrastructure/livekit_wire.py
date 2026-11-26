@@ -56,7 +56,10 @@ def track_of(track: TrackInfo) -> SfuTrack | None:
         kind = TrackKind.SCREEN if track.source == TrackSource.SCREEN_SHARE else TrackKind.VIDEO
     else:
         return None
-    return SfuTrack(sid=track.sid, kind=kind, muted=track.muted, mime_type=track.mime_type)
+    return SfuTrack(
+        sid=track.sid, kind=kind, muted=track.muted, mime_type=track.mime_type,
+        source=TrackSource.Name(track.source),
+    )  # fmt: skip
 
 
 def participant_of(participant: ParticipantInfo) -> SfuParticipant:
@@ -87,6 +90,17 @@ class WireParticipant(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True)
 
     identity: str = ""
+    name: str = ""
+
+
+class WireTrack(BaseModel):
+    """The track of a webhook."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    sid: str = ""
+    type: str = ""
+    source: str = ""
 
 
 class WireFile(BaseModel):
@@ -132,7 +146,18 @@ class WireWebhook(BaseModel):
     created_at: int = Field(default=0, alias="createdAt")
     room: WireRoom | None = None
     participant: WireParticipant | None = None
+    track: WireTrack | None = None
     egress: WireEgress | None = Field(default=None, alias="egressInfo")
+
+
+def kind_of(track: WireTrack) -> TrackKind | None:
+    """The kind of a webhook's track; None for a data track."""
+    if track.type == TrackType.Name(TrackType.AUDIO):
+        return TrackKind.AUDIO
+    if track.type == TrackType.Name(TrackType.VIDEO):
+        screen = TrackSource.Name(TrackSource.SCREEN_SHARE)
+        return TrackKind.SCREEN if track.source == screen else TrackKind.VIDEO
+    return None
 
 
 def webhook_of(body: bytes) -> SfuWebhook:
@@ -147,6 +172,10 @@ def webhook_of(body: bytes) -> SfuWebhook:
         room_sid=room.sid,
         participants=None if wire.room is None else room.participants,
         identity=None if wire.participant is None else wire.participant.identity,
+        participant_name=None if wire.participant is None else wire.participant.name,
+        track_sid=None if wire.track is None else wire.track.sid,
+        track_kind=None if wire.track is None else kind_of(wire.track),
+        track_source=None if wire.track is None or not wire.track.source else wire.track.source,
         ceiling=None if wire.room is None or not room.ceiling else room.ceiling,
         egress=None if wire.egress is None else wire.egress.report(),
     )

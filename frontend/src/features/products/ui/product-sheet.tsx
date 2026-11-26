@@ -19,10 +19,11 @@ interface ProductSheetProps {
   onClose: () => void;
   onOverride: (markup: MarkupOverride) => void;
   onClearOverride: () => void;
+  onPrefer: (priceListId: string | null, placeKey: string) => void;
 }
 
 /** One product in a side sheet: every supplier offer, the markup editor and where the prices came from. */
-export function ProductSheet({ row, override, onClose, onOverride, onClearOverride }: ProductSheetProps) {
+export function ProductSheet({ row, override, onClose, onOverride, onClearOverride, onPrefer }: ProductSheetProps) {
   const [detail, setDetail] = useState<{ key: string; row: CatalogRow } | null>(null);
   const key = row?.product.key;
 
@@ -51,6 +52,7 @@ export function ProductSheet({ row, override, onClose, onOverride, onClearOverri
             override={override}
             onOverride={onOverride}
             onClearOverride={onClearOverride}
+            onPrefer={onPrefer}
           />
         ) : null}
       </SheetContent>
@@ -61,6 +63,10 @@ export function ProductSheet({ row, override, onClose, onOverride, onClearOverri
 function withLatestPrices(detail: CatalogRow, row: CatalogRow): CatalogRow {
   return {
     ...detail,
+    product: {
+      ...detail.product,
+      preferredPriceListId: row.product.preferredPriceListId ?? detail.product.preferredPriceListId,
+    },
     markup: row.markup,
     purchase: row.purchase,
     sale: row.sale,
@@ -76,11 +82,13 @@ function ProductSheetBody({
   override,
   onOverride,
   onClearOverride,
+  onPrefer,
 }: {
   row: CatalogRow;
   override: MarkupOverride | null;
   onOverride: (markup: MarkupOverride) => void;
   onClearOverride: () => void;
+  onPrefer: (priceListId: string | null, placeKey: string) => void;
 }) {
   const [kind, setKind] = useState<MarkupKind>(override?.kind ?? row.markup.kind);
   const [value, setValue] = useState(String(override?.value ?? row.markup.value));
@@ -160,7 +168,11 @@ function ProductSheetBody({
 
         <section className="flex flex-col gap-2">
           <h3 className="font-medium text-sm">Предложения поставщиков</h3>
-          <ProductOffers offers={row.product.offers} />
+          <ProductOffers
+            offers={row.product.offers}
+            preferredPriceListId={row.product.preferredPriceListId ?? null}
+            onPrefer={onPrefer}
+          />
         </section>
 
         <section className="flex flex-col gap-2">

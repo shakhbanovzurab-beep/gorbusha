@@ -155,6 +155,27 @@ server {
     # Скачивание файлов из бакетов домов (FL-D9). Шаблон с маской: без бакетов файла нет.
     include /tmp/nginx/shosai/downloads*.conf;
 
+    # Бакетный S3-эндпоинт за тем же TLS (single-host): include есть только при SHOSAI_S3_PROXY.
+    include /tmp/nginx/shosai/buckets*.conf;
+
+    # LiveKit signalling at /rtc (single-host): include есть только при SHOSAI_RTC_PATH.
+    include /tmp/nginx/shosai/rtc-path*.conf;
+
+    # The ticket is an ordinary HTTP call on the API role; only the socket itself belongs
+    # to the ws gateway. Routing the whole /v1/ws/ prefix to ws made POST /v1/ws/tickets
+    # answer 404, so the cabinet never got a ticket and calls had no signalling transport.
+    location = /v1/ws/tickets {
+        otel_trace $shosai_otel_trace;
+        otel_trace_context inject;
+        proxy_pass http://shosai_api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        include /etc/nginx/shosai/proxy-headers.conf;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+    }
+
     # WebSocket: шлюз ws, наименее загруженный процесс; рукопожатие — 5 с (§4.3).
     location /v1/ws/ {
         otel_trace $shosai_otel_trace;
@@ -241,6 +262,24 @@ server {
         proxy_read_timeout 3600s;
         proxy_send_timeout 3600s;
         proxy_buffering off;
+    }
+
+    # Mail talks to IMAP and SMTP providers whose answers can take minutes on a cold
+    # mailbox (folder discovery and the first full sync). The generic 30 s API timeout
+    # turned that into a 504 in the cabinet; mail routes get their own budget.
+    location ^~ /v1/mail/ {
+        otel_trace $shosai_otel_trace;
+        otel_trace_context inject;
+        proxy_pass http://shosai_api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        include /etc/nginx/shosai/proxy-headers.conf;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+        proxy_next_upstream error timeout;
+        proxy_next_upstream_tries 2;
+        client_max_body_size 32m;
     }
 
     location /v1/ {

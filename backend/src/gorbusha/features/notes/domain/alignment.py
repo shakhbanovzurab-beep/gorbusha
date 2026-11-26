@@ -65,13 +65,23 @@ def aligned(
     *,
     lead_ms: int = 0,
     me: Sequence[tuple[int, int]] = (),
+    merge_voices: bool = True,
 ) -> Aligned:
     """The parts' segments as pieces of the meeting, the recording `lead_ms` early, with speakers.
 
     `me` are the spans of the live "me" lines the recording covers, in the meeting's time.
+    A channelized transcript already numbers its speakers by channel and is not merged by
+    voice: the same person's channels share a number, different people never do.
     """
     heard = [(start + lead_ms, end + lead_ms) for start, end in me]
-    segments = joined(parts, heard)
+    segments = (
+        joined(parts, heard)
+        if merge_voices
+        else sorted(
+            (segment for part in parts for segment in part.segments),
+            key=lambda segment: (segment.start_ms, segment.end_ms),
+        )
+    )
     numbers: dict[int, int] = {}
     for segment in segments:
         if segment.speaker is not None and segment.speaker not in numbers:

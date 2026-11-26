@@ -28,6 +28,8 @@ class WrittenFile:
     name: str
     content_type: str
     size_bytes: int
+    # The File Manager folder the file appears in; made on the first write when absent.
+    folder_name: str | None = None
 
 
 class WrittenFiles(Protocol):

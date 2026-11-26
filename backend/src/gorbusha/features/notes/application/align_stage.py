@@ -106,7 +106,9 @@ class AlignStage:
         if run is None or run.raw_transcript_key is None or not run.audio_duration_ms:
             raise StageFailedError(UNREADABLE)
         home = work.scope.home
-        parts = parts_of(await self._read(home, run.raw_transcript_key))
+        raw = await self._read(home, run.raw_transcript_key)
+        parts = parts_of(raw)
+        channelized = bool(raw.get("channelized"))
         lead = run.audio_lead_ms or 0
         span = covered(lead, run.audio_duration_ms)
         async with self._transactions.begin(work.scope) as session:
@@ -121,7 +123,7 @@ class AlignStage:
             if await self._written(session, meeting, run.id):
                 return
             me = await self._me(session, meeting, span)
-            result = aligned(parts, lead_ms=lead, me=me)
+            result = aligned(parts, lead_ms=lead, me=me, merge_voices=not channelized)
             lines = shape_lines(result.pieces)
             if not lines:
                 # Запись без речи не стирает живых строк своего отрезка (MT-D3).

@@ -21,10 +21,27 @@ from gorbusha.features.notes.infrastructure.run_records import ObjectDeletionRec
 
 
 async def run_keys(session: AsyncSession, where: ColumnElement[bool]) -> list[str]:
-    """The transient keys named by the runs the predicate picks, each once, in order."""
-    columns = (RunRecord.audio_key, RunRecord.raw_transcript_key)
+    """The transient keys named by the runs the predicate picks, each once, in order.
+
+    A recording adopted from Files is the person's file, not a transient object: a notes
+    run points at its key but never names it for deletion.
+    """
+    columns = (
+        RunRecord.audio_key,
+        RunRecord.raw_transcript_key,
+        RunRecord.keep_audio,
+        RunRecord.channels,
+    )
     rows = (await session.execute(select(*columns).where(where))).all()
-    return sorted({key for row in rows for key in row if key})
+    keys = {audio for audio, _, _, _ in rows if audio}
+    keys.update(audio for audio, _, keep, _ in rows if audio and not keep)
+    for *_, channels in rows:
+        keys.update(
+            str(channel["object_key"])
+            for channel in channels
+            if isinstance(channel, dict) and channel.get("object_key")
+        )
+    return sorted(keys)
 
 
 async def record_deletions(session: AsyncSession, keys: Sequence[str]) -> None:

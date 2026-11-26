@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Outlet } from "react-router";
 
 import { SessionWatch } from "@/features/identity/ui/session-watch";
+import { GlobalCalls } from "@/features/messenger/ui/global-calls";
 import { refreshOnReturn } from "@/lib/resource-domains";
 
 /**
@@ -15,6 +16,7 @@ export function SignedInLayout() {
     <>
       <SessionWatch />
       <Outlet />
+      <GlobalCalls />
     </>
   );
 }

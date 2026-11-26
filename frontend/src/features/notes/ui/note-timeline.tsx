@@ -10,7 +10,9 @@ import { Link } from "@/lib/navigation";
 
 import { formatClock } from "../domain/format";
 import type { MeetingCard } from "../domain/library";
+import { noteDetailHref } from "../domain/notes-href";
 import type { NoteFolder } from "../domain/types";
+import { useNotesBase } from "../model/notes-base";
 import type { RecordingUpload } from "../model/recording-uploads";
 import { CardSummary } from "./card-summary";
 import { FOLDER_DOT_CLASSES } from "./folder-color-classes";
@@ -70,6 +72,7 @@ interface TimelineEntryProps {
 
 export function TimelineEntry({ note, folder }: TimelineEntryProps) {
   const t = useTranslations("notes");
+  const base = useNotesBase();
   const format = useFormatter();
   const decision = note.firstDecision;
   const openTasks = note.actionItems;
@@ -90,7 +93,7 @@ export function TimelineEntry({ note, folder }: TimelineEntryProps) {
       <h3 className="mt-1.5 mb-1.5 font-medium text-xl leading-snug tracking-tight">
         {/* The link stretches over the entry so the whole block opens the note. */}
         <Link
-          href={`/app/meetings/notes/${note.id}`}
+          href={noteDetailHref(note.id, base)}
           dir="auto"
           className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50 group-hover/entry:underline group-hover/entry:underline-offset-4"
         >

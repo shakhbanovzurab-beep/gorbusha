@@ -70,3 +70,21 @@ def place_emoji(place: OfferPlace | None) -> str:
     if place.kind is PlaceKind.COUNTRY:
         return country_flag(place.code or "")
     return place.emoji
+
+
+def stored_place_key(kind: str | None, code: str | None, emoji: str | None) -> str:
+    """The offer's place as its row keeps it: `country:KZ`, the category emoji, or `none`."""
+    if kind == PlaceKind.COUNTRY.value and code:
+        return f"country:{code.upper()}"
+    if kind == PlaceKind.CATEGORY.value and emoji:
+        return f"category:{emoji}"
+    return "none"
+
+
+def offer_place_key(place: OfferPlace | None) -> str:
+    """The same key for a domain offer, so a preference matches after any import."""
+    if place is None:
+        return "none"
+    if place.kind is PlaceKind.COUNTRY:
+        return f"country:{(place.code or '').upper()}"
+    return f"category:{place.emoji}"

@@ -7,6 +7,8 @@ import { Link } from "@/lib/navigation";
 import { getInitials } from "@/lib/utils";
 
 import { formatClock } from "../domain/format";
+import { noteDetailHref } from "../domain/notes-href";
+import { useNotesBase } from "../model/notes-base";
 import type { MeetingCard } from "../domain/library";
 import type { NoteFolder } from "../domain/types";
 import { CardSummary } from "./card-summary";
@@ -20,9 +22,10 @@ export const CARD_CLASSES =
 
 /** Вся карточка — одна ссылка: ссылка заголовка растянута на карточку, поэтому это одна остановка клавиатуры. */
 export function CardTitleLink({ note, className }: { readonly note: MeetingCard; readonly className?: string }) {
+  const base = useNotesBase();
   return (
     <Link
-      href={`/app/meetings/notes/${note.id}`}
+      href={noteDetailHref(note.id, base)}
       dir="auto"
       className={cn(
         "outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50",

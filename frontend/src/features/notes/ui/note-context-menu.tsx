@@ -24,8 +24,10 @@ import { copyText } from "@/lib/copy-text";
 import { useRouter } from "@/lib/navigation";
 
 import type { MeetingCard } from "../domain/library";
+import { noteDetailHref } from "../domain/notes-href";
 import { EXPORT_FORMATS } from "../domain/transcript-export";
 import type { NoteFolder } from "../domain/types";
+import { useNotesBase } from "../model/notes-base";
 import { FOLDER_DOT_CLASSES } from "./folder-color-classes";
 import { useTranscriptDownload } from "./use-transcript-download";
 
@@ -53,7 +55,8 @@ export function NoteContextMenu({
   const common = useTranslations("common");
   const router = useRouter();
   const transcript = useTranscriptDownload();
-  const href = `/app/meetings/notes/${note.id}`;
+  const base = useNotesBase();
+  const href = noteDetailHref(note.id, base);
 
   const copyLink = async () => {
     try {

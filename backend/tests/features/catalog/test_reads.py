@@ -32,7 +32,7 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-def row(
+def row(  # noqa: PLR0913, PLR0917
     name: str,
     brand: str,
     price: str,

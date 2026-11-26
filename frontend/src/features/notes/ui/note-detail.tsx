@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/lib/navigation";
 
 import type { MeetingPage } from "../domain/meeting-page";
+import { buildNotesHref } from "../domain/notes-href";
+import { useNotesBase } from "../model/notes-base";
 import { ExportTranscriptMenu } from "./export-transcript-menu";
 import { MeetingFacts } from "./meeting-facts";
 import { MyNotes } from "./my-notes";
@@ -36,12 +38,13 @@ function initialTab(note: MeetingPage, moment: number | undefined): NoteTab {
 
 export function NoteDetail({ note, actions, renderActionItems, meta, moment }: NoteDetailProps) {
   const t = useTranslations("notesNote");
+  const base = useNotesBase();
 
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-6" aria-labelledby="note-title">
       <header className="flex flex-col gap-3">
         <Button variant="ghost" size="sm" className="-ms-2 w-fit text-muted-foreground" asChild>
-          <Link href="/app/meetings?view=notes">
+          <Link href={buildNotesHref({ view: "timeline", base })}>
             <ArrowLeft data-icon="inline-start" className="rtl:-scale-x-100" />
             {t("back")}
           </Link>

@@ -89,12 +89,14 @@ class TrackKind(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class SfuTrack:
-    """A track a session publishes: its kind, whether it is muted and its codec's MIME type."""
+    """A track a session publishes: its kind, whether it is muted, its codec and its source."""
 
     sid: str
     kind: TrackKind
     muted: bool
     mime_type: str = ""
+    # LiveKit's source: MICROPHONE is a person's voice; screen share audio is not.
+    source: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,6 +167,10 @@ class SfuWebhook:
     room_sid: str
     participants: int | None = None
     identity: str | None = None
+    participant_name: str | None = None
+    track_sid: str | None = None
+    track_kind: TrackKind | None = None
+    track_source: str | None = None
     # Потолок экземпляра комнаты в SFU, с которым его создали.
     ceiling: int | None = None
     egress: EgressReport | None = None
@@ -225,6 +231,10 @@ class VideoServer(Protocol):
 
     async def record(self, room_name: str, target: BucketTarget) -> str:
         """Start the room's video recording into the bucket; its egress id."""
+        ...
+
+    async def record_track(self, room_name: str, track_sid: str, target: BucketTarget) -> str:
+        """Start one audio track's recording into the bucket; its egress id."""
         ...
 
     async def stop_egress(self, egress_id: str) -> None:

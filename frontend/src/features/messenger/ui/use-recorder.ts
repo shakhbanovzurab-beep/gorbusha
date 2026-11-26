@@ -68,7 +68,7 @@ export function useRecorder() {
       analyser.fftSize = 256;
       source.connect(analyser);
       audioContextRef.current = context;
-      levelsRef.current = Array.from({ length: 32 }, () => 0.08);
+      levelsRef.current = Array.from({ length: 64 }, () => 0.08);
       setLevels([...levelsRef.current]);
       const buffer = new Uint8Array(analyser.fftSize);
       let last = 0;
@@ -105,7 +105,13 @@ export function useRecorder() {
             },
       );
       const mimeType = pickMime(mode);
-      const recorder = new MediaRecorder(media, mimeType ? { mimeType } : undefined);
+      // Речь и кружок пишутся с умеренным битрейтом: двухминутный кружок остаётся десятками
+      // мегабайт, а не сотнями.
+      const bitrate =
+        mode === "voice"
+          ? { audioBitsPerSecond: 48_000 }
+          : { audioBitsPerSecond: 64_000, videoBitsPerSecond: 1_500_000 };
+      const recorder = new MediaRecorder(media, mimeType ? { mimeType, ...bitrate } : bitrate);
       chunksRef.current = [];
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) chunksRef.current.push(event.data);

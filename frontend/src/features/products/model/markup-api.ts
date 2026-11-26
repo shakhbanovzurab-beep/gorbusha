@@ -98,8 +98,8 @@ export async function setProductOverride(
 ): Promise<ReturnType<typeof catalogRowOf>> {
   return catalogRowOf(
     await dataOf(
-      apiClient.POST("/v1/catalog/products/{key}/override", {
-        params: { path: { key } },
+      apiClient.POST("/v1/catalog/products/by-key/override", {
+        params: { query: { key } },
         body: { kind, value },
       }),
     ),
@@ -109,8 +109,8 @@ export async function setProductOverride(
 export async function clearProductOverride(key: string): Promise<ReturnType<typeof catalogRowOf>> {
   return catalogRowOf(
     await dataOf(
-      apiClient.DELETE("/v1/catalog/products/{key}/override", {
-        params: { path: { key } },
+      apiClient.DELETE("/v1/catalog/products/by-key/override", {
+        params: { query: { key } },
       }),
     ),
   );

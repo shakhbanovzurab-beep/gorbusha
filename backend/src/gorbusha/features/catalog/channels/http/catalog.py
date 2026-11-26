@@ -35,12 +35,14 @@ from gorbusha.features.catalog.application.price_lists import (
 from gorbusha.features.catalog.application.price_lists import (
     PriceListDetail as PriceListDetailFacts,
 )
+from gorbusha.features.catalog.application.product_edits import ProductEdits
 from gorbusha.features.catalog.application.vendors import VendorFacts, Vendors
 from gorbusha.features.catalog.channels.http.access import (
     AccountAccess,
     PricesDependency,
     require_prices,
 )
+from gorbusha.features.catalog.domain.categories import ProductCategory
 from gorbusha.features.catalog.domain.imports import PriceListKind, PriceListStatus
 
 
@@ -168,6 +170,7 @@ class BestOfferOut(BaseModel):
     vendor: str
     country: str | None
     category_emoji: str | None
+    place_key: str
     price: Decimal
     stock: int | None
     sku: str | None
@@ -189,8 +192,12 @@ class CatalogRowOut(BaseModel):
     name: str
     brand: str
     storage: str | None
+    color: str | None
     category: str
+    preferred_price_list_id: UUID | None
+    preferred_place: str | None
     offers_count: int
+    overlap_vendors: int
     best_offer: BestOfferOut
     purchase: Decimal
     sale: Decimal
@@ -292,6 +299,7 @@ class OfferOut(BaseModel):
     sku: str | None
     country: str | None
     category_emoji: str | None
+    place_key: str
     price_list_id: UUID
     uploaded_at: datetime
 
@@ -303,7 +311,10 @@ class ProductIdentityOut(BaseModel):
     name: str
     brand: str
     storage: str | None
+    color: str | None
     category: str
+    preferred_price_list_id: UUID | None
+    preferred_place: str | None
 
 
 class CatalogDetailOut(BaseModel):
@@ -374,6 +385,7 @@ def best_out(facts: BestOfferFacts) -> BestOfferOut:
         vendor=facts.vendor,
         country=facts.country,
         category_emoji=facts.category_emoji,
+        place_key=facts.place_key,
         price=facts.price,
         stock=facts.stock,
         sku=facts.sku,
@@ -391,8 +403,12 @@ def row_out(facts: CatalogRowFacts) -> CatalogRowOut:
         name=facts.name,
         brand=facts.brand,
         storage=facts.storage,
+        color=facts.color,
         category=facts.category,
+        preferred_price_list_id=facts.preferred_price_list_id,
+        preferred_place=facts.preferred_place,
         offers_count=facts.offers_count,
+        overlap_vendors=facts.overlap_vendors,
         best_offer=best_out(facts.best_offer),
         purchase=facts.purchase,
         sale=facts.sale,
@@ -414,6 +430,7 @@ def offer_out(facts: OfferFacts) -> OfferOut:
         sku=facts.sku,
         country=facts.country,
         category_emoji=facts.category_emoji,
+        place_key=facts.place_key,
         price_list_id=facts.price_list_id,
         uploaded_at=facts.uploaded_at,
     )
@@ -479,7 +496,10 @@ def detail_out_product(facts: CatalogDetailFacts) -> CatalogDetailOut:
             name=facts.name,
             brand=facts.brand,
             storage=facts.storage,
+            color=facts.color,
             category=facts.category,
+            preferred_price_list_id=facts.preferred_price_list_id,
+            preferred_place=facts.preferred_place,
         ),
         offers=[offer_out(item) for item in facts.offers],
         history=[offer_out(item) for item in facts.history],
@@ -493,10 +513,11 @@ def detail_out_product(facts: CatalogDetailFacts) -> CatalogDetailOut:
     )
 
 
-def build_catalog_router(
+def build_catalog_router(  # noqa: PLR0913, PLR0917
     vendors: Vendors,
     price_lists: PriceLists,
     reads: CatalogReads,
+    edits: ProductEdits,
     transactions: HomeTransactions,
     ports: PortDirectory,
 ) -> APIRouter:
@@ -505,7 +526,7 @@ def build_catalog_router(
     dependency = require_prices(transactions, ports)
     _vendor_routes(router, vendors, dependency)
     _price_list_routes(router, price_lists, dependency)
-    _product_routes(router, reads, dependency)
+    _product_routes(router, reads, edits, dependency)
     return router
 
 
@@ -637,7 +658,29 @@ def _price_list_routes(
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
-def _product_routes(router: APIRouter, reads: CatalogReads, dependency: PricesDependency) -> None:
+class CatalogProductEditIn(BaseModel):
+    """What the Excel-like catalogue may change in a product by hand."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, Field(min_length=1, max_length=300)] | None = None
+    brand: Annotated[str, Field(max_length=120)] | None = None
+    category: ProductCategory | None = None
+    storage: str | None = Field(default=None, max_length=32)
+    color: str | None = Field(default=None, max_length=60)
+    purchase: Decimal | None = Field(default=None, ge=0)
+    sale: Decimal | None = Field(default=None, ge=0)
+    stock: int | None = Field(default=None, ge=0)
+    preferred_price_list_id: UUID | None = None
+    preferred_place: str | None = Field(default=None, max_length=80)
+
+
+def _product_routes(
+    router: APIRouter,
+    reads: CatalogReads,
+    edits: ProductEdits,
+    dependency: PricesDependency,
+) -> None:
     @router.get("/analytics")
     async def read_analytics(
         access: Annotated[AccountAccess, Depends(dependency)],
@@ -670,9 +713,25 @@ def _product_routes(router: APIRouter, reads: CatalogReads, dependency: PricesDe
         )
         return page_out(facts)
 
-    @router.get("/products/{key}")
+    @router.get("/products/by-key")
     async def read_product(
-        key: str, access: Annotated[AccountAccess, Depends(dependency)]
+        key: Annotated[str, Query(min_length=1, max_length=400)],
+        access: Annotated[AccountAccess, Depends(dependency)],
     ) -> CatalogDetailOut:
         """One product with its offers and price history."""
+        return detail_out_product(await reads.product(access.home, access.account_id, key))
+
+    @router.patch("/products/by-key")
+    async def edit_product(
+        key: Annotated[str, Query(min_length=1, max_length=400)],
+        body: CatalogProductEditIn,
+        access: Annotated[AccountAccess, Depends(dependency)],
+    ) -> CatalogDetailOut:
+        """Edit the product's category, storage or colour; the name and brand stay imported."""
+        changes = body.model_dump(exclude_unset=True)
+        for field in ("category", "name", "brand", "purchase", "sale", "stock"):
+            if changes.get(field) is None:
+                changes.pop(field, None)
+        # `preferred_price_list_id: null` — «показывать самое дешёвое» — остаётся в changes.
+        await edits.update(access.home, access.account_id, key, changes)
         return detail_out_product(await reads.product(access.home, access.account_id, key))

@@ -2,7 +2,7 @@
 
 Only containers and audio codecs on the allowed list are decoded: `ffprobe` names both
 first, and anything else is refused (`unsupported_audio_format`) before a decoder runs. A
-recording longer than 6 hours is refused (`recording_too_long`). The audio is cut into
+recording longer than 10 hours is refused (`recording_too_long`). The audio is cut into
 parts of at most 90 minutes — what the transcription model was measured to hear in one
 request, with its speakers (ADR 0073) — each ending in the latest silence after its first
 minute, or at the 90 minutes when the speech never pauses. Each part is heard a minute
@@ -12,9 +12,9 @@ minutes of audio.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Final
+from typing import Any, Final
 
-RECORDING_MAX_MS: Final = 6 * 3600 * 1000
+RECORDING_MAX_MS: Final = 10 * 3600 * 1000
 PART_MAX_MS: Final = 90 * 60 * 1000
 PART_MIN_MS: Final = 60 * 1000
 # Сколько часть слышит за каждым своим разрезом: по этим минутам голоса узнаются через него.
@@ -63,7 +63,7 @@ def readable(facts: MediaFacts) -> bool:
 
 
 def too_long(duration_ms: int) -> bool:
-    """Whether the recording is longer than a meeting may be (6 hours)."""
+    """Whether the recording is longer than a meeting may be (10 hours)."""
     return duration_ms > RECORDING_MAX_MS
 
 
@@ -86,3 +86,51 @@ def parts_of(duration_ms: int, silences: Sequence[int]) -> list[Part]:
         start = end
     parts.append(Part(start, duration_ms))
     return parts
+
+
+@dataclass(frozen=True, slots=True)
+class ChannelAudio:
+    """One speaker's audio channel of a recording, already placed on its timeline."""
+
+    object_key: str
+    content_type: str
+    size_bytes: int
+    start_ms: int
+    duration_ms: int
+    speaker: int
+
+    def as_json(self) -> dict[str, Any]:
+        """The channel as the run's JSONB keeps it."""
+        return {
+            "object_key": self.object_key,
+            "content_type": self.content_type,
+            "size_bytes": self.size_bytes,
+            "start_ms": self.start_ms,
+            "duration_ms": self.duration_ms,
+            "speaker": self.speaker,
+        }
+
+    @classmethod
+    def from_json(cls, raw: dict[str, Any]) -> ChannelAudio:
+        """A channel read back from the run; a malformed entry is not a channel."""
+        return cls(
+            object_key=str(raw["object_key"]),
+            content_type=str(raw.get("content_type") or "audio/ogg"),
+            size_bytes=int(raw.get("size_bytes") or 0),
+            start_ms=max(0, int(raw.get("start_ms") or 0)),
+            duration_ms=max(1, int(raw.get("duration_ms") or 1)),
+            speaker=max(0, int(raw.get("speaker") or 0)),
+        )
+
+
+def channel_audios(raw: object) -> list[ChannelAudio]:
+    """The channels a run's JSONB holds, skipping entries this version cannot read."""
+    if not isinstance(raw, list):
+        return []
+    result: list[ChannelAudio] = []
+    for item in raw:
+        try:
+            result.append(ChannelAudio.from_json(item))
+        except KeyError, TypeError, ValueError:
+            continue
+    return result

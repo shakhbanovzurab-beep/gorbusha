@@ -5003,21 +5003,23 @@
         }
       }
     },
-    "/v1/catalog/products/{key}/override": {
+    "/v1/catalog/products/by-key/override": {
       "post": {
         "tags": [
           "catalog"
         ],
         "summary": "Set Override",
         "description": "Set one product's markup and return its row.",
-        "operationId": "set_override_v1_catalog_products__key__override_post",
+        "operationId": "set_override_v1_catalog_products_by_key_override_post",
         "parameters": [
           {
             "name": "key",
-            "in": "path",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 400,
               "title": "Key"
             }
           },
@@ -5093,14 +5095,16 @@
         ],
         "summary": "Clear Override",
         "description": "Remove one product's markup and return its row.",
-        "operationId": "clear_override_v1_catalog_products__key__override_delete",
+        "operationId": "clear_override_v1_catalog_products_by_key_override_delete",
         "parameters": [
           {
             "name": "key",
-            "in": "path",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 400,
               "title": "Key"
             }
           },
@@ -7573,21 +7577,23 @@
         }
       }
     },
-    "/v1/catalog/products/{key}": {
+    "/v1/catalog/products/by-key": {
       "get": {
         "tags": [
           "catalog"
         ],
         "summary": "Read Product",
         "description": "One product with its offers and price history.",
-        "operationId": "read_product_v1_catalog_products__key__get",
+        "operationId": "read_product_v1_catalog_products_by_key_get",
         "parameters": [
           {
             "name": "key",
-            "in": "path",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 400,
               "title": "Key"
             }
           },
@@ -7624,6 +7630,91 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDetailOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Edit Product",
+        "description": "Edit the product's category, storage or colour; the name and brand stay imported.",
+        "operationId": "edit_product_v1_catalog_products_by_key_patch",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400,
+              "title": "Key"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogProductEditIn"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -33447,6 +33538,10 @@
             ],
             "title": "Category Emoji"
           },
+          "place_key": {
+            "type": "string",
+            "title": "Place Key"
+          },
           "price": {
             "type": "string",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -33488,6 +33583,7 @@
           "vendor",
           "country",
           "category_emoji",
+          "place_key",
           "price",
           "stock",
           "sku",
@@ -34613,6 +34709,141 @@
         "title": "CatalogPageOut",
         "description": "One page of the supplier's catalogue."
       },
+      "CatalogProductEditIn": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "purchase": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale"
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock"
+          },
+          "preferred_price_list_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Price List Id"
+          },
+          "preferred_place": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Place"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CatalogProductEditIn",
+        "description": "What the Excel-like catalogue may change in a product by hand."
+      },
       "CatalogRowOut": {
         "properties": {
           "key": {
@@ -34638,13 +34869,51 @@
             ],
             "title": "Storage"
           },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
           "category": {
             "type": "string",
             "title": "Category"
           },
+          "preferred_price_list_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Price List Id"
+          },
+          "preferred_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Place"
+          },
           "offers_count": {
             "type": "integer",
             "title": "Offers Count"
+          },
+          "overlap_vendors": {
+            "type": "integer",
+            "title": "Overlap Vendors"
           },
           "best_offer": {
             "$ref": "#/components/schemas/BestOfferOut"
@@ -34695,8 +34964,12 @@
           "name",
           "brand",
           "storage",
+          "color",
           "category",
+          "preferred_price_list_id",
+          "preferred_place",
           "offers_count",
+          "overlap_vendors",
           "best_offer",
           "purchase",
           "sale",
@@ -44978,7 +45251,8 @@
           "screenshots",
           "code",
           "system_design",
-          "notes"
+          "notes",
+          "transcript"
         ],
         "title": "ModelRole",
         "description": "A role that runs on a model: Leo's and the five a person sets in Studio."
@@ -45392,6 +45666,10 @@
             ],
             "title": "Category Emoji"
           },
+          "place_key": {
+            "type": "string",
+            "title": "Place Key"
+          },
           "price_list_id": {
             "type": "string",
             "format": "uuid",
@@ -45413,6 +45691,7 @@
           "sku",
           "country",
           "category_emoji",
+          "place_key",
           "price_list_id",
           "uploaded_at"
         ],
@@ -48004,6 +48283,23 @@
         "title": "Priority",
         "description": "How urgent a task is, the most urgent first; a task may have none."
       },
+      "ProductCategory": {
+        "type": "string",
+        "enum": [
+          "phones",
+          "laptops",
+          "wearables",
+          "tablets",
+          "glasses",
+          "audio",
+          "desktops",
+          "accessories",
+          "vr",
+          "smart_home"
+        ],
+        "title": "ProductCategory",
+        "description": "What a product is, for filters, markup rules and the store market."
+      },
       "ProductIdentityOut": {
         "properties": {
           "key": {
@@ -48029,9 +48325,43 @@
             ],
             "title": "Storage"
           },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
           "category": {
             "type": "string",
             "title": "Category"
+          },
+          "preferred_price_list_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Price List Id"
+          },
+          "preferred_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Place"
           }
         },
         "type": "object",
@@ -48040,7 +48370,10 @@
           "name",
           "brand",
           "storage",
-          "category"
+          "color",
+          "category",
+          "preferred_price_list_id",
+          "preferred_place"
         ],
         "title": "ProductIdentityOut",
         "description": "The product's stable identity and category."
@@ -48617,7 +48950,7 @@
           "notes"
         ],
         "title": "PromptRole",
-        "description": "A role that takes a person's prompt: every model role but Leo's."
+        "description": "A role that takes a person's prompt: every model role but Leo's and the transcript's."
       },
       "ProposalOut": {
         "properties": {

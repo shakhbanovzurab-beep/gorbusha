@@ -1346,7 +1346,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/catalog/products/{key}/override": {
+    "/v1/catalog/products/by-key/override": {
         parameters: {
             query?: never;
             header?: never;
@@ -1359,12 +1359,12 @@ export interface paths {
          * Set Override
          * @description Set one product's markup and return its row.
          */
-        post: operations["set_override_v1_catalog_products__key__override_post"];
+        post: operations["set_override_v1_catalog_products_by_key_override_post"];
         /**
          * Clear Override
          * @description Remove one product's markup and return its row.
          */
-        delete: operations["clear_override_v1_catalog_products__key__override_delete"];
+        delete: operations["clear_override_v1_catalog_products_by_key_override_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1814,7 +1814,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/catalog/products/{key}": {
+    "/v1/catalog/products/by-key": {
         parameters: {
             query?: never;
             header?: never;
@@ -1825,13 +1825,17 @@ export interface paths {
          * Read Product
          * @description One product with its offers and price history.
          */
-        get: operations["read_product_v1_catalog_products__key__get"];
+        get: operations["read_product_v1_catalog_products_by_key_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit Product
+         * @description Edit the product's category, storage or colour; the name and brand stay imported.
+         */
+        patch: operations["edit_product_v1_catalog_products_by_key_patch"];
         trace?: never;
     };
     "/v1/orders": {
@@ -7723,6 +7727,8 @@ export interface components {
             country: string | null;
             /** Category Emoji */
             category_emoji: string | null;
+            /** Place Key */
+            place_key: string;
             /** Price */
             price: string;
             /** Stock */
@@ -8157,6 +8163,31 @@ export interface components {
             facets: components["schemas"]["CatalogFacetsOut"];
         };
         /**
+         * CatalogProductEditIn
+         * @description What the Excel-like catalogue may change in a product by hand.
+         */
+        CatalogProductEditIn: {
+            /** Name */
+            name?: string | null;
+            /** Brand */
+            brand?: string | null;
+            category?: components["schemas"]["ProductCategory"] | null;
+            /** Storage */
+            storage?: string | null;
+            /** Color */
+            color?: string | null;
+            /** Purchase */
+            purchase?: number | string | null;
+            /** Sale */
+            sale?: number | string | null;
+            /** Stock */
+            stock?: number | null;
+            /** Preferred Price List Id */
+            preferred_price_list_id?: string | null;
+            /** Preferred Place */
+            preferred_place?: string | null;
+        };
+        /**
          * CatalogRowOut
          * @description One product in the supplier's catalogue.
          */
@@ -8169,10 +8200,18 @@ export interface components {
             brand: string;
             /** Storage */
             storage: string | null;
+            /** Color */
+            color: string | null;
             /** Category */
             category: string;
+            /** Preferred Price List Id */
+            preferred_price_list_id: string | null;
+            /** Preferred Place */
+            preferred_place: string | null;
             /** Offers Count */
             offers_count: number;
+            /** Overlap Vendors */
+            overlap_vendors: number;
             best_offer: components["schemas"]["BestOfferOut"];
             /** Purchase */
             purchase: string;
@@ -12471,7 +12510,7 @@ export interface components {
          * @description A role that runs on a model: Leo's and the five a person sets in Studio.
          * @enum {string}
          */
-        ModelRole: "leo" | "live_answers" | "screenshots" | "code" | "system_design" | "notes";
+        ModelRole: "leo" | "live_answers" | "screenshots" | "code" | "system_design" | "notes" | "transcript";
         /**
          * ModelTier
          * @description The classes of models a weekly token allowance is counted in (BL-D4).
@@ -12666,6 +12705,8 @@ export interface components {
             country: string | null;
             /** Category Emoji */
             category_emoji: string | null;
+            /** Place Key */
+            place_key: string;
             /**
              * Price List Id
              * Format: uuid
@@ -13682,6 +13723,12 @@ export interface components {
          */
         Priority: "high" | "medium" | "low";
         /**
+         * ProductCategory
+         * @description What a product is, for filters, markup rules and the store market.
+         * @enum {string}
+         */
+        ProductCategory: "phones" | "laptops" | "wearables" | "tablets" | "glasses" | "audio" | "desktops" | "accessories" | "vr" | "smart_home";
+        /**
          * ProductIdentityOut
          * @description The product's stable identity and category.
          */
@@ -13694,8 +13741,14 @@ export interface components {
             brand: string;
             /** Storage */
             storage: string | null;
+            /** Color */
+            color: string | null;
             /** Category */
             category: string;
+            /** Preferred Price List Id */
+            preferred_price_list_id: string | null;
+            /** Preferred Place */
+            preferred_place: string | null;
         };
         /** ProductOut */
         ProductOut: {
@@ -13854,7 +13907,7 @@ export interface components {
         };
         /**
          * PromptRole
-         * @description A role that takes a person's prompt: every model role but Leo's.
+         * @description A role that takes a person's prompt: every model role but Leo's and the transcript's.
          * @enum {string}
          */
         PromptRole: "live_answers" | "screenshots" | "code" | "system_design" | "notes";
@@ -20288,16 +20341,16 @@ export interface operations {
             };
         };
     };
-    set_override_v1_catalog_products__key__override_post: {
+    set_override_v1_catalog_products_by_key_override_post: {
         parameters: {
-            query?: never;
+            query: {
+                key: string;
+            };
             header?: {
                 "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
-            path: {
-                key: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -20326,16 +20379,16 @@ export interface operations {
             };
         };
     };
-    clear_override_v1_catalog_products__key__override_delete: {
+    clear_override_v1_catalog_products_by_key_override_delete: {
         parameters: {
-            query?: never;
+            query: {
+                key: string;
+            };
             header?: {
                 "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
-            path: {
-                key: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -21312,19 +21365,57 @@ export interface operations {
             };
         };
     };
-    read_product_v1_catalog_products__key__get: {
+    read_product_v1_catalog_products_by_key_get: {
         parameters: {
-            query?: never;
+            query: {
+                key: string;
+            };
             header?: {
                 "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
-            path: {
-                key: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogDetailOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_product_v1_catalog_products_by_key_patch: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogProductEditIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

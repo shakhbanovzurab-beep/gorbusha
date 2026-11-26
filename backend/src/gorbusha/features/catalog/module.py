@@ -19,6 +19,7 @@ from gorbusha.features.catalog.application.market_stock import MarketStockServic
 from gorbusha.features.catalog.application.markup import Markup
 from gorbusha.features.catalog.application.open_catalog import OpenCatalogService
 from gorbusha.features.catalog.application.price_lists import PriceLists
+from gorbusha.features.catalog.application.product_edits import ProductEdits
 from gorbusha.features.catalog.application.recompute import RecomputeListings
 from gorbusha.features.catalog.application.sql_query import SqlRunner
 from gorbusha.features.catalog.application.vendors import Vendors
@@ -73,6 +74,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 Vendors(services.transactions),
                 PriceLists(services.transactions, services.ports, services.tasks),
                 reads,
+                ProductEdits(services.transactions, services.outbox),
                 services.transactions,
                 services.ports,
             ),

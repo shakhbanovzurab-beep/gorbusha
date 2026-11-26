@@ -12,6 +12,7 @@ interface CatalogOverlaysProps {
   onCloseSheet: () => void;
   onOverride: (markup: MarkupOverride) => void;
   onClearOverride: () => void;
+  onPrefer: (priceListId: string | null, placeKey: string) => void;
   exportOpen: boolean;
   onExportOpenChange: (open: boolean) => void;
   exportSelected: boolean;
@@ -36,6 +37,7 @@ export function CatalogOverlays({
   onCloseSheet,
   onOverride,
   onClearOverride,
+  onPrefer,
   exportOpen,
   onExportOpenChange,
   exportSelected,
@@ -60,6 +62,7 @@ export function CatalogOverlays({
         onClose={onCloseSheet}
         onOverride={onOverride}
         onClearOverride={onClearOverride}
+        onPrefer={onPrefer}
       />
       <ExportDialog
         open={exportOpen}

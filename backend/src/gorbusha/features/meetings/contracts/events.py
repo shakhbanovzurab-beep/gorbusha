@@ -36,13 +36,19 @@ class CallEnded(DomainEvent):
 
 
 class RecordingReady(DomainEvent):
-    """A call's video recording became a File Manager file of the room's owner."""
+    """A call's recording is finished: the file of the room's owner, or the voices alone.
+
+    A room recorded for notes has no video file (`file_id` is none): its audio channels are
+    the recording, and Notes reads them from the recording itself.
+    """
 
     event_type: ClassVar[str] = "meetings.recording.ready"
     version: ClassVar[int] = 1
     recording_id: UUID
     room_id: UUID
-    file_id: UUID
+    file_id: UUID | None = None
     owner_id: UUID
     org_id: UUID | None = None
     seconds: int
+    # Leo takes notes of this room: the recording is worth transcribing for the person.
+    notes_on: bool = False

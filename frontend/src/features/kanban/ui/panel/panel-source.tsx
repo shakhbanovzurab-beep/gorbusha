@@ -4,6 +4,8 @@ import { ExternalLink, Video } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { MessengerMark } from "@/components/brand/messenger-mark";
+import { noteDetailHref } from "@/features/notes/domain/notes-href";
+import { useNotesBase } from "@/features/notes/model/notes-base";
 import { Link } from "@/lib/navigation";
 
 import type { TaskChatSource, TaskSource } from "../../domain/tasks-contract";
@@ -46,6 +48,7 @@ function ChatSource({ chat }: { chat: TaskChatSource }) {
 export function PanelSource({ source }: { source: TaskSource }) {
   const t = useTranslations("kanbanPanel");
   const format = useFormatter();
+  const base = useNotesBase();
   if (source.kind === "chat" && source.chat) return <ChatSource chat={source.chat} />;
   if (source.kind !== "meeting") return null;
   if (!source.meeting) return <p className="text-muted-foreground text-sm">{t("source.gone")}</p>;
@@ -54,7 +57,7 @@ export function PanelSource({ source }: { source: TaskSource }) {
     <p className="flex items-center gap-2 text-muted-foreground text-sm">
       <Video className="size-4 shrink-0" aria-hidden="true" />
       <Link
-        href={`/app/meetings/notes/${encodeURIComponent(source.meeting.id)}`}
+        href={noteDetailHref(source.meeting.id, base)}
         className="underline-offset-4 hover:text-foreground hover:underline"
       >
         {t("source.meeting", { meeting: source.meeting.title, date })}

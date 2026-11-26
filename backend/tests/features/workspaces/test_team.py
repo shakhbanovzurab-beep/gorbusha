@@ -139,9 +139,7 @@ async def test_the_head_changes_a_job_title_but_not_their_own(
 
     await team.change_title(principal(owner), None, buyer_membership, JobTitle.HEAD)
     facts = await team.read(principal(owner), None)
-    assert (
-        next(item for item in facts.members if item.user_id == buyer).job_title is JobTitle.HEAD
-    )
+    assert next(item for item in facts.members if item.user_id == buyer).job_title is JobTitle.HEAD
 
     with pytest.raises(AppError) as own:
         await team.change_title(principal(owner), None, owner_membership, JobTitle.SALES)
@@ -219,9 +217,7 @@ async def test_a_blocked_account_is_refused_by_the_team(
     assert raised.value.code == "account_blocked"
 
 
-async def test_the_head_edits_a_member_s_rights(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_the_head_edits_a_member_s_rights(homes: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
     _, buyer_membership = await seed(homes, owner, buyer)

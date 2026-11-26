@@ -150,6 +150,12 @@ class CatalogProduct(ModelBase):
     storage: Mapped[str | None] = mapped_column(Text)
     color: Mapped[str | None] = mapped_column(Text)
     category: Mapped[str] = mapped_column(Text, server_default="accessories")
+    # Прайс, чьё предложение показывается магазинам; NULL — самое дешёвое.
+    preferred_price_list_id: Mapped[UUID | None] = mapped_column(
+        Uuid, ForeignKey("price_lists.id", ondelete="SET NULL"), nullable=True
+    )
+    # Место оффера внутри прайса: country:KZ, category:📱 или none.
+    preferred_place: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = moment(default_now=True)
     updated_at: Mapped[datetime] = moment(default_now=True)
 

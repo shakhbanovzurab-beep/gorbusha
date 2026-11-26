@@ -13,6 +13,8 @@ export interface CatalogOffer {
   price: number;
   stock: number | null;
   sku: string | null;
+  /** The offer's place inside its price list: `country:KZ`, `category:📱`, `none`. */
+  placeKey?: string;
   uploadedAt: string;
   /** The offer the listing calls the best purchase; the sheet marks this row. */
   best?: boolean;
@@ -23,6 +25,12 @@ export interface CatalogProduct {
   key: string;
   name: string;
   brand: string;
+  /** The attributes the supplier edits by hand; storage is also read from the name. */
+  storage?: string | null;
+  color?: string | null;
+  /** The price list and place of the offer the stores see; none means the cheapest offer. */
+  preferredPriceListId?: string | null;
+  preferredPlace?: string | null;
   category: ProductCategory;
   offers: CatalogOffer[];
   best: CatalogOffer;

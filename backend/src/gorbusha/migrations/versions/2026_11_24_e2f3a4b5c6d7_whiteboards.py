@@ -91,9 +91,7 @@ def upgrade(scope: MigrationScope) -> None:
             name=op.f("fk_whiteboard_scenes_whiteboard_id_whiteboards"),
             ondelete="CASCADE",
         ),
-        sa.CheckConstraint(
-            "version >= 0", name=op.f("ck_whiteboard_scenes_version_non_negative")
-        ),
+        sa.CheckConstraint("version >= 0", name=op.f("ck_whiteboard_scenes_version_non_negative")),
         sa.CheckConstraint(
             "jsonb_array_length(elements) <= 20000",
             name=op.f("ck_whiteboard_scenes_elements_count"),
@@ -108,13 +106,7 @@ def upgrade(scope: MigrationScope) -> None:
     )
     op.create_index("ix_whiteboard_scenes_org", "whiteboard_scenes", ["org_id"])
     for table in TABLES:
-        op.execute(
-            sa.text(
-                "ALTER TABLE "
-                + table
-                + " ENABLE ROW LEVEL SECURITY"
-            )
-        )
+        op.execute(sa.text("ALTER TABLE " + table + " ENABLE ROW LEVEL SECURITY"))
         op.execute(sa.text(CREATE % {"policy": POLICY, "table": table}))
         grant_to_application(scope, table)
 

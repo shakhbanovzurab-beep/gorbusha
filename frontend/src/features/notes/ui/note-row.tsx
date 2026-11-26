@@ -7,6 +7,8 @@ import { formatBytes } from "@/i18n/format-units";
 import { Link } from "@/lib/navigation";
 
 import type { MeetingCard } from "../domain/library";
+import { noteDetailHref } from "../domain/notes-href";
+import { useNotesBase } from "../model/notes-base";
 import type { NoteFolder } from "../domain/types";
 import type { RecordingUpload } from "../model/recording-uploads";
 import { CardSummary } from "./card-summary";
@@ -39,12 +41,13 @@ interface NoteRowProps {
 }
 
 export function NoteRow({ note, folder }: NoteRowProps) {
+  const base = useNotesBase();
   return (
     <article className={`${ROW_GRID} group/note-row relative transition-colors hover:bg-muted/40`}>
       <div className="flex min-w-0 flex-col gap-0.5">
         <h3 className="flex min-w-0 items-center gap-2 font-medium text-sm">
           <Link
-            href={`/app/meetings/notes/${note.id}`}
+            href={noteDetailHref(note.id, base)}
             dir="auto"
             className="truncate outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
           >

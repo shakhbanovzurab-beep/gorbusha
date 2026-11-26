@@ -38,7 +38,7 @@ from tests.harness.database_access import DatabaseAccess
 ROOMS_SLICE: Final = "S06"
 EXTERNAL: Final = Scope(slices=frozenset({ROOMS_SLICE}), classes=frozenset({CompatClass.EXTERNAL}))
 EDGE: Final = (
-    Path(__file__).parents[4] / "deploy/staging/nginx/templates/conf.d/gorbusha.conf.template"
+    Path(__file__).parents[4] / "deploy/staging/nginx/templates/conf.d/shosai.conf.template"
 )
 REDIRECT: Final = re.compile(r'location ~ "([^"]+)" \{(?:[^{}]*?)return 302 (\S+);', re.DOTALL)
 TOKEN: Final = "AbCdEf123456_-xy"

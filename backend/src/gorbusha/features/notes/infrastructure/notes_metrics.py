@@ -21,6 +21,7 @@ class NotesCall(StrEnum):
     MERGE = "merge"
     SUMMARY = "summary"
     ENHANCE = "enhance"
+    MAP = "map"
 
 
 class AnswerOutcome(StrEnum):

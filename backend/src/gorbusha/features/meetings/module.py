@@ -40,6 +40,9 @@ from gorbusha.features.meetings.application.chat import Chat
 from gorbusha.features.meetings.application.joining import JoinDesk
 from gorbusha.features.meetings.application.passes import PassCheck
 from gorbusha.features.meetings.application.recording import Recordings
+from gorbusha.features.meetings.application.recording_channel_reader import (
+    RecordingChannelReader,
+)
 from gorbusha.features.meetings.application.recording_rules import RecordingLimits
 from gorbusha.features.meetings.application.removals import Removals
 from gorbusha.features.meetings.application.rooms import RoomBook
@@ -59,6 +62,7 @@ from gorbusha.features.meetings.channels.http.webhook import build_webhook_route
 from gorbusha.features.meetings.channels.subscriptions import subscriptions
 from gorbusha.features.meetings.channels.tasks import PERIODIC_JOBS, task_handlers
 from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
+from gorbusha.features.meetings.contracts.recordings import RECORDING_CHANNELS
 from gorbusha.features.meetings.infrastructure.broadcast_queues import BroadcastQueues
 from gorbusha.features.meetings.infrastructure.livekit_load import open_sfu_metrics
 from gorbusha.features.meetings.infrastructure.livekit_metrics import LiveKitMetrics
@@ -147,7 +151,10 @@ async def build_meetings(services: CoreServices) -> AsyncIterator[FeatureParts]:
             periodic_jobs=PERIODIC_JOBS,
             subscriptions=subscriptions(services.tasks),
             probes=probes,
-            provides=(ACCOUNT_DATA_HANDLERS.bind(MeetingsAccountData(services.transactions)),),
+            provides=(
+                ACCOUNT_DATA_HANDLERS.bind(MeetingsAccountData(services.transactions)),
+                RECORDING_CHANNELS.bind(RecordingChannelReader()),
+            ),
         )
 
 

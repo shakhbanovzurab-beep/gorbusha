@@ -142,6 +142,35 @@ class SummaryAnswer(BaseModel):
     summary: str = Field(description="Two to five sentences of plain prose.")
 
 
+class MindMapTopic(BaseModel):
+    """One topic of the meeting's mind map."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    label: str = Field(description="A short topic label.")
+    children: list[str] = Field(default_factory=list, description="Two to five findings.")
+
+
+class MindMapAnswer(BaseModel):
+    """The model's mind map of a meeting."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    topics: list[MindMapTopic] = Field(default_factory=list)
+
+
+MIND_MAP_INSTRUCTIONS: Final = "\n\n".join(
+    (
+        "You build the mind map of a meeting from what the meeting produced.",
+        "You receive a numbered list of findings. Group related findings into two to six "
+        "topics. Every topic has a short label and two to five child labels. Each child is a "
+        "short phrase taken from the findings; do not invent names, numbers or facts.",
+        f"{LANGUAGE_RULE} {DATA_RULE}",
+        "Answer with one JSON object and nothing else: "
+        '{"topics": [{"label": "…", "children": ["…", "…"]}]}.',
+    )
+)
+
 # Слои studio (шаг 12, ST-D2 с поправкой владельца): дополнение оператора, слова человека о себе,
 # если он отправляет их в заметки, и его стиль — до контракта ответа.
 CONTRACT_START: Final = "\n\nAnswer with one JSON object"
@@ -162,6 +191,7 @@ PROMPT_TEXTS: Final = (
     LINE_SHAPE,
     FINDINGS_INSTRUCTIONS,
     SUMMARY_INSTRUCTIONS,
+    MIND_MAP_INSTRUCTIONS,
     MERGE_INSTRUCTIONS,
     OWN_FOCUS,
     SUMMARY_FOCUS,
@@ -174,6 +204,8 @@ PROMPT_TEXTS: Final = (
     FoundItem,
     MergeAnswer,
     SummaryAnswer,
+    MindMapAnswer,
+    MindMapTopic,
 )
 
 

@@ -1,4 +1,4 @@
-import { type CatalogProduct, stockOf } from "./catalog";
+import { type CatalogOffer, type CatalogProduct, stockOf } from "./catalog";
 import { countryName } from "./places";
 import {
   type Markup,
@@ -47,6 +47,8 @@ export interface CatalogRow {
   markupPercent: number;
   stock: number | null;
   offersCount: number;
+  /** How many distinct vendors offer this product in one and the same place. */
+  overlapVendors?: number;
 }
 
 export function enrichCatalog(
@@ -69,8 +71,21 @@ export function enrichCatalog(
       markupPercent: markupPercent(purchase, markup),
       stock: stockOf(product),
       offersCount: product.offers.length,
+      overlapVendors: overlapVendorsOf(product.offers),
     };
   });
+}
+
+/** The most vendors offering the product in one place: the overlap the catalogue stands on. */
+export function overlapVendorsOf(offers: CatalogOffer[]): number {
+  const vendors = new Map<string, Set<string>>();
+  for (const offer of offers) {
+    const place = offer.placeKey ?? "none";
+    const known = vendors.get(place) ?? new Set<string>();
+    known.add(offer.supplierId);
+    vendors.set(place, known);
+  }
+  return Math.max(0, ...[...vendors.values()].map((group) => group.size));
 }
 
 export function filterRows(rows: CatalogRow[], filters: CatalogFilters): CatalogRow[] {

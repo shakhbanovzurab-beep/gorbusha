@@ -10,6 +10,7 @@ import { useRouter } from "@/lib/navigation";
 import { deriveLibrary } from "../domain/derive-library";
 import type { LibraryCounts, MeetingCard } from "../domain/library";
 import { buildNotesHref, type NotesView } from "../domain/notes-href";
+import { useNotesBase } from "../model/notes-base";
 import type { NoteFolder } from "../domain/types";
 import { folderActions } from "../model/folders";
 import type { LibraryPages } from "../model/library-resource";
@@ -35,6 +36,7 @@ export function NotesLibrary({ pages, folders, counts, activeFolderId, view }: N
   const t = useTranslations("notes");
   const common = useTranslations("common");
   const router = useRouter();
+  const base = useNotesBase();
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const zone = useTimeZone();
   const notesById = new Map(pages.items.map((note) => [note.id, note]));
@@ -55,7 +57,7 @@ export function NotesLibrary({ pages, folders, counts, activeFolderId, view }: N
   };
   const deleteFolder = (id: string) => {
     void folderActions.remove(id, t);
-    if (id === activeFolderId) router.push(buildNotesHref({ view }), { scroll: false });
+    if (id === activeFolderId) router.push(buildNotesHref({ view, base }), { scroll: false });
   };
   // Во всех видах у каждой встречи одно и то же контекстное меню.
   const withMenu = (note: MeetingCard, content: React.ReactNode) => (

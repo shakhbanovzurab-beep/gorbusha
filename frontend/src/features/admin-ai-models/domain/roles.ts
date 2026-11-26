@@ -1,6 +1,6 @@
 import type { AiModel, ModelRole, RoleDefault } from "./contract";
 
-/** Роли с моделью по умолчанию: Leo и пять ролей Studio; картинки читают модели Leo и скриншотов. */
+/** Роли с моделью по умолчанию: Leo, роли Studio и транскрибация встреч. */
 export const ROLES: readonly { id: ModelRole; label: string; vision: boolean }[] = [
   { id: "leo", label: "Leo", vision: true },
   { id: "live_answers", label: "Ответы на встрече", vision: false },
@@ -8,6 +8,7 @@ export const ROLES: readonly { id: ModelRole; label: string; vision: boolean }[]
   { id: "code", label: "Код", vision: false },
   { id: "system_design", label: "System Design", vision: false },
   { id: "notes", label: "Заметки и карты", vision: false },
+  { id: "transcript", label: "Транскрибация встреч", vision: false },
 ];
 
 /** Модели, которые могут быть умолчанием роли: включённые, стандартные, умеющие нужное роли. */

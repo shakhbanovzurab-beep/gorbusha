@@ -85,6 +85,8 @@ class FileFacts:
     content_type: str
     size_bytes: int
     leo_readable: bool
+    # Ключ объекта в бакете дома: нужен тому, кто обрабатывает файл как запись встречи.
+    object_key: str = ""
     # Кто загрузил файл и в каком workspace он лежит; None — личный файл владельца.
     owner_id: UUID | None = None
     org_id: UUID | None = None

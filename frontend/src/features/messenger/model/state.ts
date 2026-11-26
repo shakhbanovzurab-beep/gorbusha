@@ -5,6 +5,8 @@ export type MessengerStatus = "idle" | "loading" | "ready" | "error";
 export interface SendOptions {
   replyTo?: string;
   forwardedFrom?: string;
+  /** The send did not go through: the composer keeps what could not be sent. */
+  onFailed?: () => void;
 }
 
 export interface MessengerState {

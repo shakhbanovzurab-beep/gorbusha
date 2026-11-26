@@ -1,17 +1,32 @@
 import { useRef, useState } from "react";
 
-import { Pause, Play } from "lucide-react";
+import { cn } from "cn";
+
+import { Play } from "lucide-react";
 
 import { duration } from "./format";
 
 /** A circular video message: tap to play or pause, with the length in a badge. */
-export function VideoNote({ url, seconds }: { url: string; seconds: number }) {
+export function VideoNote({
+  url,
+  seconds,
+  uploading = false,
+  progress = 0,
+  mine = false,
+}: {
+  url: string;
+  seconds: number;
+  uploading?: boolean;
+  progress?: number;
+  /** The note is on the right of the chat: it grows leftwards, never past the edge. */
+  mine?: boolean;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
 
   const toggle = () => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || uploading) return;
     if (video.paused) void video.play();
     else video.pause();
   };
@@ -20,8 +35,15 @@ export function VideoNote({ url, seconds }: { url: string; seconds: number }) {
     <button
       type="button"
       onClick={toggle}
-      className="relative size-44 overflow-hidden rounded-full bg-black ring-2 ring-border"
-      aria-label="Видеосообщение"
+      className={cn(
+        // Пока кружок играет, он вырастает в полтора раза, рисуется поверх соседних сообщений
+        // и растёт в сторону чата: своё — влево, чужое — вправо, не выходя за край.
+        "relative z-0 size-44 overflow-hidden rounded-full bg-black ring-2 ring-border",
+        "transition-transform duration-300 ease-out motion-reduce:transition-none",
+        playing && !uploading && "z-20 scale-150",
+        playing && !uploading && (mine ? "origin-right" : "origin-left"),
+      )}
+      aria-label={uploading ? "Видеосообщение загружается" : "Видеосообщение"}
     >
       <video
         ref={videoRef}
@@ -32,14 +54,63 @@ export function VideoNote({ url, seconds }: { url: string; seconds: number }) {
         onPause={() => setPlaying(false)}
         className="size-full object-cover"
       />
-      <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm">
-          {playing ? <Pause className="size-5" /> : <Play className="size-5 ps-0.5" />}
+      {uploading ? (
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <UploadRing progress={progress} />
         </span>
-      </span>
-      <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-2 py-0.5 text-white text-xs tabular-nums">
-        {duration(seconds)}
-      </span>
+      ) : playing ? null : (
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm">
+            <Play className="size-5 ps-0.5" />
+          </span>
+        </span>
+      )}
+      {playing && !uploading ? null : (
+        <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-2 py-0.5 text-white text-xs tabular-nums">
+          {uploading ? `Загрузка ${Math.round(progress * 100)}%` : duration(seconds)}
+        </span>
+      )}
     </button>
+  );
+}
+
+/** The ring over the video while its bytes upload. */
+function UploadRing({ progress }: { progress: number }) {
+  const size = 56;
+  const radius = 24;
+  const circumference = 2 * Math.PI * radius;
+  return (
+    <span
+      className="flex size-14 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(progress * 100)}
+      aria-label="Загрузка видеосообщения"
+    >
+      <svg viewBox={`0 0 ${size} ${size}`} className="absolute size-14 -rotate-90" aria-hidden="true">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.3"
+          strokeWidth="3"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - progress)}
+        />
+      </svg>
+      <span className="relative font-medium text-[11px] tabular-nums">{Math.round(progress * 100)}%</span>
+    </span>
   );
 }

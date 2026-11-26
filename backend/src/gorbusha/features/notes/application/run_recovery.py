@@ -1,9 +1,10 @@
 """The recovery of runs from the database (§8.1 "the queue may be lost, the sweep restores", §13.3).
 
 Every minute per home the sweep finds unfinished runs whose stage's task seems lost: a run
-never started three minutes after its creation (longer than the broker's longest back-off),
-a stage given back for another attempt and not delivered since, or a stage running longer
-than a worker may hold it — its worker died. It sends that stage's task again; the claim
+whose first stage never started (twenty seconds after its creation — a repeated send is
+claimed once), a stage given back for another attempt and not delivered for three minutes
+(longer than the broker's longest back-off), or a stage running longer than a worker may
+hold it — its worker died. It sends that stage's task again; the claim
 under the run's lock keeps a duplicate delivery from running the stage twice, and the
 attempts in the row keep any path within three. It also reports the age of the oldest
 unfinished run. A desktop recording's run waits, passed by and not counted, until its audio
@@ -41,6 +42,9 @@ BATCH: Final = 200
 OPEN_LIMIT: Final = 2000
 # Дольше самой длинной паузы брокера между выдачами (120 с): задача стадии, видимо, потеряна.
 LOST_AFTER: Final = timedelta(minutes=3)
+# Свежий прогон, чья стадия ещё не начиналась: задачу не отправили — шлём её сами.
+# Повторная отправка безопасна: прогон захватывается под своей блокировкой один раз.
+FRESH_AFTER: Final = timedelta(seconds=20)
 OPEN: Final = (RunState.PENDING.value, RunState.RUNNING.value)
 log = structlog.stdlib.get_logger(__name__)
 
@@ -81,7 +85,7 @@ class RunRecovery:
             select(RunRecord)
             .where(
                 RunRecord.state.in_(OPEN),
-                RunRecord.updated_at <= now - LOST_AFTER,
+                RunRecord.updated_at <= now - FRESH_AFTER,
                 ~waiting_for_recording(),
             )
             .order_by(RunRecord.updated_at)
@@ -111,8 +115,13 @@ class RunRecovery:
             if stage is None or not self._engine.handles(stage):
                 continue
             # Идущая стадия чужого живого воркера ещё в его аренде: её не трогаем.
-            held = progress.get(stage, StageRecord()).status is StageStatus.RUNNING
+            record = progress.get(stage, StageRecord())
+            held = record.status is StageStatus.RUNNING
             if held and now - run.updated_at <= RUN_STAGE.hold_limit:
+                continue
+            # Задача, отправленная только что, могла ещё не дойти: ждём LOST_AFTER, если
+            # стадия уже начиналась; не начинавшуюся отправляем после FRESH_AFTER.
+            if record.status is not StageStatus.PENDING and now - run.updated_at <= LOST_AFTER:
                 continue
             await self._engine.kick(TenancyScope(home, run.user_id, run.org_id), run.id, stage)
             sent += 1

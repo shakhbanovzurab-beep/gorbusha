@@ -14,15 +14,38 @@ from fastapi import APIRouter, Header, Request
 from pydantic import BaseModel
 
 from gorbusha.features.meetings.application.calls import Calls
+from gorbusha.features.meetings.application.joining import FoundRoom
 from gorbusha.features.meetings.application.recording import Recordings
-from gorbusha.features.meetings.application.video_server import VideoServer
+from gorbusha.features.meetings.application.video_server import (
+    SfuWebhook,
+    VideoServer,
+    WebhookKind,
+)
 from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
+
+# A call records itself for notes as soon as someone is in the room; the room's notes flag
+# is the consent switch. Other webhook kinds cannot start a recording.
+AUTO_RECORDING = frozenset({WebhookKind.PARTICIPANT_JOINED})
 
 
 class LiveKitWebhookOut(BaseModel):
     """The event is taken; the call server does not send it again."""
 
     ok: bool = True
+
+
+async def record_events(found: FoundRoom, webhook: SfuWebhook, recordings: Recordings) -> None:
+    """The recording's part of a room's event: auto-start, channels, a finished egress."""
+    if webhook.kind in AUTO_RECORDING:
+        await recordings.start_automatically(found, found.room_id)
+    if webhook.kind is WebhookKind.TRACK_PUBLISHED:
+        await recordings.capture_track(found, webhook)
+    if webhook.kind is WebhookKind.TRACK_UNPUBLISHED and webhook.track_sid:
+        await recordings.release_track(found, webhook.track_sid)
+    if webhook.kind is WebhookKind.PARTICIPANT_LEFT and webhook.identity:
+        await recordings.release_participant(found, webhook.identity)
+    if webhook.kind is WebhookKind.ROOM_FINISHED:
+        await recordings.finish_capture(found)
 
 
 def build_webhook_router(
@@ -41,10 +64,13 @@ def build_webhook_router(
         webhook = server.verify_webhook(await request.body(), authorization)
         metrics.received(webhook.kind)
         await calls.on_webhook(webhook)
+        found = await calls.find(webhook.room_name) if webhook.room_name else None
+        if found is not None:
+            await record_events(found, webhook, recordings)
         if webhook.egress is not None:
-            found = await calls.find(webhook.egress.room_name or webhook.room_name)
-            if found is not None:
-                await recordings.on_report(found, webhook.egress)
+            egress_found = await calls.find(webhook.egress.room_name or webhook.room_name)
+            if egress_found is not None:
+                await recordings.on_report(egress_found, webhook.egress)
         return LiveKitWebhookOut()
 
     return router

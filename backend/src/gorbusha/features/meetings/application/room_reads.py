@@ -103,9 +103,14 @@ async def live_call(session: AsyncSession, room_id: UUID) -> RoomCallRecord | No
 
 
 async def recording_on(session: AsyncSession, room_id: UUID) -> bool:
-    """Whether a video recording of the room is starting, running or ending."""
+    """Whether the room's own video recording is starting, running or ending.
+
+    The voices a room records for Leo's notes are not a recording people see: only the
+    person's «record the meeting» is shown as one.
+    """
     active = select(RoomRecordingRecord.id).where(
         RoomRecordingRecord.room_id == room_id,
+        RoomRecordingRecord.video.is_(True),
         RoomRecordingRecord.state.in_([state.value for state in ACTIVE_STATES]),
     )
     return bool(await session.scalar(select(exists(active))))

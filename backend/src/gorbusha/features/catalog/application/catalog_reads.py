@@ -22,6 +22,7 @@ from gorbusha.features.catalog.application.catalog_query import (
     CatalogFilters,
     filters_of,
     offer_count,
+    overlap_vendors,
     page_statement,
     position_of,
 )
@@ -33,7 +34,7 @@ from gorbusha.features.catalog.domain.markup import (
     price_with_markup,
     resolve_markup,
 )
-from gorbusha.features.catalog.domain.places import PlaceKind
+from gorbusha.features.catalog.domain.places import PlaceKind, stored_place_key
 from gorbusha.features.catalog.infrastructure.records import (
     CatalogProduct,
     MarketListing,
@@ -61,6 +62,7 @@ class BestOfferFacts:
     vendor: str
     country: str | None
     category_emoji: str | None
+    place_key: str
     price: Decimal
     stock: int | None
     sku: str | None
@@ -75,8 +77,12 @@ class CatalogRowFacts:
     name: str
     brand: str
     storage: str | None
+    color: str | None
     category: str
+    preferred_price_list_id: UUID | None
+    preferred_place: str | None
     offers_count: int
+    overlap_vendors: int
     best_offer: BestOfferFacts
     purchase: Decimal
     sale: Decimal
@@ -146,6 +152,7 @@ class OfferFacts:
     sku: str | None
     country: str | None
     category_emoji: str | None
+    place_key: str
     price_list_id: UUID
     uploaded_at: datetime
 
@@ -159,7 +166,10 @@ class CatalogDetailFacts:
     name: str
     brand: str
     storage: str | None
+    color: str | None
     category: str
+    preferred_price_list_id: UUID | None
+    preferred_place: str | None
     offers: tuple[OfferFacts, ...]
     history: tuple[OfferFacts, ...]
     purchase: Decimal
@@ -228,6 +238,7 @@ class CatalogReads:
     ) -> CatalogPageFacts:
         """One page of products with the account predicate and the toolbar's filters."""
         count = offer_count(org_id)
+        overlaps = overlap_vendors(org_id)
         best = aliased(ProductOffer)
         statement = (
             select(
@@ -236,6 +247,7 @@ class CatalogReads:
                 Vendor.name,
                 best,
                 count.label("offers"),
+                overlaps.label("overlap_vendors"),
             )
             .join(MarketListing, MarketListing.product_id == CatalogProduct.id)
             .join(best, best.id == MarketListing.best_offer_id)
@@ -345,7 +357,10 @@ class CatalogReads:
             name=product.name,
             brand=product.brand,
             storage=product.storage,
+            color=product.color,
             category=product.category,
+            preferred_price_list_id=product.preferred_price_list_id,
+            preferred_place=product.preferred_place,
             offers=facts,
             history=tuple(sorted(facts, key=lambda item: item.uploaded_at, reverse=True)),
             purchase=listing.purchase_price,
@@ -480,12 +495,13 @@ def _row(
     rules: tuple[MarkupRule, ...],
     overrides: dict[UUID, MarkupOverride],
 ) -> CatalogRowFacts:
-    product, listing, vendor_name, best, offers = (
+    product, listing, vendor_name, best, offers, overlaps = (
         row[0],
         row[1],
         row[2],
         row[3],
         row[4],
+        row[5],
     )
     markup = resolve_markup(
         product.key, product.category, best.vendor_id, rules, overrides.get(product.id)
@@ -497,8 +513,12 @@ def _row(
         name=product.name,
         brand=product.brand,
         storage=product.storage,
+        color=product.color,
         category=product.category,
+        preferred_price_list_id=product.preferred_price_list_id,
+        preferred_place=product.preferred_place,
         offers_count=offers,
+        overlap_vendors=overlaps,
         best_offer=_best(best, vendor_name),
         purchase=best.price,
         sale=sale,
@@ -520,6 +540,7 @@ def _best(row: ProductOffer, vendor: str) -> BestOfferFacts:
         vendor=vendor,
         country=row.place_code if row.place_kind == PlaceKind.COUNTRY.value else None,
         category_emoji=row.place_emoji if row.place_kind == PlaceKind.CATEGORY.value else None,
+        place_key=stored_place_key(row.place_kind, row.place_code, row.place_emoji),
         price=row.price,
         stock=row.stock,
         sku=row.sku,
@@ -537,6 +558,7 @@ def _offer(row: ProductOffer, vendor: str) -> OfferFacts:
         sku=row.sku,
         country=row.place_code if row.place_kind == PlaceKind.COUNTRY.value else None,
         category_emoji=row.place_emoji if row.place_kind == PlaceKind.CATEGORY.value else None,
+        place_key=stored_place_key(row.place_kind, row.place_code, row.place_emoji),
         price_list_id=row.price_list_id,
         uploaded_at=row.uploaded_at,
     )

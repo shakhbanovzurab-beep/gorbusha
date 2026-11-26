@@ -81,6 +81,22 @@ def offer_count(org_id: UUID) -> ColumnElement[int]:
     )
 
 
+def overlap_vendors(org_id: UUID) -> ColumnElement[int]:
+    """How many distinct vendors offer the product in the same place (country/category).
+
+    Two offers of one price list for different countries are not an overlap; two vendors in
+    the same country are. The count is the busiest place of the product.
+    """
+    per_place = (
+        select(func.count(func.distinct(ProductOffer.vendor_id)).label("vendors"))
+        .where(ProductOffer.org_id == org_id, ProductOffer.product_id == CatalogProduct.id)
+        .group_by(ProductOffer.place_kind, ProductOffer.place_code, ProductOffer.place_emoji)
+        .correlate(CatalogProduct)
+        .subquery("per_place")
+    )
+    return select(func.coalesce(func.max(per_place.c.vendors), 0)).scalar_subquery()
+
+
 def filters_of(
     filters: CatalogFilters, org_id: UUID, count: ColumnElement[int]
 ) -> list[ColumnElement[bool]]:

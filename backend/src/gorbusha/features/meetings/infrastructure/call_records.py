@@ -13,6 +13,7 @@ from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     ForeignKey,
     Index,
@@ -21,6 +22,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     text,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -103,7 +105,17 @@ class RoomRecordingRecord(ModelBase):
     file_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
     error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     started_at: Mapped[datetime] = moment(default_now=True)
+    # Когда композитный egress начал писать: ноль для каналов и расшифровки.
+    egress_started_at: Mapped[datetime | None] = moment(nullable=True)
     ended_at: Mapped[datetime | None] = moment(nullable=True)
+    # Есть ли композитное видео: запись встречи — действие человека, заметки берут только голоса.
+    video: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    # Когда запись объявлена заметкам: без файла (только голоса) и с ним — один раз.
+    ready_at: Mapped[datetime | None] = moment(nullable=True)
+    # Дорожки участников: по каналу на микрофон, а не догадка по смешанному звуку.
+    channels: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
 
 
 class RoomWhiteboardRecord(ModelBase):

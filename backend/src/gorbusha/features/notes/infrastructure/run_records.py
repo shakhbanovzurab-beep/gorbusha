@@ -13,12 +13,14 @@ from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     Index,
     Integer,
     Text,
     Uuid,
+    false,
     func,
     text,
 )
@@ -83,6 +85,12 @@ class RunRecord(ModelBase):
     # На сколько раньше встречи началась запись десктопа: клиенты меряют монотонными часами (MT-D3).
     audio_lead_ms: Mapped[int | None] = mapped_column(Integer)
     audio_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A meeting recording already lives in Files: a notes run must never delete that object.
+    keep_audio: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    # Дорожки участников звонка: канал на говорящего, а не догадка по смешанному звуку.
+    channels: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
     raw_transcript_key: Mapped[str | None] = mapped_column(Text)
     # Имя файла импорта, как его прислали: его показывает задача импорта нативных клиентов.
     source_filename: Mapped[str | None] = mapped_column(Text)

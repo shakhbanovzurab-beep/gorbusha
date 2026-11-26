@@ -47,7 +47,7 @@ from gorbusha.features.meetings.application.video_server import (
 )
 from gorbusha.features.meetings.domain.calls import DEPARTURE_TIMEOUT, EMPTY_TIMEOUT
 from gorbusha.features.meetings.domain.joining import LIVEKIT_TOKEN_TTL, Grants
-from gorbusha.features.meetings.infrastructure.livekit_egress import composite, report_of
+from gorbusha.features.meetings.infrastructure.livekit_egress import composite, report_of, track
 from gorbusha.features.meetings.infrastructure.livekit_metrics import LiveKitMetrics
 from gorbusha.features.meetings.infrastructure.livekit_signatures import verified_webhook
 from gorbusha.features.meetings.infrastructure.livekit_wire import (
@@ -199,6 +199,14 @@ class LiveKitServer:
         )
         return started.egress_id
 
+    async def record_track(self, room_name: str, track_sid: str, target: BucketTarget) -> str:
+        """Start one audio track's recording into the bucket; its egress id."""
+        started = await self._call(
+            "record_track",
+            self._client.egress.start_track_egress(track(room_name, track_sid, target)),
+        )
+        return started.egress_id
+
     async def stop_egress(self, egress_id: str) -> None:
         """Stop an egress; one already over is left as it is."""
         try:
@@ -222,7 +230,13 @@ class LiveKitServer:
     async def egress(self, egress_id: str) -> EgressReport | None:
         """One egress as the SFU last saw it, running or over; None when it does not know it."""
         request = ListEgressRequest(egress_id=egress_id)
-        answer = await self._call("get_egress", self._client.egress.list_egress(request))
+        try:
+            answer = await self._call("get_egress", self._client.egress.list_egress(request))
+        except ServerError as error:
+            # Забытый egress — обычный ответ: запись считается потерянной, а не аварией.
+            if error.code == NOT_FOUND:
+                return None
+            raise
         return next((report_of(item) for item in answer.items), None)
 
     async def ping(self) -> None:

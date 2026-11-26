@@ -1,6 +1,8 @@
 import { ChevronRight, Gavel, ListChecks } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { noteDetailHref } from "@/features/notes/domain/notes-href";
+import { useNotesBase } from "@/features/notes/model/notes-base";
 import { Link } from "@/lib/navigation";
 
 import type { Meeting } from "../domain/meeting";
@@ -11,6 +13,7 @@ import { useMeetingTimes } from "./use-meeting-times";
 export function RecentMeetingCard({ meeting, now }: { meeting: Meeting; now: number }) {
   const t = useTranslations("meetings");
   const times = useMeetingTimes();
+  const base = useNotesBase();
   const { recap } = meeting;
   // Страница встречи в «Заметках»: у записи она есть и до того, как Leo написал итог.
   const noteId = recap?.noteId ?? meeting.recording?.noteId;
@@ -26,7 +29,7 @@ export function RecentMeetingCard({ meeting, now }: { meeting: Meeting; now: num
           <h3 dir="auto" className="truncate font-medium">
             {noteId ? (
               <Link
-                href={`/app/meetings/notes/${noteId}`}
+                href={noteDetailHref(noteId, base)}
                 className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
               >
                 {meeting.title}

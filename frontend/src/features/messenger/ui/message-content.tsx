@@ -50,11 +50,27 @@ export function MessageContent({
   }
 
   if (message.kind === "audio") {
-    return <AudioPlayer url={message.url} seconds={message.duration} onDark={!mine} />;
+    return (
+      <AudioPlayer
+        url={message.url}
+        seconds={message.duration}
+        onDark={!mine}
+        uploading={message.uploading}
+        uploadProgress={message.uploadProgress ?? 0}
+      />
+    );
   }
 
   if (message.kind === "videoNote") {
-    return <VideoNote url={message.url} seconds={message.duration} />;
+    return (
+      <VideoNote
+        url={message.url}
+        seconds={message.duration}
+        uploading={message.uploading}
+        progress={message.uploadProgress ?? 0}
+        mine={mine}
+      />
+    );
   }
 
   if (message.kind === "document") {
