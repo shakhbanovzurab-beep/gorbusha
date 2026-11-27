@@ -44,7 +44,11 @@ from gorbusha.features.tasks.domain.tasks import (
     TaskSource,
     TaskStatus,
 )
-from gorbusha.features.tasks.infrastructure.board_records import TaskPlacementRecord
+from gorbusha.features.tasks.infrastructure.board_records import (
+    BoardColumnRecord,
+    BoardRecord,
+    TaskPlacementRecord,
+)
 from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
 
 
@@ -67,25 +71,91 @@ def jira_refused(record: TaskRecord) -> None:
 async def checked_batch(
     session: AsyncSession, writes: TaskWrites, principal: Principal, batch: LeoBatch
 ) -> LeoBatch:
-    """The batch with every task checked as the cabinet checks one, or the first refusal."""
-    drafts: list[NewTask] = []
-    for draft in batch.drafts:
-        try:
-            clean = checked_draft(replace(draft, workspace_id=batch.workspace_id))
-            # Начало позже срока — ошибка, как в кабинете; без срока начало отпадает при записи.
-            if clean.starts_on and clean.due_on and clean.starts_on > clean.due_on:
-                raise TaskRuleError(TaskRule.RANGE_INVALID)
-        except TaskRuleError as error:
-            raise rule_failure(error) from error
-        await writes.admit(session, principal, clean)
-        drafts.append(clean)
+    """The batch with every task checked as the cabinet checks one, or the first refusal.
+
+    A board decides the space: an account board brings its account with it, so a task named
+    on it is a workspace task and its placement is written in the account's transaction.
+    A board of another space, and a column of another board, are typed refusals before the
+    person sees a card.
+    """
+    board_id, board, batch = await _batch_board(session, principal, batch)
+    if board is not None and board.org_id is not None:
+        if batch.workspace_id not in (None, board.org_id):
+            raise AppError("board_scope_mismatch", HTTPStatus.UNPROCESSABLE_CONTENT)
+        batch = replace(batch, workspace_id=board.org_id)
+    elif board is not None and batch.workspace_id is not None:
+        raise AppError("board_scope_mismatch", HTTPStatus.UNPROCESSABLE_CONTENT)
+    columns = await _columns_of(session, board_id)
+    drafts = [
+        await _checked_draft(session, writes, principal, batch, draft, board_id, columns)
+        for draft in batch.drafts
+    ]
+    return replace(batch, drafts=tuple(drafts), board_id=board_id)
+
+
+async def _batch_board(
+    session: AsyncSession, principal: Principal, batch: LeoBatch
+) -> tuple[UUID | None, BoardRecord | None, LeoBatch]:
+    """The board named or incoming, its row, and the batch (without a board change yet)."""
     board_id = batch.board_id
     if board_id is not None:
-        await owned_board(session, principal.user_id, board_id)
-        await _room(session, principal.user_id, board_id, len(drafts))
-    elif batch.workspace_id is None:
-        board_id = await _incoming_with_room(session, principal.user_id, len(drafts))
-    return replace(batch, drafts=tuple(drafts), board_id=board_id)
+        board = await owned_board(session, principal.user_id, board_id)
+        await _room(session, principal.user_id, board_id, len(batch.drafts))
+        return board_id, board, batch
+    if batch.workspace_id is not None:
+        return None, None, batch
+    board_id = await _incoming_with_room(session, principal.user_id, len(batch.drafts))
+    if board_id is None:
+        return None, None, batch
+    board = await owned_board(session, principal.user_id, board_id)
+    return board_id, board, batch
+
+
+async def _columns_of(session: AsyncSession, board_id: UUID | None) -> dict[UUID, TaskStatus]:
+    """The board's columns by id; empty when there is no board."""
+    if board_id is None:
+        return {}
+    return {
+        row.id: TaskStatus(row.kind)
+        for row in await session.scalars(
+            select(BoardColumnRecord).where(BoardColumnRecord.board_id == board_id)
+        )
+    }
+
+
+async def _checked_draft(  # noqa: PLR0913, PLR0917 — the batch's context, not many choices
+    session: AsyncSession,
+    writes: TaskWrites,
+    principal: Principal,
+    batch: LeoBatch,
+    draft: NewTask,
+    board_id: UUID | None,
+    columns: dict[UUID, TaskStatus],
+) -> NewTask:
+    """One task checked, with its board column and the status that column means."""
+    column_id = draft.column_id
+    if column_id is not None and board_id is None:
+        raise AppError("column_not_found", HTTPStatus.NOT_FOUND)
+    if board_id is not None and column_id is None:
+        column_id = await first_column_of(session, board_id, TaskStatus.TODO)
+        if column_id is None:
+            raise AppError("board_column_missing", HTTPStatus.UNPROCESSABLE_CONTENT)
+    status = TaskStatus.TODO
+    if column_id is not None:
+        if column_id not in columns:
+            raise AppError("column_not_found", HTTPStatus.NOT_FOUND)
+        status = columns[column_id]
+    try:
+        clean = checked_draft(
+            replace(draft, workspace_id=batch.workspace_id, column_id=column_id, status=status)
+        )
+        # Начало позже срока — ошибка, как в кабинете; без срока начало отпадает при записи.
+        if clean.starts_on and clean.due_on and clean.starts_on > clean.due_on:
+            raise TaskRuleError(TaskRule.RANGE_INVALID)
+    except TaskRuleError as error:
+        raise rule_failure(error) from error
+    await writes.admit(session, principal, clean)
+    return clean
 
 
 async def make_batch(
@@ -102,26 +172,36 @@ async def make_batch(
         leo = replace(draft, created_by=CreatedBy.LEO, chat=checked.chat)
         made.append(await writes.make(session, principal, leo))
     if checked.board_id is not None:
-        await _put_on_board(session, principal.user_id, checked.board_id, made, now)
+        placements = tuple(
+            (task_id, draft.column_id)
+            for task_id, draft in zip(made, checked.drafts, strict=True)
+        )
+        await _put_on_board(session, principal.user_id, checked.board_id, placements, now)
     return tuple(made)
 
 
 async def _put_on_board(
-    session: AsyncSession, viewer: UUID, board_id: UUID, task_ids: Sequence[UUID], now: datetime
+    session: AsyncSession,
+    viewer: UUID,
+    board_id: UUID,
+    placements: Sequence[tuple[UUID, UUID | None]],
+    now: datetime,
 ) -> None:
-    """The new tasks on top of the board's first to-do column, the first of them topmost; the
-    board's revision goes up."""
-    column_id = await first_column_of(session, board_id, TaskStatus.TODO)
-    if column_id is None:
-        message = "у доски нет колонки «к выполнению»"
-        raise ValueError(message)
-    for position, task_id in enumerate(task_ids):
+    """The new tasks in their columns, batch order within a column; the board's revision
+    goes up. Every column was checked when the batch was planned."""
+    seen: dict[UUID, int] = {}
+    for task_id, column_id in placements:
+        if column_id is None:
+            message = "у задачи нет колонки доски"
+            raise ValueError(message)
+        position = seen.get(column_id, 0)
+        seen[column_id] = position + 1
         await place(session, viewer, task_id, CardSpot(board_id, column_id, position), now)
         record = await session.get(TaskRecord, task_id)
         if record is not None:
             await clock_rules.arrived(session, record, (board_id, column_id), now)
     # Новые карточки — изменение доски: открытая доска примет её версию только с выросшей ревизией.
-    await raise_revisions(session, viewer, task_ids, now)
+    await raise_revisions(session, viewer, [task_id for task_id, _ in placements], now)
 
 
 async def _incoming_with_room(session: AsyncSession, viewer: UUID, adding: int) -> UUID | None:

@@ -175,5 +175,9 @@
   "diagram": {
     "label": "Diagramm",
     "failed": "Das Diagramm ließ sich nicht zeichnen. Hier ist sein Quelltext."
+  },
+  "chart": {
+    "showTable": "Als Tabelle anzeigen",
+    "showChart": "Als Diagramm anzeigen"
   }
 }

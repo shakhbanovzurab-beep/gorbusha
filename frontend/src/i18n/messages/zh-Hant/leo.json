@@ -175,5 +175,9 @@
   "diagram": {
     "label": "圖表",
     "failed": "無法繪製圖表。以下是原始碼。"
+  },
+  "chart": {
+    "showTable": "以表格顯示",
+    "showChart": "以圖表顯示"
   }
 }

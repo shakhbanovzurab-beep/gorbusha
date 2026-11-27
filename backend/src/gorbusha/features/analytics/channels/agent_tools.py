@@ -24,6 +24,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
 from gorbusha.features.analytics.channels.agent_breakdown import BREAKDOWN, breakdown_tool
+from gorbusha.features.analytics.channels.agent_query import GUIDE, QUERY, guide, query_tool
 from gorbusha.features.analytics.domain.windows import StorePeriod, SupplierPeriod
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
@@ -75,7 +76,7 @@ READ_SUMMARY: Final = ToolSpec(
     result_budget=BUDGET,
     timeout=timedelta(seconds=5),
 )
-ANALYTICS_TOOLS: Final = (READ_SUMMARY, BREAKDOWN)
+ANALYTICS_TOOLS: Final = (READ_SUMMARY, BREAKDOWN, GUIDE, QUERY)
 
 
 async def _kind(
@@ -145,4 +146,9 @@ def analytics_tools(
             )
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
 
-    return (ReadTool(READ_SUMMARY, summary), breakdown_tool(transactions, ports, business))
+    return (
+        ReadTool(READ_SUMMARY, summary),
+        breakdown_tool(transactions, ports, business),
+        ReadTool(GUIDE, guide),
+        query_tool(transactions),
+    )

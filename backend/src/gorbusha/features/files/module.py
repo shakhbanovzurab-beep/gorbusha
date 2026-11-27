@@ -16,6 +16,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
+from gorbusha.core.documents.extraction import DocumentReader
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.files.application.account_data import ACCOUNT_DATA, FilesAccountData
@@ -115,7 +116,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     downloads = Downloads(transactions, (services.objects, ports), edge)
     items = ActionItems(services.effects, services.outbox)
     tools = (
-        *FileReads(transactions, (ports, reader)).bound(),
+        *FileReads(transactions, (ports, reader, DocumentReader())).bound(),
         *FileWrites(transactions, (edits, folders, leo, items)).bound(),
     )
     yield FeatureParts(

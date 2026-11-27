@@ -121,14 +121,14 @@ def _on_board(view: TaskView, found: Found) -> OnBoard | None:
     board_id, column_id = view.placement
     return OnBoard(
         board_id=board_id, board_name=found.boards.get(board_id, ""),
-        column_title=found.columns.get(column_id, ""),
+        column_id=column_id, column_title=found.columns.get(column_id, ""),
     )  # fmt: skip
 
 
 def _board_out(board: BoardView) -> BoardRead:
     columns = [
         BoardColumnCards(
-            title=column.title, kind=column.kind, more=column.more,
+            column_id=column.column_id, title=column.title, kind=column.kind, more=column.more,
             cards=[
                 BoardCard(
                     task_id=view.card.id, title=view.card.title, priority=view.card.priority,
@@ -141,8 +141,14 @@ def _board_out(board: BoardView) -> BoardRead:
         for column in board.columns
     ]  # fmt: skip
     return BoardRead(
-        board=BoardRef(board_id=board.board_id, name=board.name), columns=columns,
-        other_boards=[BoardRef(board_id=b, name=n) for b, n in board.others],
+        board=BoardRef(
+            board_id=board.board_id, name=board.name, workspace_id=board.workspace_id
+        ),
+        workspace_id=board.workspace_id,
+        columns=columns,
+        other_boards=[
+            BoardRef(board_id=b, name=n, workspace_id=org) for b, n, org in board.others
+        ],
     )  # fmt: skip
 
 

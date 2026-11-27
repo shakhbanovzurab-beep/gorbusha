@@ -2,10 +2,11 @@
 
 Every bound tool of the process is in core's catalog, installed once all slices are built; the
 registry reads it on the first turn and groups the tools by toolset in a fixed order — core,
-notes, tasks, boards, files, account, then any other in the order it was bound — at most eight
-to a toolset. Each name is spelled for the wire (`notes__search`: providers allow no dot), and its
-schema is measured once. Reads, egress, cabinet actions and writes are offered; a write's call
-becomes a card through the Action Gateway (step 9a), never an effect, and an egress call waits
+memory, web, account, tasks, notes, files, boards, whiteboards, then any other in the order
+it was bound — at most eight to a toolset. Each name is spelled for the wire (`notes__search`:
+providers allow no dot), and its schema is measured once. Reads, egress, cabinet actions and
+writes are offered; a write's call becomes a card through the Action Gateway (step 9a), never
+an effect, and an egress call waits
 for its card once the run is tainted (step 13b). A tool behind a switch the person turned off,
 or an entitlement their plan lacks, is never offered; `platform` goes to the operator alone (AG-D5).
 """
@@ -27,12 +28,16 @@ from gorbusha.features.agent.domain.wrapper import egress_needs_card
 
 TOOLSET_ORDER: Final[tuple[str, ...]] = (
     CORE,
-    "notes",
+    # Memory and the web are small reads that nearly every conversation may need; their
+    # schemas fit beside core before the large page toolsets, so they are not lost to the cap.
+    "memory",
+    "web",
+    "account",
     "tasks",
+    "notes",
+    "files",
     "boards",
     "whiteboards",
-    "files",
-    "account",
 )
 TOOLS_PER_TOOLSET: Final = 8
 OFFERED_EFFECTS: Final = frozenset(

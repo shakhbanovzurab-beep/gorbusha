@@ -175,5 +175,9 @@
   "diagram": {
     "label": "Diagram",
     "failed": "Diagram tidak dapat digambar. Berikut sumbernya."
+  },
+  "chart": {
+    "showTable": "Tampilkan sebagai tabel",
+    "showChart": "Tampilkan sebagai grafik"
   }
 }

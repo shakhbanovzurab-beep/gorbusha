@@ -27,10 +27,9 @@ BOARD_BUDGET: Final = 6_000
 SEARCH_TASKS: Final = ToolSpec(
     name="tasks.search", toolset=TOOLSET,
     description=(
-        "Find tasks the user may read: their own, their workspaces' and those from meetings."
-        " Filter by words of the title, status, due window in the user's day, workspace, the"
-        " user's personal tasks, a meeting, a board, or what the user does. Results include"
-        " where the user's card sits and the task's plan, fact and stopwatch, read only."
+        "Find tasks the user may read: their own, workspace and meeting tasks. Filter by"
+        " title, status, due window, workspace, personal, meeting, board or assignee. Results"
+        " show the card's place and the task's plan, fact and stopwatch, read only."
     ),
     input=SearchTasks, output=FoundTasks, effect=ToolEffect.READ,
     result_budget=SEARCH_BUDGET, timeout=timedelta(seconds=5),
@@ -39,9 +38,9 @@ SEARCH_TASKS: Final = ToolSpec(
 LIST_BOARD: Final = ToolSpec(
     name="tasks.list_board", toolset=TOOLSET,
     description=(
-        "Read one of the user's Kanban boards as they see it: its columns left to right with"
-        " their first cards, top first, and how many more each holds; also the user's other"
-        " boards. Without a board id it reads the board incoming work lands on."
+        "Read one of the user's Kanban boards: its workspace, its columns left to right with"
+        " their ids and first cards, and the user's other boards. Without a board id it reads"
+        " the incoming board. Column ids fit tasks.create and tasks.move."
     ),
     input=ListBoard, output=BoardRead, effect=ToolEffect.READ,
     result_budget=BOARD_BUDGET, timeout=timedelta(seconds=5),

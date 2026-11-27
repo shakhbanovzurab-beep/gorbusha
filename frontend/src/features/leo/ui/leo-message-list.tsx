@@ -15,6 +15,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { MemoryCandidateLine } from "@/features/memory/ui/memory-candidate-line";
 
+import { withoutCites } from "../domain/markdown-cites";
 import type { LeoProposal } from "../domain/proposals";
 import type { LeoSource } from "../domain/sources";
 import type { LeoMessage } from "../domain/types";
@@ -154,12 +155,13 @@ function AssistantMessage({
 }
 
 function AnswerCard({ text, sources, isStreaming }: { text: string; sources?: LeoSource[]; isStreaming: boolean }) {
+  const shown = sources?.length ? text : withoutCites(text);
   return (
     <div className="rounded-2xl border bg-card px-4 py-3 text-sm leading-relaxed">
       {sources?.length ? (
-        <CitedAnswer text={text} sources={sources} isStreaming={isStreaming} />
+        <CitedAnswer text={shown} sources={sources} isStreaming={isStreaming} />
       ) : (
-        <LeoMarkdown text={text} />
+        <LeoMarkdown text={shown} />
       )}
       {isStreaming ? (
         <span
@@ -176,7 +178,11 @@ function AnswerActions({ message, isLast, canRegenerate, onRegenerate }: Assista
   return (
     <div className="flex flex-wrap items-center gap-0.5 ps-2">
       {/* Ответ копируется без звёздочек жирного: в письме или документе они — мусор. */}
-      {message.content ? <CopyAction text={message.content.replaceAll("**", "")} /> : null}
+      {message.content ? (
+        <CopyAction
+          text={(message.sources?.length ? message.content : withoutCites(message.content)).replaceAll("**", "")}
+        />
+      ) : null}
       {isLast ? (
         <MessageAction onClick={onRegenerate} disabled={!canRegenerate}>
           <RotateCcw />

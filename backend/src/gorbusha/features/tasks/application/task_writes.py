@@ -83,6 +83,8 @@ class NewTask:
     assignee: Assignee = field(default_factory=Assignee)
     project_id: UUID | None = None
     chat: ChatOrigin | None = None
+    # Куда на доске поставить задачу; None — первая колонка «к выполнению».
+    column_id: UUID | None = None
     # Кто пишет задачу: человек сам или Лео с его одобрения (шаг 8).
     created_by: CreatedBy = CreatedBy.PERSON
 

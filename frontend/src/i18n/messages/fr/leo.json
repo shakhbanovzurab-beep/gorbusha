@@ -175,5 +175,9 @@
   "diagram": {
     "label": "Diagramme",
     "failed": "Impossible de dessiner le diagramme. Voici sa source."
+  },
+  "chart": {
+    "showTable": "Afficher en tableau",
+    "showChart": "Afficher en graphique"
   }
 }

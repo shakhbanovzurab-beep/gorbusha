@@ -20,7 +20,8 @@ BROKEN: Final = frozenset(
     {
         "validation_error", "title_required", "title_too_long", "description_too_long",
         "range_invalid", "recurrence_invalid", "name_required", "name_too_long",
-        "board_kinds_missing", "last_column_of_kind",
+        "board_kinds_missing", "last_column_of_kind", "board_scope_mismatch",
+        "board_column_missing",
     }
 )  # fmt: skip
 FULL: Final = frozenset({"board_full", "boards_full", "board_columns_full"})

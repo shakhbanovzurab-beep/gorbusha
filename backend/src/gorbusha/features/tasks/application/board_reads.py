@@ -244,5 +244,5 @@ def summary_of(board: BoardRecord, incoming: UUID | None, task_count: int) -> Bo
     """A board's summary."""
     return BoardSummaryView(
         board.id, board.name, BoardIcon(board.icon), board.id == incoming, task_count,
-        board.created_at,
+        board.created_at, board.org_id,
     )  # fmt: skip

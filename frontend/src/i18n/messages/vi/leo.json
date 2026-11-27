@@ -175,5 +175,9 @@
   "diagram": {
     "label": "Sơ đồ",
     "failed": "Không thể vẽ sơ đồ. Đây là mã nguồn của nó."
+  },
+  "chart": {
+    "showTable": "Hiển thị dạng bảng",
+    "showChart": "Hiển thị dạng biểu đồ"
   }
 }

@@ -42,6 +42,9 @@ class BoardLine(BaseModel):
     board_id: UUID
     name: str
     icon: BoardIcon
+    workspace_id: UUID | None = Field(
+        description="The account board's workspace; null for a personal board."
+    )
     incoming: bool = Field(description="Incoming tasks land on this board.")
     open_tasks: int
 
@@ -163,8 +166,8 @@ def board_spec[I: BaseModel, O: BaseModel](
 
 LIST: Final = ToolSpec(
     name=f"{TOOLSET}.list", toolset=TOOLSET,
-    description="List the user's Kanban boards: name, icon, open tasks, and which one incoming"
-    " tasks land on. Read a board's columns and cards with tasks.list_board.",
+    description="List the user's Kanban boards: name, workspace, icon, open tasks, and which"
+    " one incoming tasks land on. Read a board's columns and cards with tasks.list_board.",
     input=NoArguments, output=BoardsListed, effect=ToolEffect.READ, result_budget=3_000,
     timeout=timedelta(seconds=5),
 )  # fmt: skip

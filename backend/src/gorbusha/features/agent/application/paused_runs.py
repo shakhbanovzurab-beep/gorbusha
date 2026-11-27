@@ -100,8 +100,15 @@ def action_note(record: AgentActionRecord) -> str:
 
 
 def resumable(record: AgentActionRecord) -> bool:
-    """Whether the action ended after the person approved it."""
-    return record.approved_at is not None and ActionStatus(record.status) in AFTER_APPROVAL
+    """Whether the action ended successfully after approval, so an epilogue can state it.
+
+    A failed or unknown action closes with the card's server note instead: the model must
+    not be given a chance to describe it as done.
+    """
+    return record.approved_at is not None and ActionStatus(record.status) in {
+        ActionStatus.SUCCEEDED,
+        ActionStatus.PARTIALLY_SUCCEEDED,
+    }
 
 
 class PausedRuns:

@@ -3,6 +3,7 @@
 // Модуль грузится только лениво (lazyComponent в leo-artifacts): recharts — в отдельном чанке.
 // react-doctor-disable-next-line react-doctor/prefer-dynamic-import
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import { useLocale } from "use-intl";
 
 import { ChartContainer, ChartLegend, ChartTooltip } from "@/components/ui/chart";
 import { ChartLegendContent } from "@/components/ui/chart-legend";
@@ -22,7 +23,7 @@ const MARKED_POINTS = 31;
 // Скругляется только конец столбца, у основания он прямой.
 const BAR_END: [number, number, number, number] = [4, 4, 0, 0];
 
-function Axes({ x, integers }: { readonly x: string; readonly integers: boolean }) {
+function Axes({ x, locale, integers }: { readonly x: string; readonly locale: string; readonly integers: boolean }) {
   return (
     <>
       <CartesianGrid vertical={false} />
@@ -32,15 +33,29 @@ function Axes({ x, integers }: { readonly x: string; readonly integers: boolean 
         axisLine={false}
         tickMargin={8}
         minTickGap={24}
-        tickFormatter={formatCategory}
+        tickFormatter={(value) => formatCategory(locale, typeof value === "number" ? value : String(value))}
       />
-      <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={formatTick} allowDecimals={!integers} />
+      <YAxis
+        tickLine={false}
+        axisLine={false}
+        width={44}
+        tickFormatter={(value) => formatTick(locale, value)}
+        allowDecimals={!integers}
+      />
     </>
   );
 }
 
 // Подсказка и легенда идут в порядке серий, а не по алфавиту, как сортирует recharts.
-function Tooltip({ cursor, keys }: { readonly cursor: object; readonly keys: readonly string[] }) {
+function Tooltip({
+  cursor,
+  keys,
+  locale,
+}: {
+  readonly cursor: object;
+  readonly keys: readonly string[];
+  readonly locale: string;
+}) {
   return (
     <ChartTooltip
       cursor={cursor}
@@ -48,7 +63,7 @@ function Tooltip({ cursor, keys }: { readonly cursor: object; readonly keys: rea
       content={
         <ChartTooltipContent
           indicator="line"
-          labelFormatter={(label) => formatCategory(typeof label === "number" ? label : String(label))}
+          labelFormatter={(label) => formatCategory(locale, typeof label === "number" ? label : String(label))}
           formatter={(value, name, item) => (
             <div className="flex w-full items-center justify-between gap-4">
               <span className="flex items-center gap-1.5 text-muted-foreground">
@@ -56,7 +71,7 @@ function Tooltip({ cursor, keys }: { readonly cursor: object; readonly keys: rea
                 {name}
               </span>
               <span className="font-medium font-mono text-foreground tabular-nums">
-                {formatValue(typeof value === "number" ? value : null)}
+                {formatValue(locale, typeof value === "number" ? value : null)}
               </span>
             </div>
           )}
@@ -68,6 +83,7 @@ function Tooltip({ cursor, keys }: { readonly cursor: object; readonly keys: rea
 
 /** График по спецификации инструмента; подпись для читалки экрана — заголовок графика. */
 export function ChartPlot({ spec, label }: { readonly spec: ChartSpec; readonly label: string }) {
+  const locale = useLocale();
   const config = seriesConfig(spec.series);
   const keys = spec.series.map((series) => series.key);
   const legend = keys.length > 1 ? <ChartLegend itemSorter={null} content={<ChartLegendContent />} /> : null;
@@ -78,8 +94,8 @@ export function ChartPlot({ spec, label }: { readonly spec: ChartSpec; readonly 
     <ChartContainer config={config} className="aspect-auto h-52 w-full" role="img" aria-label={label}>
       {spec.shape === "line" ? (
         <LineChart data={spec.rows} margin={MARGIN} accessibilityLayer>
-          <Axes x={spec.x} integers={integers} />
-          <Tooltip cursor={{ stroke: "var(--border)" }} keys={keys} />
+          <Axes x={spec.x} locale={locale} integers={integers} />
+          <Tooltip cursor={{ stroke: "var(--border)" }} keys={keys} locale={locale} />
           {legend}
           {spec.series.map((series) => (
             <Line
@@ -104,8 +120,8 @@ export function ChartPlot({ spec, label }: { readonly spec: ChartSpec; readonly 
         </LineChart>
       ) : (
         <BarChart data={spec.rows} margin={MARGIN} accessibilityLayer>
-          <Axes x={spec.x} integers={integers} />
-          <Tooltip cursor={{ fill: "var(--muted)" }} keys={keys} />
+          <Axes x={spec.x} locale={locale} integers={integers} />
+          <Tooltip cursor={{ fill: "var(--muted)" }} keys={keys} locale={locale} />
           {legend}
           {spec.series.map((series, index) => (
             <Bar

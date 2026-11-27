@@ -20,30 +20,42 @@ from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.sources import QUOTE_MAX, TITLE_MAX, SourceKind, SourceRef
 from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.documents.extraction import DocumentReader, ExtractionError
+from gorbusha.core.documents.formats import FileKind as DocumentKind
+from gorbusha.core.documents.formats import sniff
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.core.storage.errors import ObjectNotFoundError
+from gorbusha.core.storage.errors import ObjectNotFoundError, StorageUnavailableError
 from gorbusha.features.files.application.file_reader import FilesReader
 from gorbusha.features.files.application.leo_use import leo_folders, own_folders
 from gorbusha.features.files.application.visibility import visible_files
 from gorbusha.features.files.channels.agent_tools import (
+    FOLDERS,
     READ,
     SEARCH,
     ExcerptGap,
     FileDigest,
     FoundFile,
     FoundFiles,
+    FoundFolder,
+    FoundFolders,
+    ListFolders,
     ReadFile,
     SearchFiles,
 )
 from gorbusha.features.files.contracts import FileFacts, FileUnreadableError
 from gorbusha.features.files.domain.kinds import kind_of, leo_readable, plain_text
 from gorbusha.features.files.domain.leo import leo_use
-from gorbusha.features.files.infrastructure.file_records import FILE_RESOURCE, StorageFileRecord
+from gorbusha.features.files.infrastructure.file_records import (
+    FILE_RESOURCE,
+    FileFolderRecord,
+    StorageFileRecord,
+)
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY, Viewer
 
 # Сколько байт текстового файла читает инструмент и сколько символов отдаёт модели.
 EXCERPT_BYTES: Final = 16 * 1024
+DOCUMENT_BYTES: Final = 10 * 1024**2
 EXCERPT_CHARS: Final = 6_000
 
 
@@ -51,14 +63,49 @@ class FileReads:
     """The search and the digest over the files the person may read."""
 
     def __init__(
-        self, transactions: HomeTransactions, services: tuple[PortDirectory, FilesReader]
+        self,
+        transactions: HomeTransactions,
+        services: tuple[PortDirectory, FilesReader, DocumentReader],
     ) -> None:
         self._transactions = transactions
-        self._ports, self._reader = services
+        self._ports, self._reader, self._documents = services
 
-    def bound(self) -> tuple[ReadTool[SearchFiles, FoundFiles], ReadTool[ReadFile, FileDigest]]:
-        """The two read tools."""
-        return (ReadTool(SEARCH, self.search), ReadTool(READ, self.read))
+    def bound(self) -> tuple[
+        ReadTool[ListFolders, FoundFolders],
+        ReadTool[SearchFiles, FoundFiles],
+        ReadTool[ReadFile, FileDigest],
+    ]:
+        """The three read tools."""
+        return (
+            ReadTool(FOLDERS, self.folders),
+            ReadTool(SEARCH, self.search),
+            ReadTool(READ, self.read),
+        )
+
+    async def folders(
+        self, arguments: ListFolders, context: ToolContext
+    ) -> ToolResult[FoundFolders]:
+        """The person's folders by name, with their ids."""
+        user_id = context.scope.user_id
+        if user_id is None:
+            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+        query = own_folders(user_id)
+        if arguments.query is not None:
+            query = query.where(
+                FileFolderRecord.name.icontains(arguments.query, autoescape=True)
+            )
+        query = query.limit(arguments.limit + 1)
+        async with self._transactions.begin(context.scope, read_only=True) as session:
+            rows = list(await session.scalars(query))
+        return ToolResult(
+            FoundFolders(
+                folders=[
+                    FoundFolder(folder_id=row.id, name=row.name, leo=row.leo)
+                    for row in rows[: arguments.limit]
+                ],
+                more=len(rows) > arguments.limit,
+            )
+        )
 
     async def search(self, arguments: SearchFiles, context: ToolContext) -> ToolResult[FoundFiles]:
         """Files whose names contain the query, newest first."""
@@ -109,9 +156,18 @@ class FileReads:
             ]
         label = label_of([facts.owner_id], user_id)
         if not plain_text(facts.name):
-            source = file_source(facts.file_id, facts.name, space)
+            extracted = await self._document(context.scope.home, viewer, facts)
+            if extracted is None:
+                source = file_source(facts.file_id, facts.name, space)
+                return ToolResult(
+                    digest(facts, None, ExcerptGap.NOT_TEXT), sources=(source,), provenance=label
+                )
+            excerpt, truncated = extracted
+            source = file_source(facts.file_id, facts.name, space, excerpt)
             return ToolResult(
-                digest(facts, None, ExcerptGap.NOT_TEXT), sources=(source,), provenance=label
+                digest_text(facts, excerpt, truncated=truncated),
+                sources=(source,),
+                provenance=label,
             )
         try:
             head = await self._head(context.scope.home, viewer, facts.file_id)
@@ -143,6 +199,37 @@ class FileReads:
                 Viewer(user_id, account_id=account_id),
             )
         return spaces
+
+    async def _document(
+        self, home: Home, viewer: Viewer, facts: FileFacts
+    ) -> tuple[str, bool] | None:
+        """The start of a readable document's text, or None when its bytes are not one."""
+        if facts.size_bytes > DOCUMENT_BYTES:
+            return None
+        try:
+            data = await self._bytes(home, viewer, facts.file_id)
+        except (FileUnreadableError, ObjectNotFoundError, StorageUnavailableError):
+            return None
+        sniffed = sniff(facts.name, data)
+        if sniffed.kind is not DocumentKind.DOCUMENT or sniffed.document is None:
+            return None
+        try:
+            read = await self._documents.text(sniffed.document, data, EXCERPT_CHARS)
+        except ExtractionError:
+            return None
+        return read.text[:EXCERPT_CHARS], read.truncated or len(read.text) > EXCERPT_CHARS
+
+    async def _bytes(self, home: Home, viewer: Viewer, file_id: UUID) -> bytes:
+        """The file's bytes, up to the document cap."""
+        chunks: list[bytes] = []
+        size = 0
+        async with self._reader.open(home, viewer, file_id) as stream:
+            async for chunk in stream.chunks(DOCUMENT_BYTES):
+                size += len(chunk)
+                if size > DOCUMENT_BYTES:
+                    raise FileUnreadableError()
+                chunks.append(chunk)
+        return b"".join(chunks)
 
     async def _head(self, home: Home, viewer: Viewer, file_id: UUID) -> bytes:
         """At most `EXCERPT_BYTES` of the file's bytes, through `FileReader`."""
@@ -181,6 +268,16 @@ def found_file(record: StorageFileRecord, user_id: UUID, in_leo: frozenset[UUID]
         file_id=record.id, name=record.name, kind=kind_of(record.name),
         size_bytes=record.size_bytes, modified_at=record.modified_at, owned=owned,
         folder_id=record.folder_id if owned else None, leo=via if owned else None,
+    )  # fmt: skip
+
+
+def digest_text(facts: FileFacts, excerpt: str, *, truncated: bool) -> FileDigest:
+    """A document's digest from extracted text."""
+    return FileDigest(
+        file_id=facts.file_id, name=facts.name, kind=facts.kind,
+        content_type=facts.content_type, size_bytes=facts.size_bytes,
+        leo_readable=facts.leo_readable, excerpt=excerpt,
+        excerpt_truncated=truncated, no_excerpt=None,
     )  # fmt: skip
 
 

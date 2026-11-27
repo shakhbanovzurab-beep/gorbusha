@@ -1,33 +1,62 @@
 import type { ChartSeries, ChartSpec } from "./artifacts";
 
 /*
- * Подписи и цвета графика Leo. Графики бывают только у оператора в админ-панели, а она только на русском
- * (docs/i18n.md): числа и даты пишутся по-русски. Строки графика посчитал инструмент; здесь их только называют.
+ * Подписи и цвета графика Leo. Строки графика посчитал инструмент; здесь их только называют —
+ * числа, даты и компактные деления берут локаль ответа, а не язык админки.
  */
 
-// Категориальные цвета темы по порядку серий, без повторов: серий у инструментов платформы не больше двух.
+// Категориальные цвета темы по порядку серий, без повторов: серий у инструментов не больше пяти.
 const SERIES_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-const NUMBER = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
-const COMPACT = new Intl.NumberFormat("ru-RU", { notation: "compact", maximumFractionDigits: 1 });
-const DAY = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" });
+const numbers = new Map<string, Intl.NumberFormat>();
+const compact = new Map<string, Intl.NumberFormat>();
+const days = new Map<string, Intl.DateTimeFormat>();
+
+const numberFormat = (locale: string) => {
+  let format = numbers.get(locale);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+    numbers.set(locale, format);
+  }
+  return format;
+};
+
+const compactFormat = (locale: string) => {
+  let format = compact.get(locale);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
+    compact.set(locale, format);
+  }
+  return format;
+};
+
+const dayFormat = (locale: string) => {
+  let format = days.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+    days.set(locale, format);
+  }
+  return format;
+};
 
 export type ChartCell = ChartSpec["rows"][number][string];
 
-/** Значение ячейки: число по-русски, пустое — тире. */
-export function formatValue(value: ChartCell | undefined): string {
+/** Значение ячейки: число в локали ответа, пустое — тире. */
+export function formatValue(locale: string, value: ChartCell | undefined): string {
   if (value === null || value === undefined) return "—";
-  return typeof value === "number" ? NUMBER.format(value) : value;
+  return typeof value === "number" ? numberFormat(locale).format(value) : value;
 }
 
 /** Деление оси значений: 0, 950, 1,2 тыс. */
-export const formatTick = (value: number): string => COMPACT.format(value);
+export const formatTick = (locale: string, value: number): string => compactFormat(locale).format(value);
 
 /** Подпись по оси x: день — «26 окт.», остальное как есть. */
-export function formatCategory(value: ChartCell | undefined): string {
-  if (typeof value === "string" && ISO_DAY.test(value)) return DAY.format(new Date(`${value}T00:00:00Z`));
-  return formatValue(value);
+export function formatCategory(locale: string, value: ChartCell | undefined): string {
+  if (typeof value === "string" && ISO_DAY.test(value)) {
+    return dayFormat(locale).format(new Date(`${value}T00:00:00Z`));
+  }
+  return formatValue(locale, value);
 }
 
 /** Цвет серии по её месту в спецификации: он следует за серией, а не за её величиной. */

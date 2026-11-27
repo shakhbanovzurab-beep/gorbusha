@@ -9,6 +9,11 @@ const MARKER = /\[(\d{1,2})\]/g;
 // Знаки сразу после маркера: строка не переносится между ними и маркером, точка не остаётся одна на новой строке.
 const TAIL = /^[.,;:!?…)\]»”’。、，；：！？）]+/u;
 
+/** Citations without numbered sources are noise: strip them from an uncited answer. */
+export function withoutCites(text: string): string {
+  return text.replace(/\s*\[\d{1,2}\]/gu, "");
+}
+
 /** Кусок текста или номер источника; `key` — его место в тексте, `tail` — знаки препинания сразу после номера. */
 export type CitedPart = { key: number; text: string } | { key: number; n: number; tail: string };
 

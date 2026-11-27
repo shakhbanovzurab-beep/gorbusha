@@ -76,5 +76,13 @@
   },
   "memory": {
     "recall": "Prüft, was Leo über dich weiß"
+  },
+  "stages": {
+    "data": "Daten werden analysiert",
+    "orders": "Bestellungen prüfen",
+    "sales": "Verkäufe prüfen",
+    "catalog": "Katalog prüfen",
+    "workspace": "Workspace durchsuchen",
+    "other": "Aktion läuft"
   }
 }

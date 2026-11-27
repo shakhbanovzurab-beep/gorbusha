@@ -2,9 +2,11 @@
 plans one target and executes on it alone, once per item key, with one audit event.
 """
 
+import io
 import uuid
 from datetime import UTC, datetime, timedelta
 
+from openpyxl import Workbook
 from sqlalchemy import func, select
 
 from gorbusha.core.agent_tools.context import ToolContext
@@ -17,6 +19,7 @@ from gorbusha.features.files.application.file_edits import FileChanges
 from gorbusha.features.files.channels.agent_tools import (
     DeleteFile,
     ExcerptGap,
+    ListFolders,
     MoveFile,
     ReadFile,
     SearchFiles,
@@ -208,3 +211,38 @@ async def test_a_read_names_its_file_in_its_space_and_labels_whose_text_it_is(
     assert found.provenance is Provenance.FILE_FOREIGN
     assert [s.org_id for s in by_owner.sources] == [None]
     assert by_owner.provenance is Provenance.FILE_OWN
+
+async def test_the_digest_reads_an_office_document_as_text(file_bench: FileBench) -> None:
+    who = person(Home.RU, uuid.uuid4())
+    book = Workbook()
+    sheet = book.active
+    sheet.append(["Товар", "Цена"])
+    sheet.append(["Ноутбук", 120000])
+    stream = io.BytesIO()
+    book.save(stream)
+    table = await file_bench.file(
+        who,
+        "Остатки.xlsx",
+        stream.getvalue(),
+    )
+
+    read = await file_bench.reads.read(ReadFile(file_id=table.id), context(who))
+
+    assert read.output is not None
+    assert read.output.no_excerpt is None
+    assert read.output.excerpt is not None
+    assert "Ноутбук" in read.output.excerpt
+    assert "120000" in read.output.excerpt
+
+async def test_folders_are_listed_by_name_for_moves(file_bench: FileBench) -> None:
+    who = person(Home.RU, uuid.uuid4())
+    research = await file_bench.folders.create(who, "Research")
+    await file_bench.folders.create(who, "Archive")
+
+    found = await file_bench.reads.folders(ListFolders(query="res"), context(who))
+
+    assert found.output is not None
+    assert [(folder.folder_id, folder.name, folder.leo) for folder in found.output.folders] == [
+        (research.id, "Research", False)
+    ]
+    assert found.output.more is False

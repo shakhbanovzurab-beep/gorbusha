@@ -175,5 +175,9 @@
   "diagram": {
     "label": "Diagram",
     "failed": "Couldn’t draw the diagram. Here is its source."
+  },
+  "chart": {
+    "showTable": "Show as table",
+    "showChart": "Show as chart"
   }
 }

@@ -89,7 +89,8 @@ class BoardTools:
             view = await self._reads.listing(session, principal.user_id, self._clock())
         boards = [
             BoardLine(
-                board_id=item.id, name=item.name, icon=item.icon, incoming=item.incoming,
+                board_id=item.id, name=item.name, icon=item.icon,
+                workspace_id=item.workspace_id, incoming=item.incoming,
                 open_tasks=item.task_count,
             )
             for item in view.items

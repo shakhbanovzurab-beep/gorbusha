@@ -175,5 +175,9 @@
   "diagram": {
     "label": "다이어그램",
     "failed": "다이어그램을 그리지 못했어요. 원본은 다음과 같아요."
+  },
+  "chart": {
+    "showTable": "표로 보기",
+    "showChart": "그래프로 보기"
   }
 }

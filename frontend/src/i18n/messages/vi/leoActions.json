@@ -76,5 +76,13 @@
   },
   "memory": {
     "recall": "Đang xem những gì tôi ghi nhớ về bạn"
+  },
+  "stages": {
+    "data": "Đang phân tích dữ liệu",
+    "orders": "Đang xem đơn hàng",
+    "sales": "Đang xem doanh số",
+    "catalog": "Đang xem danh mục",
+    "workspace": "Đang tìm trong không gian làm việc",
+    "other": "Đang thực hiện"
   }
 }

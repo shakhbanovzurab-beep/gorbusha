@@ -76,5 +76,13 @@
   },
   "memory": {
     "recall": "Checking what I remember about you"
+  },
+  "stages": {
+    "data": "Analyzing data",
+    "orders": "Reviewing orders",
+    "sales": "Reviewing sales",
+    "catalog": "Reviewing the catalogue",
+    "workspace": "Searching your workspace",
+    "other": "Working"
   }
 }

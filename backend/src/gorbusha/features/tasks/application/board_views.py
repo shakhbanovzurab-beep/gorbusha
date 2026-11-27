@@ -25,6 +25,8 @@ class BoardSummaryView:
     incoming: bool
     task_count: int
     created_at: datetime
+    # The account board's workspace; None for a personal board.
+    workspace_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)

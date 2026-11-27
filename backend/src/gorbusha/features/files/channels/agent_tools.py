@@ -1,6 +1,6 @@
 """Leo's `files` toolset: what the model may call over the person's files (files step 9).
 
-Two reads and three writes (Leo §8.1). The reads see what the person may read — their own
+Three reads and three writes (Leo §8.1). The reads see what the person may read — their own
 files and those shared with them in a workspace — through `visible_files`; a file's name
 and text are the user's or a colleague's words, returned as data. Each write names one
 target, frozen when the action is proposed, and acts on the person's own files only:
@@ -62,6 +62,30 @@ class FoundFiles(BaseModel):
 
     files: list[FoundFile] = Field(description="The matching files.")
     more: bool = Field(description="Whether more files match than were returned.")
+
+
+class ListFolders(Strict):
+    """Arguments of the folder list."""
+
+    query: str | None = Field(
+        default=None, max_length=120, description="Part of a folder's name, in any language."
+    )
+    limit: int = Field(default=20, ge=1, le=MAX_FOUND, description="How many folders to return.")
+
+
+class FoundFolder(BaseModel):
+    """A folder of the user."""
+
+    folder_id: UUID = Field(description="The folder's id, for files.move and files.set_leo_use.")
+    name: str = Field(description="The folder's name.")
+    leo: bool = Field(description="Whether Leo uses every file in the folder as knowledge.")
+
+
+class FoundFolders(BaseModel):
+    """The folders whose names match, by name."""
+
+    folders: list[FoundFolder] = Field(description="The matching folders.")
+    more: bool = Field(description="Whether more folders match than were returned.")
 
 
 class ReadFile(Strict):
@@ -153,6 +177,18 @@ class DeletedFile(BaseModel):
     file_id: UUID = Field(description="The file that is gone from the user's files.")
 
 
+FOLDERS: Final = ToolSpec(
+    name="files.folders",
+    toolset="files",
+    description=(
+        "List the user's folders by name, with their ids. Use a folder id with files.move or"
+        " files.set_leo_use."
+    ),
+    input=ListFolders,
+    output=FoundFolders,
+    effect=ToolEffect.READ,
+    timeout=timedelta(seconds=5),
+)
 SEARCH: Final = ToolSpec(
     name="files.search",
     toolset="files",
@@ -173,8 +209,9 @@ READ: Final = ToolSpec(
     name="files.read",
     toolset="files",
     description=(
-        "Read a file's facts and, for a plain-text file (txt, md, csv, json), the start of its "
-        "text. Other files are found through knowledge search once Leo uses them."
+        "Read a file's facts and, for a plain-text or office document (txt, md, csv, json, "
+        "docx, xlsx, pptx, pdf, rtf), the start of its text. Other files are found through "
+        "knowledge search once Leo uses them."
     ),
     input=ReadFile,
     output=FileDigest,
@@ -225,4 +262,4 @@ DELETE: Final = ToolSpec(
     invalidates=FILES_DOMAIN,
     previews=(words.DELETE,),
 )
-FILES_TOOLS: Final = (SEARCH, READ, SET_LEO_USE, MOVE, DELETE)
+FILES_TOOLS: Final = (FOLDERS, SEARCH, READ, SET_LEO_USE, MOVE, DELETE)

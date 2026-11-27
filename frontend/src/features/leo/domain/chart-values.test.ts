@@ -7,21 +7,21 @@ const plain = (text: string) => text.replace(/\s/gu, " ");
 
 describe("chart values", () => {
   it("writes numbers the Russian way and an empty cell as a dash", () => {
-    expect(plain(formatValue(1234.5))).toBe("1 234,5");
-    expect(formatValue(null)).toBe("—");
-    expect(formatValue(undefined)).toBe("—");
-    expect(formatValue("EU")).toBe("EU");
+    expect(plain(formatValue("ru-RU", 1234.5))).toBe("1 234,5");
+    expect(formatValue("ru-RU", null)).toBe("—");
+    expect(formatValue("ru-RU", undefined)).toBe("—");
+    expect(formatValue("ru-RU", "EU")).toBe("EU");
   });
 
   it("names a day on the x axis and leaves other categories as they are", () => {
-    expect(formatCategory("2026-10-26")).toBe("26 окт.");
-    expect(formatCategory("openai/gpt-5")).toBe("openai/gpt-5");
-    expect(formatCategory(7)).toBe("7");
+    expect(formatCategory("ru-RU", "2026-10-26")).toBe("26 окт.");
+    expect(formatCategory("ru-RU", "openai/gpt-5")).toBe("openai/gpt-5");
+    expect(formatCategory("ru-RU", 7)).toBe("7");
   });
 
   it("compacts the value axis", () => {
-    expect(plain(formatTick(1200))).toBe("1,2 тыс.");
-    expect(formatTick(0)).toBe("0");
+    expect(plain(formatTick("ru-RU", 1200))).toBe("1,2 тыс.");
+    expect(formatTick("ru-RU", 0)).toBe("0");
   });
 
   it("colours series by their place, never cycling", () => {

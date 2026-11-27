@@ -141,3 +141,21 @@ async def test_a_rejected_card_ends_its_run_without_an_epilogue(action_bench: Ac
     assert len(action_bench.turns.model.calls) == calls_before
     assert (run["status"], run["outcome_code"]) == ("completed", "decided")
     assert not await action_bench.turns.valkey.exists(checkpoint_key(run_id))
+
+async def test_a_failed_action_closes_without_an_epilogue(action_bench: ActionBench) -> None:
+    """A failed write must not give the model a turn to call it done."""
+    person = uuid.uuid4()
+    action_bench.turns.tools.refuse_execute = True
+    turn = await action_bench.paused_turn(person)
+    run_id = uuid.UUID(turn["run_id"])
+    calls_before = len(action_bench.turns.model.calls)
+
+    approved = await action_bench.decide(person, turn["card"], "approve")
+    await action_bench.queue.settle()
+    run = (await action_bench.rows(RUN_ROW, run_id))[0]
+    rows = await action_bench.rows(THREAD_ROWS, uuid.UUID(turn["thread"]))
+
+    assert approved.json()["status"] == "failed"
+    assert len(action_bench.turns.model.calls) == calls_before
+    assert (run["status"], run["outcome_code"]) == ("completed", "decided")
+    assert [row["role"] for row in rows] == ["user", "assistant", "server"]

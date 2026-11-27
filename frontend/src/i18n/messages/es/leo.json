@@ -175,5 +175,9 @@
   "diagram": {
     "label": "Diagrama",
     "failed": "No se pudo dibujar el diagrama. Aquí está su código."
+  },
+  "chart": {
+    "showTable": "Mostrar como tabla",
+    "showChart": "Mostrar como gráfico"
   }
 }

@@ -23,6 +23,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
+from gorbusha.features.analytics.channels.agent_charts import chart
 from gorbusha.features.analytics.domain.windows import StorePeriod, SupplierPeriod
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
@@ -126,6 +127,15 @@ def breakdown_tool(
         if kind is AccountKind.SUPPLIER:
             period = SupplierPeriod.WEEK if arguments.period == "week" else SupplierPeriod.MONTH
             own = await supplier.read(context.scope.home, org, period)
+            drawn = chart(
+                f"analytics.breakdown:{arguments.period}:supplier",
+                "Динамика выручки",
+                ("line", "day", (("amount", "Выручка"),)),
+                [
+                    {"day": point.day.isoformat(), "amount": float(point.amount)}
+                    for point in own.points
+                ],
+            )
             return ToolResult(
                 BreakdownOutput(
                     period=arguments.period,
@@ -139,7 +149,8 @@ def breakdown_tool(
                         StatusRow(status=row.key, count=row.count, amount=row.amount)
                         for row in own.statuses
                     ],
-                )
+                ),
+                artifacts=drawn,
             )
         if kind is AccountKind.STORE:
             window = {
@@ -148,6 +159,15 @@ def breakdown_tool(
                 "quarter": StorePeriod.QUARTER,
             }[arguments.period]
             shop = await store.read(context.scope.home, org, window)
+            drawn = chart(
+                f"analytics.breakdown:{arguments.period}:store",
+                "Динамика закупок",
+                ("line", "day", (("amount", "Закупки"),)),
+                [
+                    {"day": point.day.isoformat(), "amount": float(point.amount)}
+                    for point in shop.points
+                ],
+            )
             return ToolResult(
                 BreakdownOutput(
                     period=arguments.period,
@@ -158,7 +178,8 @@ def breakdown_tool(
                     categories=_leaders(shop.categories),
                     counterparties=_leaders(shop.top_suppliers),
                     statuses=[],
-                )
+                ),
+                artifacts=drawn,
             )
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
 

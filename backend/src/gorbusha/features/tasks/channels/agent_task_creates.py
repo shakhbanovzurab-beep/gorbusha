@@ -11,8 +11,10 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime
 from uuid import UUID
 
+import structlog
 from pydantic import JsonValue
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from gorbusha.core.agent_tools.bindings import WriteTool
 from gorbusha.core.agent_tools.context import ToolContext
@@ -21,6 +23,7 @@ from gorbusha.core.agent_tools.results import (
     Preview,
     PreviewParam,
     ToolError,
+    ToolErrorCode,
     ToolResult,
 )
 from gorbusha.core.db.transactions import HomeTransactions
@@ -41,6 +44,7 @@ from gorbusha.features.tasks.domain.chat_source import ChatOrigin, Messenger
 from gorbusha.features.tasks.domain.tasks import Assignee, Priority
 from gorbusha.features.tasks.infrastructure.board_records import BoardRecord
 
+log = structlog.stdlib.get_logger(__name__)
 
 def batch_of(args: CreateTasks, chat: ChatOrigin | None = None) -> LeoBatch:
     """The batch the arguments ask for."""
@@ -54,6 +58,7 @@ def _draft(task: TaskDraftArgs) -> NewTask:
         title=task.title, description=task.description, priority=task.priority,
         starts_on=task.starts_on, due_on=task.due_on, project_id=task.project_id,
         assignee=Assignee(user_id=task.assignee_id, name=task.assignee_name),
+        column_id=task.column_id,
     )  # fmt: skip
 
 
@@ -90,6 +95,7 @@ def _draft_json(draft: NewTask) -> dict[str, JsonValue]:
         "assignee_id": None if draft.assignee.user_id is None else str(draft.assignee.user_id),
         "assignee_name": draft.assignee.name,
         "project_id": None if draft.project_id is None else str(draft.project_id),
+        "column_id": None if draft.column_id is None else str(draft.column_id),
     }  # fmt: skip
 
 
@@ -104,6 +110,7 @@ def _draft_of(item: Mapping[str, JsonValue]) -> NewTask:
             user_id=_uuid(item.get("assignee_id")),
             name=None if item.get("assignee_name") is None else str(item["assignee_name"]),
         ),
+        column_id=_uuid(item.get("column_id")),
     )  # fmt: skip
 
 
@@ -211,4 +218,13 @@ class TaskCreates:
                 outcome = await self._items.once(session, item, TasksCreated, effect)
         except AppError as error:
             return ToolResult(error=tool_error(error))
+        except SQLAlchemyError as error:
+            # The transaction rolled back: the batch did not commit. This is a failed item,
+            # not an unknown outcome, and the model must say it did not work.
+            log.warning(
+                "Создание задач Leo не записалось",
+                tool=CREATE.name,
+                error_type=type(error).__name__,
+            )
+            return ToolResult.failed(ToolErrorCode.FAILED, reason="database")
         return ToolResult(outcome)

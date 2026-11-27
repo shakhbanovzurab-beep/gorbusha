@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.events import ActionItemExecuted
+from gorbusha.core.documents.extraction import DocumentReader
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.domain_event import DomainEvent
 from gorbusha.core.events.outbox import EventOutbox
@@ -199,7 +200,7 @@ async def file_bench(upload_bench: UploadBench) -> AsyncIterator[FileBench]:
         leo=leo,
         leo_watch=leo_watch,
         reader=reader,
-        reads=FileReads(transactions, (ports, reader)),
+        reads=FileReads(transactions, (ports, reader, DocumentReader())),
         writes=FileWrites(transactions, (edits, folders, leo, items)),
         registry=registry,
     )

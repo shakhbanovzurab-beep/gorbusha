@@ -100,6 +100,7 @@ async def test_a_found_task_says_where_its_card_sits_and_its_time(task_bench: Ta
     (one,) = found.output.tasks
     assert one.on_board is not None
     assert one.on_board.board_id == uuid.UUID(board_id)
+    assert one.on_board.column_id == todo
     assert one.time.model_dump() == {
         "plan_minutes": 60, "fact_minutes": 15, "stopwatch_ms": 900_000, "stopwatch_running": True,
     }  # fmt: skip
@@ -137,7 +138,9 @@ async def test_a_board_reads_its_columns_and_names_the_other_boards(task_bench: 
 
     assert read.output is not None
     assert read.output.board.board_id == uuid.UUID(first)
+    assert read.output.workspace_id is None
     to_do = read.output.columns[0]
+    assert to_do.column_id == todo
     assert (len(to_do.cards), to_do.more) == (20, 5)
     assert [b.board_id for b in read.output.other_boards] == [uuid.UUID(second)]
     assert foreign.error is not None
@@ -193,3 +196,19 @@ async def test_a_tool_never_returns_a_task_the_person_may_not_read(
         return {"title": f"Задача {row.id}", "source": "meeting" if row.parent else "manual"}
 
     await assert_isolated(connection, TASK_RESOURCE, path, columns, PARENTS)
+
+async def test_an_account_board_reads_its_workspace_and_column_ids(
+    task_bench: TaskBench,
+) -> None:
+    me, org = uuid.uuid4(), uuid.uuid4()
+    await task_bench.workspace(org, me)
+    board_id = await task_bench.board(me, org=org)
+
+    read = await tools(task_bench).list_board(
+        ListBoard(board_id=uuid.UUID(str(board_id[0]))), context(me)
+    )
+
+    assert read.output is not None
+    assert read.output.workspace_id == org
+    assert read.output.board.workspace_id == org
+    assert read.output.columns[0].column_id == board_id[1]

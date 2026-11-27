@@ -76,5 +76,13 @@
   },
   "memory": {
     "recall": "기억하고 있는 내용 확인 중"
+  },
+  "stages": {
+    "data": "데이터 분석 중",
+    "orders": "주문 확인 중",
+    "sales": "매출 확인 중",
+    "catalog": "카탈로그 확인 중",
+    "workspace": "워크스페이스 검색 중",
+    "other": "작업 중"
   }
 }

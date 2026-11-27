@@ -175,5 +175,9 @@
   "diagram": {
     "label": "Diagram",
     "failed": "Het diagram kon niet worden getekend. Hier is de broncode."
+  },
+  "chart": {
+    "showTable": "Als tabel tonen",
+    "showChart": "Als grafiek tonen"
   }
 }

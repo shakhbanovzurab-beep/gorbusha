@@ -73,6 +73,7 @@ class OnBoard(BaseModel):
 
     board_id: UUID = Field(description="The user's board.")
     board_name: str = Field(description="The board's name.")
+    column_id: UUID = Field(description="The column's id, for tasks.move.")
     column_title: str = Field(description="The column's title.")
 
 
@@ -140,6 +141,7 @@ class BoardCard(BaseModel):
 class BoardColumnCards(BaseModel):
     """A column with its cards, top first."""
 
+    column_id: UUID = Field(description="The column's id, for tasks.create and tasks.move.")
     title: str = Field(description="The column's title.")
     kind: TaskStatus = Field(description="The status its cards have.")
     cards: list[BoardCard] = Field(description="Its first cards, top first.")
@@ -151,11 +153,17 @@ class BoardRef(BaseModel):
 
     board_id: UUID = Field(description="The board's id.")
     name: str = Field(description="The board's name.")
+    workspace_id: UUID | None = Field(
+        description="The account board's workspace; null for a personal board."
+    )
 
 
 class BoardRead(BaseModel):
     """A board as the user sees it: open cards and those done in the last 30 days."""
 
     board: BoardRef = Field(description="The board read.")
+    workspace_id: UUID | None = Field(
+        description="The account board's workspace; null for a personal board."
+    )
     columns: list[BoardColumnCards] = Field(description="Its columns, left to right.")
     other_boards: list[BoardRef] = Field(description="The user's other boards.")

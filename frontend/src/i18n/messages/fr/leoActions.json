@@ -76,5 +76,13 @@
   },
   "memory": {
     "recall": "Je regarde ce dont je me souviens à votre sujet"
+  },
+  "stages": {
+    "data": "Analyse des données",
+    "orders": "Examen des commandes",
+    "sales": "Examen des ventes",
+    "catalog": "Examen du catalogue",
+    "workspace": "Recherche dans l’espace de travail",
+    "other": "Action en cours"
   }
 }

@@ -76,5 +76,13 @@
   },
   "memory": {
     "recall": "Hakkınızda hatırladıklarımı kontrol ediyorum"
+  },
+  "stages": {
+    "data": "Veriler analiz ediliyor",
+    "orders": "Siparişler inceleniyor",
+    "sales": "Satışlar inceleniyor",
+    "catalog": "Katalog inceleniyor",
+    "workspace": "Çalışma alanında aranıyor",
+    "other": "İşlem yapılıyor"
   }
 }

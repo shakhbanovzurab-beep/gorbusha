@@ -275,7 +275,8 @@
           "output": {
             "board": {
               "board_id": "0192f1a0-0000-7000-8000-00000000d001",
-              "name": "Website launch"
+              "name": "Website launch",
+              "workspace_id": null
             },
             "columns": [
               {
@@ -290,7 +291,8 @@
                     "who": null
                   }
                 ],
-                "more": 0
+                "more": 0,
+                "column_id": "0192f1a0-0000-7000-8000-00000000d100"
               },
               {
                 "title": "In progress",
@@ -311,16 +313,19 @@
                     "who": null
                   }
                 ],
-                "more": 0
+                "more": 0,
+                "column_id": "0192f1a0-0000-7000-8000-00000000d101"
               },
               {
                 "title": "Done",
                 "kind": "done",
                 "cards": [],
-                "more": 0
+                "more": 0,
+                "column_id": "0192f1a0-0000-7000-8000-00000000d102"
               }
             ],
-            "other_boards": []
+            "other_boards": [],
+            "workspace_id": null
           },
           "sources": [
             {

@@ -183,7 +183,9 @@ def test_today_s_catalog_outgrows_the_room_so_the_router_ranks_what_is_left() ->
     ranked = route(facts, tuple(sorted(left)))
 
     assert left
-    assert left <= set(ranked.selected) | set(ranked.reading)
+    # The catalog now exceeds the room: ranking fills it with what fits; what does not fit
+    # stays deferred. It must still bring in at least one of the left toolsets.
+    assert left & (set(ranked.selected) | set(ranked.reading))
 
 
 def test_ranked_toolsets_fill_the_room_first_and_the_route_keeps_the_fixed_order() -> None:

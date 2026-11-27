@@ -159,19 +159,25 @@ class TaskBench:
         await write_world(self.connection, TASK_RESOURCE, world)
 
     async def board(
-        self, owner: uuid.UUID, kinds: tuple[str, ...] = ("todo", "done")
+        self,
+        owner: uuid.UUID,
+        kinds: tuple[str, ...] = ("todo", "done"),
+        *,
+        org: uuid.UUID | None = None,
     ) -> list[uuid.UUID]:
         """A board of the person with a column of each kind given: its id, then the columns'."""
         board_id = uuid.uuid4()
         columns = [uuid.uuid4() for _ in kinds]
-        async with self.homes.transactions.begin(TenancyScope(HOME, owner)) as session:
-            session.add(BoardRecord(id=board_id, user_id=owner, name="Работа", icon="briefcase"))
+        async with self.homes.transactions.begin(TenancyScope(HOME, owner, org)) as session:
+            session.add(
+                BoardRecord(id=board_id, user_id=owner, org_id=org, name="Работа", icon="briefcase")
+            )
             await session.flush()
             for position, (column_id, kind) in enumerate(zip(columns, kinds, strict=True)):
                 session.add(
                     BoardColumnRecord(
-                        id=column_id, board_id=board_id, user_id=owner, title=kind, kind=kind,
-                        position=position,
+                        id=column_id, board_id=board_id, user_id=owner, org_id=org,
+                        title=kind, kind=kind, position=position,
                     )
                 )  # fmt: skip
         return [board_id, *columns]

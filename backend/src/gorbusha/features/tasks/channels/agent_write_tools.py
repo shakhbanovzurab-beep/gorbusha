@@ -45,6 +45,13 @@ class TaskDraftArgs(Strict):
     project_id: UUID | None = Field(
         default=None, description="A project of the workspace; workspace tasks only."
     )
+    column_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The column on the named board; null puts the task in the board's first todo "
+            "column."
+        ),
+    )
 
 
 class CreateTasks(Strict):
@@ -144,9 +151,9 @@ def write_spec[I: BaseModel, O: BaseModel](
 
 CREATE: Final = write_spec(
     "tasks.create",
-    "Make 1 to 20 tasks in one go, all personal or all in one workspace, optionally on one of"
-    " the user's boards. Every task is checked before the user approves; if one is not valid,"
-    " none is made. The user approves the batch first.",
+    "Make 1–20 tasks in one go, personal or in one workspace, optionally on a board. Name a"
+    " column_id from tasks.list_board; without it, the first to-do column. An account board"
+    " brings its workspace. One bad task refuses the whole batch before approval.",
     (CreateTasks, TasksCreated),
     (Reversibility.COMPENSABLE, (words.CREATE_ONE, words.CREATE_MANY)),
 )

@@ -85,6 +85,7 @@ class Found:
 class BoardColumnView:
     """A column with its first cards and how many more it holds."""
 
+    column_id: UUID
     title: str
     kind: TaskStatus
     cards: tuple[TaskView, ...]
@@ -97,8 +98,9 @@ class BoardRead:
 
     board_id: UUID
     name: str
+    workspace_id: UUID | None
     columns: tuple[BoardColumnView, ...]
-    others: tuple[tuple[UUID, str], ...]
+    others: tuple[tuple[UUID, str, UUID | None], ...]
 
 
 class LeoReads:
@@ -157,13 +159,13 @@ class LeoReads:
             boards = list(
                 (
                     await session.execute(
-                        select(BoardRecord.id, BoardRecord.name)
+                        select(BoardRecord.id, BoardRecord.name, BoardRecord.org_id)
                         .where(visible_boards(viewer, account))
                         .order_by(BoardRecord.created_at, BoardRecord.id)
                     )
                 ).all()
             )
-            chosen = await _chosen(session, viewer, account, board_id, [b for b, _ in boards])
+            chosen = await _chosen(session, viewer, account, board_id, [b for b, _, _ in boards])
             if chosen is None:
                 return None
             columns = await board_columns(session, chosen)
@@ -197,15 +199,15 @@ class LeoReads:
             views = {task.id: task_of(task, viewer, context) for task in kept}
         laid = tuple(
             BoardColumnView(
-                titles[column.column_id], column.kind,
+                column.column_id, titles[column.column_id], column.kind,
                 tuple(views[t.id] for t in sitting[column.column_id][:share]),
                 max(len(sitting[column.column_id]) - share, 0),
             )
             for column in columns
         )  # fmt: skip
-        name = next(n for b, n in boards if b == chosen)
-        others = tuple((b, n) for b, n in boards if b != chosen)
-        return BoardRead(chosen, name, laid, others)
+        name, workspace = next((n, org) for b, n, org in boards if b == chosen)
+        others = tuple((b, n, org) for b, n, org in boards if b != chosen)
+        return BoardRead(chosen, name, workspace, laid, others)
 
 
 def _person(scope: TenancyScope) -> UUID:

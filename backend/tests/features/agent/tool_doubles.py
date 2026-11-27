@@ -135,6 +135,8 @@ class ProbeTools:
     # Ворота записи: тест держит её посреди эффекта, чтобы «уронить» исполнителя.
     effect_gate: asyncio.Event = field(default_factory=asyncio.Event)
     refuse_plan: bool = False
+    # Запись, которая после одобрения возвращает типизированную ошибку.
+    refuse_execute: bool = False
     # Источники, которые называет каждый поиск.
     sources: list[SourceRef] = field(default_factory=list)
     # Артефакты, которые отдаёт каждый поиск (AG-R1).
@@ -198,6 +200,8 @@ class ProbeTools:
         ) -> ToolResult[Found]:
             del context
             await self.effect_gate.wait()
+            if self.refuse_execute:
+                return ToolResult.failed(ToolErrorCode.FAILED)
             if key not in self.executed:
                 self.executed.append(key)
             return ToolResult(Found(items=[str(planned.data.get("query"))]))

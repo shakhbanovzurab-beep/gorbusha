@@ -131,7 +131,8 @@
       "output": {
         "board": {
           "board_id": "0192f1a0-0000-7000-8000-00000000a003",
-          "name": "Team board"
+          "name": "Team board",
+          "workspace_id": null
         },
         "columns": [
           {
@@ -146,10 +147,12 @@
                 "who": "Jonas Weber"
               }
             ],
-            "more": 0
+            "more": 0,
+            "column_id": "0192f1a0-0000-7000-8000-00000000d100"
           }
         ],
-        "other_boards": []
+        "other_boards": [],
+        "workspace_id": null
       }
     },
     {

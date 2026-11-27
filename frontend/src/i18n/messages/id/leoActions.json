@@ -76,5 +76,13 @@
   },
   "memory": {
     "recall": "Memeriksa yang saya ingat tentang Anda"
+  },
+  "stages": {
+    "data": "Menganalisis data",
+    "orders": "Memeriksa pesanan",
+    "sales": "Memeriksa penjualan",
+    "catalog": "Memeriksa katalog",
+    "workspace": "Mencari di ruang kerja",
+    "other": "Menjalankan tindakan"
   }
 }

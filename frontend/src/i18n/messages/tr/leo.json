@@ -175,5 +175,9 @@
   "diagram": {
     "label": "Diyagram",
     "failed": "Diyagram çizilemedi. İşte kaynak metni."
+  },
+  "chart": {
+    "showTable": "Tablo olarak göster",
+    "showChart": "Grafik olarak göster"
   }
 }

@@ -175,5 +175,9 @@
   "diagram": {
     "label": "図",
     "failed": "図を描画できませんでした。元のテキストはこちらです。"
+  },
+  "chart": {
+    "showTable": "表で表示",
+    "showChart": "グラフで表示"
   }
 }

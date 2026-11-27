@@ -1,0 +1,203 @@
+# Metric definitions and accounting rules
+
+These are the definitions the dashboards use. When a question asks for a dashboard number,
+prefer the reconciled `analytics_*` tables; use `orders`, `order_items`, `sales` and
+`sale_items` to explain it or to add a dimension the projection does not keep.
+
+## Time
+
+- A business day starts and ends in the platform's business time zone, `Europe/Moscow`.
+- `timestamptz` columns are points in time; a day is
+  `(column AT TIME ZONE 'Europe/Moscow')::date`, and a window is
+  `column >= start_day::timestamptz AND column < (end_day + 1)::timestamptz`.
+- A window and its comparison window have the same number of business days. The previous
+  window ends the day before the current one starts.
+- `analytics_account_daily.day` and `analytics_order_funnel.day` are already business days.
+- A month means 30 days unless the person explicitly asks for a calendar month. State the
+  exact range in the answer when it matters.
+
+## Orders: supplier revenue and store purchases
+
+An order is created when the store sends it. Its amount is frozen in `order_items`:
+
+```
+order_amount = sum(order_items.price * order_items.quantity)
+order_cost   = sum(order_items.cost  * order_items.quantity)
+```
+
+`order_items.price` is the price the store pays; `order_items.cost` is the supplier's
+purchase cost at that moment. Never use today's catalogue price for a historical order.
+
+### Net orders and gross statuses
+
+- `net_orders` — orders created in the window whose status is **not** `cancelled`.
+- `gross_orders` — every order created in the window, including cancelled.
+- `cancelled_orders` — orders created in the window whose current status is `cancelled`.
+- `cancellation_rate = cancelled_orders / nullif(gross_orders, 0)`.
+- `orders` in `analytics_account_daily` is `net_orders`; `analytics_order_funnel.count`
+  keeps the gross status split.
+- The six statuses are `sent`, `processing`, `packed`, `shipped`, `delivered`, `cancelled`.
+  They are current statuses, not a strict history: use `order_events` for transitions.
+
+### Revenue and margin (supplier)
+
+For a supplier, orders are sales to stores:
+
+```
+supplier_revenue = sum(order_amount) over net_orders in the window
+supplier_cost    = sum(order_cost)   over net_orders in the window
+supplier_margin  = supplier_revenue - supplier_cost
+supplier_margin_percent = supplier_margin / nullif(supplier_revenue, 0) * 100
+```
+
+- A `cancelled` order contributes nothing to revenue, cost, margin, units or `net_orders`.
+- A `delivered` order contributes even when `payment = 'pending'`; delivery marks it paid,
+  but the order's value is earned by the supplier when it is not cancelled. Say so if the
+  question is about cash collection rather than revenue.
+- `average_order_value = supplier_revenue / nullif(net_orders, 0)`.
+- `units = sum(order_items.quantity)` over net orders.
+- `top_products` is by `sum(price * quantity)` over net orders, ties by name; each row has
+  units and revenue.
+- `top_categories` joins `catalog_products` on `product_id`; if a product is gone, use
+  `'accessories'` as the projection does.
+- `top_stores` is by revenue over net orders; each row has orders and revenue.
+
+### Purchases (store)
+
+For a store, the same order lines are what it bought:
+
+```
+store_purchases = sum(order_amount) over net orders in the window
+store_order_cost = store_purchases
+store_average_purchase = store_purchases / nullif(net_orders, 0)
+```
+
+Do not call `store_purchases` revenue: the store's revenue is consumer sales below.
+`analytics_account_daily.purchases` and `.orders` are these figures.
+
+### Order status meanings
+
+| Status | Meaning | Counts in net orders / revenue |
+|---|---|---|
+| `sent` | Sent to the supplier | Yes |
+| `processing` | Supplier accepted / preparing | Yes |
+| `packed` | Packed | Yes |
+| `shipped` | On its way | Yes |
+| `delivered` | Delivered | Yes |
+| `cancelled` | Cancelled by either side | No |
+
+The funnel's `amount` is the order value in the status at the last rebuild. A cancelled
+order keeps its historical amount in the funnel for diagnosis, but is excluded from revenue.
+Cancellation reasons live in `order_events.note` where the actor left one.
+
+### Drafts
+
+`order_drafts` with `status = 'open'` are baskets, not orders. They do not enter orders,
+revenue or purchases. `analytics_account_daily.draft_orders` is the count at the end of the
+day. Use drafts for "what is waiting", never for sales.
+
+## Consumer sales: store revenue, refunds and margin
+
+A sale is a store's sale to its own customer. Only `status = 'paid'` is revenue.
+
+```
+sales_revenue = sum(sales.total)  where status = 'paid'   and occurred_at in the window
+sales_cost    = sum(sales.cost)   where status = 'paid'   and occurred_at in the window
+sales_margin  = sum(sales.margin) where status = 'paid'   and occurred_at in the window
+paid_sales    = count(*)          where status = 'paid'   and occurred_at in the window
+average_check = sales_revenue / nullif(paid_sales, 0)
+```
+
+- `pending` sales are not revenue yet; report them separately as "waiting".
+- `refunded` sales are returns. Report `refunded_sales` and `refunded_amount =
+  sum(total)` separately. Do not subtract a refund from the paid revenue of the same window
+  unless the person explicitly asks for a net figure; if you do, show both numbers and say
+  which one is net.
+- `refund_rate = refunded_sales / nullif(paid_sales + refunded_sales, 0)`. Do not divide by
+  all sales including pending unless you state that choice.
+- `sales_margin_percent = sales_margin / nullif(sales_revenue, 0) * 100`.
+- `sales.total` and `sales.cost` are the recorded totals; `sales.margin` is recorded by the
+  sales slice. If you recompute `total - cost`, it must equal the recorded margin; when it
+  does not, trust the recorded columns and say the source disagrees.
+- `sales.channel` is `telegram`, `site`, `retail` or `api`; channel revenue is paid sales
+  grouped by channel.
+- `sale_items` is the product dimension of consumer demand: join to `sales` and keep only
+  `status = 'paid'`. Revenue by product is `sum(sale_items.price * quantity)`, units is
+  `sum(quantity)`, cost is `sum(sale_items.cost * quantity)`.
+
+A store has both `purchases` (orders to suppliers) and `revenue` (paid sales). They are
+different flows; never add or subtract them to make one "revenue".
+
+## Catalogue and stock
+
+- `products` — rows in `market_listings` (store view) or `catalog_products` (supplier view).
+- `in_stock` — `stock > 0`.
+- `out_of_stock` — `stock = 0`.
+- `no_stock` — `stock IS NULL` (unknown, not zero). Keep it separate from `out_of_stock`:
+  `analytics_catalog_health` does, and the dashboards' `out_of_stock` is only zero.
+- `fresh_at` — the latest `price_lists.processed_at` of a `ready` list for a supplier.
+  `import_age_hours = (now() - fresh_at) / 3600` when it is not null.
+- `market_listings.markup` is `(sale_price - purchase_price) / nullif(purchase_price, 0) * 100`.
+- `market_listings.margin` is `sale_price - purchase_price`; this is a unit margin, not the
+  period margin. Do not sum it across sales without multiplying by units sold.
+- `reserved_stock` is held by sent orders; `available = stock - reserved_stock` where stock
+  is not null. The projection does not keep `available`; compute it for a current-stock
+  question and say it is current.
+
+## Growth, comparisons and anomalies
+
+- `delta_percent = (current - previous) / nullif(previous, 0) * 100`. When the previous
+  value is zero, return null, not a fabricated percentage; say the base is zero.
+- Always compare equal-length windows that end on the same weekday when possible. A 30-day
+  window against the previous 30 days is the default.
+- A simple anomaly rule for a daily series:
+  - `z = (value - avg) / nullif(stddev_pop, 0)`;
+  - flag `abs(z) >= 2` as an anomaly;
+  - with fewer than 7 points, do not call anything an anomaly from z; say the history is too
+    short and show the range instead.
+- A practical change flag is `abs(delta_percent) >= 20` with both windows non-zero; show the
+  actual values and the window lengths. Do not present a percentage alone.
+- Check the denominator: a jump in average order value caused by one large order is not the
+  same as broad growth. Show order count, units and average together.
+- A status shift (for example `cancelled` rising) can lower revenue without a fall in demand;
+  report the funnel alongside revenue.
+
+## Charts and dashboards
+
+- Choose the chart by the question, not by the data's shape:
+  - a **line** for a trend over time (days, weeks, months), with a continuous x axis;
+  - a **bar** for a comparison between categories, products, stores or channels;
+  - a **stacked bar** for a composition whose parts add up to a whole;
+  - a **table** (no chart) for one row, many columns or exact values that are the point.
+- For a period trend, return every day of the period, including zero days. Join a generated
+  calendar to the projection; do not let a gap or a short source table silently shorten the
+  axis. The examples show the calendar pattern.
+- Use at most one chart per answer. A second chart of the same numbers, or a chart plus a
+  table that repeats every row, makes the answer longer without adding a finding.
+- Give the chart a title that states the question, and label series in the answer's language.
+  Keep numbers in the answer's locale; the cabinet formats them.
+- Put the insight in the text, not only in the chart: say what grew, fell, led or changed,
+  with the values and the comparison window. The chart illustrates; the text makes the claim.
+- A one-day period, a single order or fewer than two points is a number or a table, not a
+  line. Do not draw a chart that cannot show a pattern.
+
+## Queries and presentation
+
+- `examples.sql` is a collection of separate query blocks, not one script. Send one block
+  per `analytics.query` call; the SQL tool accepts exactly one `SELECT`/`WITH` statement.
+- Aggregate in SQL; return at most 100 rows for a chart and 1 000 rows overall. Use
+  `LIMIT` and `ORDER BY`.
+- Use `analytics_account_daily` for daily trend questions; it already applies the rules
+  above and is reconciled. Use raw tables for product, supplier, store, status or event
+  drill-downs.
+- Give every money figure its currency (normally RUB). Do not sum different currencies; if
+  a result has more than one, group by currency and say so.
+- Round money to 2 decimals, percentages to 1 decimal, and keep the unrounded value for the
+  next calculation. `nullif` the denominator and return null rather than zero when there is
+  no data.
+- When a number is missing because the projection has no row, say "no data for the period";
+  do not report 0 unless the count is genuinely zero.
+- Cite the source table or the tool result in the answer's wording; the chart is an
+  illustration, the numbers are the claim.
+- Do not paste SQL into the answer. The person asked for the finding, not the query; show
+  the query only when they explicitly ask for it.

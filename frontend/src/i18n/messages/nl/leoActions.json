@@ -76,5 +76,13 @@
   },
   "memory": {
     "recall": "Ik kijk wat ik over je onthoud"
+  },
+  "stages": {
+    "data": "Gegevens analyseren",
+    "orders": "Bestellingen bekijken",
+    "sales": "Verkopen bekijken",
+    "catalog": "Catalogus bekijken",
+    "workspace": "Zoeken in je werkruimte",
+    "other": "Actie uitvoeren"
   }
 }
