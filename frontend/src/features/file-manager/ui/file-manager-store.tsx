@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, use, useMemo, useState } from "react";
+import { createContext, type ReactNode, use, useEffect, useMemo, useState } from "react";
 
 import { useTranslations } from "use-intl";
 
@@ -32,10 +32,14 @@ type FileManagerContextValue = FilesResponse & {
   /** The panel's files root: /app/file-manager or /store/file-manager. */
   base: string;
   setFilter: (filter: FileFilter) => void;
+  /** Selected items as `file:<id>` or `folder:<id>`, for the marquee and bulk actions. */
+  selected: ReadonlySet<string>;
+  setSelected: (selected: ReadonlySet<string>) => void;
   actions: FileManagerActions;
 };
 
 const FileManagerContext = createContext<FileManagerContextValue | null>(null);
+const NO_SELECTION: ReadonlySet<string> = new Set();
 
 export function useFileManager() {
   const value = use(FileManagerContext);
@@ -86,17 +90,35 @@ function makeActions(
 /** The loaded files with the dialogs every page shares. */
 export function FileManagerProvider({ data, children }: { data: FilesResponse; children: ReactNode }) {
   const router = useRouter();
-  const base = fileManagerRoot(usePathname());
+  const pathname = usePathname();
+  const base = fileManagerRoot(pathname);
   const t = useTranslations("fileManager");
   const words = useFileActionWords();
   const [filter, setFilter] = useState(DEFAULT_FILTER);
+  const [selection, setSelection] = useState<{ path: string; ids: ReadonlySet<string> }>({
+    path: pathname,
+    ids: NO_SELECTION,
+  });
   const [nameRequest, setNameRequest] = useState<NameRequest | null>(null);
+  const selected = selection.path === pathname ? selection.ids : NO_SELECTION;
+
+  useEffect(() => {
+    const clear = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest("[data-selectable-id], [data-selection-bar], [role='menu']"))
+        return;
+      setSelection((current) => (current.ids.size === 0 ? current : { path: pathname, ids: NO_SELECTION }));
+    };
+    document.addEventListener("pointerdown", clear);
+    return () => document.removeEventListener("pointerdown", clear);
+  }, [pathname]);
 
   const value = useMemo(() => {
     const dialogs = { push: router.push, askName: setNameRequest };
     const actions = makeActions(dialogs, t, words, base);
-    return { ...data, filter, base, setFilter, actions };
-  }, [data, filter, base, router.push, t, words]);
+    const setSelected = (ids: ReadonlySet<string>) => setSelection({ path: pathname, ids });
+    return { ...data, filter, base, setFilter, selected, setSelected, actions };
+  }, [data, filter, base, pathname, selected, router.push, t, words]);
 
   return (
     <FileManagerContext value={value}>

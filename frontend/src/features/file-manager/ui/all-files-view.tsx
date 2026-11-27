@@ -12,23 +12,26 @@ import { StorageMeter } from "./storage-meter";
 export function AllFilesView({ view }: { view: FileManagerView }) {
   const t = useTranslations("fileManager");
   const { files } = useFileManager();
+  const rootFiles = files.filter((file) => file.folder_id === null);
 
   return (
-    <>
-      <StorageMeter />
-      <LeoLimitNotice />
-      <FilesSection
-        files={files}
-        view={view}
-        heading={t("myFiles")}
-        showFolder
-        showFolders
-        folderId={null}
-        empty={{
-          title: t("allFiles.emptyTitle"),
-          description: t("allFiles.emptyDescription"),
-        }}
-      />
-    </>
+    <FilesSection
+      files={rootFiles}
+      view={view}
+      heading={t("myFiles")}
+      showFolder={false}
+      showFolders
+      folderId={null}
+      belowHeader={
+        <>
+          <StorageMeter />
+          <LeoLimitNotice />
+        </>
+      }
+      empty={{
+        title: t("allFiles.emptyTitle"),
+        description: t("allFiles.emptyDescription"),
+      }}
+    />
   );
 }

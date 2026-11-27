@@ -154,5 +154,9 @@
   "leoLimit": {
     "title": "Leo usa {used} dei tuoi file, più dei {limit} del tuo piano",
     "description": "Leo continua a leggere tutto fino al {date}. Disattiva i file che a Leo non servono o scegli un piano più grande: dopo quella data, Leo smetterà di leggere i file più recenti oltre il limite. Nessun file viene eliminato."
+  },
+  "selection": {
+    "selected": "Selezionati: {count}",
+    "clear": "Annulla selezione"
   }
 }

@@ -38,7 +38,7 @@ function DraggedFile({ fileId }: { fileId: string }) {
 
 // dnd-kit's screen-reader announcements are still its English defaults: a shared task words them for every board.
 function FileManagerDnd({ children }: { children: ReactNode }) {
-  const { files, folders } = useFileManager();
+  const { files, folders, selected, setSelected } = useFileManager();
   const t = useTranslations("fileManager");
   const words = useFileActionWords();
 
@@ -48,10 +48,15 @@ function FileManagerDnd({ children }: { children: ReactNode }) {
     const dragged = source.data;
     const dropped = target.data;
     if (!hasFileId(dragged) || !hasFolderId(dropped)) return;
-    const file = files.find((f) => f.id === dragged.fileId);
     const folderId = dropped.folderId;
     const folderName = folders.find((f) => f.id === folderId)?.name ?? t("myFiles");
-    if (file) void moveFile(file, folderId, folderName, words);
+    const draggedId = `file:${dragged.fileId}`;
+    const moving = selected.has(draggedId)
+      ? files.filter((file) => selected.has(`file:${file.id}`))
+      : files.filter((file) => file.id === dragged.fileId);
+    void Promise.all(moving.map((file) => moveFile(file, folderId, folderName, words))).then(() =>
+      setSelected(new Set()),
+    );
   }
 
   return (

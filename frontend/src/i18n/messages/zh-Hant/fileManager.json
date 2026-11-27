@@ -154,5 +154,9 @@
   "leoLimit": {
     "title": "Leo 使用了 {used} 的檔案，超過方案包含的 {limit}",
     "description": "在 {date} 前，Leo 會繼續讀取所有檔案。請關閉 Leo 不需要的檔案，或選擇容量更大的方案；過了這個日期，Leo 會從最新的檔案開始停止讀取超出上限的部分。檔案不會被刪除。"
+  },
+  "selection": {
+    "selected": "已選取：{count}",
+    "clear": "清除選取"
   }
 }

@@ -24,7 +24,14 @@ import { LeoFileIcon } from "./leo-file-icon";
 import { useAgo } from "./use-ago";
 
 function FileRow({ file, folderName }: { file: FileItem; folderName: string | null }) {
-  const { ref, isDragging } = useDraggable({ id: `file:${file.id}`, type: "file", data: { fileId: file.id } });
+  const { selected } = useFileManager();
+  const selectableId = `file:${file.id}`;
+  const isSelected = selected.has(selectableId);
+  const { ref, isDragging } = useDraggable({
+    id: selectableId,
+    type: "file",
+    data: { fileId: file.id },
+  });
   const FileIcon = fileIcons[file.kind];
   const t = useTranslations("fileManager");
   const locale = useLocale();
@@ -33,7 +40,15 @@ function FileRow({ file, folderName }: { file: FileItem; folderName: string | nu
 
   return (
     <ItemContextMenu target={{ kind: "file", file }}>
-      <TableRow ref={ref} className={cn("cursor-grab active:cursor-grabbing", isDragging && "opacity-40")}>
+      <TableRow
+        ref={ref}
+        data-selectable-id={selectableId}
+        className={cn(
+          "cursor-grab active:cursor-grabbing",
+          isSelected && "bg-primary/5 ring-2 ring-primary ring-inset",
+          isDragging && "opacity-40",
+        )}
+      >
         <TableCell className="ps-0">
           <div className="flex min-w-0 items-center gap-3">
             <FileIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -77,22 +92,30 @@ function FolderRow({ folder, view }: { folder: FileFolder; view: FileManagerView
   const t = useTranslations("fileManager");
   const locale = useLocale();
   const ago = useAgo();
-  const { base, files } = useFileManager();
+  const { base, files, selected } = useFileManager();
   const stats = folderStats(folder, files);
+  const selectableId = `folder:${folder.id}`;
+  const isSelected = selected.has(selectableId);
   const Icon = isDropTarget ? FolderOpen : Folder;
 
   return (
     <ItemContextMenu target={{ kind: "folder", folder }}>
-      <TableRow ref={ref} className={cn(isDropTarget && "bg-primary/5 ring-2 ring-primary ring-inset")}>
+      <TableRow
+        ref={ref}
+        data-selectable-id={selectableId}
+        className={cn(
+          isSelected && "bg-primary/5 ring-2 ring-primary ring-inset",
+          isDropTarget && "bg-primary/5 ring-2 ring-primary ring-inset",
+        )}
+      >
         <TableCell className="ps-0">
           <div className="flex min-w-0 items-center gap-3">
-            <Icon className={cn("size-5 shrink-0", isDropTarget ? "text-primary" : "text-muted-foreground")} />
-            <Link
-              href={folderHref(folder.id, view, base)}
-              className="max-w-72 truncate font-medium hover:underline"
-              dir="auto"
-            >
-              {folder.name}
+            <Link href={folderHref(folder.id, view, base)} className="flex min-w-0 items-center gap-3" dir="auto">
+              <Icon
+                className={cn("size-5 shrink-0", isDropTarget ? "text-primary" : "text-muted-foreground")}
+                aria-hidden="true"
+              />
+              <span className="max-w-72 truncate font-medium hover:underline">{folder.name}</span>
             </Link>
             <span className="hidden text-muted-foreground text-xs sm:inline">
               {t("folders.fileCount", { count: stats.count })}
@@ -153,9 +176,7 @@ export function FileListView({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {showFolders
-          ? folders.map((folder) => <FolderRow key={folder.id} folder={folder} view={view} />)
-          : null}
+        {showFolders ? folders.map((folder) => <FolderRow key={folder.id} folder={folder} view={view} />) : null}
         {files.map((file) => (
           <FileRow key={file.id} file={file} folderName={folderName(file)} />
         ))}

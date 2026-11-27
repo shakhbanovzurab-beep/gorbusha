@@ -154,5 +154,9 @@
   "leoLimit": {
     "title": "Leo nutzt {used} deiner Dateien, mehr als die {limit} deines Tarifs",
     "description": "Bis zum {date} liest Leo alles weiter. Schalte Dateien aus, die Leo nicht braucht, oder wähle einen größeren Tarif: Danach liest Leo die neuesten Dateien über dem Limit nicht mehr. Keine Datei wird gelöscht."
+  },
+  "selection": {
+    "selected": "Ausgewählt: {count}",
+    "clear": "Auswahl aufheben"
   }
 }

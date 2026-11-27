@@ -154,5 +154,9 @@
   "leoLimit": {
     "title": "Leo dosyalarınızın {used} kadarını kullanıyor; planınızdaki {limit} sınırından fazla",
     "description": "Leo {date} tarihine kadar her şeyi okumaya devam eder. Leo’nun ihtiyaç duymadığı dosyaları kapatın veya daha büyük bir plan seçin: bu tarihten sonra Leo sınırı aşan en yeni dosyaları okumayı bırakacak. Hiçbir dosya silinmez."
+  },
+  "selection": {
+    "selected": "Seçilen: {count}",
+    "clear": "Seçimi temizle"
   }
 }

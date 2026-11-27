@@ -154,5 +154,9 @@
   "leoLimit": {
     "title": "Leo가 파일 {used}을(를) 사용 중이에요. 플랜에 포함된 {limit}보다 많아요",
     "description": "{date}까지는 Leo가 모든 파일을 계속 읽어요. Leo에게 필요 없는 파일을 끄거나 더 큰 플랜을 선택하세요. 이 날짜가 지나면 한도를 넘는 가장 최근 파일부터 Leo가 읽지 않아요. 파일은 삭제되지 않아요."
+  },
+  "selection": {
+    "selected": "선택됨: {count}",
+    "clear": "선택 해제"
   }
 }

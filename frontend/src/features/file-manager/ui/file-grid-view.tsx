@@ -18,15 +18,22 @@ import { useFileActionWords } from "../model/words";
 import { ItemActionsButton, ItemContextMenu } from "./file-actions";
 import { FileBadges } from "./file-badges";
 import { fileIcons } from "./file-icons";
-import { FolderCard } from "./folder-card";
 import { useFileManager } from "./file-manager-store";
+import { FolderCard } from "./folder-card";
 import { useAgo } from "./use-ago";
 
 const hidden = (chunks: ReactNode) => <span className="sr-only">{chunks}</span>;
 const userText = (chunks: ReactNode) => <bdi>{chunks}</bdi>;
 
 function GridFileCard({ file, folderName }: { file: FileItem; folderName: string | null }) {
-  const { ref, isDragging } = useDraggable({ id: `file:${file.id}`, type: "file", data: { fileId: file.id } });
+  const { selected } = useFileManager();
+  const selectableId = `file:${file.id}`;
+  const isSelected = selected.has(selectableId);
+  const { ref, isDragging } = useDraggable({
+    id: selectableId,
+    type: "file",
+    data: { fileId: file.id },
+  });
   const FileIcon = fileIcons[file.kind];
   const t = useTranslations("fileManager");
   const locale = useLocale();
@@ -38,7 +45,12 @@ function GridFileCard({ file, folderName }: { file: FileItem; folderName: string
       <Card
         ref={ref}
         size="sm"
-        className={cn("group/file cursor-grab transition-opacity active:cursor-grabbing", isDragging && "opacity-40")}
+        data-selectable-id={selectableId}
+        className={cn(
+          "group/file cursor-grab transition-opacity active:cursor-grabbing",
+          isSelected && "bg-primary/5 ring-2 ring-primary",
+          isDragging && "opacity-40",
+        )}
       >
         <CardContent>
           <div className="relative flex h-36 items-center justify-center rounded-lg bg-muted/50">

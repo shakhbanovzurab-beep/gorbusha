@@ -1,0 +1,78 @@
+"use client";
+
+import { type ReactNode, type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
+
+import { cn } from "cn";
+
+import { useFileManager } from "./file-manager-store";
+
+type Box = { x: number; y: number; width: number; height: number };
+
+const intersects = (box: Box, item: DOMRect) =>
+  box.x < item.right && box.x + box.width > item.left && box.y < item.bottom && box.y + box.height > item.top;
+
+/** Drag on empty space to select the file and folder cards it touches. */
+export function SelectionSurface({ children }: { children: ReactNode }) {
+  const { setSelected } = useFileManager();
+  const root = useRef<HTMLDivElement>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const [box, setBox] = useState<Box | null>(null);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    const target = event.target as Element;
+    if (target.closest("[data-selectable-id], button, a, input, [role='menu']")) return;
+    const element = root.current;
+    if (!element) return;
+    event.preventDefault();
+    element.setPointerCapture(event.pointerId);
+    start.current = { x: event.clientX, y: event.clientY };
+    setBox({ x: event.clientX, y: event.clientY, width: 0, height: 0 });
+    setSelected(new Set());
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!start.current || !root.current) return;
+    const current = { x: event.clientX, y: event.clientY };
+    const next = {
+      x: Math.min(start.current.x, current.x),
+      y: Math.min(start.current.y, current.y),
+      width: Math.abs(current.x - start.current.x),
+      height: Math.abs(current.y - start.current.y),
+    };
+    setBox(next);
+    const ids = new Set<string>();
+    for (const element of root.current.querySelectorAll<HTMLElement>("[data-selectable-id]")) {
+      const id = element.dataset.selectableId;
+      if (id && intersects(next, element.getBoundingClientRect())) ids.add(id);
+    }
+    setSelected(ids);
+  };
+
+  const finish = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!start.current) return;
+    start.current = null;
+    setBox(null);
+    if (root.current?.hasPointerCapture(event.pointerId)) root.current.releasePointerCapture(event.pointerId);
+  };
+
+  return (
+    <div
+      ref={root}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={finish}
+      onPointerCancel={finish}
+      className={cn("relative pb-8", box && "select-none")}
+    >
+      {children}
+      {box ? (
+        <div
+          className="pointer-events-none fixed z-50 border border-primary bg-primary/10"
+          style={{ left: box.x, top: box.y, width: box.width, height: box.height }}
+          aria-hidden="true"
+        />
+      ) : null}
+    </div>
+  );
+}

@@ -2,7 +2,7 @@
 
 import { useDroppable } from "@dnd-kit/react";
 import { cn } from "cn";
-import { Clock, Folder, FolderOpen } from "lucide-react";
+import { Folder, FolderOpen } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -29,15 +29,17 @@ export function FolderCard({ folder, stats, view }: FolderCardProps) {
   const t = useTranslations("fileManager");
   const locale = useLocale();
   const ago = useAgo();
-  const { base } = useFileManager();
+  const { base, selected } = useFileManager();
+  const selectableId = `folder:${folder.id}`;
+  const isSelected = selected.has(selectableId);
   const { ref, isDropTarget } = useDroppable({
-    id: `folder:${folder.id}`,
+    id: selectableId,
     type: "folder",
     accept: "file",
     data: { folderId: folder.id },
   });
   const Icon = isDropTarget ? FolderOpen : Folder;
-  let note = t("folders.fileCount", { count: stats.count });
+  let note = t("folders.updated", { ago: ago(stats.updated) });
   if (isDropTarget) note = folder.leo ? t("folders.dropHereLeo") : t("folders.dropHere");
 
   return (
@@ -45,55 +47,51 @@ export function FolderCard({ folder, stats, view }: FolderCardProps) {
       <Card
         ref={ref}
         size="sm"
+        data-selectable-id={selectableId}
         className={cn(
           "relative transition-[box-shadow,background-color] has-[[data-open-folder]:focus-visible]:ring-2 has-[[data-open-folder]:focus-visible]:ring-ring",
+          isSelected && "bg-primary/5 ring-2 ring-primary",
           isDropTarget && "bg-primary/5 ring-2 ring-primary",
         )}
       >
-        <CardHeader>
-          <div className="flex min-w-0 items-center gap-2">
-            <div
-              className={cn(
-                "flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors",
-                isDropTarget && "bg-primary text-primary-foreground",
-              )}
-            >
-              <Icon className="size-4.5" />
-            </div>
-            <div className="flex min-w-0 flex-col gap-1">
-              <CardTitle className="truncate leading-none">
-                {/* Stretched over the card, so a click anywhere opens the folder. */}
-                <Link
-                  href={folderHref(folder.id, view, base)}
-                  data-open-folder
-                  dir="auto"
-                  className="outline-none after:absolute after:inset-0 after:content-['']"
-                >
-                  {folder.name}
-                </Link>
-              </CardTitle>
-              <CardDescription className="text-xs">{note}</CardDescription>
-            </div>
-          </div>
-          <CardAction className="relative z-10">
-            <ItemActionsButton target={{ kind: "folder", folder }} />
-          </CardAction>
-        </CardHeader>
-        <CardContent className="flex items-center justify-between gap-3 text-muted-foreground text-xs">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <Clock className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">{t("folders.updated", { ago: ago(stats.updated) })}</span>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
+        <CardContent>
+          <div
+            className={cn(
+              "relative flex h-36 flex-col rounded-lg bg-muted/50 text-muted-foreground transition-colors",
+              isDropTarget && "bg-primary/10 text-primary ring-2 ring-primary",
+            )}
+          >
             {folder.leo ? (
-              <Badge variant="secondary" title={t("folders.leoReadsAll")}>
+              <Badge variant="secondary" title={t("folders.leoReadsAll")} className="absolute start-2 top-2 z-10">
                 <LeoFileIcon />
                 Leo
               </Badge>
             ) : null}
-            <span className="tabular-nums">{formatBytes(locale, stats.bytes)}</span>
+            <div className="flex flex-1 items-center justify-center">
+              <Icon className="size-24" aria-hidden="true" />
+            </div>
+            <div className="flex items-center justify-between gap-3 px-3 pb-3 text-xs">
+              <span>{t("folders.fileCount", { count: stats.count })}</span>
+              <span className="tabular-nums">{formatBytes(locale, stats.bytes)}</span>
+            </div>
           </div>
         </CardContent>
+        <CardHeader>
+          <CardTitle className="truncate" dir="auto">
+            {/* Stretched over the card, so the whole folder icon area opens the folder. */}
+            <Link
+              href={folderHref(folder.id, view, base)}
+              data-open-folder
+              className="outline-none after:absolute after:inset-0 after:content-[''] hover:underline"
+            >
+              {folder.name}
+            </Link>
+          </CardTitle>
+          <CardDescription className="truncate text-xs">{note}</CardDescription>
+          <CardAction className="relative z-10">
+            <ItemActionsButton target={{ kind: "folder", folder }} />
+          </CardAction>
+        </CardHeader>
       </Card>
     </ItemContextMenu>
   );

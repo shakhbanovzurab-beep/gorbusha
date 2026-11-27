@@ -154,5 +154,9 @@
   "leoLimit": {
     "title": "Leo menggunakan {used} file Anda, lebih dari {limit} dalam paket Anda",
     "description": "Leo tetap membaca semuanya sampai {date}. Matikan file yang tidak diperlukan Leo atau pilih paket yang lebih besar: setelah tanggal itu, Leo berhenti membaca file terbaru yang melebihi batas. Tidak ada file yang dihapus."
+  },
+  "selection": {
+    "selected": "Dipilih: {count}",
+    "clear": "Hapus pilihan"
   }
 }

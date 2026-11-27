@@ -154,5 +154,9 @@
   "leoLimit": {
     "title": "Leo đang dùng {used} tệp của bạn, nhiều hơn {limit} trong gói",
     "description": "Leo vẫn đọc mọi thứ đến {date}. Hãy tắt những tệp Leo không cần hoặc chọn gói lớn hơn: sau ngày đó, Leo sẽ ngừng đọc các tệp mới nhất vượt quá giới hạn. Không tệp nào bị xóa."
+  },
+  "selection": {
+    "selected": "Đã chọn: {count}",
+    "clear": "Bỏ chọn"
   }
 }

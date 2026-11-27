@@ -154,5 +154,9 @@
   "leoLimit": {
     "title": "Leo gebruikt {used} van je bestanden, meer dan de {limit} in je abonnement",
     "description": "Leo blijft alles lezen tot {date}. Zet bestanden uit die Leo niet nodig heeft of kies een groter abonnement: daarna stopt Leo met het lezen van de nieuwste bestanden boven de limiet. Er wordt geen bestand verwijderd."
+  },
+  "selection": {
+    "selected": "Geselecteerd: {count}",
+    "clear": "Selectie wissen"
   }
 }

@@ -154,5 +154,9 @@
   "leoLimit": {
     "title": "Leo uses {used} of your files, more than the {limit} your plan includes",
     "description": "Leo keeps reading everything until {date}. Switch off files Leo doesn’t need or choose a larger plan: after that date, Leo stops reading the newest files over the limit. No file is deleted."
+  },
+  "selection": {
+    "selected": "{count} selected",
+    "clear": "Clear selection"
   }
 }

@@ -17,6 +17,8 @@ import { FileGridView } from "./file-grid-view";
 import { FileListView } from "./file-list-view";
 import { useFileManager } from "./file-manager-store";
 import { FileManagerToolbar } from "./file-manager-toolbar";
+import { SelectionBar } from "./selection-bar";
+import { SelectionSurface } from "./selection-surface";
 import { FileDropZone, UploadButton } from "./upload";
 import { UploadTray } from "./upload-tray";
 
@@ -32,6 +34,8 @@ type FilesSectionProps = {
   folderId: string | null;
   /** Show the account's folders first in the same grid or list, as the file manager's home does. */
   showFolders?: boolean;
+  /** Rendered below the heading row and above the files, such as the storage meter on the home. */
+  belowHeader?: ReactNode;
   empty: { title: string; description: string };
 };
 
@@ -69,6 +73,7 @@ export function FilesSection({
   showFolder,
   folderId,
   showFolders,
+  belowHeader,
   empty,
 }: FilesSectionProps) {
   const t = useTranslations("fileManager");
@@ -121,25 +126,29 @@ export function FilesSection({
         </div>
       </div>
       <UploadTray />
-      {nothing ? <NothingHere icon={FolderOpen} {...empty} /> : null}
-      {noMatch ? (
-        <NothingHere
-          icon={FilterX}
-          title={t("section.noMatch")}
-          description={t("section.noMatchDescription")}
-          action={
-            <Button variant="outline" size="sm" onClick={() => setFilter({ ...DEFAULT_FILTER, sort: filter.sort })}>
-              {t("section.clearFilters")}
-            </Button>
-          }
-        />
-      ) : null}
-      {total > 0 && view === "list" ? (
-        <FileListView files={shown} showFolder={showFolder} showFolders={showFolders} view={view} />
-      ) : null}
-      {total > 0 && view === "grid" ? (
-        <FileGridView files={shown} showFolder={showFolder} showFolders={showFolders} view={view} />
-      ) : null}
+      {belowHeader}
+      <SelectionBar />
+      <SelectionSurface>
+        {nothing ? <NothingHere icon={FolderOpen} {...empty} /> : null}
+        {noMatch ? (
+          <NothingHere
+            icon={FilterX}
+            title={t("section.noMatch")}
+            description={t("section.noMatchDescription")}
+            action={
+              <Button variant="outline" size="sm" onClick={() => setFilter({ ...DEFAULT_FILTER, sort: filter.sort })}>
+                {t("section.clearFilters")}
+              </Button>
+            }
+          />
+        ) : null}
+        {total > 0 && view === "list" ? (
+          <FileListView files={shown} showFolder={showFolder} showFolders={showFolders} view={view} />
+        ) : null}
+        {total > 0 && view === "grid" ? (
+          <FileGridView files={shown} showFolder={showFolder} showFolders={showFolders} view={view} />
+        ) : null}
+      </SelectionSurface>
     </FileDropZone>
   );
 }
