@@ -18,6 +18,7 @@ from gorbusha.features.workspaces.contracts import (
     AccountMembership,
     AccountReader,
     PublicAccount,
+    PublicStore,
     StoreFacts,
     SupplierFacts,
 )
@@ -66,6 +67,33 @@ class AccountDirectory(AccountReader):
             status=AccountStatus(str(row["status"])),
             name=str(row["name"]),
             phone=str(row["phone"]),
+        )
+
+    async def public_stores(self, session: AsyncSession) -> tuple[PublicStore, ...]:
+        """The public fields of every active store of the transaction's home."""
+        rows = (
+            (
+                await session.execute(
+                    text(
+                        "SELECT account_id, status, name, city, phone, profile, registered_at "
+                        "FROM workspaces_public_stores()"
+                    )
+                )
+            )
+            .mappings()
+            .all()
+        )
+        return tuple(
+            PublicStore(
+                org_id=UUID(str(row["account_id"])),
+                status=AccountStatus(str(row["status"])),
+                name=str(row["name"]),
+                city=str(row["city"]),
+                phone=str(row["phone"]),
+                profile=str(row["profile"]),
+                registered_at=row["registered_at"],
+            )
+            for row in rows
         )
 
     async def memberships(

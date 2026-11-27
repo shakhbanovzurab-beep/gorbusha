@@ -828,26 +828,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/accounts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Account
-         * @description Create a supplier or store account with its owner and its mailbox.
-         */
-        post: operations["create_account_v1_accounts_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/access/role": {
         parameters: {
             query?: never;
@@ -902,6 +882,46 @@ export interface paths {
         get: operations["account_team_v1_account_team_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Stores
+         * @description Every store of the person's data home, for the supplier directory.
+         */
+        get: operations["list_stores_v1_stores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Account
+         * @description Create a supplier or store account with its owner and its mailbox.
+         */
+        post: operations["create_account_v1_accounts_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6915,6 +6935,12 @@ export interface components {
          * @enum {string}
          */
         AccountState: "active" | "frozen" | "banned" | "deletion_scheduled" | "deleting" | "transferring" | "deleted";
+        /**
+         * AccountStatus
+         * @description Where an account is in its life; only `active` may trade.
+         * @enum {string}
+         */
+        AccountStatus: "pending" | "active" | "paused" | "frozen";
         /** AccountView */
         AccountView: {
             /**
@@ -14081,6 +14107,39 @@ export interface components {
          */
         PublicStatus: "proposed" | "executing" | "succeeded" | "partially_succeeded" | "failed" | "rejected" | "expired" | "outcome_unknown";
         /**
+         * PublicStoreOut
+         * @description One store in the public directory, without its private contacts.
+         */
+        PublicStoreOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Phone */
+            phone: string;
+            /** Profile */
+            profile: string;
+            /** Status */
+            status: string;
+            /** Registered At */
+            registered_at: string | null;
+        };
+        /**
+         * PublicStorePageOut
+         * @description A page of the platform's stores.
+         */
+        PublicStorePageOut: {
+            /** Items */
+            items: components["schemas"]["PublicStoreOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
          * QuantityIn
          * @description A new quantity for one line.
          */
@@ -19224,41 +19283,6 @@ export interface operations {
             };
         };
     };
-    create_account_v1_accounts_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewAccountBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NewAccountView"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     access_role_v1_access_role_get: {
         parameters: {
             query?: never;
@@ -19341,6 +19365,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_stores_v1_stores_get: {
+        parameters: {
+            query?: {
+                query?: string | null;
+                city?: string | null;
+                status?: components["schemas"]["AccountStatus"] | null;
+                /** @description Items per page, at most the maximum. */
+                limit?: number;
+                /** @description The next_cursor of the previous page; absent for the first page. */
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicStorePageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_account_v1_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAccountBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewAccountView"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

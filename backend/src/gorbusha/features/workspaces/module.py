@@ -23,6 +23,7 @@ from gorbusha.features.workspaces.application.knowledge_transfer import Workspac
 from gorbusha.features.workspaces.application.lifecycle import Lifecycle
 from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.application.portal import Portal
+from gorbusha.features.workspaces.application.store_directory import StoreDirectory
 from gorbusha.features.workspaces.application.team import Team as TeamService
 from gorbusha.features.workspaces.channels.consumers import AccountWindow
 from gorbusha.features.workspaces.channels.file_consumers import DeletedFiles
@@ -38,6 +39,7 @@ from gorbusha.features.workspaces.contracts import (
     KNOWLEDGE_TRANSFER,
     MEMBERSHIP_READER,
     PUBLIC_ACCOUNT_READER,
+    STORE_DIRECTORY_READER,
     WORKSPACE_READER,
 )
 from gorbusha.features.workspaces.contracts.events import (
@@ -107,6 +109,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         )
     )
     admin_accounts = AdminAccounts(services.transactions, audit)
+    directories = StoreDirectory(services.transactions, services.ports)
     lifecycle = Lifecycle(services.transactions, services.outbox, audit, services.ports)
     checks = (
         PolicySelfTest(services.transactions, policy, services.shareable, services.registry),
@@ -118,6 +121,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 Portal(services.transactions, services.ports),
                 team,
                 lifecycle,
+                directories,
                 services.ports,
             ),
             build_invitations_router(invitations, services.ports),
@@ -135,6 +139,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ACCOUNT_ACCESS.bind(policy),
             ACCOUNT_READER.bind(AccountDirectory()),
             PUBLIC_ACCOUNT_READER.bind(AccountDirectory()),
+            STORE_DIRECTORY_READER.bind(AccountDirectory()),
             MEMBERSHIP_READER.bind(MembershipDirectory()),
             WORKSPACE_READER.bind(WorkspaceDirectory()),
             AUDIT_LOG.bind(audit),

@@ -51,6 +51,7 @@ __all__ = [
     "MEMBERSHIP_READER",
     "PUBLIC_ACCOUNT_READER",
     "SEAT_ALLOWANCE",
+    "STORE_DIRECTORY_READER",
     "WORKSPACE_READER",
     "AccessChange",
     "AccessLevel",
@@ -76,8 +77,10 @@ __all__ = [
     "Permission",
     "PublicAccount",
     "PublicAccountReader",
+    "PublicStore",
     "RemovalReason",
     "SeatAllowance",
+    "StoreDirectoryReader",
     "TransferredFile",
     "Viewer",
     "WorkspaceFacts",
@@ -158,6 +161,27 @@ class PublicAccountReader(Protocol):
 
     async def public_account(self, session: AsyncSession, org_id: UUID) -> PublicAccount | None:
         """The account's public fields, or None when it does not exist."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class PublicStore:
+    """One store's public fields, as the supplier directory lists them."""
+
+    org_id: UUID
+    status: AccountStatus
+    name: str
+    city: str
+    phone: str
+    profile: str
+    registered_at: datetime | None
+
+
+class StoreDirectoryReader(Protocol):
+    """Every store of the home, through the owner's SECURITY DEFINER function."""
+
+    async def public_stores(self, session: AsyncSession) -> tuple[PublicStore, ...]:
+        """The public fields of every active store of the transaction's home."""
         ...
 
 
@@ -451,6 +475,7 @@ ACCESS_POLICY: Final = PortKey[AccessPolicy]("workspaces.access_policy")
 ACCOUNT_ACCESS: Final = PortKey[AccessPolicy]("workspaces.account_access")
 ACCOUNT_READER: Final = PortKey[AccountReader]("workspaces.account_reader")
 PUBLIC_ACCOUNT_READER: Final = PortKey[PublicAccountReader]("workspaces.public_account_reader")
+STORE_DIRECTORY_READER: Final = PortKey[StoreDirectoryReader]("workspaces.store_directory_reader")
 MEMBERSHIP_READER: Final = PortKey[MembershipReader]("workspaces.membership_reader")
 AUDIT_LOG: Final = PortKey[AuditLog]("workspaces.audit_log")
 SEAT_ALLOWANCE: Final = PortKey[SeatAllowance]("workspaces.seat_allowance")

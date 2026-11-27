@@ -199,6 +199,7 @@
     "GET /v1/shared/{token}",
     "GET /v1/shared/{token}/comments",
     "GET /v1/stickers",
+    "GET /v1/stores",
     "GET /v1/studio/context",
     "GET /v1/studio/models",
     "GET /v1/studio/prompts",

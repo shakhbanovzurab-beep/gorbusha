@@ -1,19 +1,21 @@
 """The account-side HTTP routes: portal role, current account and team (G0.2/G0.5)."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel, Field
 
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.pagination.page import PageParameters
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
 from gorbusha.features.workspaces.application.lifecycle import Lifecycle
 from gorbusha.features.workspaces.application.portal import Portal
+from gorbusha.features.workspaces.application.store_directory import StoreDirectory
 from gorbusha.features.workspaces.application.team import Team, TeamFacts
-from gorbusha.features.workspaces.contracts import AccountFacts, AccountKind
+from gorbusha.features.workspaces.contracts import AccountFacts, AccountKind, AccountStatus
 from gorbusha.features.workspaces.domain.accounts import JobTitle, Permission
 
 
@@ -95,6 +97,25 @@ class TeamView(BaseModel):
     positions: list[PositionView]
 
 
+class PublicStoreOut(BaseModel):
+    """One store in the public directory, without its private contacts."""
+
+    id: UUID
+    name: str
+    city: str
+    phone: str
+    profile: str
+    status: str
+    registered_at: datetime | None
+
+
+class PublicStorePageOut(BaseModel):
+    """A page of the platform's stores."""
+
+    items: list[PublicStoreOut]
+    next_cursor: str | None
+
+
 class JobTitlePatch(BaseModel):
     """A member's job title and, when the head overrides them, their rights."""
 
@@ -167,11 +188,16 @@ PortalRoleHeader = Annotated[str | None, Header(alias="X-Portal-Role")]
 
 
 def build_accounts_router(
-    portal: Portal, team: Team, lifecycle: Lifecycle, ports: PortDirectory
+    portal: Portal,
+    team: Team,
+    lifecycle: Lifecycle,
+    directories: StoreDirectory,
+    ports: PortDirectory,
 ) -> APIRouter:
-    """The portal role, the current account and its team."""
+    """The portal role, the current account, its team and the platform's stores."""
     router = APIRouter(prefix="/v1", tags=["accounts"])
     _account_read_routes(router, portal, team, ports)
+    _store_directory_routes(router, directories, ports)
     _account_write_routes(router, lifecycle, team, ports)
     return router
 
@@ -206,6 +232,38 @@ def _account_read_routes(
         """The active members of the current account and the position matrix."""
         facts = await team.read(person, portal_role)
         return team_view(facts)
+
+
+def _store_directory_routes(
+    router: APIRouter, directories: StoreDirectory, ports: PortDirectory
+) -> None:
+    person_dependency = bearer_principal(ports)
+
+    @router.get("/stores")
+    async def list_stores(
+        person: Annotated[Principal, Depends(person_dependency)],
+        page: PageParameters,
+        query: Annotated[str | None, Query(max_length=120)] = None,
+        city: Annotated[str | None, Query(max_length=120)] = None,
+        status: AccountStatus | None = None,
+    ) -> PublicStorePageOut:
+        """Every store of the person's data home, for the supplier directory."""
+        found = await directories.page(person.home, page, query=query, city=city, status=status)
+        return PublicStorePageOut(
+            items=[
+                PublicStoreOut(
+                    id=item.org_id,
+                    name=item.name,
+                    city=item.city,
+                    phone=item.phone,
+                    profile=item.profile,
+                    status=item.status.value,
+                    registered_at=item.registered_at,
+                )
+                for item in found.items
+            ],
+            next_cursor=found.next_cursor,
+        )
 
 
 def _account_write_routes(
