@@ -1,0 +1,108 @@
+"use client";
+
+import { MapPin, MessageSquare, Phone } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Link } from "@/lib/navigation";
+
+import type { StoreDirectoryItem } from "../domain/directory";
+import { date, initials } from "./format";
+import { StoreStatusBadge } from "./status-badge";
+
+/** Карточка магазина справа: публичные поля справочника и быстрый звонок. */
+export function StoreDirectorySheet({
+  store,
+  onOpenChange,
+}: {
+  store: StoreDirectoryItem | null;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Sheet open={store !== null} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-md">
+        {store ? (
+          <>
+            <SheetHeader className="gap-3 border-b p-5">
+              <div className="flex items-center gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted font-medium text-muted-foreground text-sm">
+                  {initials(store.name)}
+                </span>
+                <div className="min-w-0">
+                  <SheetTitle className="truncate">{store.name}</SheetTitle>
+                  <SheetDescription className="truncate">{store.city || "Город не указан"}</SheetDescription>
+                </div>
+              </div>
+              <StoreStatusBadge status={store.status} className="w-fit" />
+            </SheetHeader>
+
+            <div className="flex flex-col gap-6 p-5">
+              <section className="flex flex-col gap-2">
+                <h3 className="font-medium text-sm">О магазине</h3>
+                <p className="whitespace-pre-wrap text-muted-foreground text-sm">
+                  {store.profile || "Профиль не заполнен."}
+                </p>
+              </section>
+
+              <section className="flex flex-col gap-3">
+                <h3 className="font-medium text-sm">Контакты</h3>
+                <Contact icon={MapPin} value={store.city || "Город не указан"} />
+                <Contact
+                  icon={Phone}
+                  value={store.phone || "Телефон не указан"}
+                  href={store.phone ? `tel:${store.phone.replace(/[^\d+]/g, "")}` : undefined}
+                />
+              </section>
+
+              <section className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-4">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-muted-foreground">Статус</span>
+                  <StoreStatusBadge status={store.status} />
+                </div>
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-muted-foreground">Регистрация</span>
+                  <span className="font-medium">{store.registered_at ? date(store.registered_at) : "—"}</span>
+                </div>
+              </section>
+            </div>
+
+            <SheetFooter className="border-t p-5">
+              <Button asChild>
+                <Link href={`/app/messages?chat=${store.id}`} onClick={() => onOpenChange(false)}>
+                  <MessageSquare />
+                  Написать
+                </Link>
+              </Button>
+              <SheetClose asChild>
+                <Button variant="outline">Закрыть</Button>
+              </SheetClose>
+            </SheetFooter>
+          </>
+        ) : null}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function Contact({ icon: Icon, value, href }: { icon: typeof MapPin; value: string; href?: string }) {
+  return (
+    <div className="flex items-center gap-2.5 text-sm">
+      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      {href ? (
+        <a href={href} className="truncate hover:underline">
+          {value}
+        </a>
+      ) : (
+        <span className="truncate">{value}</span>
+      )}
+    </div>
+  );
+}

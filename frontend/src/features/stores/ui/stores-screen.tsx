@@ -10,14 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { errorMessage } from "@/lib/errors";
 
 import type { StoreDirectoryItem } from "../domain/directory";
 import { STORE_STATUSES, type StoreStatus } from "../domain/store";
 import { useStoreDirectory } from "../model/directory";
-import { date, initials } from "./format";
-import { StoreStatusBadge } from "./status-badge";
+import { StoreDirectoryGrid } from "./store-directory-grid";
+import { StoreDirectorySheet } from "./store-directory-sheet";
 
 const STATUS_OPTIONS = [{ key: "all" as const, label: "Все" }, ...STORE_STATUSES];
 
@@ -25,17 +24,14 @@ const STATUS_OPTIONS = [{ key: "all" as const, label: "Все" }, ...STORE_STATU
 export function StoresScreen() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"all" | StoreStatus>("all");
+  const [selected, setSelected] = useState<StoreDirectoryItem | null>(null);
   const deferred = useDeferredValue(query);
   const directory = useStoreDirectory(deferred, status === "all" ? null : status);
   const filtered = query.trim() !== "" || status !== "all";
 
   return (
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
-      <div className="flex flex-col gap-1">
-        <h1 className="font-semibold text-2xl tracking-tight">Магазины</h1>
-        <p className="text-muted-foreground text-sm">Все магазины платформы, зарегистрированные в вашем доме данных.</p>
-      </div>
-
+      <h1 className="sr-only">Магазины</h1>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-56 flex-1">
           <Search
@@ -72,7 +68,13 @@ export function StoresScreen() {
         </div>
       </div>
 
-      <DirectoryContent directory={directory} filtered={filtered} />
+      <DirectoryContent directory={directory} filtered={filtered} onOpen={setSelected} />
+      <StoreDirectorySheet
+        store={selected}
+        onOpenChange={(open) => {
+          if (!open) setSelected(null);
+        }}
+      />
 
       {directory.hasNextPage ? (
         <Button
@@ -91,9 +93,11 @@ export function StoresScreen() {
 function DirectoryContent({
   directory,
   filtered,
+  onOpen,
 }: {
   directory: ReturnType<typeof useStoreDirectory>;
   filtered: boolean;
+  onOpen: (store: StoreDirectoryItem) => void;
 }) {
   if (directory.isError) {
     return (
@@ -133,56 +137,5 @@ function DirectoryContent({
       </Empty>
     );
   }
-  return <StoresTable stores={directory.stores} />;
-}
-
-function StoresTable({ stores }: { stores: StoreDirectoryItem[] }) {
-  return (
-    <div className="overflow-hidden rounded-xl border bg-card">
-      <Table className="min-w-[760px]">
-        <TableHeader>
-          <TableRow className="bg-muted/40">
-            <TableHead className="px-4 text-start">Магазин</TableHead>
-            <TableHead className="px-3 text-start">Город</TableHead>
-            <TableHead className="px-3 text-start">Телефон</TableHead>
-            <TableHead className="px-3 text-start">Статус</TableHead>
-            <TableHead className="px-3 text-start">Регистрация</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {stores.map((store) => (
-            <TableRow key={store.id}>
-              <TableCell className="px-4 py-2.5">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted font-medium text-muted-foreground text-xs">
-                    {initials(store.name)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{store.name}</p>
-                    <p className="truncate text-muted-foreground text-xs">{store.profile || "Профиль не заполнен"}</p>
-                  </div>
-                </div>
-              </TableCell>
-              <TableCell className="px-3 py-2.5">{store.city || "—"}</TableCell>
-              <TableCell className="px-3 py-2.5 tabular-nums">
-                {store.phone ? (
-                  <a href={`tel:${store.phone.replace(/[^\d+]/g, "")}`} className="hover:underline">
-                    {store.phone}
-                  </a>
-                ) : (
-                  "—"
-                )}
-              </TableCell>
-              <TableCell className="px-3 py-2.5">
-                <StoreStatusBadge status={store.status} />
-              </TableCell>
-              <TableCell className="px-3 py-2.5 text-muted-foreground">
-                {store.registered_at ? date(store.registered_at) : "—"}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
+  return <StoreDirectoryGrid stores={directory.stores} onOpen={onOpen} />;
 }
