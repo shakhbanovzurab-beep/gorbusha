@@ -15,6 +15,7 @@ SURFACE_TOOLSETS: Final[Mapping[str, str]] = {
     "plans": "account", "upgrade": "account", "profile": "account",
     "products": "catalog", "suppliers": "catalog", "orders": "orders", "stores": "stores",
     "dashboard": "analytics", "sales": "analytics", "support": "support",
+    "mail": "mail", "messages": "messages", "calendar": "calendar",
     "whiteboards": "whiteboards",
 }  # fmt: skip
 SUBJECT_TOOLSETS: Final[Mapping[SubjectKind, str]] = {
@@ -29,7 +30,7 @@ def page_section(payload: TurnPayload) -> str:
     """The cabinet section the turn was asked on (`/app/<section>`); empty for none."""
     path = clean_path(payload.path)
     parts = path.strip("/").split("/") if path is not None else []
-    return parts[1] if len(parts) > 1 and parts[0] == "app" else ""
+    return parts[1] if len(parts) > 1 and parts[0] in {"app", "store"} else ""
 
 
 def surface_toolsets(payload: TurnPayload) -> frozenset[str]:

@@ -72,6 +72,16 @@ class CalendarEvents:
             )
         return tuple(facts(row) for row in rows)
 
+    async def get(self, home: Home, account_id: UUID, event_id: UUID) -> EventFacts:
+        """One event of the account; a missing or foreign one is 404."""
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=account_id), read_only=True
+        ) as session:
+            row = await session.get(Event, event_id)
+            if row is None or row.account_id != account_id:
+                raise not_found()
+            return facts(row)
+
     async def create(
         self, home: Home, account_id: UUID, user_id: UUID, draft: EventDraft
     ) -> EventFacts:
