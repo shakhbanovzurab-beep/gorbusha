@@ -6,6 +6,10 @@ describe("the voice wire", () => {
   it("reads the server's frames it knows", () => {
     expect(voiceFrameOf('{"type":"state","state":"speaking"}')).toEqual({ type: "state", state: "speaking" });
     expect(voiceFrameOf('{"type":"server.shutdown"}')).toEqual({ type: "server.shutdown" });
+    expect(voiceFrameOf('{"type":"navigate","to":"/app/kanban"}')).toEqual({
+      type: "navigate",
+      to: "/app/kanban",
+    });
   });
 
   it("skips frames it does not know and broken text", () => {

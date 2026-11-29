@@ -38,6 +38,7 @@ export type VoiceServerFrame =
   | { type: "step"; activity: string; status: "running" | "done" | "failed" }
   | { type: "action.proposed"; action_id: string }
   | { type: "action.decided"; action_id: string }
+  | { type: "navigate"; to: string }
   | { type: "ended"; code: string }
   | { type: "server.shutdown" };
 
@@ -49,6 +50,7 @@ const KINDS = new Set<VoiceServerFrame["type"]>([
   "step",
   "action.proposed",
   "action.decided",
+  "navigate",
   "ended",
   "server.shutdown",
 ]);

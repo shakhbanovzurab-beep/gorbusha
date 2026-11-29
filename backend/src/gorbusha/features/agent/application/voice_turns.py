@@ -3,9 +3,10 @@
 A conversation opens on the person's thread of a space, or on a new one, after the same checks
 as a text turn: the thread is theirs and in that space, the cross-border consent of the RU
 home, and voice mode switched on in Settings > Leo. The voice model gets the instruction in
-English with the answer language, and the page's tools from the same routing — but whole,
-within a wider budget, and without loading toolsets or opening pages: a session is fixed at its
-start and cannot load a toolset later. A tool call runs through the same round as a text turn's
+English with the answer language, and the page's tools from the same routing — but every
+allowed toolset whole, and without loading toolsets or opening pages: a session is fixed at
+its start and cannot load a toolset later, so nothing may be left out. A tool call runs
+through the same round as a text turn's
 — reads under the access policy with their sources, a write as a card, never executed — and
 each exchange is recorded as a run of channel `voice`. A card is approved by voice only in a
 conversation that opened while a judge could find a yes; after a second reply that is not a
@@ -46,7 +47,7 @@ from gorbusha.features.agent.application.voice_records import (
     record_exchange,
 )
 from gorbusha.features.agent.contracts.voice import VoiceEvents, VoiceExchange, VoiceStart
-from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET, NAVIGATE
+from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET
 from gorbusha.features.agent.domain.operator import is_operator
 from gorbusha.features.agent.domain.preferences import AUTO, Switch, answer_language
 from gorbusha.features.agent.domain.threads import ScopeKind, ThreadScope
@@ -62,13 +63,10 @@ from gorbusha.features.agent.infrastructure.voice_prompts import (
 )
 from gorbusha.features.identity.contracts import CONSENT_READER, Principal
 
-# Сессия голоса задаёт инструменты один раз: догрузка наборов и переход по страницам ей не подходят.
-FIXED_SESSION_SKIPS: Final = frozenset({LOAD_TOOLSET, NAVIGATE})
+# Сессия голоса задаёт инструменты один раз: догрузка наборов ей не подходит.
+FIXED_SESSION_SKIPS: Final = frozenset({LOAD_TOOLSET})
 # Ответов «не ясно да» на одну карточку, после которых Leo больше не переспрашивает.
 UNCLEAR_REPLIES: Final = 2
-# Догрузить набор голос не может, поэтому схемы приходят целиком: сегодня все наборы — ≈ 7 700
-# токенов; набор сверх бюджета остаётся без записей (найдено на Gemini Live, LEO-voice шаг 7).
-VOICE_TOOLS_CAP: Final = 12_000
 CONFIRM_SCHEMA: Final = ToolSchema(
     CONFIRM_TOOL,
     CONFIRM_DESCRIPTION,
@@ -269,7 +267,8 @@ class AgentVoiceTurns:
             switches_on=(*(s.value for s in Switch if preferences.switched_on(s)), *memory),
         )  # fmt: skip
         async with parts.transactions.begin(principal.scope(), read_only=True) as session:
-            offer = await parts.routing.offer(session, terms, cap=VOICE_TOOLS_CAP)
+            # Голос не может догрузить набор позже: берём все доступные целиком.
+            offer = await parts.routing.offer(session, terms, cap=None)
         own = voice_instruction(language, fixed=preferences.response_language != AUTO)
         instruction = "\n\n".join(part for part in (own, studio) if part)
         talk = VoiceTalk(parts, principal, terms, offer, instruction, self._clock)

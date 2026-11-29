@@ -191,10 +191,11 @@ class TurnRouting:
         self._ranking = RouteRanking(ports)
 
     async def offer(
-        self, session: AsyncSession, payload: TurnPayload, *, cap: int = TOOLS_CAP
+        self, session: AsyncSession, payload: TurnPayload, *, cap: int | None = TOOLS_CAP
     ) -> TurnOffer:
         """The run's offer: the page's, the sticky and then the others while they fit in `cap`
-        tokens of schemas — wider for a voice session, which cannot load a toolset later."""
+        tokens of schemas. `cap=None` takes every allowed toolset — a voice session, which
+        cannot load one later."""
         toolsets = self._registry.toolsets()
         operator = is_operator(payload.user_id)
         capabilities = None if operator else await self._capabilities(payload, toolsets)
@@ -206,8 +207,9 @@ class TurnRouting:
             total = sum(tool.tokens for tool in admitted)
             facts.append(ToolsetFacts(name, total, bool(admitted), read_tokens=reads))
         sticky, recent = await self._sticky(session, payload)
+        limit = cap if cap is not None else sum(fact.schema_tokens for fact in facts) + 1
         kept = RouteFacts(
-            tuple(facts), surface=surface_toolsets(payload), sticky=sticky, recent=recent, cap=cap
+            tuple(facts), surface=surface_toolsets(payload), sticky=sticky, recent=recent, cap=limit
         )
         return TurnOffer(toolsets, gates, route(kept), kept)
 

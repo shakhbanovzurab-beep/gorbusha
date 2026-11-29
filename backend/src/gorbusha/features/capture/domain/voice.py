@@ -137,6 +137,11 @@ def decided(action_id: UUID) -> Frame:
     return {"type": "action.decided", "action_id": str(action_id)}
 
 
+def navigate(path: str) -> Frame:
+    """The person asked to open a cabinet page."""
+    return {"type": "navigate", "to": path}
+
+
 def ended(end: VoiceEnd) -> Frame:
     """Why the conversation ended."""
     return {"type": "ended", "code": end.value}

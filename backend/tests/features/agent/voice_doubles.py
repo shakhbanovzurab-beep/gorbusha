@@ -28,6 +28,7 @@ class Heard:
     steps: list[tuple[str, str]] = field(default_factory=list)
     cards: list[UUID] = field(default_factory=list)
     approvals: list[UUID] = field(default_factory=list)
+    navigations: list[str] = field(default_factory=list)
 
     async def step(self, activity: str, status: str) -> None:
         """A step and its status."""
@@ -40,6 +41,10 @@ class Heard:
     async def decided(self, action_id: UUID) -> None:
         """A card approved by voice."""
         self.approvals.append(action_id)
+
+    async def navigate(self, path: str) -> None:
+        """A page Leo opened by voice."""
+        self.navigations.append(path)
 
 
 @dataclass

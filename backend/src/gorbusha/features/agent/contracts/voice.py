@@ -61,6 +61,10 @@ class VoiceEvents(Protocol):
         """A card was approved by voice: the screen re-reads it and what it changed."""
         ...
 
+    async def navigate(self, path: str) -> None:
+        """The person asked to open a cabinet page."""
+        ...
+
 
 class VoiceConversation(Protocol):
     """An open conversation: its thread, what the voice model is told, and its exchanges."""

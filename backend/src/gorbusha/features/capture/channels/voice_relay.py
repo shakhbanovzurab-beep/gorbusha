@@ -66,6 +66,10 @@ class SocketEvents:
         """A card was approved by voice."""
         await self._relay.send(wire.decided(action_id))
 
+    async def navigate(self, path: str) -> None:
+        """The person asked to open a cabinet page."""
+        await self._relay.send(wire.navigate(path))
+
 
 class VoiceRelay:
     """Relays one conversation until it ends; returns why it ended."""

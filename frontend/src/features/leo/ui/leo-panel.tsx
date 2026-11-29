@@ -10,6 +10,7 @@ import { useTranslations } from "use-intl";
 import { Separator } from "@/components/ui/separator";
 import { useVoiceModeEnabled } from "@/features/settings/model/leo-settings";
 import { useUiLanguage } from "@/hooks/use-ui-language";
+import { useRouter } from "@/lib/navigation";
 
 import type { LeoChat } from "../model/leo-chat";
 import { useLeoAnswerLanguage } from "../model/use-leo-answer-language";
@@ -72,9 +73,11 @@ function PanelView({
   const t = useTranslations("leo");
   const { messages, isBusy, send, stop, reset } = chat;
   const attachments = useLeoAttachments();
+  const router = useRouter();
   const voice = useLeoVoice({
     target: chat.voice?.target ?? null,
     onEnded: (threadId) => chat.voice?.refresh(threadId),
+    onNavigate: (path) => router.push(path),
   });
   // Голос — где у разговора он есть (ADR 0070) и пока он включён в Settings › Leo.
   const voiceEnabled = voiceSettings.enabled && chat.voice !== undefined;

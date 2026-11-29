@@ -23,6 +23,8 @@ interface UseLeoVoiceOptions {
   readonly target: VoiceTarget | null;
   /** Разговор закончился: реплики уже в треде, который назвал сервер. */
   readonly onEnded: (threadId: string | null) => void;
+  /** Leo просит открыть страницу кабинета. */
+  readonly onNavigate: (path: string) => void;
 }
 
 type Live = { readonly socket: VoiceSocket; readonly audio: VoiceAudio };
@@ -33,7 +35,7 @@ function phaseWhenSpeech(now: LeoVoicePhase, playing: boolean): LeoVoicePhase {
   return now === "speaking" ? "listening" : now;
 }
 
-export function useLeoVoice({ target, onEnded }: UseLeoVoiceOptions) {
+export function useLeoVoice({ target, onEnded, onNavigate }: UseLeoVoiceOptions) {
   const t = useTranslations("leoVoice");
   const [phase, setPhase] = React.useState<LeoVoicePhase>("off");
   const [transcript, setTranscript] = React.useState("");
@@ -82,6 +84,9 @@ export function useLeoVoice({ target, onEnded }: UseLeoVoiceOptions) {
         break;
       case "action.decided":
         void rereadCard(frame.action_id);
+        break;
+      case "navigate":
+        onNavigate(frame.to);
         break;
       default:
         break;

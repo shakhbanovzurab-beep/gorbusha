@@ -49,10 +49,14 @@ async def test_a_read_answers_the_voice_model_and_the_exchange_lands_in_a_new_th
     await talk.record(exchange("What about the budget?", "Travel was cut by a fifth."))
 
     names = {tool.name for tool in talk.tools}
-    # Догрузить набор голос не может: и большой `archive` приходит сразу, целиком.
+    offered = {schema.name for schema in talk.offer.schemas()}
+    # Догрузить набор голос не может: все доступные наборы приходят сразу, целиком.
+    assert talk.offer.deferred == []
+    assert names == offered - {"core__load_toolset"}
     assert {"notes__search", "tasks__create", "archive__search"} <= names
     # Без судьи голосового одобрения инструмента подтверждения нет.
-    assert not names & {"core__load_toolset", "core__navigate", "core__confirm"}
+    assert "core__navigate" in names
+    assert not names & {"core__load_toolset", "core__confirm"}
     assert "Budget review" in json.loads(answer)["result"]
     assert "Speak in the language the person speaks" in talk.instruction
     assert talk.cross_border_consent is False
@@ -121,3 +125,17 @@ async def test_voice_is_refused_when_switched_off_without_consent_or_in_another_
     assert [e.value.code for e in (other_space, not_theirs, no_consent, switched_off)] == [
         "thread_not_found", "thread_not_found", "consent_required", "voice_mode_off",
     ]  # fmt: skip
+
+
+async def test_voice_opens_a_cabinet_page_like_a_text_turn(
+    turn_bench: TurnBench, action_bench: ActionBench
+) -> None:
+    person = uuid.uuid4()
+    talk = await agent_voices(action_bench).open(Principal(person, HOME, 0), PLAIN)
+    heard = Heard()
+
+    await talk.call(
+        ("c-1", "core__navigate", '{"to": "/app/kanban"}'), heard, heard="Open my board"
+    )
+
+    assert heard.navigations == ["/app/kanban"]
