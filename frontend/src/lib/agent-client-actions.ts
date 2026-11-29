@@ -4,7 +4,17 @@
  * state listens for it.
  */
 
-export type DashboardWidgetKey = "kpis" | "stores" | "categories" | "products";
+export type DashboardWidgetKey =
+  | "kpis"
+  | "stores"
+  | "categories"
+  | "products"
+  | "spend"
+  | "stats"
+  | "top_suppliers"
+  | "store_categories"
+  | "attention"
+  | "recent";
 
 export type AgentDashboardAction = {
   readonly action: "show" | "hide" | "toggle" | "only" | "reset";

@@ -49,9 +49,25 @@ class DashboardInput(Strict):
     action: Literal["show", "hide", "toggle", "only", "reset"] = Field(
         description="show, hide, toggle, only or reset the chosen widgets."
     )
-    widgets: list[Literal["kpis", "stores", "categories", "products"]] = Field(
+    widgets: list[
+        Literal[
+            "kpis",
+            "stores",
+            "categories",
+            "products",
+            "spend",
+            "stats",
+            "top_suppliers",
+            "store_categories",
+            "attention",
+            "recent",
+        ]
+    ] = Field(
         default_factory=list,
-        description="The widgets: kpis, stores, categories, products. Reset needs none.",
+        description=(
+            "The widgets: supplier — kpis, stores, categories, products; store — spend, "
+            "stats, top_suppliers, store_categories, attention, recent. Reset needs none."
+        ),
     )
 
 
@@ -107,8 +123,9 @@ DASHBOARD_TOOL: Final = ToolSpec(
     name=DASHBOARD,
     toolset=TOOLSET,
     description=(
-        "Show, hide, toggle, keep only or reset the widgets of the dashboard: kpis, stores, "
-        "categories and products. The cabinet changes them at once."
+        "Show, hide, toggle, keep only or reset the widgets of the dashboard: supplier — kpis, "
+        "stores, categories, products; store — spend, stats, top_suppliers, store_categories, "
+        "attention, recent. The cabinet changes them at once."
     ),
     input=DashboardInput,
     output=DashboardOutput,

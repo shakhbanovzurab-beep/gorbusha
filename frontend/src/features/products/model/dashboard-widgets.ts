@@ -1,4 +1,4 @@
-import type { AgentDashboardAction, DashboardWidgetKey } from "@/lib/agent-client-actions";
+import type { AgentDashboardAction } from "@/lib/agent-client-actions";
 
 /** Which dashboard widgets are on; the choice survives a reload in this browser. */
 export interface DashboardWidgets {
@@ -36,13 +36,16 @@ export function saveWidgets(widgets: DashboardWidgets) {
 }
 
 
-const KEYS: readonly DashboardWidgetKey[] = ["kpis", "stores", "categories", "products"];
+type SupplierWidgetKey = "kpis" | "stores" | "categories" | "products";
+const KEYS: readonly SupplierWidgetKey[] = ["kpis", "stores", "categories", "products"];
 
 /** Apply an agent's widget action to this browser's choice; the dashboard redraws. */
 export function applyDashboardAction(action: AgentDashboardAction): DashboardWidgets {
   const current = loadWidgets();
   const next = { ...current };
-  const chosen = action.widgets.filter((key): key is DashboardWidgetKey => KEYS.includes(key));
+  const chosen = action.widgets.filter((key): key is SupplierWidgetKey =>
+    (KEYS as readonly string[]).includes(key),
+  );
   if (action.action === "reset") {
     saveWidgets(DEFAULT_WIDGETS);
     return DEFAULT_WIDGETS;

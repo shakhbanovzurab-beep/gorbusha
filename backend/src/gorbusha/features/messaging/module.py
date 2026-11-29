@@ -6,6 +6,7 @@ from typing import Final
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.messaging.application.account_data import (
     MESSAGING_ACCOUNT_DATA,
     MessagingAccountData,
@@ -74,7 +75,13 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_message_attachment_router(messages, services.transactions, services.ports),
         ),
         ws_routers=(build_ws_router(services.sockets, sessions),),
-        agent_tools=messaging_tools(conversations, messages, services.ports, services.transactions),
+        agent_tools=messaging_tools(
+            conversations,
+            messages,
+            services.ports,
+            services.transactions,
+            ActionItems(services.effects, services.outbox),
+        ),
         task_handlers=task_handlers(releases),
         periodic_jobs=PERIODIC_JOBS,
         provides=(

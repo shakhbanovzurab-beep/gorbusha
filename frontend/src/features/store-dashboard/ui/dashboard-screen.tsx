@@ -1,11 +1,14 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+
+import { onAgentClientAction } from "@/lib/agent-client-actions";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 import { type StorePeriod, useStoreDashboard } from "../model/report";
+import { applyStoreDashboardAction, loadStoreWidgets, type StoreWidgets } from "../model/widgets";
 import { AttentionCard } from "./attention-card";
 import { CategoryCard } from "./category-card";
 import { DashboardStats } from "./dashboard-stats";
@@ -17,8 +20,17 @@ import { TopSuppliers } from "./top-suppliers";
 /** The shop's dashboard: purchasing volume, orders with suppliers and what needs attention today. */
 export function DashboardScreen() {
   const [period, setPeriod] = useState<StorePeriod>("90");
+  const [widgets, setWidgets] = useState<StoreWidgets>(() => loadStoreWidgets());
   const dashboard = useStoreDashboard(period);
   const tabs = <StorePeriodTabs value={period} onChange={setPeriod} />;
+
+  useEffect(
+    () =>
+      onAgentClientAction((action) => {
+        if (action.dashboard) setWidgets(applyStoreDashboardAction(action.dashboard));
+      }),
+    [],
+  );
 
   if (dashboard.isPending) {
     return (
@@ -44,15 +56,17 @@ export function DashboardScreen() {
 
   return (
     <Page tabs={tabs}>
-      <SpendCard report={dashboard.data} />
-      <DashboardStats report={dashboard.data} />
+      {widgets.spend ? <SpendCard report={dashboard.data} /> : null}
+      {widgets.stats ? <DashboardStats report={dashboard.data} /> : null}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <TopSuppliers report={dashboard.data} />
-        <CategoryCard report={dashboard.data} />
-        <AttentionCard report={dashboard.data} />
-        <div className="md:col-span-2">
-          <RecentOrders report={dashboard.data} />
-        </div>
+        {widgets.top_suppliers ? <TopSuppliers report={dashboard.data} /> : null}
+        {widgets.store_categories ? <CategoryCard report={dashboard.data} /> : null}
+        {widgets.attention ? <AttentionCard report={dashboard.data} /> : null}
+        {widgets.recent ? (
+          <div className="md:col-span-2">
+            <RecentOrders report={dashboard.data} />
+          </div>
+        ) : null}
       </div>
     </Page>
   );

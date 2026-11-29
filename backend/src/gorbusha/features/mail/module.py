@@ -9,6 +9,7 @@ import httpx
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.mail.application.mail import Mail, MailParts
 from gorbusha.features.mail.application.provisioning import MailboxProvisioner
 from gorbusha.features.mail.channels.agent_tools import MAIL_TOOLS, mail_tools
@@ -43,7 +44,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 build_mailbox_router(mailboxes, services.transactions, services.ports),
                 build_mail_router(mail, services.transactions, services.ports),
             ),
-            agent_tools=mail_tools(mail),
+            agent_tools=mail_tools(
+                mail, ActionItems(services.effects, services.outbox), services.transactions
+            ),
             provides=(MAILBOX_PROVISIONER.bind(mailboxes),),
         )
 

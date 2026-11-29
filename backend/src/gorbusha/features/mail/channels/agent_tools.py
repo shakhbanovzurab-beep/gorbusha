@@ -6,17 +6,27 @@ leaves the mail service.
 """
 
 from datetime import datetime, timedelta
-from typing import Final
+from http import HTTPStatus
+from typing import Final, cast
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, JsonValue
 
-from gorbusha.core.agent_tools.bindings import ReadTool
+from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool, WriteTool
 from gorbusha.core.agent_tools.context import ToolContext
-from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
-from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
+from gorbusha.core.agent_tools.results import (
+    PlannedEffect,
+    Preview,
+    ToolError,
+    ToolErrorCode,
+    ToolResult,
+)
+from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.features.mail.application.mail import Mail
+from gorbusha.features.mail.application.mail import FlagChange, Mail, SendRequest
+from gorbusha.features.mail.channels import agent_previews as words
 
 TOOLSET: Final = "mail"
 BUDGET: Final = 4_000
@@ -60,6 +70,47 @@ class ReadMailOutput(MailItem):
     attachments: list[str] = Field(description="The attachment filenames.")
 
 
+class ListFolders(Strict):
+    """The mailbox has no arguments here."""
+
+
+class FolderItem(BaseModel):
+    id: UUID = Field(description="The folder's id, for mail.move.")
+    name: str = Field(description="Its name.")
+    role: str = Field(description="Its role: inbox, sent, trash or another.")
+    unread: int = Field(description="Unread messages in it.")
+    total: int = Field(description="Messages in it.")
+
+
+class FoldersOutput(BaseModel):
+    folders: list[FolderItem] = Field(description="The mailbox's folders.")
+
+
+class SendMail(Strict):
+    to: list[str] = Field(min_length=1, max_length=50, description="Recipients' addresses.")
+    cc: list[str] = Field(default_factory=list, max_length=50, description="Copied addresses.")
+    subject: str = Field(min_length=1, max_length=1000, description="The subject.")
+    text: str = Field(min_length=1, max_length=200_000, description="The plain-text body.")
+    attachment_file_ids: list[UUID] = Field(
+        default_factory=list, max_length=20, description="The user's file ids to attach."
+    )
+
+
+class MoveMail(Strict):
+    message_id: UUID = Field(description="The message's id from mail.search.")
+    folder_id: UUID = Field(description="The target folder id from mail.folders.")
+
+
+class DeleteMail(Strict):
+    message_id: UUID = Field(description="The message's id from mail.search.")
+
+
+class MailWritten(BaseModel):
+    action: str = Field(description="send, move or delete.")
+    message_id: UUID | None = Field(description="The message touched, when there is one.")
+    folder_id: UUID | None = Field(description="The folder it moved to, when it moved.")
+
+
 SEARCH: Final = ToolSpec(
     name="mail.search",
     toolset=TOOLSET,
@@ -86,12 +137,77 @@ READ: Final = ToolSpec(
     result_budget=BUDGET,
     timeout=timedelta(seconds=8),
 )
-MAIL_TOOLS: Final = (SEARCH, READ)
+FOLDERS: Final = ToolSpec(
+    name="mail.folders",
+    toolset=TOOLSET,
+    description="List the mailbox's folders with their ids, roles and unread counts.",
+    input=ListFolders,
+    output=FoldersOutput,
+    effect=ToolEffect.READ,
+    result_budget=1_000,
+    timeout=timedelta(seconds=5),
+)
+SEND: Final = ToolSpec(
+    name="mail.send",
+    toolset=TOOLSET,
+    description=(
+        "Send an email from the account's mailbox, optionally with the user's files attached. "
+        "The person approves a card with the recipients, subject and body first."
+    ),
+    input=SendMail,
+    output=MailWritten,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.IRREVERSIBLE,
+    invalidates=("mail",),
+    result_budget=600,
+    timeout=timedelta(seconds=30),
+    previews=(words.MESSAGE,),
+)
+MOVE: Final = ToolSpec(
+    name="mail.move",
+    toolset=TOOLSET,
+    description=(
+        "Move one message to another folder. The person approves the card with the subject "
+        "and the folder first."
+    ),
+    input=MoveMail,
+    output=MailWritten,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.REVERSIBLE,
+    invalidates=("mail",),
+    result_budget=600,
+    timeout=timedelta(seconds=15),
+    previews=(words.MESSAGE,),
+)
+DELETE_MAIL: Final = ToolSpec(
+    name="mail.delete",
+    toolset=TOOLSET,
+    description=(
+        "Delete one message from the mailbox. The person approves the card with its subject "
+        "first."
+    ),
+    input=DeleteMail,
+    output=MailWritten,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.IRREVERSIBLE,
+    invalidates=("mail",),
+    result_budget=600,
+    timeout=timedelta(seconds=15),
+    previews=(words.MESSAGE,),
+)
+MAIL_TOOLS: Final = (SEARCH, READ, FOLDERS, SEND, MOVE, DELETE_MAIL)
 
 
-def mail_tools(
-    mail: Mail,
-) -> tuple[ReadTool[SearchMail, MailSearchOutput], ReadTool[ReadMail, ReadMailOutput]]:
+def _strings(data: dict[str, JsonValue], key: str) -> list[str]:
+    """A list parameter as strings; anything else is empty."""
+    raw = data.get(key)
+    return [str(item) for item in raw] if isinstance(raw, list) else []
+
+
+def mail_tools(  # noqa: C901, PLR0915 — three writes share one plan
+
+    mail: Mail, items: ActionItems, transactions: HomeTransactions
+) -> tuple[AgentTool, ...]:
     async def search(arguments: SearchMail, context: ToolContext) -> ToolResult[MailSearchOutput]:
         org = context.scope.org_id
         if org is None:
@@ -150,4 +266,119 @@ def mail_tools(
             )
         )
 
-    return (ReadTool(SEARCH, search), ReadTool(READ, read))
+    async def folders(arguments: ListFolders, context: ToolContext) -> ToolResult[FoldersOutput]:
+        del arguments
+        org = context.scope.org_id
+        if org is None:
+            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+        found = await mail.folders(context.scope.home, org)
+        return ToolResult(
+            FoldersOutput(
+                folders=[
+                    FolderItem(
+                        id=item.id, name=item.name, role=item.role,
+                        unread=item.unread, total=item.total,
+                    )
+                    for item in found
+                ]
+            )
+        )
+
+    async def plan(
+        arguments: SendMail | MoveMail | DeleteMail, context: ToolContext
+    ) -> PlannedEffect | ToolError:
+        org = context.scope.org_id
+        if org is None:
+            return ToolError(ToolErrorCode.FORBIDDEN)
+        if isinstance(arguments, SendMail):
+            action = "send"
+            subject, to, text = arguments.subject, ", ".join(arguments.to), arguments.text
+            data: dict[str, JsonValue] = {
+                "action": action, "subject": subject, "to": to, "text": text,
+                "to_addresses": cast(JsonValue, arguments.to),
+                "cc": cast(JsonValue, arguments.cc),
+                "file_ids": cast(JsonValue, [str(item) for item in arguments.attachment_file_ids]),
+            }
+            return PlannedEffect((to,), data, org_id=org)
+        try:
+            found = await mail.message(context.scope.home, org, arguments.message_id)
+        except AppError:
+            return ToolError(ToolErrorCode.NOT_FOUND)
+        subject = found.summary.subject
+        if isinstance(arguments, MoveMail):
+            action, folder, message_id = "move", str(arguments.folder_id), str(arguments.message_id)
+            data = {
+                "action": action, "subject": subject, "to": None, "text": None,
+                "message_id": message_id, "folder_id": folder,
+            }
+            return PlannedEffect((message_id,), data, org_id=org)
+        action, message_id = "delete", str(arguments.message_id)
+        data = {
+            "action": action, "subject": subject, "to": None, "text": None,
+            "message_id": message_id,
+        }
+        return PlannedEffect((message_id,), data, org_id=org)
+
+    async def preview(planned: PlannedEffect, context: ToolContext) -> Preview:
+        del context
+        data = dict(planned.data)
+        raw_text = data.get("text")
+        raw_to = data.get("to")
+        return Preview(
+            words.MESSAGE.key,
+            {
+                "action": str(data.get("action")),
+                "subject": str(data.get("subject")),
+                "to": raw_to if isinstance(raw_to, str) else None,
+                "text": raw_text if isinstance(raw_text, str) else None,
+            },
+        )
+
+    async def execute(
+        planned: PlannedEffect, context: ToolContext, key: str
+    ) -> ToolResult[MailWritten]:
+        org, user = context.scope.org_id, context.scope.user_id
+        if org is None or user is None:
+            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+        data = dict(planned.data)
+        action = str(data["action"])
+        message_id = None if data.get("message_id") is None else UUID(str(data["message_id"]))
+        folder_id = None if data.get("folder_id") is None else UUID(str(data["folder_id"]))
+        to = _strings(data, "to_addresses")
+        cc = _strings(data, "cc")
+        files = [UUID(item) for item in _strings(data, "file_ids")]
+        subject = str(data["subject"])
+        text = str(data.get("text") or "")
+
+        async with transactions.begin(context.scope) as session:
+
+            async def effect() -> MailWritten:
+                if action == "send":
+                    await mail.send(
+                        context.scope.home, org, user,
+                        SendRequest(tuple(to), tuple(cc), subject, text, None, tuple(files)),
+                    )
+                    return MailWritten(action="send", message_id=None, folder_id=None)
+                if action == "move" and message_id is not None and folder_id is not None:
+                    moved = await mail.move(context.scope.home, org, message_id, folder_id)
+                    return MailWritten(action="move", message_id=moved.id, folder_id=folder_id)
+                if message_id is None:
+                    raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
+                await mail.set_flags(
+                    context.scope.home, org, message_id, FlagChange(deleted=True)
+                )
+                return MailWritten(action="delete", message_id=message_id, folder_id=None)
+
+            outcome = await items.once(
+                session, (key, f"mail.{action}", 1), MailWritten, effect
+            )
+        return ToolResult(outcome)
+
+    return (
+        ReadTool(SEARCH, search),
+        ReadTool(READ, read),
+        ReadTool(FOLDERS, folders),
+        WriteTool(SEND, plan, preview, execute),
+        WriteTool(MOVE, plan, preview, execute),
+        WriteTool(DELETE_MAIL, plan, preview, execute),
+    )
