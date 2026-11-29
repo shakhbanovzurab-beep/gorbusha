@@ -6,17 +6,18 @@ through the Action Gateway: the card names the board and counts what will be add
 """
 
 import secrets
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from typing import Any, Final, cast
 from uuid import UUID
 
 from pydantic import BaseModel, Field, JsonValue
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.agent_tools.bindings import WriteTool
+from gorbusha.core.agent_tools.bindings import AgentTool, WriteTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import (
     PlannedEffect,
@@ -80,6 +81,28 @@ class DrawOutput(BaseModel):
     elements: int = Field(description="How many elements were added.")
 
 
+class RenameBoard(Strict):
+    """Arguments of renaming a board."""
+
+    board_id: UUID = Field(description="The board id from whiteboards.list.")
+    title: str = Field(min_length=1, max_length=120, description="Its new title.")
+
+
+class DeleteBoard(Strict):
+    """Arguments of deleting a board."""
+
+    board_id: UUID = Field(description="The board id from whiteboards.list.")
+
+
+class BoardChanged(BaseModel):
+    board_id: UUID = Field(description="The board that changed.")
+    title: str = Field(description="Its title now.")
+
+
+class BoardDeleted(BaseModel):
+    board_id: UUID = Field(description="The board that is gone.")
+
+
 DRAW: Final = ToolSpec(
     name="whiteboards.draw",
     toolset=TOOLSET,
@@ -96,7 +119,37 @@ DRAW: Final = ToolSpec(
     invalidates=("whiteboards",),
     previews=(words.DRAW,),
 )
-WHITEBOARDS_WRITES: Final = (DRAW,)
+RENAME_BOARD: Final = ToolSpec(
+    name="whiteboards.rename",
+    toolset=TOOLSET,
+    description=(
+        "Rename one of the user's whiteboards. The user approves the new title first."
+    ),
+    input=RenameBoard,
+    output=BoardChanged,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.REVERSIBLE,
+    result_budget=400,
+    timeout=timedelta(seconds=10),
+    invalidates=("whiteboards",),
+    previews=(words.CHANGE,),
+)
+DELETE_BOARD: Final = ToolSpec(
+    name="whiteboards.delete",
+    toolset=TOOLSET,
+    description=(
+        "Delete one of the user's whiteboards. The user approves a card with its title first."
+    ),
+    input=DeleteBoard,
+    output=BoardDeleted,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.IRREVERSIBLE,
+    result_budget=400,
+    timeout=timedelta(seconds=10),
+    invalidates=("whiteboards",),
+    previews=(words.CHANGE,),
+)
+WHITEBOARDS_WRITES: Final = (DRAW, RENAME_BOARD, DELETE_BOARD)
 
 
 def _access(context: ToolContext) -> Access | None:
@@ -216,8 +269,12 @@ class WhiteboardWrites:
         self._items = items
         self._ports = ports
 
-    def bound(self) -> tuple[WriteTool[DrawArgs, DrawOutput], ...]:
-        return (WriteTool(DRAW, self.plan, self.preview, self.execute),)
+    def bound(self) -> tuple[AgentTool, ...]:
+        return (
+            WriteTool(DRAW, self.plan, self.preview, self.execute),
+            WriteTool(RENAME_BOARD, self.plan_rename, self.preview_change, self.execute_rename),
+            WriteTool(DELETE_BOARD, self.plan_delete, self.preview_change, self.execute_delete),
+        )
 
     async def plan(self, arguments: DrawArgs, context: ToolContext) -> PlannedEffect | ToolError:
         access = await board_access(
@@ -326,6 +383,124 @@ class WhiteboardWrites:
                     session, (key, DRAW.name, 1), DrawOutput, lambda: effect(session)
                 )
                 return ToolResult(outcome)
+        except AppError as error:
+            return ToolResult.failed(
+                ToolErrorCode.NOT_FOUND
+                if error.status == HTTPStatus.NOT_FOUND
+                else ToolErrorCode.FAILED
+            )
+
+    async def plan_rename(
+        self, arguments: RenameBoard, context: ToolContext
+    ) -> PlannedEffect | ToolError:
+        title = " ".join(arguments.title.split())
+        if not title:
+            return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "title"})
+        access = await board_access(
+            self._transactions, self._ports, self._boards, context, arguments.board_id
+        )
+        if access is None:
+            return ToolError(ToolErrorCode.FORBIDDEN)
+        try:
+            await self._boards.read(access, arguments.board_id)
+        except AppError:
+            return ToolError(ToolErrorCode.NOT_FOUND)
+        data = {
+            "account_id": None if access.account_id is None else str(access.account_id),
+            "title": title,
+        }
+        return PlannedEffect((str(arguments.board_id),), data, org_id=access.account_id)
+
+    async def plan_delete(
+        self, arguments: DeleteBoard, context: ToolContext
+    ) -> PlannedEffect | ToolError:
+        access = await board_access(
+            self._transactions, self._ports, self._boards, context, arguments.board_id
+        )
+        if access is None:
+            return ToolError(ToolErrorCode.FORBIDDEN)
+        try:
+            await self._boards.read(access, arguments.board_id)
+        except AppError:
+            return ToolError(ToolErrorCode.NOT_FOUND)
+        data = {"account_id": None if access.account_id is None else str(access.account_id)}
+        return PlannedEffect((str(arguments.board_id),), data, org_id=access.account_id)
+
+    async def preview_change(self, planned: PlannedEffect, context: ToolContext) -> Preview:
+        board_id = UUID(planned.targets[0])
+        access = await board_access(
+            self._transactions, self._ports, self._boards, context, board_id
+        )
+        name = "…"
+        if access is not None:
+            with suppress(AppError):
+                name = (await self._boards.read(access, board_id)).title
+        action = "rename" if "title" in planned.data else "delete"
+        raw_title = planned.data.get("title")
+        return Preview(
+            words.CHANGE.key,
+            {
+                "action": action,
+                "name": name,
+                "title": raw_title if isinstance(raw_title, str) else None,
+            },
+        )
+
+    async def execute_rename(
+        self, planned: PlannedEffect, context: ToolContext, key: str
+    ) -> ToolResult[BoardChanged]:
+        user = context.scope.user_id
+        if user is None:
+            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+        account = planned.data.get("account_id")
+        account_id = None if account is None else UUID(str(account))
+        board_id = UUID(planned.targets[0])
+        title = str(planned.data["title"])
+
+        async def effect(session: AsyncSession) -> BoardChanged:
+            row = await self._board(session, Access(context.scope.home, user, account_id), board_id)
+            if row is None:
+                raise AppError("whiteboard_not_found", HTTPStatus.NOT_FOUND)
+            row.title = title
+            row.updated_at = datetime.now(UTC)
+            return BoardChanged(board_id=board_id, title=title)
+
+        return await self._once(context, key, RENAME_BOARD.name, BoardChanged, effect)
+
+    async def execute_delete(
+        self, planned: PlannedEffect, context: ToolContext, key: str
+    ) -> ToolResult[BoardDeleted]:
+        user = context.scope.user_id
+        if user is None:
+            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+        account = planned.data.get("account_id")
+        account_id = None if account is None else UUID(str(account))
+        board_id = UUID(planned.targets[0])
+
+        async def effect(session: AsyncSession) -> BoardDeleted:
+            row = await self._board(session, Access(context.scope.home, user, account_id), board_id)
+            if row is None:
+                raise AppError("whiteboard_not_found", HTTPStatus.NOT_FOUND)
+            await session.execute(delete(Whiteboard).where(Whiteboard.id == board_id))
+            return BoardDeleted(board_id=board_id)
+
+        return await self._once(context, key, DELETE_BOARD.name, BoardDeleted, effect)
+
+    async def _once[O: BaseModel](
+        self,
+        context: ToolContext,
+        key: str,
+        tool: str,
+        output: type[O],
+        effect: Callable[[AsyncSession], Awaitable[O]],
+    ) -> ToolResult[O]:
+        try:
+            scope = TenancyScope(context.scope.home, context.scope.user_id, context.scope.org_id)
+            async with self._transactions.begin(scope) as session:
+                outcome = await self._items.once(
+                    session, (key, tool, 1), output, lambda: effect(session)
+                )
+            return ToolResult(outcome)
         except AppError as error:
             return ToolResult.failed(
                 ToolErrorCode.NOT_FOUND

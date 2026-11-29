@@ -7,7 +7,12 @@ from typing import Final
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.whiteboards.application.boards import Whiteboards
-from gorbusha.features.whiteboards.channels.agent_draw import DRAW, WhiteboardWrites
+from gorbusha.features.whiteboards.channels.agent_draw import (
+    DELETE_BOARD,
+    DRAW,
+    RENAME_BOARD,
+    WhiteboardWrites,
+)
 from gorbusha.features.whiteboards.channels.agent_tools import BOARDS_TOOLS, whiteboard_tools
 from gorbusha.features.whiteboards.channels.http.boards import build_whiteboards_router
 from gorbusha.features.whiteboards.channels.live import SessionParts, WhiteboardSessions
@@ -41,5 +46,5 @@ WHITEBOARDS: Final = FeatureModule(
     name="whiteboards",
     build=build,
     models=(Whiteboard, Scene),
-    agent_tools=(*BOARDS_TOOLS, DRAW),
+    agent_tools=(*BOARDS_TOOLS, DRAW, RENAME_BOARD, DELETE_BOARD),
 )

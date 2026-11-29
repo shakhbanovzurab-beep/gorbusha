@@ -39,3 +39,50 @@ DRAW: Final = PreviewWording(
     },
     fields=(PreviewField("nodes", NODES), PreviewField("edges", EDGES)),
 )
+
+
+CHANGE_ACTION: Final = {
+    "rename": {
+        "en": "Rename", "ru": "Переименовать", "de": "Umbenennen", "fr": "Renommer",
+        "es": "Renombrar", "it": "Rinomina", "pt-BR": "Renomear", "nl": "Hernoemen",
+        "tr": "Yeniden adlandır", "ar": "إعادة تسمية", "hi": "नाम बदलें", "id": "Ganti nama",
+        "ja": "名前を変更", "ko": "이름 바꾸기", "vi": "Đổi tên", "zh-Hant": "重新命名",
+    },
+    "delete": {
+        "en": "Delete", "ru": "Удалить", "de": "Löschen", "fr": "Supprimer",
+        "es": "Eliminar", "it": "Elimina", "pt-BR": "Excluir", "nl": "Verwijderen",
+        "tr": "Sil", "ar": "حذف", "hi": "हटाएँ", "id": "Hapus", "ja": "削除",
+        "ko": "삭제", "vi": "Xóa", "zh-Hant": "刪除",
+    },
+}  # fmt: skip
+
+CHANGE: Final = PreviewWording(
+    key="agent.whiteboards.change",
+    params=("action", "name", "title"),
+    title={
+        "en": "{action} the board “{name}”", "ru": "{action} доску «{name}»",
+        "de": "{action} „{name}“", "fr": "{action} le tableau « {name} »",
+        "es": "{action} el tablero «{name}»", "it": "{action} la bacheca «{name}»",
+        "pt-BR": "{action} o quadro “{name}”", "nl": "{action} het bord ‘{name}’",
+        "tr": "“{name}” panosunu {action}", "ar": "{action} لوحة «{name}»",
+        "hi": "बोर्ड “{name}” को {action}", "id": "{action} papan “{name}”",
+        "ja": "ボード「{name}」を{action}", "ko": "보드 “{name}” {action}",
+        "vi": "{action} bảng “{name}”", "zh-Hant": "{action}看板「{name}」",
+    },
+    fields=(
+        PreviewField("action", {
+            "en": "Action", "ru": "Действие", "de": "Aktion", "fr": "Action", "es": "Acción",
+            "it": "Azione", "pt-BR": "Ação", "nl": "Actie", "tr": "İşlem", "ar": "الإجراء",
+            "hi": "क्रिया", "id": "Tindakan", "ja": "操作", "ko": "작업", "vi": "Hành động",
+            "zh-Hant": "動作",
+        }, CHANGE_ACTION),
+        PreviewField("title", {
+            "en": "New title", "ru": "Новое название", "de": "Neuer Titel",
+            "fr": "Nouveau titre", "es": "Nuevo título", "it": "Nuovo titolo",
+            "pt-BR": "Novo título", "nl": "Nieuwe titel", "tr": "Yeni başlık",
+            "ar": "العنوان الجديد", "hi": "नया शीर्षक", "id": "Judul baru",
+            "ja": "新しいタイトル", "ko": "새 제목", "vi": "Tiêu đề mới",
+            "zh-Hant": "新標題",
+        }),
+    ),
+)  # fmt: skip

@@ -33,13 +33,16 @@ from gorbusha.features.files.channels import agent_previews as words
 from gorbusha.features.files.channels.agent_tools import (
     DELETE,
     MOVE,
+    RENAME,
     SET_LEO_USE,
     DeletedFile,
     DeleteFile,
     FileMoved,
+    FileRenamed,
     LeoTarget,
     LeoUseSet,
     MoveFile,
+    RenameFile,
     SetLeoUse,
 )
 from gorbusha.features.files.domain.kinds import leo_readable
@@ -91,12 +94,14 @@ class FileWrites:
     ) -> tuple[
         WriteTool[SetLeoUse, LeoUseSet],
         WriteTool[MoveFile, FileMoved],
+        WriteTool[RenameFile, FileRenamed],
         WriteTool[DeleteFile, DeletedFile],
     ]:
-        """The three write tools."""
+        """The four write tools."""
         return (
             WriteTool(SET_LEO_USE, self.plan_leo_use, self.preview_leo_use, self.execute_leo_use),
             WriteTool(MOVE, self.plan_move, self.preview_move, self.execute_move),
+            WriteTool(RENAME, self.plan_rename, self.preview_rename, self.execute_rename),
             WriteTool(DELETE, self.plan_delete, self.preview_delete, self.execute_delete),
         )
 
@@ -191,6 +196,38 @@ class FileWrites:
             return FileMoved(file_id=file_id, folder_id=folder_id)
 
         return await self._apply(context, (key, MOVE.name), FileMoved, effect)
+
+    async def plan_rename(
+        self, arguments: RenameFile, context: ToolContext
+    ) -> PlannedEffect | ToolError:
+        """Freeze the file and its new name."""
+        name = arguments.name.strip()
+        if not name:
+            return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "name"})
+        if await self._file(context, arguments.file_id) is None:
+            return ToolError(ToolErrorCode.NOT_FOUND)
+        return PlannedEffect((str(arguments.file_id),), {"name": name})
+
+    async def preview_rename(self, planned: PlannedEffect, context: ToolContext) -> Preview:
+        """The card: the file's current and new names."""
+        name = await self._name(context, LeoTarget.FILE, UUID(planned.targets[0]))
+        return Preview(words.RENAME.key, {"name": name, "new_name": str(planned.data["name"])})
+
+    async def execute_rename(
+        self, planned: PlannedEffect, context: ToolContext, key: str
+    ) -> ToolResult[FileRenamed]:
+        """Rename the planned file only."""
+        principal = person(context)
+        file_id = UUID(planned.targets[0])
+        name = str(planned.data["name"])
+
+        async def effect(session: AsyncSession) -> FileRenamed:
+            await self._edits.edit(
+                session, principal, (file_id, FileChanges(name=name)), None
+            )
+            return FileRenamed(file_id=file_id, name=name)
+
+        return await self._apply(context, (key, RENAME.name), FileRenamed, effect)
 
     async def plan_delete(
         self, arguments: DeleteFile, context: ToolContext

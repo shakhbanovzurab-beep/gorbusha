@@ -177,6 +177,20 @@ class FileMoved(BaseModel):
     folder_id: UUID | None = Field(description="Its folder now; null at the root.")
 
 
+class RenameFile(Strict):
+    """Arguments of a rename."""
+
+    file_id: UUID = Field(description="The user's file to rename.")
+    name: str = Field(min_length=1, max_length=255, description="Its new name.")
+
+
+class FileRenamed(BaseModel):
+    """The file's new name."""
+
+    file_id: UUID = Field(description="The renamed file.")
+    name: str = Field(description="Its name now.")
+
+
 class DeleteFile(Strict):
     """Arguments of a deletion."""
 
@@ -259,6 +273,19 @@ MOVE: Final = ToolSpec(
     invalidates=FILES_DOMAIN,
     previews=(words.MOVE, words.MOVE_TO_ROOT),
 )
+RENAME: Final = ToolSpec(
+    name="files.rename",
+    toolset="files",
+    description=(
+        "Rename one of the user's own files. The user approves the new name first."
+    ),
+    input=RenameFile,
+    output=FileRenamed,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.REVERSIBLE,
+    invalidates=FILES_DOMAIN,
+    previews=(words.RENAME,),
+)
 DELETE: Final = ToolSpec(
     name="files.delete",
     toolset="files",
@@ -273,4 +300,4 @@ DELETE: Final = ToolSpec(
     invalidates=FILES_DOMAIN,
     previews=(words.DELETE,),
 )
-FILES_TOOLS: Final = (FOLDERS, SEARCH, READ, SET_LEO_USE, MOVE, DELETE)
+FILES_TOOLS: Final = (FOLDERS, SEARCH, READ, SET_LEO_USE, MOVE, RENAME, DELETE)

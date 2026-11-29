@@ -119,3 +119,23 @@ DELETE: Final = PreviewWording(
         "ja": "ファイル「{name}」を削除", "id": "Hapus file “{name}”",
     }),
 )  # fmt: skip
+
+
+RENAME: Final = PreviewWording(
+    key="agent.files.rename",
+    params=("name", "new_name"),
+    title=titled({
+        "en": "Rename “{name}” to “{new_name}”", "fr": "Renommer « {name} » en « {new_name} »",
+        "de": "„{name}“ in „{new_name}“ umbenennen", "ru": "Переименовать «{name}» в «{new_name}»",
+        "nl": "‘{name}’ hernoemen naar ‘{new_name}’", "it": "Rinomina «{name}» in «{new_name}»",
+        "es": "Renombrar «{name}» a «{new_name}»", "pt-BR": "Renomear “{name}” para “{new_name}”",
+        "ar": "إعادة تسمية «{name}» إلى «{new_name}»",
+        "tr": "“{name}” öğesini “{new_name}” olarak yeniden adlandır",
+        "ko": "“{name}”을(를) “{new_name}”(으)로 이름 바꾸기",
+        "hi": "“{name}” का नाम बदलकर “{new_name}” करें",
+        "vi": "Đổi tên “{name}” thành “{new_name}”",
+        "zh-Hant": "將「{name}」重新命名為「{new_name}」",
+        "ja": "「{name}」の名前を「{new_name}」に変更",
+        "id": "Ganti nama “{name}” menjadi “{new_name}”",
+    }),
+)  # fmt: skip
