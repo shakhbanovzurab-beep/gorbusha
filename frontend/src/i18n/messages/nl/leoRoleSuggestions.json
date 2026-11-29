@@ -1,0 +1,36 @@
+{
+  "supplier": {
+    "v1": {
+      "first": "Wat verkoopt het best?",
+      "second": "Welke winkels bestellen het meest?",
+      "third": "Welke producten raken op?"
+    },
+    "v2": {
+      "first": "Wat is de omzet deze maand?",
+      "second": "Wat is nu de moeite waard om te promoten?",
+      "third": "Welke bestellingen wachten op bevestiging?"
+    },
+    "v3": {
+      "first": "Vergelijk de omzet per categorie",
+      "second": "Welke winkels zijn gestopt met bestellen?",
+      "third": "Wat moet ik bijbestellen?"
+    }
+  },
+  "store": {
+    "v1": {
+      "first": "Wat moet ik bestellen?",
+      "second": "Bij welke leveranciers is inkopen het voordeligst?",
+      "third": "Wat verkoopt het best?"
+    },
+    "v2": {
+      "first": "Hoeveel hebben we aan inkoop uitgegeven?",
+      "second": "Welke bestellingen zijn nog onderweg?",
+      "third": "Waar zijn de laagste prijzen?"
+    },
+    "v3": {
+      "first": "Wat raakt op in het schap?",
+      "second": "Welke leveranciers zijn het betrouwbaarst?",
+      "third": "Vergelijk de omzet van de maand"
+    }
+  }
+}

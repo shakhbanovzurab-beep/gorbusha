@@ -1,0 +1,36 @@
+{
+  "supplier": {
+    "v1": {
+      "first": "Mặt hàng nào bán chạy nhất?",
+      "second": "Cửa hàng nào đặt hàng nhiều nhất?",
+      "third": "Sản phẩm nào sắp hết hàng?"
+    },
+    "v2": {
+      "first": "Doanh thu tháng này là bao nhiêu?",
+      "second": "Nên quảng bá gì vào lúc này?",
+      "third": "Đơn hàng nào đang chờ xác nhận?"
+    },
+    "v3": {
+      "first": "So sánh doanh số theo danh mục",
+      "second": "Cửa hàng nào đã ngừng đặt hàng?",
+      "third": "Tôi nên nhập thêm gì?"
+    }
+  },
+  "store": {
+    "v1": {
+      "first": "Tôi nên đặt hàng gì?",
+      "second": "Mua từ nhà cung cấp nào có lợi nhất?",
+      "third": "Mặt hàng nào bán chạy nhất?"
+    },
+    "v2": {
+      "first": "Chúng ta đã chi bao nhiêu cho mua hàng?",
+      "second": "Đơn hàng nào vẫn đang trên đường?",
+      "third": "Nơi nào có giá thấp nhất?"
+    },
+    "v3": {
+      "first": "Trên kệ đang thiếu gì?",
+      "second": "Nhà cung cấp nào đáng tin cậy nhất?",
+      "third": "So sánh doanh số tháng này"
+    }
+  }
+}

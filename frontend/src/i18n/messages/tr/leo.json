@@ -33,11 +33,6 @@
     "suggestionsLabel": "Öneriler"
   },
   "suggestions": {
-    "default": {
-      "first": "Günümü planla",
-      "second": "İlgilenmem gerekenleri özetle",
-      "third": "Hangi konularda yardım edebilirsin?"
-    },
     "hub": {
       "first": "Bu iş neden ilerlemiyor?",
       "second": "Son toplantıda ne değişti?",
@@ -47,11 +42,6 @@
       "first": "Fiyatlandırma konusunda ne karar verdik?",
       "second": "Burada gecikmiş hangi işlerim var?",
       "third": "Güvenlik politikamızı bul"
-    },
-    "productivity": {
-      "first": "Günümü planla",
-      "second": "Önce neye odaklanmalıyım?",
-      "third": "Haftamı özetle"
     },
     "mail": {
       "first": "Gelen kutumu özetle",
@@ -82,11 +72,6 @@
       "first": "Son dosyalarımı bul",
       "second": "En çok yeri ne kaplıyor?",
       "third": "Dosyalarımı düzenle"
-    },
-    "studio": {
-      "first": "Bir sistem mesajı yaz",
-      "second": "Kullanılabilir modelleri karşılaştır",
-      "third": "Bu istemi iyileştir"
     }
   },
   "composer": {

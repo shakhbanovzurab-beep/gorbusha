@@ -33,11 +33,6 @@
     "suggestionsLabel": "Vorschläge"
   },
   "suggestions": {
-    "default": {
-      "first": "Plane meinen Tag",
-      "second": "Fasse zusammen, worum ich mich kümmern muss",
-      "third": "Wobei kannst du mir helfen?"
-    },
     "hub": {
       "first": "Woran hakt es hier?",
       "second": "Was hat sich beim letzten Meeting geändert?",
@@ -47,11 +42,6 @@
       "first": "Was haben wir zur Preisgestaltung entschieden?",
       "second": "Was ist hier bei mir überfällig?",
       "third": "Finde unsere Sicherheitsrichtlinie"
-    },
-    "productivity": {
-      "first": "Plane meinen Tag",
-      "second": "Worauf soll ich mich zuerst konzentrieren?",
-      "third": "Fasse meine Woche zusammen"
     },
     "mail": {
       "first": "Fasse meinen Posteingang zusammen",
@@ -82,11 +72,6 @@
       "first": "Finde meine neuesten Dateien",
       "second": "Was belegt den meisten Speicherplatz?",
       "third": "Räume meine Dateien auf"
-    },
-    "studio": {
-      "first": "Schreibe eine Systemnachricht",
-      "second": "Vergleiche die verfügbaren Modelle",
-      "third": "Verbessere diesen Prompt"
     }
   },
   "composer": {

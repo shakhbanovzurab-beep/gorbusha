@@ -1,0 +1,36 @@
+{
+  "supplier": {
+    "v1": {
+      "first": "¿Qué se vende mejor?",
+      "second": "¿Qué tiendas hacen más pedidos?",
+      "third": "¿Qué productos se están agotando?"
+    },
+    "v2": {
+      "first": "¿Cuántos ingresos hay este mes?",
+      "second": "¿Qué conviene promocionar ahora?",
+      "third": "¿Qué pedidos esperan confirmación?"
+    },
+    "v3": {
+      "first": "Compara las ventas por categoría",
+      "second": "¿Qué tiendas han dejado de pedir?",
+      "third": "¿Qué debo reponer?"
+    }
+  },
+  "store": {
+    "v1": {
+      "first": "¿Qué debo pedir?",
+      "second": "¿Con qué proveedores conviene comprar?",
+      "third": "¿Qué se vende mejor?"
+    },
+    "v2": {
+      "first": "¿Cuánto gastamos en compras?",
+      "second": "¿Qué pedidos siguen en camino?",
+      "third": "¿Dónde están los precios más bajos?"
+    },
+    "v3": {
+      "first": "¿Qué se está agotando en la estantería?",
+      "second": "¿Qué proveedores son más fiables?",
+      "third": "Compara las ventas del mes"
+    }
+  }
+}

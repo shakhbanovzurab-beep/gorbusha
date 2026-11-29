@@ -1,0 +1,36 @@
+{
+  "supplier": {
+    "v1": {
+      "first": "What sells best?",
+      "second": "Which stores order most?",
+      "third": "Which products are running out?"
+    },
+    "v2": {
+      "first": "What is this month’s revenue?",
+      "second": "What is worth promoting now?",
+      "third": "Which orders await confirmation?"
+    },
+    "v3": {
+      "first": "Compare sales by category",
+      "second": "Which stores stopped ordering?",
+      "third": "What should I restock?"
+    }
+  },
+  "store": {
+    "v1": {
+      "first": "What should I order?",
+      "second": "Which suppliers are best value?",
+      "third": "What sells best?"
+    },
+    "v2": {
+      "first": "How much did we spend on purchases?",
+      "second": "Which orders are still on the way?",
+      "third": "Where are the lowest prices?"
+    },
+    "v3": {
+      "first": "What is running low on the shelf?",
+      "second": "Which suppliers are most reliable?",
+      "third": "Compare sales for the month"
+    }
+  }
+}

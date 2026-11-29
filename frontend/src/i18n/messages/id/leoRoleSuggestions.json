@@ -1,0 +1,36 @@
+{
+  "supplier": {
+    "v1": {
+      "first": "Apa yang paling laris?",
+      "second": "Toko mana yang paling sering memesan?",
+      "third": "Produk apa yang hampir habis?"
+    },
+    "v2": {
+      "first": "Berapa pendapatan bulan ini?",
+      "second": "Apa yang layak dipromosikan sekarang?",
+      "third": "Pesanan mana yang menunggu konfirmasi?"
+    },
+    "v3": {
+      "first": "Bandingkan penjualan per kategori",
+      "second": "Toko mana yang berhenti memesan?",
+      "third": "Apa yang perlu saya stok ulang?"
+    }
+  },
+  "store": {
+    "v1": {
+      "first": "Apa yang harus saya pesan?",
+      "second": "Pemasok mana yang paling hemat?",
+      "third": "Apa yang paling laris?"
+    },
+    "v2": {
+      "first": "Berapa yang kami belanjakan untuk pembelian?",
+      "second": "Pesanan mana yang masih dalam perjalanan?",
+      "third": "Di mana harga terendah?"
+    },
+    "v3": {
+      "first": "Apa yang hampir habis di rak?",
+      "second": "Pemasok mana yang paling andal?",
+      "third": "Bandingkan penjualan bulan ini"
+    }
+  }
+}

@@ -33,11 +33,6 @@
     "suggestionsLabel": "Saran"
   },
   "suggestions": {
-    "default": {
-      "first": "Rencanakan hari saya",
-      "second": "Ringkas hal yang perlu saya perhatikan",
-      "third": "Bisa bantu apa saja?"
-    },
     "hub": {
       "first": "Apa yang menghambat ini?",
       "second": "Apa yang berubah di rapat terakhir?",
@@ -47,11 +42,6 @@
       "first": "Apa yang kita putuskan tentang harga?",
       "second": "Tugas saya apa saja yang lewat tenggat di sini?",
       "third": "Cari kebijakan keamanan kita"
-    },
-    "productivity": {
-      "first": "Rencanakan hari saya",
-      "second": "Apa yang sebaiknya saya kerjakan dulu?",
-      "third": "Buat ringkasan minggu ini"
     },
     "mail": {
       "first": "Ringkas kotak masuk saya",
@@ -82,11 +72,6 @@
       "first": "Cari file terbaru saya",
       "second": "Apa yang paling banyak memakan ruang penyimpanan?",
       "third": "Rapikan file saya"
-    },
-    "studio": {
-      "first": "Tulis pesan sistem",
-      "second": "Bandingkan model yang tersedia",
-      "third": "Sempurnakan prompt ini"
     }
   },
   "composer": {

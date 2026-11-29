@@ -33,11 +33,6 @@
     "suggestionsLabel": "建議"
   },
   "suggestions": {
-    "default": {
-      "first": "幫我規劃今天",
-      "second": "幫我摘要需要留意的事",
-      "third": "你可以幫我做什麼？"
-    },
     "hub": {
       "first": "這件事卡在哪裡？",
       "second": "上次會議有哪些改變？",
@@ -47,11 +42,6 @@
       "first": "我們對定價做了什麼決定？",
       "second": "這裡有哪些我負責的事已逾期？",
       "third": "找出我們的資安政策"
-    },
-    "productivity": {
-      "first": "幫我規劃今天",
-      "second": "我該先處理什麼？",
-      "third": "幫我摘要這一週"
     },
     "mail": {
       "first": "幫我摘要收件匣",
@@ -82,11 +72,6 @@
       "first": "找出我最近的檔案",
       "second": "哪些檔案最佔空間？",
       "third": "幫我整理檔案"
-    },
-    "studio": {
-      "first": "幫我寫一則系統訊息",
-      "second": "比較可用的模型",
-      "third": "改善這個提示詞"
     }
   },
   "composer": {

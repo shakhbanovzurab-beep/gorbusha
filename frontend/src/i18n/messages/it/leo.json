@@ -33,11 +33,6 @@
     "suggestionsLabel": "Suggerimenti"
   },
   "suggestions": {
-    "default": {
-      "first": "Pianifica la mia giornata",
-      "second": "Cosa richiede la mia attenzione?",
-      "third": "In cosa puoi aiutarmi?"
-    },
     "hub": {
       "first": "Cosa sta bloccando i lavori?",
       "second": "Cos’è cambiato nell’ultima riunione?",
@@ -47,11 +42,6 @@
       "first": "Cosa abbiamo deciso sui prezzi?",
       "second": "Cosa ho in ritardo qui?",
       "third": "Trova la nostra policy di sicurezza"
-    },
-    "productivity": {
-      "first": "Pianifica la mia giornata",
-      "second": "Su cosa dovrei concentrarmi prima?",
-      "third": "Riassumi la mia settimana"
     },
     "mail": {
       "first": "Riassumi la mia posta in arrivo",
@@ -82,11 +72,6 @@
       "first": "Trova i miei file recenti",
       "second": "Cosa occupa più spazio?",
       "third": "Organizza i miei file"
-    },
-    "studio": {
-      "first": "Scrivi un messaggio di sistema",
-      "second": "Confronta i modelli disponibili",
-      "third": "Migliora questo prompt"
     }
   },
   "composer": {

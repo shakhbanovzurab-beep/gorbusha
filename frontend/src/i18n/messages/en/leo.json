@@ -33,11 +33,6 @@
     "suggestionsLabel": "Suggestions"
   },
   "suggestions": {
-    "default": {
-      "first": "Plan my day",
-      "second": "Summarize what needs my attention",
-      "third": "What can you help me with?"
-    },
     "hub": {
       "first": "What’s holding this up?",
       "second": "What changed at the last meeting?",
@@ -47,11 +42,6 @@
       "first": "What did we decide about pricing?",
       "second": "What’s overdue for me here?",
       "third": "Find our security policy"
-    },
-    "productivity": {
-      "first": "Plan my day",
-      "second": "What should I focus on first?",
-      "third": "Summarize my week"
     },
     "mail": {
       "first": "Summarize my inbox",
@@ -82,11 +72,6 @@
       "first": "Find my recent files",
       "second": "What’s taking up the most space?",
       "third": "Organize my files"
-    },
-    "studio": {
-      "first": "Write a system prompt",
-      "second": "Compare available models",
-      "third": "Improve this prompt"
     }
   },
   "composer": {

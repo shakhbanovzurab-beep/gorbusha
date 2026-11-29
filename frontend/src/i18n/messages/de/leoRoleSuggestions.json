@@ -1,0 +1,36 @@
+{
+  "supplier": {
+    "v1": {
+      "first": "Was verkauft sich am besten?",
+      "second": "Welche Geschäfte bestellen am meisten?",
+      "third": "Welche Produkte gehen zur Neige?"
+    },
+    "v2": {
+      "first": "Wie hoch ist der Umsatz diesen Monat?",
+      "second": "Was lohnt sich jetzt zu bewerben?",
+      "third": "Welche Bestellungen warten auf Bestätigung?"
+    },
+    "v3": {
+      "first": "Vergleiche den Umsatz nach Kategorien",
+      "second": "Welche Geschäfte haben aufgehört zu bestellen?",
+      "third": "Was sollte ich nachbestellen?"
+    }
+  },
+  "store": {
+    "v1": {
+      "first": "Was sollte ich bestellen?",
+      "second": "Bei welchen Lieferanten kaufe ich am günstigsten ein?",
+      "third": "Was verkauft sich am besten?"
+    },
+    "v2": {
+      "first": "Wie viel haben wir für Einkäufe ausgegeben?",
+      "second": "Welche Bestellungen sind noch unterwegs?",
+      "third": "Wo sind die niedrigsten Preise?"
+    },
+    "v3": {
+      "first": "Was geht im Regal zur Neige?",
+      "second": "Welche Lieferanten sind am zuverlässigsten?",
+      "third": "Vergleiche den Umsatz des Monats"
+    }
+  }
+}

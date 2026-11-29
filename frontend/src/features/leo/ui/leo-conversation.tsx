@@ -18,7 +18,15 @@ export function LeoConversation({
 }) {
   if (chat.loading) return <LeoConversationLoading />;
   if (chat.messages.length === 0) {
-    return <LeoEmptyState pathname={pathname} scope={place.scope} notice={place.notice} onSelect={chat.send} />;
+    return (
+      <LeoEmptyState
+        key={pathname}
+        pathname={pathname}
+        scope={place.scope}
+        notice={place.notice}
+        onSelect={chat.send}
+      />
+    );
   }
   return (
     <LeoMessageList

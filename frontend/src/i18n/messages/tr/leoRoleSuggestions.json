@@ -1,0 +1,36 @@
+{
+  "supplier": {
+    "v1": {
+      "first": "En çok ne satıyor?",
+      "second": "Hangi mağazalar en çok sipariş veriyor?",
+      "third": "Hangi ürünler tükeniyor?"
+    },
+    "v2": {
+      "first": "Bu ayın cirosu ne kadar?",
+      "second": "Şimdi neyi tanıtmak kârlı?",
+      "third": "Hangi siparişler için onay gerekiyor?"
+    },
+    "v3": {
+      "first": "Kategorilere göre satışları karşılaştır",
+      "second": "Hangi mağazalar sipariş vermeyi bıraktı?",
+      "third": "Stoğa ne eklemeliyim?"
+    }
+  },
+  "store": {
+    "v1": {
+      "first": "Ne sipariş etmeliyim?",
+      "second": "Hangi tedarikçilerden almak daha avantajlı?",
+      "third": "En çok ne satıyor?"
+    },
+    "v2": {
+      "first": "Alımlara ne kadar harcadık?",
+      "second": "Hangi siparişler hâlâ yolda?",
+      "third": "En düşük fiyatlar nerede?"
+    },
+    "v3": {
+      "first": "Rafta ne tükeniyor?",
+      "second": "Hangi tedarikçiler en güvenilir?",
+      "third": "Bu ayın satışlarını karşılaştır"
+    }
+  }
+}

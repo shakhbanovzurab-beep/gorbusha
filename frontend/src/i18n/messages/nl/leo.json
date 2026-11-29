@@ -33,11 +33,6 @@
     "suggestionsLabel": "Suggesties"
   },
   "suggestions": {
-    "default": {
-      "first": "Plan mijn dag",
-      "second": "Vat samen wat mijn aandacht nodig heeft",
-      "third": "Waarmee kun je me helpen?"
-    },
     "hub": {
       "first": "Waar loopt dit op vast?",
       "second": "Wat is er in de laatste vergadering veranderd?",
@@ -47,11 +42,6 @@
       "first": "Wat hebben we over de prijzen besloten?",
       "second": "Welke taken van mij zijn hier te laat?",
       "third": "Zoek ons beveiligingsbeleid"
-    },
-    "productivity": {
-      "first": "Plan mijn dag",
-      "second": "Waar moet ik me eerst op richten?",
-      "third": "Vat mijn week samen"
     },
     "mail": {
       "first": "Vat mijn inbox samen",
@@ -82,11 +72,6 @@
       "first": "Zoek mijn recente bestanden",
       "second": "Wat neemt de meeste ruimte in?",
       "third": "Orden mijn bestanden"
-    },
-    "studio": {
-      "first": "Schrijf een systeembericht",
-      "second": "Vergelijk de beschikbare modellen",
-      "third": "Verbeter deze prompt"
     }
   },
   "composer": {

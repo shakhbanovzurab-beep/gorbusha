@@ -33,11 +33,6 @@
     "suggestionsLabel": "Gợi ý"
   },
   "suggestions": {
-    "default": {
-      "first": "Giúp tôi lên kế hoạch cho hôm nay",
-      "second": "Tóm tắt những việc tôi cần chú ý",
-      "third": "Bạn có thể giúp tôi những gì?"
-    },
     "hub": {
       "first": "Việc này đang bị vướng ở đâu?",
       "second": "Cuộc họp gần nhất đã thay đổi những gì?",
@@ -47,11 +42,6 @@
       "first": "Chúng tôi đã quyết định gì về giá?",
       "second": "Ở đây tôi có việc gì quá hạn?",
       "third": "Tìm chính sách bảo mật của chúng tôi"
-    },
-    "productivity": {
-      "first": "Giúp tôi lên kế hoạch cho hôm nay",
-      "second": "Tôi nên tập trung vào việc gì trước?",
-      "third": "Tóm tắt tuần này của tôi"
     },
     "mail": {
       "first": "Tóm tắt hộp thư đến của tôi",
@@ -82,11 +72,6 @@
       "first": "Tìm các tệp gần đây của tôi",
       "second": "Cái gì đang chiếm nhiều dung lượng nhất?",
       "third": "Sắp xếp lại tệp của tôi"
-    },
-    "studio": {
-      "first": "Viết một câu lệnh hệ thống",
-      "second": "So sánh các mô hình hiện có",
-      "third": "Cải thiện câu lệnh này"
     }
   },
   "composer": {

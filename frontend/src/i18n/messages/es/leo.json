@@ -33,11 +33,6 @@
     "suggestionsLabel": "Sugerencias"
   },
   "suggestions": {
-    "default": {
-      "first": "Planifica mi día",
-      "second": "Resume lo que requiere mi atención",
-      "third": "¿En qué me puedes ayudar?"
-    },
     "hub": {
       "first": "¿Qué está frenando esto?",
       "second": "¿Qué cambió en la última reunión?",
@@ -47,11 +42,6 @@
       "first": "¿Qué decidimos sobre los precios?",
       "second": "¿Qué tengo vencido aquí?",
       "third": "Busca nuestra política de seguridad"
-    },
-    "productivity": {
-      "first": "Planifica mi día",
-      "second": "¿En qué debería concentrarme primero?",
-      "third": "Resume mi semana"
     },
     "mail": {
       "first": "Resume mi bandeja de entrada",
@@ -82,11 +72,6 @@
       "first": "Busca mis archivos recientes",
       "second": "¿Qué ocupa más espacio?",
       "third": "Organiza mis archivos"
-    },
-    "studio": {
-      "first": "Escribe un prompt del sistema",
-      "second": "Compara los modelos disponibles",
-      "third": "Mejora este prompt"
     }
   },
   "composer": {

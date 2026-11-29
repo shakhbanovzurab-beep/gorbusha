@@ -10,7 +10,14 @@ import { hourIn } from "@/i18n/calendar-days";
 import { cabinetTimeZone } from "@/i18n/time-zone";
 
 import { adminSuggestions, isAdminPath } from "../domain/admin-suggestions";
-import { dayPeriod, SUGGESTION_SLOTS, suggestionSet } from "../domain/suggestions";
+import {
+  dayPeriod,
+  nextRoleVariant,
+  ROLE_SUGGESTION_KEYS,
+  ROLE_VARIANTS,
+  SUGGESTION_SLOTS,
+  suggestionSet,
+} from "../domain/suggestions";
 
 // The hour depends on the viewer's clock, so the server renders a neutral fallback.
 const getHour = () => hourIn(Date.now(), cabinetTimeZone());
@@ -29,14 +36,22 @@ interface LeoEmptyStateProps {
 
 export function LeoEmptyState({ pathname, scope, notice, onSelect }: LeoEmptyStateProps) {
   const t = useTranslations("leo");
+  const roleT = useTranslations("leoRoleSuggestions");
   const hour = React.useSyncExternalStore<number | null>(subscribeToNothing, getHour, getServerHour);
   const greeting = hour === null ? t("welcome.hi") : t("welcome.greeting", { period: dayPeriod(hour) });
 
   // The admin panel is Russian only, so its questions aren't in the catalogs.
   const set = suggestionSet(pathname);
+  const role = set === "supplier" || set === "store" ? set : null;
+  // A supplier or a store opens Leo on a new three; the tab remembers which one it showed last.
+  const [variant] = React.useState(() => (role === null ? 0 : nextRoleVariant(role)));
+  const pageSet = set as Exclude<ReturnType<typeof suggestionSet>, "supplier" | "store">;
+  const variantNumber = ((variant % ROLE_VARIANTS) + 1) as 1 | 2 | 3;
   const suggestions = isAdminPath(pathname)
     ? adminSuggestions(pathname)
-    : SUGGESTION_SLOTS.map((slot) => t(`suggestions.${set}.${slot}`));
+    : role === null
+      ? SUGGESTION_SLOTS.map((slot) => t(`suggestions.${pageSet}.${slot}`))
+      : ROLE_SUGGESTION_KEYS[role][variantNumber].map((key) => roleT(key));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-end gap-6 overflow-y-auto px-4 pt-8 pb-2 group-data-[expanded=true]/leo:mx-auto group-data-[expanded=true]/leo:w-full group-data-[expanded=true]/leo:max-w-3xl group-data-[expanded=true]/leo:justify-center">
