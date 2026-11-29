@@ -228,3 +228,24 @@ MOVE: Final = PreviewWording(
     }),
     fields=(PreviewField("board", BOARD), PreviewField("column", COLUMN)),
 )  # fmt: skip
+
+
+TASK: Final[Localized] = {
+    "en": "Task", "fr": "Tâche", "de": "Aufgabe", "ru": "Задача", "nl": "Taak",
+    "it": "Attività", "es": "Tarea", "pt-BR": "Tarefa", "ar": "المهمة", "tr": "Görev",
+    "ko": "작업", "hi": "टास्क", "vi": "Công việc", "zh-Hant": "任務", "ja": "タスク",
+    "id": "Tugas",
+}  # fmt: skip
+
+DELETE_MANY: Final = PreviewWording(
+    key="agent.tasks.delete",
+    params=("count", "first"),
+    title={
+        "en": "Delete tasks", "ru": "Удалить задачи", "de": "Aufgaben löschen",
+        "fr": "Supprimer des tâches", "es": "Eliminar tareas", "it": "Elimina attività",
+        "pt-BR": "Excluir tarefas", "nl": "Taken verwijderen", "tr": "Görevleri sil",
+        "ar": "حذف المهام", "hi": "टास्क हटाएँ", "id": "Hapus tugas", "ja": "タスクを削除",
+        "ko": "작업 삭제", "vi": "Xóa công việc", "zh-Hant": "刪除任務",
+    },
+    fields=(PreviewField("count", TASKS), PreviewField("first", TASK)),
+)  # fmt: skip

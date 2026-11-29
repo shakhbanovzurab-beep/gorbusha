@@ -230,35 +230,54 @@ class TaskWrites:
 
     async def delete(self, principal: Principal, task_ids: Sequence[UUID]) -> None:
         """Delete the tasks, all or none; each one the person may delete."""
+        org_id = await self.delete_org(principal, task_ids)
+        async with self._transactions.begin(scope_in(principal, org_id)) as session:
+            await self.delete_in(session, principal, task_ids, org_id)
+        await self.release(principal, org_id)
+
+    async def delete_org(
+        self, principal: Principal, task_ids: Sequence[UUID]
+    ) -> UUID | None:
+        """The one workspace the tasks belong to, or None for personal tasks."""
         spaces = await self._scoping.spaces_of(principal, task_ids)
         workspaces = spaces - {None}
         if len(workspaces) > 1:
             raise AppError("validation_error", HTTPStatus.UNPROCESSABLE_CONTENT)
-        org_id = next(iter(workspaces), None)
+        return next(iter(workspaces), None)
+
+    async def delete_in(
+        self,
+        session: AsyncSession,
+        principal: Principal,
+        task_ids: Sequence[UUID],
+        org_id: UUID | None,
+    ) -> None:
+        """Delete the tasks in the already-open transaction of their space."""
         readable = self._ports.get(ACCESS_POLICY).readable(TASK_RESOURCE, Viewer(principal.user_id))
         now = self._clock()
-        async with self._transactions.begin(scope_in(principal, org_id)) as session:
-            await lock_boards_of(session, principal.user_id, task_ids)
-            rows = (
-                await session.scalars(
-                    select(TaskRecord)
-                    .where(TaskRecord.id.in_(list(task_ids)), readable)
-                    .order_by(TaskRecord.id)
-                    .with_for_update()
-                )
-            ).all()
-            if len(rows) != len(set(task_ids)):
-                raise AppError("task_not_found", HTTPStatus.NOT_FOUND)
-            context = await context_of(session, self._ports, principal.user_id, rows)
-            if not all(may_delete(row, principal.user_id, context.roles) for row in rows):
-                raise AppError("task_not_deletable", HTTPStatus.FORBIDDEN)
-            await raise_revisions(session, principal.user_id, [row.id for row in rows], now)
-            meetings = {row.source_meeting_id for row in rows if row.source_meeting_id}
-            await touch_sets(session, meetings, now)
-            for row in rows:
-                await self._outbox.add(session, deleted_of(row))
-                await session.delete(row)
-        # Объекты вложений удалённых задач возвращаются files после коммита (ADR 0064).
+        await lock_boards_of(session, principal.user_id, task_ids)
+        rows = (
+            await session.scalars(
+                select(TaskRecord)
+                .where(TaskRecord.id.in_(list(task_ids)), readable)
+                .order_by(TaskRecord.id)
+                .with_for_update()
+            )
+        ).all()
+        if len(rows) != len(set(task_ids)):
+            raise AppError("task_not_found", HTTPStatus.NOT_FOUND)
+        context = await context_of(session, self._ports, principal.user_id, rows)
+        if not all(may_delete(row, principal.user_id, context.roles) for row in rows):
+            raise AppError("task_not_deletable", HTTPStatus.FORBIDDEN)
+        await raise_revisions(session, principal.user_id, [row.id for row in rows], now)
+        meetings = {row.source_meeting_id for row in rows if row.source_meeting_id}
+        await touch_sets(session, meetings, now)
+        for row in rows:
+            await self._outbox.add(session, deleted_of(row))
+            await session.delete(row)
+
+    async def release(self, principal: Principal, org_id: UUID | None) -> None:
+        """Return the deleted tasks' attachments to files after the commit."""
         await self._releases.owner(scope_in(principal, None))
         if org_id is not None:
             await self._releases.owner(scope_in(principal, org_id))

@@ -22,6 +22,7 @@ from gorbusha.core.idempotency.metrics import EffectKeyMetrics
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.module import NOTES
 from gorbusha.features.tasks.application.task_edits import TaskEdits
+from gorbusha.features.tasks.application.task_reads import TaskReads
 from gorbusha.features.tasks.application.task_writes import TaskWrites
 from gorbusha.features.tasks.channels.agent_task_changes import TaskChanges
 from gorbusha.features.tasks.channels.agent_task_creates import TaskCreates
@@ -62,7 +63,11 @@ def writes(bench: TaskBench) -> Writes:
     task_writes = TaskWrites(transactions, bench.ports, (OUTBOX, ledger), bench.clock)
     edits = TaskEdits(transactions, bench.ports, OUTBOX, bench.clock)
     return Writes(
-        TaskCreates(transactions, (task_writes, items), bench.clock),
+        TaskCreates(
+            transactions,
+            (task_writes, items, TaskReads(transactions, bench.ports)),
+            bench.clock,
+        ),
         TaskChanges(transactions, bench.ports, (edits, items), bench.clock),
     )
 

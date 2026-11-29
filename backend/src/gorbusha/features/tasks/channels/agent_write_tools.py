@@ -179,3 +179,26 @@ MOVE: Final = write_spec(
     (Reversibility.REVERSIBLE, (words.MOVE,)),
 )
 WRITE_TOOLS: Final = (CREATE, UPDATE, COMPLETE, MOVE)
+
+
+class DeleteTasks(Strict):
+    """The tasks to delete, 1 to 20."""
+
+    task_ids: list[UUID] = Field(
+        min_length=1, max_length=BATCH_MAX, description="The tasks to delete, 1 to 20."
+    )
+
+
+class TasksDeleted(BaseModel):
+    """The tasks that are gone."""
+
+    task_ids: list[UUID] = Field(description="The deleted tasks.")
+
+
+DELETE_TASKS: Final = write_spec(
+    "tasks.delete",
+    "Delete 1–20 tasks the user may delete. All go in one card; one they may not delete "
+    "refuses the whole batch before approval.",
+    (DeleteTasks, TasksDeleted),
+    (Reversibility.IRREVERSIBLE, (words.DELETE_MANY,)),
+)

@@ -40,7 +40,7 @@ from gorbusha.features.tasks.channels.agent_task_changes import TaskChanges
 from gorbusha.features.tasks.channels.agent_task_creates import TaskCreates
 from gorbusha.features.tasks.channels.agent_tool_reads import agent_tools
 from gorbusha.features.tasks.channels.agent_tools import READ_TOOLS
-from gorbusha.features.tasks.channels.agent_write_tools import WRITE_TOOLS
+from gorbusha.features.tasks.channels.agent_write_tools import DELETE_TASKS, WRITE_TOOLS
 from gorbusha.features.tasks.channels.http.attachments import build_attachments_router
 from gorbusha.features.tasks.channels.http.board_parts import build_board_parts_router
 from gorbusha.features.tasks.channels.http.boards import build_boards_router
@@ -122,7 +122,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         subscriptions=subscriptions(ports),
         agent_tools=(
             *agent_tools(LeoReads(transactions, ports)),
-            TaskCreates(transactions, (writes, items)).bound(),
+            *TaskCreates(transactions, (writes, items, reads)).bound(),
             *TaskChanges(transactions, ports, (edits, items)).bound(),
             *BoardTools(board_work, (boards[0], ports, releases)).bound(),
             *ColumnTools(board_work).bound(),
@@ -159,5 +159,5 @@ TASKS = FeatureModule(
     events=(TaskAssigned, TaskDueChanged, TaskCompleted, TaskReopened, TaskDeleted),
     account_data=(ACCOUNT_DATA,),
     shareable=(TASK_RESOURCE,),
-    agent_tools=(*READ_TOOLS, *WRITE_TOOLS, *BOARD_TOOLS),
+    agent_tools=(*READ_TOOLS, *WRITE_TOOLS, DELETE_TASKS, *BOARD_TOOLS),
 )

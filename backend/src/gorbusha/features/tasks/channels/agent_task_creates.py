@@ -31,14 +31,18 @@ from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.tasks.application.leo_writes import LeoBatch, checked_batch, make_batch
 from gorbusha.features.tasks.application.scoping import scope_in
+from gorbusha.features.tasks.application.task_reads import TaskReads
 from gorbusha.features.tasks.application.task_writes import NewTask, TaskWrites
 from gorbusha.features.tasks.channels import agent_previews as words
 from gorbusha.features.tasks.channels.agent_tool_errors import person, tool_error
 from gorbusha.features.tasks.channels.agent_write_tools import (
     CREATE,
+    DELETE_TASKS,
     CreateTasks,
+    DeleteTasks,
     TaskDraftArgs,
     TasksCreated,
+    TasksDeleted,
 )
 from gorbusha.features.tasks.domain.chat_source import ChatOrigin, Messenger
 from gorbusha.features.tasks.domain.tasks import Assignee, Priority
@@ -147,16 +151,24 @@ class TaskCreates:
     def __init__(
         self,
         transactions: HomeTransactions,
-        services: tuple[TaskWrites, ActionItems],
+        services: tuple[TaskWrites, ActionItems, TaskReads],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
-        self._writes, self._items = services
+        self._writes, self._items, self._reads = services
         self._clock = clock
 
-    def bound(self) -> WriteTool[CreateTasks, TasksCreated]:
-        """The tool."""
-        return WriteTool(CREATE, self.plan, self.preview, self.execute)
+    def bound(
+        self,
+    ) -> tuple[
+        WriteTool[CreateTasks, TasksCreated],
+        WriteTool[DeleteTasks, TasksDeleted],
+    ]:
+        """The two write tools."""
+        return (
+            WriteTool(CREATE, self.plan, self.preview, self.execute),
+            WriteTool(DELETE_TASKS, self.plan_delete, self.preview_delete, self.execute_delete),
+        )
 
     async def plan(self, args: CreateTasks, context: ToolContext) -> PlannedEffect | ToolError:
         """The batch the model asks for, checked whole; never from a chat."""
@@ -228,3 +240,60 @@ class TaskCreates:
             )
             return ToolResult.failed(ToolErrorCode.FAILED, reason="database")
         return ToolResult(outcome)
+
+    async def plan_delete(
+        self, args: DeleteTasks, context: ToolContext
+    ) -> PlannedEffect | ToolError:
+        """Freeze the tasks to delete and the one space they share."""
+        principal = person(context)
+        ids = list(dict.fromkeys(args.task_ids))
+        try:
+            org_id = await self._writes.delete_org(principal, ids)
+            titles = [(await self._reads.detail(principal, task_id)).card.title for task_id in ids]
+        except AppError as error:
+            return tool_error(error)
+        data: dict[str, JsonValue] = {
+            "ids": [str(task_id) for task_id in ids],
+            "count": len(ids),
+            "first": titles[0] if titles else "",
+            "workspace_id": None if org_id is None else str(org_id),
+        }
+        return PlannedEffect(tuple(str(task_id) for task_id in ids), data, org_id=org_id)
+
+    async def preview_delete(self, planned: PlannedEffect, context: ToolContext) -> Preview:
+        del context
+        data = dict(planned.data)
+        raw_first = data.get("first")
+        return Preview(
+            words.DELETE_MANY.key,
+            {
+                "count": int(str(data.get("count") or 0)),
+                "first": raw_first if isinstance(raw_first, str) else None,
+            },
+        )
+
+    async def execute_delete(
+        self, planned: PlannedEffect, context: ToolContext, key: str
+    ) -> ToolResult[TasksDeleted]:
+        """Delete the planned tasks, all or none, once per key."""
+        principal = person(context)
+        ids = [UUID(target) for target in planned.targets]
+        raw = planned.data.get("workspace_id")
+        org_id = None if raw is None else UUID(str(raw))
+        try:
+            async with self._transactions.begin(scope_in(principal, org_id)) as session:
+
+                async def effect() -> TasksDeleted:
+                    await self._writes.delete_in(session, principal, ids, org_id)
+                    return TasksDeleted(task_ids=ids)
+
+                outcome = await self._items.once(
+                    session, (key, DELETE_TASKS.name, len(ids)), TasksDeleted, effect
+                )
+        except AppError as error:
+            return ToolResult(error=tool_error(error))
+        except SQLAlchemyError:
+            return ToolResult.failed(ToolErrorCode.FAILED, reason="database")
+        await self._writes.release(principal, org_id)
+        return ToolResult(outcome)
+
