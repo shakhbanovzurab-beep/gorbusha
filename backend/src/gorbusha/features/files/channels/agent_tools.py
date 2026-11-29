@@ -12,7 +12,7 @@ from enum import StrEnum
 from typing import Final, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
@@ -94,6 +94,14 @@ class ReadFile(Strict):
     file_id: UUID = Field(description="The id of a file found by files.search.")
 
 
+class TableRows(BaseModel):
+    """The first rows of a table as typed columns and rows, ready for a chart."""
+
+    columns: list[str] = Field(description="The column names in order.")
+    rows: list[dict[str, JsonValue]] = Field(description="Up to 50 data rows as objects.")
+    truncated: bool = Field(description="Whether the file has more rows than were returned.")
+
+
 class ExcerptGap(StrEnum):
     """Why a digest has no text."""
 
@@ -115,6 +123,10 @@ class FileDigest(BaseModel):
     excerpt_truncated: bool = Field(description="Whether the file goes on after the excerpt.")
     no_excerpt: ExcerptGap | None = Field(
         description="Why there is no excerpt: not_text means only plain-text files are quoted."
+    )
+    table: TableRows | None = Field(
+        default=None,
+        description="The first table of a CSV or spreadsheet, typed for analytics.chart.",
     )
 
 
@@ -193,8 +205,8 @@ SEARCH: Final = ToolSpec(
     name="files.search",
     toolset="files",
     description=(
-        "Find files the user may read — their own and those shared with them in a workspace — "
-        "by part of the file's name. Use it before reading, moving or deleting a file."
+        "Find files the user may read by part of the name. Use it before reading, moving or "
+        "deleting a file."
     ),
     input=SearchFiles,
     output=FoundFiles,
@@ -209,9 +221,8 @@ READ: Final = ToolSpec(
     name="files.read",
     toolset="files",
     description=(
-        "Read a file's facts and, for a plain-text or office document (txt, md, csv, json, "
-        "docx, xlsx, pptx, pdf, rtf), the start of its text. Other files are found through "
-        "knowledge search once Leo uses them."
+        "Read a file's facts and the start of its text (text, office or PDF). A CSV or "
+        "spreadsheet also returns its first table as typed rows for analytics.chart."
     ),
     input=ReadFile,
     output=FileDigest,

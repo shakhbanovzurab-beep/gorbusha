@@ -178,6 +178,19 @@
   },
   "chart": {
     "showTable": "Hiển thị dạng bảng",
-    "showChart": "Hiển thị dạng biểu đồ"
+    "showChart": "Hiển thị dạng biểu đồ",
+    "noData": "Không đủ dữ liệu cho biểu đồ này",
+    "stat": {
+      "min": "tối thiểu",
+      "median": "trung vị",
+      "max": "tối đa",
+      "open": "mở",
+      "high": "cao",
+      "low": "thấp",
+      "close": "đóng",
+      "start": "bắt đầu",
+      "end": "kết thúc",
+      "days": "ngày"
+    }
   }
 }

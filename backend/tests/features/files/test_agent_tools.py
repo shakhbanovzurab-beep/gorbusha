@@ -216,6 +216,7 @@ async def test_the_digest_reads_an_office_document_as_text(file_bench: FileBench
     who = person(Home.RU, uuid.uuid4())
     book = Workbook()
     sheet = book.active
+    assert sheet is not None
     sheet.append(["Товар", "Цена"])
     sheet.append(["Ноутбук", 120000])
     stream = io.BytesIO()
@@ -246,3 +247,31 @@ async def test_folders_are_listed_by_name_for_moves(file_bench: FileBench) -> No
         (research.id, "Research", False)
     ]
     assert found.output.more is False
+
+
+async def test_a_spreadsheet_digest_carries_typed_rows_for_a_chart(file_bench: FileBench) -> None:
+    who, stranger = person(Home.RU, uuid.uuid4()), person(Home.RU, uuid.uuid4())
+    book = Workbook()
+    sheet = book.active
+    assert sheet is not None
+    sheet.title = "Продажи"
+    sheet.append(["Месяц", "Выручка", "Заказы"])
+    sheet.append(["2026-01", 120000, 4])
+    sheet.append(["2026-02", 180000, 7])
+    data = io.BytesIO()
+    book.save(data)
+    uploaded = await file_bench.file(who, "Продажи.xlsx", data.getvalue())
+    reads = file_bench.reads
+
+    read = (await reads.read(ReadFile(file_id=uploaded.id), context(who))).output
+    foreign = await reads.read(ReadFile(file_id=uploaded.id), context(stranger))
+
+    assert read is not None
+    assert read.table is not None
+    assert (read.table.columns, read.table.truncated) == (
+        ["Месяц", "Выручка", "Заказы"],
+        False,
+    )
+    assert read.table.rows[0] == {"Месяц": "2026-01", "Выручка": 120000, "Заказы": 4}
+    assert foreign.error is not None
+    assert foreign.error.code is ToolErrorCode.NOT_FOUND

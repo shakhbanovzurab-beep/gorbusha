@@ -20,7 +20,28 @@ MAX_ROWS: Final = 100
 MIN_ROWS: Final = 2
 SPEC_FIELD: Final = "spec"
 
-type Shape = Literal["bar", "line"]
+type Shape = Literal[
+    "line",
+    "bar",
+    "scatter",
+    "area",
+    "stacked_bar",
+    "histogram",
+    "box",
+    "heatmap",
+    "correlation",
+    "bubble",
+    "pie",
+    "treemap",
+    "waterfall",
+    "funnel",
+    "sankey",
+    "radar",
+    "candlestick",
+    "gantt",
+    "violin",
+    "contour",
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,7 +66,8 @@ def chart(
         return ()
     shape, x, series = drawn
     spec: dict[str, JsonValue] = {
-        "shape": shape, "x": x, "stacked": stacked,
+        "shape": shape, "x": x, "stacked": stacked, "donut": False,
+        "orientation": "vertical", "bins": 12, "size": None, "fields": {},
         "series": [{"key": item.key, "label": item.label} for item in series],
         "rows": [dict(row) for row in rows[:MAX_ROWS]],
     }  # fmt: skip

@@ -178,6 +178,19 @@
   },
   "chart": {
     "showTable": "표로 보기",
-    "showChart": "그래프로 보기"
+    "showChart": "그래프로 보기",
+    "noData": "이 차트에 충분한 데이터가 없습니다",
+    "stat": {
+      "min": "최소",
+      "median": "중앙값",
+      "max": "최대",
+      "open": "시가",
+      "high": "고가",
+      "low": "저가",
+      "close": "종가",
+      "start": "시작",
+      "end": "종료",
+      "days": "일"
+    }
   }
 }

@@ -178,6 +178,19 @@
   },
   "chart": {
     "showTable": "Show as table",
-    "showChart": "Show as chart"
+    "showChart": "Show as chart",
+    "noData": "Not enough data for this chart",
+    "stat": {
+      "min": "min",
+      "median": "median",
+      "max": "max",
+      "open": "open",
+      "high": "high",
+      "low": "low",
+      "close": "close",
+      "start": "start",
+      "end": "end",
+      "days": "days"
+    }
   }
 }

@@ -178,6 +178,19 @@
   },
   "chart": {
     "showTable": "以表格顯示",
-    "showChart": "以圖表顯示"
+    "showChart": "以圖表顯示",
+    "noData": "此圖表的資料不足",
+    "stat": {
+      "min": "最小",
+      "median": "中位數",
+      "max": "最大",
+      "open": "開盤",
+      "high": "最高",
+      "low": "最低",
+      "close": "收盤",
+      "start": "開始",
+      "end": "結束",
+      "days": "天"
+    }
   }
 }

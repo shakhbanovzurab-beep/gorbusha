@@ -35353,23 +35353,90 @@
         "title": "ChartSeriesOut",
         "description": "One series of a chart: the rows' column it reads, and its label."
       },
+      "ChartShape": {
+        "type": "string",
+        "enum": [
+          "line",
+          "bar",
+          "scatter",
+          "area",
+          "stacked_bar",
+          "histogram",
+          "box",
+          "heatmap",
+          "correlation",
+          "bubble",
+          "pie",
+          "treemap",
+          "waterfall",
+          "funnel",
+          "sankey",
+          "radar",
+          "candlestick",
+          "gantt",
+          "violin",
+          "contour"
+        ]
+      },
       "ChartSpecOut": {
         "properties": {
           "shape": {
-            "type": "string",
-            "enum": [
-              "bar",
-              "line"
-            ],
-            "title": "Shape"
+            "$ref": "#/components/schemas/ChartShape"
           },
           "x": {
-            "type": "string",
-            "title": "X"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X",
+            "description": "The x, category or date column; null when not needed."
           },
           "stacked": {
             "type": "boolean",
-            "title": "Stacked"
+            "title": "Stacked",
+            "default": false
+          },
+          "donut": {
+            "type": "boolean",
+            "title": "Donut",
+            "default": false
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "vertical",
+              "horizontal"
+            ],
+            "title": "Orientation",
+            "default": "vertical"
+          },
+          "bins": {
+            "type": "integer",
+            "title": "Bins",
+            "default": 12
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Fields",
+            "description": "Special columns by role: open/high/low/close, source/target/value, label/start/end or x/y/value."
           },
           "series": {
             "items": {
@@ -35408,11 +35475,16 @@
           "shape",
           "x",
           "stacked",
+          "donut",
+          "orientation",
+          "bins",
+          "size",
+          "fields",
           "series",
           "rows"
         ],
         "title": "ChartSpecOut",
-        "description": "How to draw a chart: bars or a line, the x axis's column, the series and the rows."
+        "description": "How to draw one of twenty charts: its shape, columns, options and the rows."
       },
       "ChatLineOut": {
         "properties": {

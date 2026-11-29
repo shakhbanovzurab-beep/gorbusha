@@ -178,6 +178,19 @@
   },
   "chart": {
     "showTable": "Tablo olarak göster",
-    "showChart": "Grafik olarak göster"
+    "showChart": "Grafik olarak göster",
+    "noData": "Bu grafik için yeterli veri yok",
+    "stat": {
+      "min": "en az",
+      "median": "medyan",
+      "max": "en fazla",
+      "open": "açılış",
+      "high": "yüksek",
+      "low": "düşük",
+      "close": "kapanış",
+      "start": "başlangıç",
+      "end": "bitiş",
+      "days": "gün"
+    }
   }
 }

@@ -18,11 +18,39 @@ export type ChatDigestArtifact = {
 
 export type ChartSeries = { key: string; label: string };
 
+export type ChartType =
+  | "line"
+  | "bar"
+  | "scatter"
+  | "area"
+  | "stacked_bar"
+  | "histogram"
+  | "box"
+  | "heatmap"
+  | "correlation"
+  | "bubble"
+  | "pie"
+  | "treemap"
+  | "waterfall"
+  | "funnel"
+  | "sankey"
+  | "radar"
+  | "candlestick"
+  | "gantt"
+  | "violin"
+  | "contour";
+
 export type ChartSpec = {
-  shape: "bar" | "line";
-  /** Столбец строк по оси x. */
-  x: string;
+  shape: ChartType;
+  /** Столбец строк по оси x или категория. */
+  x?: string | null;
   stacked: boolean;
+  donut?: boolean;
+  orientation?: "vertical" | "horizontal";
+  bins?: number;
+  size?: string | null;
+  /** Роли специальных графиков: open/high/low/close, source/target/value, label/start/end, x/y/value. */
+  fields?: Record<string, string>;
   series: ChartSeries[];
   rows: Record<string, string | number | null>[];
 };

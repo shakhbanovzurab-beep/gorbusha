@@ -1,71 +1,71 @@
 {
-  "reason": "Studio step 11d: studio_context added; the studio toolset (step 13) is named in core.load_toolset's description.",
-  "recorded_on": "2026-10-28",
+  "reason": "Twenty chart shapes and the uploaded-table digest returned by files.read.",
+  "recorded_on": "2026-11-29",
   "scenarios": {
+    "board_page": {
+      "input_tokens": 11528,
+      "model_calls": 2,
+      "output_tokens": 54
+    },
+    "file_lookup": {
+      "input_tokens": 16939,
+      "model_calls": 3,
+      "output_tokens": 61
+    },
     "greeting": {
+      "input_tokens": 5438,
       "model_calls": 1,
-      "input_tokens": 4899,
       "output_tokens": 19
     },
     "meeting_decision": {
+      "input_tokens": 11063,
       "model_calls": 2,
-      "input_tokens": 9987,
       "output_tokens": 36
-    },
-    "overdue_tasks": {
-      "model_calls": 2,
-      "input_tokens": 10199,
-      "output_tokens": 43
-    },
-    "board_page": {
-      "model_calls": 2,
-      "input_tokens": 10407,
-      "output_tokens": 54
     },
     "meeting_page": {
+      "input_tokens": 11351,
       "model_calls": 2,
-      "input_tokens": 10487,
       "output_tokens": 74
     },
-    "file_lookup": {
-      "model_calls": 3,
-      "input_tokens": 15319,
-      "output_tokens": 61
-    },
-    "plan_minutes": {
-      "model_calls": 2,
-      "input_tokens": 9909,
-      "output_tokens": 27
-    },
-    "nothing_found": {
-      "model_calls": 2,
-      "input_tokens": 9881,
-      "output_tokens": 44
-    },
-    "task_proposal": {
-      "model_calls": 2,
-      "input_tokens": 11932,
-      "output_tokens": 36
-    },
-    "multi_source": {
-      "model_calls": 2,
-      "input_tokens": 10384,
-      "output_tokens": 79
-    },
-    "memory_recall": {
-      "model_calls": 2,
-      "input_tokens": 9979,
-      "output_tokens": 29
-    },
     "memory_forget": {
+      "input_tokens": 16788,
       "model_calls": 3,
-      "input_tokens": 15172,
       "output_tokens": 48
     },
+    "memory_recall": {
+      "input_tokens": 11056,
+      "model_calls": 2,
+      "output_tokens": 29
+    },
+    "multi_source": {
+      "input_tokens": 11460,
+      "model_calls": 2,
+      "output_tokens": 79
+    },
+    "nothing_found": {
+      "input_tokens": 10959,
+      "model_calls": 2,
+      "output_tokens": 44
+    },
+    "overdue_tasks": {
+      "input_tokens": 11275,
+      "model_calls": 2,
+      "output_tokens": 43
+    },
+    "plan_minutes": {
+      "input_tokens": 10985,
+      "model_calls": 2,
+      "output_tokens": 27
+    },
     "studio_context": {
+      "input_tokens": 17401,
       "model_calls": 3,
-      "input_tokens": 15775,
       "output_tokens": 63
+    },
+    "task_proposal": {
+      "input_tokens": 13091,
+      "model_calls": 2,
+      "output_tokens": 36
     }
   }
 }

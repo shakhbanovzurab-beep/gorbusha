@@ -8372,20 +8372,49 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** @enum {string} */
+        ChartShape: "line" | "bar" | "scatter" | "area" | "stacked_bar" | "histogram" | "box" | "heatmap" | "correlation" | "bubble" | "pie" | "treemap" | "waterfall" | "funnel" | "sankey" | "radar" | "candlestick" | "gantt" | "violin" | "contour";
         /**
          * ChartSpecOut
-         * @description How to draw a chart: bars or a line, the x axis's column, the series and the rows.
+         * @description How to draw one of twenty charts: its shape, columns, options and the rows.
          */
         ChartSpecOut: {
+            shape: components["schemas"]["ChartShape"];
             /**
-             * Shape
+             * X
+             * @description The x, category or date column; null when not needed.
+             */
+            x: string | null;
+            /**
+             * Stacked
+             * @default false
+             */
+            stacked: boolean;
+            /**
+             * Donut
+             * @default false
+             */
+            donut: boolean;
+            /**
+             * Orientation
+             * @default vertical
              * @enum {string}
              */
-            shape: "bar" | "line";
-            /** X */
-            x: string;
-            /** Stacked */
-            stacked: boolean;
+            orientation: "vertical" | "horizontal";
+            /**
+             * Bins
+             * @default 12
+             */
+            bins: number;
+            /** Size */
+            size: string | null;
+            /**
+             * Fields
+             * @description Special columns by role: open/high/low/close, source/target/value, label/start/end or x/y/value.
+             */
+            fields: {
+                [key: string]: string;
+            };
             /** Series */
             series: components["schemas"]["ChartSeriesOut"][];
             /**

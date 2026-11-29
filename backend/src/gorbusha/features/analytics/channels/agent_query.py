@@ -20,7 +20,7 @@ from gorbusha.core.agent_tools.sources import ArtifactRef
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.db.sql_query import SqlRunner
 from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.features.analytics.channels.agent_charts import chart
+from gorbusha.features.analytics.channels.agent_charts import ChartArgs, chart, chart_problem
 
 TOOLSET: Final = "analytics"
 QUERY_BUDGET: Final = 6_000
@@ -58,25 +58,6 @@ class Strict(BaseModel):
     """Arguments the model sends: a field the schema lacks is refused."""
 
     model_config = {"extra": "forbid"}
-
-
-class ChartSeriesArgs(Strict):
-    key: str = Field(min_length=1, max_length=40, description="A numeric result column.")
-    label: str | None = Field(
-        default=None, max_length=60, description="The series label in the answer's language."
-    )
-
-
-class ChartArgs(Strict):
-    shape: Literal["bar", "line"] = Field(
-        default="bar", description="A line for time, a bar for comparison."
-    )
-    x: str = Field(min_length=1, max_length=40, description="The x-axis result column.")
-    series: list[ChartSeriesArgs] = Field(
-        min_length=1, max_length=5, description="One to five numeric result columns."
-    )
-    title: str = Field(min_length=1, max_length=120, description="The chart title.")
-    stacked: bool = Field(default=False, description="Stack the series instead of grouping.")
 
 
 class QueryArgs(Strict):
@@ -144,8 +125,12 @@ QUERY: Final = ToolSpec(
         "Answer a product-analytics question with one read-only SQL query over the account's "
         "orders, sales, catalogue and daily projection. Read analytics.guide first; use the "
         "exact table and column names it gives. Aggregate in SQL, return at most 200 rows, and "
-        "add a chart (line for time, bar for comparison, stacked for composition) when it "
-        "makes the answer clearer. Never guess a number: if the query returns no rows, say so."
+        "add a chart when it makes the answer clearer: line for time, bar for comparison, "
+        "stacked_bar for composition, scatter/bubble for relationships, pie or treemap for "
+        "parts of a whole, heatmap/correlation for matrices, box/violin for distributions, "
+        "histogram for frequency, waterfall for changes, funnel for stages, sankey for flows, "
+        "radar for profiles, candlestick for prices, gantt for schedules and contour for a "
+        "surface. Never guess a number: if the query returns no rows, say so."
     ),
     input=QueryArgs,
     output=QueryOut,
@@ -177,21 +162,6 @@ def _rows(columns: Sequence[str], values: Sequence[Sequence[object]]) -> list[di
     ]
 
 
-def _chart_problem(
-    requested: ChartArgs, columns: Sequence[str], rows: Sequence[Mapping[str, JsonValue]]
-) -> str | None:
-    known = set(columns)
-    if requested.x not in known:
-        return "x_not_in_columns"
-    if len(rows) < 2:
-        return "at_least_two_rows"
-    for series in requested.series:
-        if series.key not in known:
-            return "series_not_in_columns"
-        if any(not isinstance(row.get(series.key), (int, float, type(None))) for row in rows):
-            return "series_not_numeric"
-    return None
-
 
 def query_tool(transactions: HomeTransactions) -> ReadTool[QueryArgs, QueryOut]:
     """The bound SQL query of Leo's analytics toolset."""
@@ -218,7 +188,7 @@ def query_tool(transactions: HomeTransactions) -> ReadTool[QueryArgs, QueryOut]:
         chart_error = None
         artifacts: tuple[ArtifactRef, ...] = ()
         if arguments.chart is not None:
-            chart_error = _chart_problem(arguments.chart, answer.columns, rows)
+            chart_error = chart_problem(arguments.chart, answer.columns, rows)
             if chart_error is None:
                 requested = arguments.chart
                 digest = hashlib.sha256(
@@ -234,6 +204,11 @@ def query_tool(transactions: HomeTransactions) -> ReadTool[QueryArgs, QueryOut]:
                     ),
                     rows,
                     stacked=requested.stacked,
+                    donut=requested.donut,
+                    orientation=requested.orientation,
+                    bins=requested.bins,
+                    size=requested.size,
+                    fields=requested.fields,
                 )
         return ToolResult(
             QueryOut(

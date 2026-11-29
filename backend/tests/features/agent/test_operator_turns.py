@@ -142,7 +142,8 @@ async def test_a_chart_reaches_the_stream_and_the_history_as_its_spec(
     [shown] = [data for kind, _, data in events if kind == "artifact"]
     expected = {
         "kind": "chart", "ref": "chart:spend.daily:2", "alt": "Расходы по дням",
-        "spec": {"shape": "line", "x": "day", "stacked": False,
+        "spec": {"shape": "line", "x": "day", "stacked": False, "donut": False,
+                 "orientation": "vertical", "bins": 12, "size": None, "fields": {},
                  "series": [{"key": "cost_usd", "label": "USD"}], "rows": rows},
     }  # fmt: skip
     assert shown == expected

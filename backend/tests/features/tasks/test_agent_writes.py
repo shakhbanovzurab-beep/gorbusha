@@ -3,6 +3,7 @@
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from typing import cast
 
 import pytest
 from prometheus_client import CollectorRegistry
@@ -271,7 +272,8 @@ async def test_an_account_board_brings_its_workspace_into_the_batch(task_bench: 
     plan = planned(await tools.creates.plan(args, context(me)))
     assert plan.org_id == org
     assert plan.data["workspace_id"] == str(org)
-    assert plan.data["tasks"][0]["column_id"] == str(board[1])
+    tasks = cast(list[dict[str, str]], plan.data["tasks"])
+    assert tasks[0]["column_id"] == str(board[1])
 
     result = await tools.creates.execute(plan, context(me), "account-item-1")
 

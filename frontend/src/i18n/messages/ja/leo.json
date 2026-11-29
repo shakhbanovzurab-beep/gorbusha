@@ -178,6 +178,19 @@
   },
   "chart": {
     "showTable": "表で表示",
-    "showChart": "グラフで表示"
+    "showChart": "グラフで表示",
+    "noData": "このグラフに十分なデータがありません",
+    "stat": {
+      "min": "最小",
+      "median": "中央値",
+      "max": "最大",
+      "open": "始値",
+      "high": "高値",
+      "low": "安値",
+      "close": "終値",
+      "start": "開始",
+      "end": "終了",
+      "days": "日"
+    }
   }
 }

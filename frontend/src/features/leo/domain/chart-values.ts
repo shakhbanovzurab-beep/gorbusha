@@ -59,6 +59,11 @@ export function formatCategory(locale: string, value: ChartCell | undefined): st
   return formatValue(locale, value);
 }
 
+/** День календаря в локали ответа: «26 окт.» — для осей Гантта и свечей. */
+export function formatDay(locale: string, date: Date): string {
+  return dayFormat(locale).format(date);
+}
+
 /** Цвет серии по её месту в спецификации: он следует за серией, а не за её величиной. */
 export const seriesColor = (index: number): string => SERIES_COLORS[index] ?? "var(--muted-foreground)";
 

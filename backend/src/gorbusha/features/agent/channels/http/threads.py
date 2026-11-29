@@ -117,12 +117,45 @@ class ChartSeriesOut(Out):
     label: str
 
 
-class ChartSpecOut(Out):
-    """How to draw a chart: bars or a line, the x axis's column, the series and the rows."""
+type ChartShape = Literal[
+    "line",
+    "bar",
+    "scatter",
+    "area",
+    "stacked_bar",
+    "histogram",
+    "box",
+    "heatmap",
+    "correlation",
+    "bubble",
+    "pie",
+    "treemap",
+    "waterfall",
+    "funnel",
+    "sankey",
+    "radar",
+    "candlestick",
+    "gantt",
+    "violin",
+    "contour",
+]
 
-    shape: Literal["bar", "line"]
-    x: str
-    stacked: bool
+
+class ChartSpecOut(Out):
+    """How to draw one of twenty charts: its shape, columns, options and the rows."""
+
+    shape: ChartShape
+    x: str | None = Field(description="The x, category or date column; null when not needed.")
+    stacked: bool = False
+    donut: bool = False
+    orientation: Literal["vertical", "horizontal"] = "vertical"
+    bins: int = 12
+    size: str | None = None
+    fields: dict[str, str] = Field(
+        default_factory=dict,
+        description="Special columns by role: open/high/low/close, source/target/value, "
+        "label/start/end or x/y/value.",
+    )
     series: list[ChartSeriesOut]
     rows: list[dict[str, str | int | float | None]] = Field(
         description="At most 100 rows of numbers, computed by the tool, never by the model."

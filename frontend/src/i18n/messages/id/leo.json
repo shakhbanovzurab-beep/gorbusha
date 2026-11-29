@@ -178,6 +178,19 @@
   },
   "chart": {
     "showTable": "Tampilkan sebagai tabel",
-    "showChart": "Tampilkan sebagai grafik"
+    "showChart": "Tampilkan sebagai grafik",
+    "noData": "Data tidak cukup untuk grafik ini",
+    "stat": {
+      "min": "min.",
+      "median": "median",
+      "max": "maks.",
+      "open": "buka",
+      "high": "tertinggi",
+      "low": "terendah",
+      "close": "tutup",
+      "start": "mulai",
+      "end": "selesai",
+      "days": "hari"
+    }
   }
 }

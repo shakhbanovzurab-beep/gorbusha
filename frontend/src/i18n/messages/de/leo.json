@@ -178,6 +178,19 @@
   },
   "chart": {
     "showTable": "Als Tabelle anzeigen",
-    "showChart": "Als Diagramm anzeigen"
+    "showChart": "Als Diagramm anzeigen",
+    "noData": "Nicht genug Daten für dieses Diagramm",
+    "stat": {
+      "min": "Min.",
+      "median": "Median",
+      "max": "Max.",
+      "open": "Eröffnung",
+      "high": "Hoch",
+      "low": "Tief",
+      "close": "Schluss",
+      "start": "Beginn",
+      "end": "Ende",
+      "days": "Tage"
+    }
   }
 }

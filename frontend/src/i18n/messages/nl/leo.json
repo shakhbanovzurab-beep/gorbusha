@@ -178,6 +178,19 @@
   },
   "chart": {
     "showTable": "Als tabel tonen",
-    "showChart": "Als grafiek tonen"
+    "showChart": "Als grafiek tonen",
+    "noData": "Niet genoeg gegevens voor deze grafiek",
+    "stat": {
+      "min": "min.",
+      "median": "mediaan",
+      "max": "max.",
+      "open": "open",
+      "high": "hoog",
+      "low": "laag",
+      "close": "slot",
+      "start": "start",
+      "end": "einde",
+      "days": "dagen"
+    }
   }
 }

@@ -165,10 +165,20 @@ different flows; never add or subtract them to make one "revenue".
 ## Charts and dashboards
 
 - Choose the chart by the question, not by the data's shape:
-  - a **line** for a trend over time (days, weeks, months), with a continuous x axis;
-  - a **bar** for a comparison between categories, products, stores or channels;
-  - a **stacked bar** for a composition whose parts add up to a whole;
+  - **line** or **area** for a trend over time (days, weeks, months), with a continuous x axis;
+  - **bar** for a comparison between categories, products, stores or channels;
+  - **stacked_bar** for a composition whose parts add up to a whole;
+  - **scatter** or **bubble** for a relationship between two numbers (bubble adds size);
+  - **pie** or **treemap** for parts of a whole, when there are few categories;
+  - **histogram** for frequencies, **box** or **violin** for distributions;
+  - **heatmap** for a matrix of values, **correlation** for a correlation matrix;
+  - **waterfall** for a change made of steps, **funnel** for stages of a process;
+  - **sankey** for flows between stages, **radar** for a profile of several measures;
+  - **candlestick** for prices with open/high/low/close, **gantt** for a schedule, and
+    **contour** for a surface over x and y;
   - a **table** (no chart) for one row, many columns or exact values that are the point.
+- For an uploaded CSV or spreadsheet, read it with `files.read` and draw its table with
+  `analytics.chart`; `analytics.query` is only for the account's database.
 - For a period trend, return every day of the period, including zero days. Join a generated
   calendar to the projection; do not let a gap or a short source table silently shorten the
   axis. The examples show the calendar pattern.
