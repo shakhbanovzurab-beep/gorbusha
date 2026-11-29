@@ -6,6 +6,7 @@ from typing import Final
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.catalog.application.account_data import (
     CATALOG_ACCOUNT_DATA,
     CatalogAccountData,
@@ -51,10 +52,11 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     reads = CatalogReads(services.transactions)
     exports = CatalogExports(services.transactions, services.objects, services.tasks)
     automation = Automation(services.transactions, services.tasks)
+    markup = Markup(services.transactions, services.tasks, services.outbox)
     yield FeatureParts(
         http_routers=(
             build_markup_router(
-                Markup(services.transactions, services.tasks, services.outbox),
+                markup,
                 reads,
                 services.transactions,
                 services.ports,
@@ -82,7 +84,13 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         task_handlers=task_handlers(
             importer, RecomputeListings(services.transactions, services.outbox), exports
         ),
-        agent_tools=catalog_tools(services.transactions, services.ports),
+        agent_tools=catalog_tools(
+            services.transactions,
+            services.ports,
+            markup,
+            automation,
+            ActionItems(services.effects, services.outbox),
+        ),
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions, services.objects)),
             MARKET_STOCK.bind(MarketStockService(services.transactions, services.ports)),

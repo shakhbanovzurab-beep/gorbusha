@@ -7,29 +7,45 @@ asked in one account never reads another's rows.
 
 from datetime import timedelta
 from decimal import Decimal
+from http import HTTPStatus
 from typing import Final, Literal, cast
 from uuid import UUID
 
 from pydantic import BaseModel, Field, JsonValue
 
-from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool
+from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool, WriteTool
 from gorbusha.core.agent_tools.context import ToolContext
-from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
-from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
+from gorbusha.core.agent_tools.results import (
+    PlannedEffect,
+    Preview,
+    ToolError,
+    ToolErrorCode,
+    ToolResult,
+)
+from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
 from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.idempotency.action_items import ActionItems
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.domain.client_tools import SQL
+from gorbusha.features.catalog.application.automation import Automation, AutomationPatch
 from gorbusha.features.catalog.application.catalog_query import CatalogFilters
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.market_query import MarketFilters
 from gorbusha.features.catalog.application.market_reads import MarketReads
+from gorbusha.features.catalog.application.markup import (
+    Markup,
+    MarkupRuleDraft,
+    MarkupRulePatch,
+)
 from gorbusha.features.catalog.application.sql_query import SqlRunner
 from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.channels.agent_match import MATCH, match_tool
 from gorbusha.features.catalog.channels.agent_product import PRODUCT, product_tool
+from gorbusha.features.catalog.channels.agent_settings_previews import SETTINGS
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
 TOOLSET: Final = "catalog"
@@ -119,6 +135,45 @@ class SqlOutput(BaseModel):
     sql: str = Field(description="The SQL text, empty for clear and for a run of the editor.")
 
 
+class MarkupChange(Strict):
+    action: Literal["create", "update", "toggle", "delete"] = Field(
+        description="What to do with the markup rule."
+    )
+    rule_id: UUID | None = Field(default=None, description="The rule, for update/toggle/delete.")
+    scope: Literal["all", "category", "vendor", "product"] | None = Field(
+        default=None, description="Where the rule applies."
+    )
+    target: str | None = Field(default=None, max_length=200, description="Its target.")
+    kind: Literal["percent", "fixed"] | None = Field(
+        default=None, description="A share of the purchase price or a fixed sum."
+    )
+    value: Decimal | None = Field(default=None, ge=0, description="The markup's value.")
+    active: bool | None = Field(default=None, description="Whether it applies.")
+    priority: int | None = Field(default=None, ge=0, description="Higher wins in one scope.")
+
+
+class AutomationChange(Strict):
+    schedule: Literal["off", "hourly", "daily", "weekly"] | None = Field(
+        default=None, description="When the catalogue recalculates."
+    )
+    recalc: bool | None = Field(default=None, description="Recalculate prices automatically.")
+    new_items: bool | None = Field(default=None, description="Include new items.")
+    notify: bool | None = Field(default=None, description="Notify about changes.")
+    threshold: int | None = Field(default=None, ge=0, le=100, description="Notification threshold.")
+    notify_new_vendors: bool | None = Field(
+        default=None, description="Notify about new suppliers."
+    )
+
+
+class ChangeSettings(Strict):
+    markup: MarkupChange | None = Field(default=None, description="A markup rule change.")
+    automation: AutomationChange | None = Field(default=None, description="Automation settings.")
+
+
+class SettingsChanged(BaseModel):
+    action: str = Field(description="What changed.")
+    rule_id: UUID | None = Field(description="The rule touched, when there is one.")
+
 class QueryProducts(Strict):
     """One read-only SQL statement over the catalogue's tables and view."""
 
@@ -204,7 +259,31 @@ SQL_EDITOR: Final = ToolSpec(
     result_budget=300,
     step_detail="action",
 )
-CATALOG_TOOLS: Final = (SEARCH_PRODUCTS, PRODUCT, MATCH, QUERY, SUPPLIERS, SQL_EDITOR)
+SETTINGS_WRITE: Final = ToolSpec(
+    name="catalog.settings",
+    toolset=TOOLSET,
+    description=(
+        "Change the markup rules or the catalogue automation. Use catalog.query first to read "
+        "markup_rules and catalog_automation; the person approves a card with the change."
+    ),
+    input=ChangeSettings,
+    output=SettingsChanged,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.REVERSIBLE,
+    invalidates=("catalog",),
+    result_budget=600,
+    timeout=timedelta(seconds=15),
+    previews=(SETTINGS,),
+)
+CATALOG_TOOLS: Final = (
+    SEARCH_PRODUCTS,
+    PRODUCT,
+    MATCH,
+    QUERY,
+    SUPPLIERS,
+    SQL_EDITOR,
+    SETTINGS_WRITE,
+)
 
 
 def _matches_name(name: str, query: str | None) -> bool:
@@ -221,10 +300,14 @@ async def _kind(
     return None if facts is None else facts.kind
 
 
-def catalog_tools(  # noqa: C901 — five bound reads
-    transactions: HomeTransactions, ports: PortDirectory
+def catalog_tools(  # noqa: C901, PLR0915 — six reads and a settings write
+    transactions: HomeTransactions,
+    ports: PortDirectory,
+    markup: Markup,
+    automation: Automation,
+    items: ActionItems,
 ) -> tuple[AgentTool, ...]:
-    """The bound catalogue read of Leo's `catalog` toolset."""
+    """The bound catalogue reads and settings write of Leo's `catalog` toolset."""
     reads, market = CatalogReads(transactions), MarketReads(transactions)
 
     async def search(arguments: SearchProducts, context: ToolContext) -> ToolResult[FoundProducts]:
@@ -366,6 +449,131 @@ def catalog_tools(  # noqa: C901 — five bound reads
             return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="sql")
         return ToolResult(SqlOutput(action=arguments.action, sql=arguments.sql))
 
+    async def settings_plan(  # noqa: PLR0911 — a refusal per branch
+        arguments: ChangeSettings, context: ToolContext
+    ) -> PlannedEffect | ToolError:
+        org = context.scope.org_id
+        if org is None:
+            return ToolError(ToolErrorCode.FORBIDDEN)
+        if arguments.markup is None and arguments.automation is None:
+            return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "markup"})
+        if arguments.markup is not None:
+            change = arguments.markup
+            if change.action in {"update", "toggle", "delete"} and change.rule_id is None:
+                return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "rule_id"})
+            if change.action == "create" and (
+                change.scope is None or change.target is None or change.kind is None
+                or change.value is None
+            ):
+                return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "scope"})
+            data: dict[str, JsonValue] = {
+                "kind": "markup",
+                "markup": change.model_dump(mode="json"),
+                "action": f"markup_{change.action}",
+                "target": change.target,
+            }
+            return PlannedEffect(
+                (str(change.rule_id or "markup"),), data, org_id=org
+            )
+        automation_change = arguments.automation
+        if automation_change is None:
+            return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "automation"})
+        data = {
+            "kind": "automation",
+            "automation": automation_change.model_dump(mode="json"),
+            "action": "automation",
+            "target": None,
+        }
+        return PlannedEffect(("automation",), data, org_id=org)
+
+    async def settings_preview(planned: PlannedEffect, context: ToolContext) -> Preview:
+        del context
+        data = dict(planned.data)
+        raw_target = data.get("target")
+        return Preview(
+            SETTINGS.key,
+            {
+                "action": str(data.get("action")),
+                "target": raw_target if isinstance(raw_target, str) else None,
+            },
+        )
+
+    async def settings_execute(
+        planned: PlannedEffect, context: ToolContext, key: str
+    ) -> ToolResult[SettingsChanged]:
+        org = context.scope.org_id
+        if org is None:
+            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+        data = dict(planned.data)
+        action = str(data["action"])
+        async with transactions.begin(context.scope) as session:
+
+            async def effect() -> SettingsChanged:
+                if action == "automation":
+                    raw = data.get("automation")
+                    automation_change = AutomationChange.model_validate(raw)
+                    await automation.update(
+                        context.scope.home,
+                        org,
+                        AutomationPatch(
+                            schedule=automation_change.schedule,
+                            recalc=automation_change.recalc,
+                            new_items=automation_change.new_items,
+                            notify=automation_change.notify,
+                            threshold=automation_change.threshold,
+                            notify_new_vendors=automation_change.notify_new_vendors,
+                        ),
+                    )
+                    return SettingsChanged(action="automation", rule_id=None)
+                markup_change = MarkupChange.model_validate(data.get("markup"))
+                if markup_change.action == "create":
+                    made = await markup.create_rule(
+                        context.scope.home,
+                        org,
+                        MarkupRuleDraft(
+                            scope=markup_change.scope or "all",
+                            target=markup_change.target or "all",
+                            kind=markup_change.kind or "percent",
+                            value=markup_change.value or Decimal(0),
+                            active=(
+                                True
+                                if markup_change.active is None
+                                else markup_change.active
+                            ),
+                            priority=markup_change.priority or 0,
+                        ),
+                    )
+                    return SettingsChanged(action="markup_create", rule_id=made.id)
+                if markup_change.rule_id is None:
+                    raise AppError("markup_rule_not_found", HTTPStatus.NOT_FOUND)
+                if markup_change.action == "toggle":
+                    made = await markup.toggle_rule(
+                        context.scope.home, org, markup_change.rule_id
+                    )
+                    return SettingsChanged(action="markup_toggle", rule_id=made.id)
+                if markup_change.action == "delete":
+                    await markup.delete_rule(context.scope.home, org, markup_change.rule_id)
+                    return SettingsChanged(action="markup_delete", rule_id=markup_change.rule_id)
+                changed = await markup.update_rule(
+                    context.scope.home,
+                    org,
+                    markup_change.rule_id,
+                    MarkupRulePatch(
+                        scope=markup_change.scope,
+                        target=markup_change.target,
+                        kind=markup_change.kind,
+                        value=markup_change.value,
+                        active=markup_change.active,
+                        priority=markup_change.priority,
+                    ),
+                )
+                return SettingsChanged(action="markup_update", rule_id=changed.id)
+
+            outcome = await items.once(
+                session, (key, f"catalog.{action}", 1), SettingsChanged, effect
+            )
+        return ToolResult(outcome)
+
     return (
         ReadTool(SEARCH_PRODUCTS, search),
         product_tool(transactions, ports),
@@ -373,4 +581,5 @@ def catalog_tools(  # noqa: C901 — five bound reads
         ReadTool(QUERY, query),
         ReadTool(SUPPLIERS, suppliers),
         ReadTool(SQL_EDITOR, sql_editor),
+        WriteTool(SETTINGS_WRITE, settings_plan, settings_preview, settings_execute),
     )
