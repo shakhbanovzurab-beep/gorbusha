@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Download, Loader2, Network } from "lucide-react";
 
@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { SqlResult } from "@/features/prices/domain/sql";
 import { sqlErrorMessage } from "@/features/prices/domain/sql";
 import { runCatalogQuery } from "@/features/products/model/query-api";
+import { onAgentClientAction } from "@/lib/agent-client-actions";
 import { lazyComponent } from "@/lib/lazy-component";
 import { Link } from "@/lib/navigation";
 
@@ -39,13 +40,35 @@ export function SqlTab() {
   // Снимок результата неизменен между запросами, поэтому строкам хватает позиции в этом снимке.
   const resultRows = useMemo(() => (result?.rows ?? []).map((row, position) => ({ id: `${position}`, row })), [result]);
 
-  const run = () => {
+  const runText = useCallback((sql: string) => {
     setRunning(true);
-    void runCatalogQuery(query)
+    void runCatalogQuery(sql)
       .then((answer) => setResult(answer))
       .catch((error: unknown) => setResult({ columns: [], rows: [], error: String(error), ms: 0 }))
       .finally(() => setRunning(false));
-  };
+  }, []);
+
+  const run = () => runText(query);
+
+  useEffect(
+    () =>
+      onAgentClientAction((action) => {
+        const sql = action.sql;
+        if (!sql) return;
+        if (sql.action === "clear") {
+          setQuery("");
+          setResult(null);
+          return;
+        }
+        if (sql.action === "append") {
+          setQuery((current) => (current ? `${current}\n${sql.sql}` : sql.sql));
+          return;
+        }
+        setQuery(sql.sql);
+        if (sql.action === "run") runText(sql.sql);
+      }),
+    [runText],
+  );
 
   return (
     <div className="flex flex-col gap-4">

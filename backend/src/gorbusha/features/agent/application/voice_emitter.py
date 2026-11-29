@@ -39,14 +39,16 @@ class VoiceEmitter:
         elif kind is EventKind.ACTION_PROPOSED:
             await self._proposed(data)
         elif kind is EventKind.CLIENT_ACTION:
-            await self._navigate(data)
+            await self._client_action(data)
         return event
 
-    async def _navigate(self, data: EventData) -> None:
+    async def _client_action(self, data: EventData) -> None:
         navigate = data.get("navigate")
         path = navigate.get("to") if isinstance(navigate, dict) else None
         if isinstance(path, str) and path.startswith("/"):
             await self._events.navigate(path)
+            return
+        await self._events.client_action(data)
 
     async def _proposed(self, data: EventData) -> None:
         card = data.get("action")

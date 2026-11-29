@@ -11,7 +11,7 @@ is cancelled. Whatever was said when the conversation ends is recorded as interr
 import asyncio
 import json
 import time
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Mapping
 from contextlib import suppress
 from datetime import UTC, datetime
 from typing import Any
@@ -69,6 +69,10 @@ class SocketEvents:
     async def navigate(self, path: str) -> None:
         """The person asked to open a cabinet page."""
         await self._relay.send(wire.navigate(path))
+
+    async def client_action(self, action: Mapping[str, object]) -> None:
+        """A dashboard or SQL-editor change."""
+        await self._relay.send(wire.client_action(action))
 
 
 class VoiceRelay:

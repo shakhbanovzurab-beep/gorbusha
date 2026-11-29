@@ -20,7 +20,14 @@ export type RunEvent =
   | { kind: "text.delta"; data: { text: string } }
   | { kind: "sources"; data: { sources: LeoSource[] } }
   | { kind: "artifact"; data: LeoArtifact }
-  | { kind: "client.action"; data: { navigate?: { to: string } } }
+  | {
+      kind: "client.action";
+      data: {
+        navigate?: { to: string };
+        dashboard?: import("@/lib/agent-client-actions").AgentDashboardAction;
+        sql?: import("@/lib/agent-client-actions").AgentSqlAction;
+      };
+    }
   | { kind: "action.proposed"; data: { action: LeoProposal } }
   /** `invalidates` — данные каких срезов изменило выполненное действие (`tasks`, `notes`, `files`). */
   | { kind: "action.updated"; data: { action: LeoProposal; invalidates?: string[] } }

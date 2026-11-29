@@ -21,6 +21,7 @@ from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.domain.client_tools import DASHBOARD
 from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
 from gorbusha.features.analytics.channels.agent_breakdown import BREAKDOWN, breakdown_tool
@@ -31,7 +32,7 @@ from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
 TOOLSET: Final = "analytics"
 BUDGET: Final = 3_000
-Period = Literal["week", "month", "quarter"]
+Period = Literal["day", "week", "month", "quarter", "year"]
 
 
 class Strict(BaseModel):
@@ -40,10 +41,33 @@ class Strict(BaseModel):
     model_config = {"extra": "forbid"}
 
 
+
+
+class DashboardInput(Strict):
+    """Which dashboard widgets to change, and how."""
+
+    action: Literal["show", "hide", "toggle", "only", "reset"] = Field(
+        description="show, hide, toggle, only or reset the chosen widgets."
+    )
+    widgets: list[Literal["kpis", "stores", "categories", "products"]] = Field(
+        default_factory=list,
+        description="The widgets: kpis, stores, categories, products. Reset needs none.",
+    )
+
+
+class DashboardOutput(BaseModel):
+    """The widget change sent to the cabinet."""
+
+    action: str = Field(description="The requested change.")
+    widgets: list[str] = Field(description="The widgets it names.")
+
+
 class AccountSummary(Strict):
     """The window to read."""
 
-    period: Period = Field(default="month", description="The window: a week, a month or a quarter.")
+    period: Period = Field(
+        default="month", description="The window: a day, week, month, quarter or year."
+    )
 
 
 class SummaryOutput(BaseModel):
@@ -67,8 +91,9 @@ READ_SUMMARY: Final = ToolSpec(
     name="analytics.summary",
     toolset=TOOLSET,
     description=(
-        "Read the account's dashboard for a week, a month or a quarter: revenue or purchases, "
-        "the previous window and the change, orders, average order and what needs attention. "
+        "Read the account's dashboard for a day, week, month, quarter or year: revenue or "
+        "purchases, the previous window and the change, orders, average order and what needs "
+        "attention. "
         "Use it for questions about sales, spending, growth and the account's numbers."
     ),
     input=AccountSummary,
@@ -77,7 +102,21 @@ READ_SUMMARY: Final = ToolSpec(
     result_budget=BUDGET,
     timeout=timedelta(seconds=5),
 )
-ANALYTICS_TOOLS: Final = (READ_SUMMARY, BREAKDOWN, GUIDE, QUERY, CHART)
+
+DASHBOARD_TOOL: Final = ToolSpec(
+    name=DASHBOARD,
+    toolset=TOOLSET,
+    description=(
+        "Show, hide, toggle, keep only or reset the widgets of the dashboard: kpis, stores, "
+        "categories and products. The cabinet changes them at once."
+    ),
+    input=DashboardInput,
+    output=DashboardOutput,
+    effect=ToolEffect.CLIENT,
+    result_budget=300,
+    step_detail="action",
+)
+ANALYTICS_TOOLS: Final = (READ_SUMMARY, BREAKDOWN, GUIDE, QUERY, CHART, DASHBOARD_TOOL)
 
 
 async def _kind(
@@ -104,7 +143,13 @@ def analytics_tools(
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         kind = await _kind(transactions, ports, context.scope.home, org)
         if kind is AccountKind.SUPPLIER:
-            period = SupplierPeriod.WEEK if arguments.period == "week" else SupplierPeriod.MONTH
+            period = {
+                "day": SupplierPeriod.DAY,
+                "week": SupplierPeriod.WEEK,
+                "month": SupplierPeriod.MONTH,
+                "quarter": SupplierPeriod.MONTH,
+                "year": SupplierPeriod.YEAR,
+            }[arguments.period]
             own = await supplier.read(context.scope.home, org, period)
             return ToolResult(
                 SummaryOutput(
@@ -124,9 +169,11 @@ def analytics_tools(
             )
         if kind is AccountKind.STORE:
             window = {
+                "day": StorePeriod.DAY,
                 "week": StorePeriod.WEEK,
                 "month": StorePeriod.MONTH,
                 "quarter": StorePeriod.QUARTER,
+                "year": StorePeriod.YEAR,
             }[arguments.period]
             shop = await store.read(context.scope.home, org, window)
             return ToolResult(
@@ -147,10 +194,21 @@ def analytics_tools(
             )
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
 
+    async def dashboard(
+        arguments: DashboardInput, context: ToolContext
+    ) -> ToolResult[DashboardOutput]:
+        del context
+        if arguments.action != "reset" and not arguments.widgets:
+            return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="widgets")
+        return ToolResult(
+            DashboardOutput(action=arguments.action, widgets=list(arguments.widgets))
+        )
+
     return (
         ReadTool(READ_SUMMARY, summary),
         breakdown_tool(transactions, ports, business),
         ReadTool(GUIDE, guide),
         query_tool(transactions),
         chart_tool(),
+        ReadTool(DASHBOARD_TOOL, dashboard),
     )

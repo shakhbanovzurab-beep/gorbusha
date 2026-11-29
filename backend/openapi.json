@@ -53413,9 +53413,11 @@
       "StorePeriod": {
         "type": "string",
         "enum": [
+          "1",
           "7",
           "30",
           "90",
+          "365",
           "all"
         ],
         "title": "StorePeriod",

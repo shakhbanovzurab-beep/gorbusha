@@ -142,6 +142,11 @@ def navigate(path: str) -> Frame:
     return {"type": "navigate", "to": path}
 
 
+def client_action(action: Mapping[str, object]) -> Frame:
+    """A client-side change: dashboard widgets or the SQL editor."""
+    return {"type": "client.action", "action": action}
+
+
 def ended(end: VoiceEnd) -> Frame:
     """Why the conversation ended."""
     return {"type": "ended", "code": end.value}

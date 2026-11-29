@@ -7,7 +7,7 @@ store never reads another's sales.
 
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Final
+from typing import Final, Literal
 
 from pydantic import BaseModel, Field
 
@@ -30,6 +30,9 @@ class SalesArgs(Strict):
     days: int = Field(default=30, ge=1, le=365, description="How many days back to read.")
     query: str | None = Field(
         default=None, max_length=120, description="Words of a sale number, customer or product."
+    )
+    channel: Literal["telegram", "site", "retail", "api"] | None = Field(
+        default=None, description="Only sales of this channel; null for every channel."
     )
     limit: int = Field(default=10, ge=1, le=30, description="How many sales to list.")
 
@@ -94,7 +97,12 @@ def sales_tools(
         found = await reads.page(
             context.scope.home,
             org,
-            SalesQuery(period=arguments.days, query=arguments.query, limit=arguments.limit),
+            SalesQuery(
+                period=arguments.days,
+                channel=arguments.channel,
+                query=arguments.query,
+                limit=arguments.limit,
+            ),
         )
         return ToolResult(
             SalesOutput(

@@ -25,6 +25,7 @@ from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.application.portal import Portal
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
 from gorbusha.features.workspaces.application.team import Team as TeamService
+from gorbusha.features.workspaces.channels.agent_stores import STORES_TOOLS, stores_tools
 from gorbusha.features.workspaces.channels.consumers import AccountWindow
 from gorbusha.features.workspaces.channels.file_consumers import DeletedFiles
 from gorbusha.features.workspaces.channels.http.accounts import build_accounts_router
@@ -128,6 +129,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_admin_accounts_router(admin_accounts, services.ports),
         ),
         email_templates=(INVITATION_MAIL,),
+        agent_tools=stores_tools(services.transactions, services.ports),
         task_handlers=task_handlers(services.transactions, checks),
         periodic_jobs=PERIODIC_JOBS,
         subscriptions=(
@@ -153,6 +155,7 @@ WORKSPACES = FeatureModule(
     name="workspaces",
     build=build,
     account_data=(ACCOUNT_DATA,),
+    agent_tools=STORES_TOOLS,
     monitors=WORKSPACES_MONITORS,
     models=(
         Organization,

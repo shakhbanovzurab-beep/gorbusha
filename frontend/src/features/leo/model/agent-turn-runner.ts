@@ -1,3 +1,4 @@
+import { dispatchAgentClientAction } from "@/lib/agent-client-actions";
 import { ApiError } from "@/lib/api/errors";
 
 import type { AgentRoutes, TurnBody } from "../api/agent-api";
@@ -49,7 +50,10 @@ function handle(run: TurnRun, event: NumberedEvent) {
       .cancel(event.data.run_id)
       .catch((error: unknown) => console.warn("Leo: просьба остановить ход не дошла", error));
   }
-  if (event.kind === "client.action" && event.data.navigate) run.onNavigate(event.data.navigate.to);
+  if (event.kind === "client.action") {
+    if (event.data.navigate) run.onNavigate(event.data.navigate.to);
+    else if (event.data.dashboard || event.data.sql) dispatchAgentClientAction(event.data);
+  }
   queueEvent(run.scope, run.key, event);
   onCardEvent(event);
   if (event.kind === "run.started" || endsTurn(event)) flushNow();

@@ -13,7 +13,7 @@ SURFACE_TOOLSETS: Final[Mapping[str, str]] = {
     "meetings": "notes", "notes": "notes", "kanban": "tasks", "tasks": "tasks",
     "projects": "tasks", "file-manager": "files", "folders": "files", "billing": "account",
     "plans": "account", "upgrade": "account", "profile": "account",
-    "products": "catalog", "suppliers": "catalog", "orders": "orders",
+    "products": "catalog", "suppliers": "catalog", "orders": "orders", "stores": "stores",
     "dashboard": "analytics", "sales": "analytics", "support": "support",
     "whiteboards": "whiteboards",
 }  # fmt: skip

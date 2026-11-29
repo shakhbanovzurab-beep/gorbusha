@@ -5,6 +5,8 @@
  * пропускается: сервер может прислать новый раньше кабинета.
  */
 
+import type { AgentClientAction } from "@/lib/agent-client-actions";
+
 import type { LeoContext } from "./context";
 
 export const VOICE_PROTOCOL = 1;
@@ -39,6 +41,7 @@ export type VoiceServerFrame =
   | { type: "action.proposed"; action_id: string }
   | { type: "action.decided"; action_id: string }
   | { type: "navigate"; to: string }
+  | { type: "client.action"; action: AgentClientAction }
   | { type: "ended"; code: string }
   | { type: "server.shutdown" };
 
@@ -51,6 +54,7 @@ const KINDS = new Set<VoiceServerFrame["type"]>([
   "action.proposed",
   "action.decided",
   "navigate",
+  "client.action",
   "ended",
   "server.shutdown",
 ]);

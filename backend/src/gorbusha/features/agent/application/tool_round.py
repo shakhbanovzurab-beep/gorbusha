@@ -50,6 +50,7 @@ from gorbusha.features.agent.application.tool_registry import OfferedTool, waits
 from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
 from gorbusha.features.agent.domain.budgets import CALLS_PER_ROUND, estimate_tokens
 from gorbusha.features.agent.domain.charts import SPEC_FIELD
+from gorbusha.features.agent.domain.client_tools import DASHBOARD, SQL
 from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET, NAVIGATE
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 from gorbusha.features.agent.domain.stream import EventKind
@@ -246,3 +247,7 @@ class ToolRound:
         elif name == NAVIGATE and output is not None:
             path = str(getattr(output, "to", ""))
             await self._emitter.emit(EventKind.CLIENT_ACTION, {"navigate": {"to": path}})
+        elif name in {DASHBOARD, SQL} and output is not None:
+            key = "dashboard" if name == DASHBOARD else "sql"
+            payload = output.model_dump(mode="json")
+            await self._emitter.emit(EventKind.CLIENT_ACTION, {key: payload})

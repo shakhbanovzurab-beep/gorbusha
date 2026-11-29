@@ -10,6 +10,12 @@ describe("the voice wire", () => {
       type: "navigate",
       to: "/app/kanban",
     });
+    expect(
+      voiceFrameOf('{"type":"client.action","action":{"dashboard":{"action":"hide","widgets":["kpis"]}}}'),
+    ).toEqual({
+      type: "client.action",
+      action: { dashboard: { action: "hide", widgets: ["kpis"] } },
+    });
   });
 
   it("skips frames it does not know and broken text", () => {

@@ -29,7 +29,7 @@ from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
 TOOLSET: Final = "analytics"
 BUDGET: Final = 4_500
-Period = Literal["week", "month", "quarter"]
+Period = Literal["day", "week", "month", "quarter", "year"]
 
 
 class Strict(BaseModel):
@@ -37,7 +37,9 @@ class Strict(BaseModel):
 
 
 class BreakdownArgs(Strict):
-    period: Period = Field(default="month", description="The window: a week, a month or a quarter.")
+    period: Period = Field(
+        default="month", description="The window: a day, week, month, quarter or year."
+    )
 
 
 class SeriesPoint(BaseModel):
@@ -73,7 +75,7 @@ BREAKDOWN: Final = ToolSpec(
     name="analytics.breakdown",
     toolset=TOOLSET,
     description=(
-        "Read the dashboard's detail for a week, a month or a quarter: the daily series, "
+        "Read the dashboard's detail for a day, week, month, quarter or year: the daily series, "
         "the top products and categories, the top stores or suppliers, and orders by status. "
         "Use it to find what drives revenue, what is growing and where margin comes from."
     ),
@@ -125,7 +127,13 @@ def breakdown_tool(
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         kind = await _kind(transactions, ports, context.scope.home, org)
         if kind is AccountKind.SUPPLIER:
-            period = SupplierPeriod.WEEK if arguments.period == "week" else SupplierPeriod.MONTH
+            period = {
+                "day": SupplierPeriod.DAY,
+                "week": SupplierPeriod.WEEK,
+                "month": SupplierPeriod.MONTH,
+                "quarter": SupplierPeriod.MONTH,
+                "year": SupplierPeriod.YEAR,
+            }[arguments.period]
             own = await supplier.read(context.scope.home, org, period)
             drawn = chart(
                 f"analytics.breakdown:{arguments.period}:supplier",
@@ -154,9 +162,11 @@ def breakdown_tool(
             )
         if kind is AccountKind.STORE:
             window = {
+                "day": StorePeriod.DAY,
                 "week": StorePeriod.WEEK,
                 "month": StorePeriod.MONTH,
                 "quarter": StorePeriod.QUARTER,
+                "year": StorePeriod.YEAR,
             }[arguments.period]
             shop = await store.read(context.scope.home, org, window)
             drawn = chart(

@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-import { type DashboardWidgets, loadWidgets, saveWidgets } from "../model/dashboard-widgets";
+import { applyDashboardAction, type DashboardWidgets, loadWidgets, saveWidgets } from "../model/dashboard-widgets";
 import type { RevenuePeriod } from "../model/revenue";
 import { useSupplierDashboard } from "../model/supplier-dashboard";
 import { DashboardData } from "./dashboard-data";
 import { RevenuePeriodTabs } from "./revenue-period";
+import { onAgentClientAction } from "@/lib/agent-client-actions";
+
 import { WidgetSettings } from "./widget-settings";
 
 const PAGE =
@@ -20,6 +22,14 @@ export function DashboardScreen() {
   const [period, setPeriod] = useState<RevenuePeriod>("month");
   const [widgets, setWidgets] = useState<DashboardWidgets>(() => loadWidgets());
   const dashboard = useSupplierDashboard(period);
+
+  useEffect(
+    () =>
+      onAgentClientAction((action) => {
+        if (action.dashboard) setWidgets(applyDashboardAction(action.dashboard));
+      }),
+    [],
+  );
 
   const updateWidgets = (next: DashboardWidgets) => {
     setWidgets(next);

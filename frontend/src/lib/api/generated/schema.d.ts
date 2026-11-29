@@ -15797,7 +15797,7 @@ export interface components {
          * @description The store dashboard's period, as its query names it.
          * @enum {string}
          */
-        StorePeriod: "7" | "30" | "90" | "all";
+        StorePeriod: "1" | "7" | "30" | "90" | "365" | "all";
         /**
          * StoreRecentOrderOut
          * @description The newest purchase order the panel shows.

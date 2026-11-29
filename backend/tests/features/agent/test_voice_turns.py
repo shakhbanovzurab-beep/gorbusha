@@ -139,3 +139,4 @@ async def test_voice_opens_a_cabinet_page_like_a_text_turn(
     )
 
     assert heard.navigations == ["/app/kanban"]
+

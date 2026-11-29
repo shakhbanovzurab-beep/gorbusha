@@ -26,9 +26,11 @@ class SupplierPeriod(StrEnum):
 class StorePeriod(StrEnum):
     """The store dashboard's period, as its query names it."""
 
+    DAY = "1"
     WEEK = "7"
     MONTH = "30"
     QUARTER = "90"
+    YEAR = "365"
     ALL = "all"
 
 

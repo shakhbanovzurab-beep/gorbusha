@@ -1,5 +1,6 @@
 """The agent's voice turns over the action bench, a call's socket and a judge of spoken approval."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Final
@@ -29,6 +30,7 @@ class Heard:
     cards: list[UUID] = field(default_factory=list)
     approvals: list[UUID] = field(default_factory=list)
     navigations: list[str] = field(default_factory=list)
+    client_actions: list[dict[str, object]] = field(default_factory=list)
 
     async def step(self, activity: str, status: str) -> None:
         """A step and its status."""
@@ -45,6 +47,10 @@ class Heard:
     async def navigate(self, path: str) -> None:
         """A page Leo opened by voice."""
         self.navigations.append(path)
+
+    async def client_action(self, action: Mapping[str, object]) -> None:
+        """A dashboard or SQL-editor change Leo made by voice."""
+        self.client_actions.append(dict(action))
 
 
 @dataclass

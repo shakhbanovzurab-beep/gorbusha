@@ -1,3 +1,5 @@
+import type { AgentDashboardAction, DashboardWidgetKey } from "@/lib/agent-client-actions";
+
 /** Which dashboard widgets are on; the choice survives a reload in this browser. */
 export interface DashboardWidgets {
   kpis: boolean;
@@ -31,4 +33,28 @@ export function saveWidgets(widgets: DashboardWidgets) {
   } catch {
     // Private mode and a full quota only lose the choice, not the dashboard.
   }
+}
+
+
+const KEYS: readonly DashboardWidgetKey[] = ["kpis", "stores", "categories", "products"];
+
+/** Apply an agent's widget action to this browser's choice; the dashboard redraws. */
+export function applyDashboardAction(action: AgentDashboardAction): DashboardWidgets {
+  const current = loadWidgets();
+  const next = { ...current };
+  const chosen = action.widgets.filter((key): key is DashboardWidgetKey => KEYS.includes(key));
+  if (action.action === "reset") {
+    saveWidgets(DEFAULT_WIDGETS);
+    return DEFAULT_WIDGETS;
+  }
+  for (const key of chosen) {
+    if (action.action === "show") next[key] = true;
+    else if (action.action === "hide") next[key] = false;
+    else if (action.action === "toggle") next[key] = !next[key];
+  }
+  if (action.action === "only") {
+    for (const key of KEYS) next[key] = chosen.includes(key);
+  }
+  saveWidgets(next);
+  return next;
 }

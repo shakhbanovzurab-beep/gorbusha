@@ -12,6 +12,7 @@ back may be approved by voice when the person's phrase, as the server heard it, 
 clear yes (`VOICE_APPROVAL_JUDGE`, Leo §8.4).
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Final, Protocol
@@ -63,6 +64,10 @@ class VoiceEvents(Protocol):
 
     async def navigate(self, path: str) -> None:
         """The person asked to open a cabinet page."""
+        ...
+
+    async def client_action(self, action: Mapping[str, object]) -> None:
+        """A client-side change such as dashboard widgets or the SQL editor."""
         ...
 
 

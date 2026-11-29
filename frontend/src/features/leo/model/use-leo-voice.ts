@@ -4,6 +4,8 @@ import * as React from "react";
 
 import { useTranslations } from "use-intl";
 
+import { dispatchAgentClientAction } from "@/lib/agent-client-actions";
+
 import type { VoiceEnd, VoiceServerFrame } from "../domain/voice-wire";
 import { rereadCard } from "./proposals";
 import { openVoiceAudio, type VoiceAudio } from "./voice/voice-audio";
@@ -87,6 +89,9 @@ export function useLeoVoice({ target, onEnded, onNavigate }: UseLeoVoiceOptions)
         break;
       case "navigate":
         onNavigate(frame.to);
+        break;
+      case "client.action":
+        dispatchAgentClientAction(frame.action);
         break;
       default:
         break;
