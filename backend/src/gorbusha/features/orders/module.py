@@ -6,6 +6,7 @@ from typing import Final
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.orders.application.account_data import (
     ORDERS_ACCOUNT_DATA,
@@ -50,7 +51,12 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ExpireReservations(services.transactions, services.ports, services.outbox)
         ),
         periodic_jobs=PERIODIC_JOBS,
-        agent_tools=order_tools(services.transactions, services.ports, services.outbox),
+        agent_tools=order_tools(
+            services.transactions,
+            services.ports,
+            services.outbox,
+            ActionItems(services.effects, services.outbox),
+        ),
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(OrdersAccountData(services.transactions)),
             OPEN_ORDERS.bind(

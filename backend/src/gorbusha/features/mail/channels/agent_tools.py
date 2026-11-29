@@ -105,6 +105,12 @@ class DeleteMail(Strict):
     message_id: UUID = Field(description="The message's id from mail.search.")
 
 
+class FlagMail(Strict):
+    message_id: UUID = Field(description="The message's id from mail.search.")
+    seen: bool | None = Field(default=None, description="Mark it read or unread.")
+    starred: bool | None = Field(default=None, description="Star or unstar it.")
+
+
 class MailWritten(BaseModel):
     action: str = Field(description="send, move or delete.")
     message_id: UUID | None = Field(description="The message touched, when there is one.")
@@ -195,7 +201,23 @@ DELETE_MAIL: Final = ToolSpec(
     timeout=timedelta(seconds=15),
     previews=(words.MESSAGE,),
 )
-MAIL_TOOLS: Final = (SEARCH, READ, FOLDERS, SEND, MOVE, DELETE_MAIL)
+FLAG: Final = ToolSpec(
+    name="mail.flag",
+    toolset=TOOLSET,
+    description=(
+        "Mark a message read or unread, or star it. The person approves the card with its "
+        "subject first."
+    ),
+    input=FlagMail,
+    output=MailWritten,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.REVERSIBLE,
+    invalidates=("mail",),
+    result_budget=600,
+    timeout=timedelta(seconds=15),
+    previews=(words.MESSAGE,),
+)
+MAIL_TOOLS: Final = (SEARCH, READ, FOLDERS, SEND, MOVE, DELETE_MAIL, FLAG)
 
 
 def _strings(data: dict[str, JsonValue], key: str) -> list[str]:
@@ -285,7 +307,7 @@ def mail_tools(  # noqa: C901, PLR0915 — three writes share one plan
         )
 
     async def plan(
-        arguments: SendMail | MoveMail | DeleteMail, context: ToolContext
+        arguments: SendMail | MoveMail | DeleteMail | FlagMail, context: ToolContext
     ) -> PlannedEffect | ToolError:
         org = context.scope.org_id
         if org is None:
@@ -305,6 +327,14 @@ def mail_tools(  # noqa: C901, PLR0915 — three writes share one plan
         except AppError:
             return ToolError(ToolErrorCode.NOT_FOUND)
         subject = found.summary.subject
+        if isinstance(arguments, FlagMail):
+            action = "flag"
+            data = {
+                "action": action, "subject": subject, "to": None, "text": None,
+                "message_id": str(arguments.message_id),
+                "seen": arguments.seen, "starred": arguments.starred,
+            }
+            return PlannedEffect((str(arguments.message_id),), data, org_id=org)
         if isinstance(arguments, MoveMail):
             action, folder, message_id = "move", str(arguments.folder_id), str(arguments.message_id)
             data = {
@@ -362,6 +392,17 @@ def mail_tools(  # noqa: C901, PLR0915 — three writes share one plan
                 if action == "move" and message_id is not None and folder_id is not None:
                     moved = await mail.move(context.scope.home, org, message_id, folder_id)
                     return MailWritten(action="move", message_id=moved.id, folder_id=folder_id)
+                if action == "flag" and message_id is not None:
+                    await mail.set_flags(
+                        context.scope.home,
+                        org,
+                        message_id,
+                        FlagChange(
+                            seen=None if data.get("seen") is None else bool(data["seen"]),
+                            starred=None if data.get("starred") is None else bool(data["starred"]),
+                        ),
+                    )
+                    return MailWritten(action="flag", message_id=message_id, folder_id=None)
                 if message_id is None:
                     raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
                 await mail.set_flags(
@@ -381,4 +422,5 @@ def mail_tools(  # noqa: C901, PLR0915 — three writes share one plan
         WriteTool(SEND, plan, preview, execute),
         WriteTool(MOVE, plan, preview, execute),
         WriteTool(DELETE_MAIL, plan, preview, execute),
+        WriteTool(FLAG, plan, preview, execute),
     )

@@ -19,6 +19,16 @@ ACTION: Final = {
         "ar": "نقل البريد", "hi": "ईमेल ले जाएँ", "id": "Pindahkan email", "ja": "メールを移動",
         "ko": "이메일 이동", "vi": "Chuyển email", "zh-Hant": "移動電子郵件",
     },
+    "flag": {
+        "en": "Change the email's flags", "ru": "Изменить флаги письма",
+        "de": "Flags der E-Mail ändern", "fr": "Modifier les indicateurs de l’e-mail",
+        "es": "Cambiar las marcas del correo", "it": "Cambia i contrassegni dell’e-mail",
+        "pt-BR": "Alterar os sinalizadores do e-mail", "nl": "E-mailmarkeringen wijzigen",
+        "tr": "E-posta işaretlerini değiştir", "ar": "تعديل علامات البريد",
+        "hi": "ईमेल के फ़्लैग बदलें", "id": "Ubah tanda email",
+        "ja": "メールのフラグを変更", "ko": "이메일 플래그 변경",
+        "vi": "Đổi cờ email", "zh-Hant": "修改電子郵件標記",
+    },
     "delete": {
         "en": "Delete the email", "ru": "Удалить письмо", "de": "E-Mail löschen",
         "fr": "Supprimer l’e-mail", "es": "Eliminar el correo", "it": "Elimina l’e-mail",
