@@ -209,9 +209,11 @@ The UI can keep building small files client-side; the server export is the sourc
 | PATCH | `/v1/orders/{id}/status` | `{status, expected_status}` | `Order` |
 | POST | `/v1/orders/{id}/cancel` | `{reason?}` | `Order` |
 
-**`OrderCard`:** `{id, number, store: {id,name,city}, supplier: {id,name}, status, payment_status,
+**`OrderCard`:** `{id, number, store: {id,name,city}, supplier: {id,name}, status, source, payment_status,
 delivery_kind, total, currency, items_count, units, created_at, expected_at}`.
 **`Order`:** card + `items: OrderItem[]`, `comment`, `timeline: OrderEvent[]`.
+**`source`:** `cabinet` when the store sent the draft from its panel, `api` when the open API created it; the
+supplier's «Продажи» page splits its queue by this field.
 **`Draft`:** `{id, number, status, comment, delivery_kind, items: DraftItem[], groups: [{supplier, subtotal}],
 total, units}`.
 **Statuses:** canonical `draft|sent|processing|packed|shipped|delivered|cancelled`. The frontend maps them to
@@ -230,6 +232,26 @@ into a negotiation request (GB-D4).
 **`Sale`:** `{id, number, at, channel, customer, status, items: [{sku,name,quantity,price,cost}],
 total, cost, margin, bot_username?, manager?}`. Only the store account (or the operator) reads its sales.
 Ingestion is in the open API (§17).
+
+## 6.1 Store assortment — «Мои товары»
+
+The store's own catalogue: the goods it bought on the platform, the goods it added by hand, their stock and
+the retail price it sells at. A bought product is built from the store's delivered orders minus its paid sales;
+a manual item starts from its own stock. Only the store account reads or changes its assortment.
+
+| Method | Path | Body / query | Response |
+|---|---|---|---|
+| GET | `/v1/store/products` | `?q=&stock=all|in|out|negative&cursor=&limit=` | `{items: StoreProduct[], next_cursor, totals}` |
+| POST | `/v1/store/products` | `{sku, name, supplier_name?, purchase_price?, retail_price?, stock}` | `StoreProduct` (201) |
+| PUT | `/v1/store/products/purchases/{product_id}` | `{retail_price?, stock_adjustment}` | 204 |
+| PATCH | `/v1/store/products/{id}` | `{name?, sku?, supplier_name?, purchase_price?, retail_price?, stock_adjustment?}` | 204 |
+| DELETE | `/v1/store/products/{id}` | — | 204 |
+
+**`StoreProduct`:** `{id?, product_id?, sku, name, supplier_name, purchase_price?, retail_price?,
+purchased, sold, stock_adjustment, stock, source: purchase|manual, updated_at?}`.
+**Stock:** `stock = purchased − sold + stock_adjustment` for a bought product; `stock = stock_adjustment − sold`
+for a manual item. A paid sale matches by SKU; a sale without a SKU changes no stock.
+**Permission:** the `orders` permission; the endpoint resolves the store from `X-Portal-Role`.
 
 ## 7. Messaging
 

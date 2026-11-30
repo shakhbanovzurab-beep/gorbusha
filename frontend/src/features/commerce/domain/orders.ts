@@ -1,6 +1,8 @@
 export type OrderStatus = "sent" | "processing" | "packed" | "shipped" | "delivered" | "cancelled";
 export type PaymentStatus = "paid" | "pending";
 export type DeliveryKind = "pickup" | "courier" | "transport";
+/** Откуда пришёл заказ: из кабинета магазина или через открытый API. */
+export type OrderSource = "cabinet" | "api";
 
 export interface OrderItem {
   id: string;
@@ -19,6 +21,7 @@ export interface Order {
   phone: string;
   createdAt: number;
   status: OrderStatus;
+  source: OrderSource;
   payment: PaymentStatus;
   delivery: DeliveryKind;
   items: OrderItem[];
@@ -73,6 +76,15 @@ export const ORDER_NEXT_LABEL: Record<OrderStatus, string> = {
 };
 
 export const ORDER_TIMELINE: OrderStatus[] = ["sent", "processing", "packed", "shipped", "delivered"];
+
+export const ORDER_SOURCES: { key: OrderSource; labelKey: "nav.salesInside" | "nav.salesApi" }[] = [
+  { key: "cabinet", labelKey: "nav.salesInside" },
+  { key: "api", labelKey: "nav.salesApi" },
+];
+
+/** Продажи выбранного источника: кабинет магазина или открытый API. */
+export const ordersOfSource = (orders: Order[], source: OrderSource) =>
+  orders.filter((order) => order.source === source);
 
 export const orderTotal = (order: Order) => order.items.reduce((sum, item) => sum + item.quantity * item.price, 0);
 export const orderUnits = (order: Order) => order.items.reduce((sum, item) => sum + item.quantity, 0);

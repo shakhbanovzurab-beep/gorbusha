@@ -1,5 +1,5 @@
 import type { OrderOut } from "../api/orders-api";
-import type { Order, OrderStatus } from "../domain/orders";
+import type { Order, OrderSource, OrderStatus } from "../domain/orders";
 
 export function orderOf(row: OrderOut): Order {
   return {
@@ -11,6 +11,7 @@ export function orderOf(row: OrderOut): Order {
     phone: row.store_phone,
     createdAt: Date.parse(row.created_at),
     status: row.status as OrderStatus,
+    source: row.source as OrderSource,
     payment: row.payment as Order["payment"],
     delivery: row.delivery as Order["delivery"],
     items: row.items.map((item) => ({

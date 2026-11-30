@@ -1,0 +1,228 @@
+"""The store assortment routes: the bought goods and manual items (G11.1)."""
+
+from datetime import datetime
+from decimal import Decimal
+from http import HTTPStatus
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, ConfigDict, Field
+
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.inventory.application.assortment import AssortmentFilters
+from gorbusha.features.inventory.application.products import ProductFacts, StoreProducts
+from gorbusha.features.inventory.channels.http.access import StoreAccess, require_store
+from gorbusha.features.inventory.domain.products import AssortmentItem, ManualDraft, ProductPatch
+
+
+class StoreProductOut(BaseModel):
+    """One row of the store's assortment."""
+
+    id: UUID | None
+    product_id: UUID | None
+    sku: str
+    name: str
+    supplier_name: str
+    purchase_price: Decimal | None
+    retail_price: Decimal | None
+    purchased: int
+    sold: int
+    stock_adjustment: int
+    stock: int
+    source: str
+    updated_at: datetime | None
+
+
+class StoreProductTotals(BaseModel):
+    """The filtered assortment's size and value."""
+
+    count: int
+    units: int
+    purchase_value: Decimal
+    retail_value: Decimal
+
+
+class StoreProductList(BaseModel):
+    """One page of the assortment."""
+
+    items: list[StoreProductOut]
+    next_cursor: str | None
+    totals: StoreProductTotals
+
+
+class ManualIn(BaseModel):
+    """A new off-platform item."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sku: str = Field(min_length=1, max_length=120)
+    name: str = Field(min_length=1, max_length=300)
+    supplier_name: str = Field(default="", max_length=120)
+    purchase_price: Decimal | None = Field(default=None, ge=0)
+    retail_price: Decimal | None = Field(default=None, ge=0)
+    stock: int = Field(default=0, ge=0, le=999999)
+
+    def draft(self) -> ManualDraft:
+        return ManualDraft(
+            sku=_required(self.sku, "sku"),
+            name=_required(self.name, "name"),
+            supplier_name=self.supplier_name.strip(),
+            purchase_price=self.purchase_price,
+            retail_price=self.retail_price,
+            stock=self.stock,
+        )
+
+
+class PurchaseSettingsIn(BaseModel):
+    """The store's retail price and stock correction for a bought product."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    retail_price: Decimal | None = Field(default=None, ge=0)
+    stock_adjustment: int = Field(default=0, ge=-999999, le=999999)
+
+
+class ProductPatchIn(BaseModel):
+    """The fields a manual item or a bought product's settings may change."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=1, max_length=300)
+    sku: str | None = Field(default=None, min_length=1, max_length=120)
+    supplier_name: str | None = Field(default=None, max_length=120)
+    purchase_price: Decimal | None = Field(default=None, ge=0)
+    retail_price: Decimal | None = Field(default=None, ge=0)
+    stock_adjustment: int | None = Field(default=None, ge=-999999, le=999999)
+
+    def patch(self) -> ProductPatch:
+        return ProductPatch(
+            provided=frozenset(self.model_fields_set),
+            name=self.name,
+            sku=self.sku,
+            supplier_name=self.supplier_name,
+            purchase_price=self.purchase_price,
+            retail_price=self.retail_price,
+            stock_adjustment=self.stock_adjustment,
+        )
+
+
+def item_out(item: AssortmentItem) -> StoreProductOut:
+    """One read-model row as the API returns it."""
+    return StoreProductOut(
+        id=item.id,
+        product_id=item.product_id,
+        sku=item.sku,
+        name=item.name,
+        supplier_name=item.supplier_name,
+        purchase_price=item.purchase_price,
+        retail_price=item.retail_price,
+        purchased=item.purchased,
+        sold=item.sold,
+        stock_adjustment=item.stock_adjustment,
+        stock=item.stock,
+        source=item.source,
+        updated_at=item.updated_at,
+    )
+
+
+def facts_out(facts: ProductFacts) -> StoreProductOut:
+    """A manual item just created."""
+    return StoreProductOut(
+        id=facts.id,
+        product_id=facts.product_id,
+        sku=facts.sku,
+        name=facts.name,
+        supplier_name=facts.supplier_name,
+        purchase_price=facts.purchase_price,
+        retail_price=facts.retail_price,
+        purchased=0,
+        sold=0,
+        stock_adjustment=facts.stock_adjustment,
+        stock=facts.stock_adjustment,
+        source="manual",
+        updated_at=facts.updated_at,
+    )
+
+
+def build_products_router(
+    products: StoreProducts, transactions: HomeTransactions, ports: PortDirectory
+) -> APIRouter:
+    """The store's bought goods, manual items and their settings."""
+    router = APIRouter(prefix="/v1/store/products", tags=["inventory"])
+    dependency = require_store(transactions, ports)
+
+    @router.get("")
+    async def list_products(
+        access: Annotated[StoreAccess, Depends(dependency)],
+        q: Annotated[str, Query(max_length=200)] = "",
+        stock: Annotated[str, Query()] = "all",
+        limit: Annotated[int, Query(ge=1, le=200)] = 100,
+        cursor: Annotated[str | None, Query()] = None,
+    ) -> StoreProductList:
+        """The store's assortment, filtered by text and stock state."""
+        page = await products.list(
+            access.home,
+            access.account_id,
+            AssortmentFilters(query=q, stock=stock, limit=limit, cursor=cursor),
+        )
+        return StoreProductList(
+            items=[item_out(item) for item in page.items],
+            next_cursor=page.next_cursor,
+            totals=StoreProductTotals(
+                count=page.totals.count,
+                units=page.totals.units,
+                purchase_value=page.totals.purchase_value,
+                retail_value=page.totals.retail_value,
+            ),
+        )
+
+    @router.post("", status_code=HTTPStatus.CREATED)
+    async def create_manual(
+        access: Annotated[StoreAccess, Depends(dependency)], body: ManualIn
+    ) -> StoreProductOut:
+        """Add an item the store did not buy on the platform."""
+        facts = await products.create_manual(access.home, access.account_id, body.draft())
+        return facts_out(facts)
+
+    @router.put("/purchases/{product_id}", status_code=HTTPStatus.NO_CONTENT)
+    async def set_purchase_settings(
+        access: Annotated[StoreAccess, Depends(dependency)],
+        product_id: UUID,
+        body: PurchaseSettingsIn,
+    ) -> None:
+        """Set the retail price and stock correction for a bought product."""
+        await products.set_purchase_settings(
+            access.home,
+            access.account_id,
+            product_id,
+            retail_price=body.retail_price,
+            stock_adjustment=body.stock_adjustment,
+        )
+
+    @router.patch("/{product_id}", status_code=HTTPStatus.NO_CONTENT)
+    async def update_product(
+        access: Annotated[StoreAccess, Depends(dependency)],
+        product_id: UUID,
+        body: ProductPatchIn,
+    ) -> None:
+        """Change a manual item or a bought product's settings."""
+        await products.update(access.home, access.account_id, product_id, body.patch())
+
+    @router.delete("/{product_id}", status_code=HTTPStatus.NO_CONTENT)
+    async def delete_product(
+        access: Annotated[StoreAccess, Depends(dependency)], product_id: UUID
+    ) -> None:
+        """Delete a manual item or clear a bought product's settings."""
+        await products.delete(access.home, access.account_id, product_id)
+
+    return router
+
+
+def _required(value: str, field: str) -> str:
+    text = value.strip()
+    if not text:
+        raise AppError(f"store_product_{field}_required", HTTPStatus.UNPROCESSABLE_ENTITY)
+    return text

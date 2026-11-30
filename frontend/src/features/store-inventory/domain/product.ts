@@ -1,0 +1,38 @@
+/** Источник строки «Моих товаров»: закупка на платформе или ручное добавление. */
+export type ProductSource = "purchase" | "manual";
+export type StockFilter = "all" | "in" | "out" | "negative";
+
+export interface StoreProduct {
+  id: string | null;
+  productId: string | null;
+  sku: string;
+  name: string;
+  supplierName: string;
+  purchasePrice: number | null;
+  retailPrice: number | null;
+  purchased: number;
+  sold: number;
+  stockAdjustment: number;
+  stock: number;
+  source: ProductSource;
+  updatedAt: number | null;
+}
+
+export const STOCK_FILTERS: { key: StockFilter; label: string }[] = [
+  { key: "all", label: "Все" },
+  { key: "in", label: "В наличии" },
+  { key: "out", label: "Нет в наличии" },
+  { key: "negative", label: "Минус" },
+];
+
+export const PRODUCT_SOURCE_LABELS: Record<ProductSource, string> = {
+  purchase: "Закупка",
+  manual: "Вручную",
+};
+
+/** Ключ строки для списка: закупка живёт по товару каталога, ручная — по своей записи. */
+export const productKey = (product: StoreProduct) => product.productId ?? product.id ?? product.sku;
+
+/** Маржа одной единицы: цена реализации минус закупка. */
+export const unitMargin = (product: StoreProduct) =>
+  product.retailPrice === null ? null : product.retailPrice - (product.purchasePrice ?? 0);

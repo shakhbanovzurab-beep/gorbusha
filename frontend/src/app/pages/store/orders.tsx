@@ -4,7 +4,7 @@ import { OrdersScreen } from "@/features/store-orders/ui/orders-screen";
 export function Component() {
   return (
     <>
-      <PageMeta title="Заказы" />
+      <PageMeta title="Закупки" />
       <OrdersScreen />
     </>
   );

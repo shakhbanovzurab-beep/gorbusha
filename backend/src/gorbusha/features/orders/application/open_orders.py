@@ -28,6 +28,7 @@ from gorbusha.features.orders.contracts.open import (
     OpenOrderPage,
     OpenStore,
 )
+from gorbusha.features.orders.domain.orders import OrderSource
 from gorbusha.features.orders.infrastructure.records import Order, OrderItem
 from gorbusha.features.workspaces.contracts import AccountKind
 
@@ -197,7 +198,11 @@ class OpenOrderService:
             [AddLine(draft.supplier_id, line.product_id, line.quantity) for line in draft.lines],
         )
         orders = await DraftSender(self._transactions, self._ports, self._outbox).send(
-            home, org_id, draft.user_id, added.id
+            home,
+            org_id,
+            draft.user_id,
+            added.id,
+            source=OrderSource.API,
         )
         if not orders:
             raise NotImplementedError

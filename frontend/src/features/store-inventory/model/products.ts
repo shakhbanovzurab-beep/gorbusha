@@ -1,0 +1,102 @@
+import type { ProductOut } from "../api/products-api";
+import { createManualProduct, deleteProduct, listProducts, setPurchaseSettings, updateProduct } from "../api/products-api";
+import type { ProductSource, StockFilter, StoreProduct } from "../domain/product";
+
+export interface ProductPage {
+  items: StoreProduct[];
+  nextCursor: string | null;
+  totals: {
+    count: number;
+    units: number;
+    purchaseValue: number;
+    retailValue: number;
+  };
+}
+
+export async function loadProducts(filters: {
+  query: string;
+  stock: StockFilter;
+  cursor?: string;
+}): Promise<ProductPage> {
+  const page = await listProducts(filters);
+  return {
+    items: page.items.map(productOf),
+    nextCursor: page.next_cursor ?? null,
+    totals: {
+      count: page.totals.count,
+      units: page.totals.units,
+      purchaseValue: Number(page.totals.purchase_value),
+      retailValue: Number(page.totals.retail_value),
+    },
+  };
+}
+
+export async function addManualProduct(body: {
+  sku: string;
+  name: string;
+  supplierName: string;
+  purchasePrice: number | null;
+  retailPrice: number | null;
+  stock: number;
+}): Promise<void> {
+  await createManualProduct({
+    sku: body.sku,
+    name: body.name,
+    supplier_name: body.supplierName,
+    purchase_price: body.purchasePrice,
+    retail_price: body.retailPrice,
+    stock: body.stock,
+  });
+}
+
+export async function saveProduct(
+  product: StoreProduct,
+  body: {
+    name: string;
+    sku: string;
+    supplierName: string;
+    purchasePrice: number | null;
+    retailPrice: number | null;
+    stockAdjustment: number;
+  },
+): Promise<void> {
+  if (product.source === "purchase" && product.productId) {
+    await setPurchaseSettings(product.productId, {
+      retail_price: body.retailPrice,
+      stock_adjustment: body.stockAdjustment,
+    });
+    return;
+  }
+  if (!product.id) throw new Error("У товара нет записи для изменения");
+  await updateProduct(product.id, {
+    name: body.name,
+    sku: body.sku,
+    supplier_name: body.supplierName,
+    purchase_price: body.purchasePrice,
+    retail_price: body.retailPrice,
+    stock_adjustment: body.stockAdjustment,
+  });
+}
+
+export async function removeProduct(product: StoreProduct): Promise<void> {
+  if (!product.id) return;
+  await deleteProduct(product.id);
+}
+
+export function productOf(row: ProductOut): StoreProduct {
+  return {
+    id: row.id,
+    productId: row.product_id,
+    sku: row.sku,
+    name: row.name,
+    supplierName: row.supplier_name,
+    purchasePrice: row.purchase_price === null ? null : Number(row.purchase_price),
+    retailPrice: row.retail_price === null ? null : Number(row.retail_price),
+    purchased: row.purchased,
+    sold: row.sold,
+    stockAdjustment: row.stock_adjustment,
+    stock: row.stock,
+    source: row.source as ProductSource,
+    updatedAt: row.updated_at === null ? null : Date.parse(row.updated_at),
+  };
+}

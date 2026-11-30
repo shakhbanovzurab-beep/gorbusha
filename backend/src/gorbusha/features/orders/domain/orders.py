@@ -27,6 +27,13 @@ class ActorSide(StrEnum):
     SYSTEM = "system"
 
 
+class OrderSource(StrEnum):
+    """Where the store placed the order: its panel or the open API."""
+
+    CABINET = "cabinet"
+    API = "api"
+
+
 class DraftStatus(StrEnum):
     """A draft is open until it is sent and split."""
 

@@ -1,0 +1,151 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { Package } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
+
+import type { StockFilter, StoreProduct } from "../domain/product";
+import type { ProductEditInput } from "./product-sheet";
+import type { ManualProductInput } from "./product-form";
+import { addManualProduct, loadProducts, removeProduct, saveProduct } from "../model/products";
+import { ProductForm } from "./product-form";
+import { ProductSheet } from "./product-sheet";
+import { ProductsStats } from "./products-stats";
+import { ProductsTable } from "./products-table";
+import { ProductsToolbar } from "./products-toolbar";
+
+const EMPTY_TOTALS = { count: 0, units: 0, purchaseValue: 0, retailValue: 0 };
+
+/** «Мои товары»: закупленный ассортимент, ручные позиции, остатки и цены реализации. */
+export function ProductsScreen() {
+  const [query, setQuery] = useState("");
+  const [appliedQuery, setAppliedQuery] = useState("");
+  const [stock, setStock] = useState<StockFilter>("all");
+  const [selected, setSelected] = useState<StoreProduct | null>(null);
+  const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setAppliedQuery(query), 250);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const products = useInfiniteQuery({
+    queryKey: ["store-inventory", appliedQuery, stock],
+    queryFn: ({ pageParam }) => loadProducts({ query: appliedQuery, stock, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  useRefreshOnFocus(() => void products.refetch());
+
+  const items = products.data?.pages.flatMap((page) => page.items) ?? [];
+  const totals = products.data?.pages[0]?.totals ?? EMPTY_TOTALS;
+
+  const create = (input: ManualProductInput): Promise<boolean> =>
+    addManualProduct(input)
+      .then(() => {
+        toast.success("Товар добавлен");
+        return products.refetch().then(() => true);
+      })
+      .catch((error: unknown) => {
+        toast.error("Не удалось добавить товар", { description: String(error) });
+        return false;
+      });
+
+  const save = (product: StoreProduct, input: ProductEditInput): Promise<boolean> =>
+    saveProduct(product, input)
+      .then(() => {
+        toast.success("Товар сохранён");
+        setSelected(null);
+        return products.refetch().then(() => true);
+      })
+      .catch((error: unknown) => {
+        toast.error("Не удалось сохранить товар", { description: String(error) });
+        return false;
+      });
+
+  const remove = (product: StoreProduct): Promise<boolean> =>
+    removeProduct(product)
+      .then(() => {
+        toast.success(product.source === "manual" ? "Товар удалён" : "Настройки сброшены");
+        setSelected(null);
+        return products.refetch().then(() => true);
+      })
+      .catch((error: unknown) => {
+        toast.error("Не удалось удалить товар", { description: String(error) });
+        return false;
+      });
+
+  return (
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
+      <h1 className="sr-only">Мои товары</h1>
+
+      <ProductsStats totals={totals} />
+
+      <div className="flex flex-col gap-3">
+        <ProductsToolbar
+          query={query}
+          onQueryChange={setQuery}
+          stock={stock}
+          onStockChange={setStock}
+          found={totals.count}
+          onAdd={() => setAdding(true)}
+        />
+
+        {products.isPending ? (
+          <div className="rounded-xl border bg-card px-6 py-16 text-center text-muted-foreground text-sm">
+            Загружаем товары…
+          </div>
+        ) : products.isError ? (
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
+            <p className="font-medium">Не удалось загрузить товары</p>
+            <Button type="button" variant="outline" onClick={() => void products.refetch()}>
+              Повторить
+            </Button>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
+            <Package className="size-8 text-muted-foreground" aria-hidden="true" />
+            <div>
+              <p className="font-medium">Товаров не найдено</p>
+              <p className="text-muted-foreground text-sm">
+                Закупите товары у поставщиков или добавьте позицию вручную.
+              </p>
+            </div>
+            <Button type="button" variant="outline" onClick={() => setAdding(true)}>
+              Добавить товар
+            </Button>
+          </div>
+        ) : (
+          <ProductsTable products={items} onOpen={setSelected} />
+        )}
+
+        {products.hasNextPage ? (
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void products.fetchNextPage()}
+              disabled={products.isFetchingNextPage}
+            >
+              Показать ещё
+            </Button>
+          </div>
+        ) : null}
+      </div>
+
+      <ProductForm key={adding ? "open" : "closed"} open={adding} onOpenChange={setAdding} onSubmit={create} />
+      <ProductSheet
+        key={selected ? (selected.productId ?? selected.id ?? selected.sku) : "none"}
+        product={selected}
+        onOpenChange={(open) => (open ? undefined : setSelected(null))}
+        onSave={save}
+        onDelete={remove}
+      />
+    </div>
+  );
+}

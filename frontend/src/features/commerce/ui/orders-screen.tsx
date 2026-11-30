@@ -8,10 +8,17 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 
-import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from "../domain/orders";
+import {
+  ORDER_STATUS_LABELS,
+  ordersOfSource,
+  type Order,
+  type OrderSource,
+  type OrderStatus,
+} from "../domain/orders";
 import { matchesOrderFilter, matchesOrderQuery, type OrderFilter } from "../model/order-filters";
 import { loadOrders, moveOrder } from "../model/orders";
 import { OrderSheet } from "./order-sheet";
+import { OrderSourceTabs } from "./order-source-tabs";
 import { OrdersStats } from "./orders-stats";
 import { OrdersTable } from "./orders-table";
 import { OrdersToolbar } from "./orders-toolbar";
@@ -19,6 +26,7 @@ import { OrdersToolbar } from "./orders-toolbar";
 /** Orders from shops: a live queue with stages, filters and a detail panel. */
 export function OrdersScreen() {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [source, setSource] = useState<OrderSource>("cabinet");
   const [filter, setFilter] = useState<OrderFilter>("all");
   const [query, setQuery] = useState("");
   const [store, setStore] = useState<string | null>(null);
@@ -35,9 +43,10 @@ export function OrdersScreen() {
       .catch(() => undefined);
   });
 
+  const scoped = useMemo(() => ordersOfSource(orders, source), [orders, source]);
   const visible = useMemo(
     () =>
-      orders
+      scoped
         .filter(
           (order) =>
             matchesOrderFilter(order, filter) &&
@@ -45,11 +54,11 @@ export function OrdersScreen() {
             (!store || order.storeName === store),
         )
         .sort((left, right) => right.createdAt - left.createdAt),
-    [orders, filter, query, store],
+    [scoped, filter, query, store],
   );
   const stores = useMemo(
-    () => [...new Set(orders.map((order) => order.storeName))].sort((left, right) => left.localeCompare(right, "ru")),
-    [orders],
+    () => [...new Set(scoped.map((order) => order.storeName))].sort((left, right) => left.localeCompare(right, "ru")),
+    [scoped],
   );
   const selected = orders.find((order) => order.id === selectedId) ?? null;
 
@@ -57,6 +66,12 @@ export function OrdersScreen() {
     setFilter("all");
     setQuery("");
     setStore(null);
+  };
+
+  const changeSource = (next: OrderSource) => {
+    setSource(next);
+    reset();
+    setSelectedId(null);
   };
 
   const updateStatus = (id: string, status: OrderStatus) => {
@@ -73,11 +88,13 @@ export function OrdersScreen() {
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
       <h1 className="sr-only">Продажи</h1>
 
-      <OrdersStats orders={orders} />
+      <OrderSourceTabs orders={orders} value={source} onChange={changeSource} />
+
+      <OrdersStats orders={scoped} />
 
       <div className="flex flex-col gap-3">
         <OrdersToolbar
-          orders={orders}
+          orders={scoped}
           filter={filter}
           onFilterChange={setFilter}
           query={query}

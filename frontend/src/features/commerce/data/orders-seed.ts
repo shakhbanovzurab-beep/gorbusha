@@ -56,6 +56,7 @@ export const order = (
     phone: profile.phone,
     createdAt,
     status,
+    source: "cabinet",
     payment,
     delivery,
     items,

@@ -20,6 +20,13 @@ application. The order number is `ЗК-NNNNN` from `order_number_seq`.
 transition appends a timeline event and publishes `orders.order.status_changed`; creation
 publishes `orders.order.created`.
 
+## Source
+
+Every order carries `source`: `cabinet` when the store sent the draft from its panel,
+`api` when the open API created it. The supplier's «Продажи» page splits its incoming
+orders by this field, so the queue from the cabinet and the integration channel stay two
+readable lists over the same order store.
+
 ## Stock
 
 The catalogue owns `market_listings.reserved_stock`, exposed through the `catalog.market_stock`

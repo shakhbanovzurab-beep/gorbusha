@@ -131,6 +131,13 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   publishes `sales.sale.recorded`; the store sales screen reads the API and the demo list is gone. Real Telegram
   credentials and API-key scopes remain for G5, and the dashboard card for G6. Details:
   [09-G3-SALES.md](09-G3-SALES.md).
+- **Store assortment — «Мои товары» — is implemented in the working tree.** The `inventory` slice reads the
+  store's delivered orders through `orders.store_purchases` and its paid sales through `sales.store_sales`,
+  and merges them with the store's own `store_products` rows: a retail price and stock correction for a bought
+  product, or a manual item with its own SKU, prices and stock. `GET /v1/store/products` filters and keyset-pages
+  the assortment; `POST` adds a manual item, `PUT/purchases/{product_id}` sets a bought product's retail price
+  and correction, `PATCH/DELETE` change a manual item or clear the settings. The store's page «Мои товары» is
+  wired to the API; the supplier never sees the store's assortment.
 - **G0.5 (account and team API) is implemented in the working tree.** `GET /v1/account`,
   `GET /v1/account/team`, `PATCH /v1/account/team/{id}`, `DELETE /v1/account/team/{id}` and
   `POST /v1/account/ownership/transfer` resolve the active account by `X-Portal-Role` or the primary

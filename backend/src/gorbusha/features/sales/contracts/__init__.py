@@ -1,4 +1,5 @@
 from gorbusha.features.sales.contracts.events import SALES_EVENTS, SaleRecorded
+from gorbusha.features.sales.contracts.inventory import STORE_SALES, SoldLine, StoreSales
 from gorbusha.features.sales.contracts.open import (
     OPEN_SALES,
     OpenSale,
@@ -15,6 +16,7 @@ from gorbusha.features.sales.domain.sales import (
 __all__ = [
     "OPEN_SALES",
     "SALES_EVENTS",
+    "STORE_SALES",
     "OpenSale",
     "OpenSalePage",
     "OpenSales",
@@ -23,4 +25,6 @@ __all__ = [
     "SaleLine",
     "SaleRecorded",
     "SaleStatus",
+    "SoldLine",
+    "StoreSales",
 ]

@@ -2114,6 +2114,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/store/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Products
+         * @description The store's assortment, filtered by text and stock state.
+         */
+        get: operations["list_products_v1_store_products_get"];
+        put?: never;
+        /**
+         * Create Manual
+         * @description Add an item the store did not buy on the platform.
+         */
+        post: operations["create_manual_v1_store_products_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/store/products/purchases/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Purchase Settings
+         * @description Set the retail price and stock correction for a bought product.
+         */
+        put: operations["set_purchase_settings_v1_store_products_purchases__product_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/store/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Product
+         * @description Delete a manual item or clear a bought product's settings.
+         */
+        delete: operations["delete_product_v1_store_products__product_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Product
+         * @description Change a manual item or a bought product's settings.
+         */
+        patch: operations["update_product_v1_store_products__product_id__patch"];
+        trace?: never;
+    };
     "/v1/analytics/dashboard": {
         parameters: {
             query?: never;
@@ -12088,6 +12156,30 @@ export interface components {
             last_error: string | null;
         };
         /**
+         * ManualIn
+         * @description A new off-platform item.
+         */
+        ManualIn: {
+            /** Sku */
+            sku: string;
+            /** Name */
+            name: string;
+            /**
+             * Supplier Name
+             * @default
+             */
+            supplier_name: string;
+            /** Purchase Price */
+            purchase_price?: number | string | null;
+            /** Retail Price */
+            retail_price?: number | string | null;
+            /**
+             * Stock
+             * @default 0
+             */
+            stock: number;
+        };
+        /**
          * MapNodeOut
          * @description A node of the mind map in pre-order: the root has no parent.
          */
@@ -13563,6 +13655,8 @@ export interface components {
             supplier_phone: string;
             /** Status */
             status: string;
+            /** Source */
+            source: string;
             /** Payment */
             payment: string;
             /** Delivery */
@@ -14390,6 +14484,24 @@ export interface components {
             next_cursor: string | null;
         };
         /**
+         * ProductPatchIn
+         * @description The fields a manual item or a bought product's settings may change.
+         */
+        ProductPatchIn: {
+            /** Name */
+            name?: string | null;
+            /** Sku */
+            sku?: string | null;
+            /** Supplier Name */
+            supplier_name?: string | null;
+            /** Purchase Price */
+            purchase_price?: number | string | null;
+            /** Retail Price */
+            retail_price?: number | string | null;
+            /** Stock Adjustment */
+            stock_adjustment?: number | null;
+        };
+        /**
          * PromoCodesView
          * @description Every promo code, newest first.
          */
@@ -14718,6 +14830,19 @@ export interface components {
             items: components["schemas"]["PublicStoreOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * PurchaseSettingsIn
+         * @description The store's retail price and stock correction for a bought product.
+         */
+        PurchaseSettingsIn: {
+            /** Retail Price */
+            retail_price?: number | string | null;
+            /**
+             * Stock Adjustment
+             * @default 0
+             */
+            stock_adjustment: number;
         };
         /**
          * QuantityIn
@@ -16407,6 +16532,63 @@ export interface components {
          * @enum {string}
          */
         StorePeriod: "1" | "7" | "30" | "90" | "365" | "all";
+        /**
+         * StoreProductList
+         * @description One page of the assortment.
+         */
+        StoreProductList: {
+            /** Items */
+            items: components["schemas"]["StoreProductOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            totals: components["schemas"]["StoreProductTotals"];
+        };
+        /**
+         * StoreProductOut
+         * @description One row of the store's assortment.
+         */
+        StoreProductOut: {
+            /** Id */
+            id: string | null;
+            /** Product Id */
+            product_id: string | null;
+            /** Sku */
+            sku: string;
+            /** Name */
+            name: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Purchase Price */
+            purchase_price: string | null;
+            /** Retail Price */
+            retail_price: string | null;
+            /** Purchased */
+            purchased: number;
+            /** Sold */
+            sold: number;
+            /** Stock Adjustment */
+            stock_adjustment: number;
+            /** Stock */
+            stock: number;
+            /** Source */
+            source: string;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /**
+         * StoreProductTotals
+         * @description The filtered assortment's size and value.
+         */
+        StoreProductTotals: {
+            /** Count */
+            count: number;
+            /** Units */
+            units: number;
+            /** Purchase Value */
+            purchase_value: string;
+            /** Retail Value */
+            retail_value: string;
+        };
         /**
          * StoreRecentOrderOut
          * @description The newest purchase order the panel shows.
@@ -22734,6 +22916,183 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SaleOut"];
                 };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_products_v1_store_products_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                stock?: string;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreProductList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_manual_v1_store_products_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreProductOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_purchase_settings_v1_store_products_purchases__product_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_product_v1_store_products__product_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_product_v1_store_products__product_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {

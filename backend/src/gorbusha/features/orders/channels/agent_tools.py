@@ -184,7 +184,6 @@ async def _kind(
 
 
 def order_tools(  # noqa: C901, PLR0915 — three writes share one plan
-
     transactions: HomeTransactions,
     ports: PortDirectory,
     outbox: EventOutbox,
@@ -319,9 +318,7 @@ def order_tools(  # noqa: C901, PLR0915 — three writes share one plan
                         if draft_id is None
                         else await drafts.get(actor.home, actor.org_id, UUID(str(draft_id)))
                     )
-                    changed = await drafts.add_items(
-                        actor.home, actor.org_id, found.id, lines
-                    )
+                    changed = await drafts.add_items(actor.home, actor.org_id, found.id, lines)
                     return OrderWriteOut(
                         action="draft",
                         draft_id=changed.id,

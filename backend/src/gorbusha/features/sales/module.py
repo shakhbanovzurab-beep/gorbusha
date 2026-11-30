@@ -13,8 +13,10 @@ from gorbusha.features.sales.channels.http.ingest import build_ingest_router
 from gorbusha.features.sales.channels.http.sales import build_sales_router
 from gorbusha.features.sales.contracts.analytics import SALES_ANALYTICS
 from gorbusha.features.sales.contracts.events import SALES_EVENTS
+from gorbusha.features.sales.contracts.inventory import STORE_SALES
 from gorbusha.features.sales.contracts.open import OPEN_SALES
 from gorbusha.features.sales.infrastructure.analytics_reader import SALES_ANALYTICS_READER
+from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
 from gorbusha.features.sales.infrastructure.records import SALES_MODELS
 
 
@@ -36,6 +38,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         provides=(
             OPEN_SALES.bind(OpenSaleService(services.transactions, services.outbox)),
             SALES_ANALYTICS.bind(SALES_ANALYTICS_READER),
+            STORE_SALES.bind(STORE_SALES_READER),
         ),
     )
 

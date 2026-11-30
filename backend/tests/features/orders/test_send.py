@@ -19,6 +19,7 @@ from gorbusha.features.orders.application.drafts import AddLine, Drafts
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
+from gorbusha.features.orders.domain.orders import OrderSource
 from gorbusha.features.orders.infrastructure.records import (
     Order,
     OrderDraft,
@@ -151,6 +152,7 @@ async def test_a_mixed_draft_splits_into_one_order_per_supplier_and_a_repeat_ret
 
     assert len(sent) == 2
     assert {order.number for order in sent} != set()
+    assert {order.source for order in sent} == {OrderSource.CABINET.value}
     assert [order.id for order in again] == [order.id for order in sent]
     assert {order.supplier_name for order in sent} == set(SUPPLIER_NAMES)
     assert [order.items[0].quantity for order in sent] == [1, 2]
@@ -171,6 +173,19 @@ async def test_a_mixed_draft_splits_into_one_order_per_supplier_and_a_repeat_ret
         ("orders.order.created",),
     )
     assert len(events) == 2
+
+
+async def test_an_api_send_marks_the_order_source(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+    del run_slot
+    store, user, offers = await seed(homes)
+    drafts, sender, _ = services(homes)
+    draft = await drafts.create(Home.RU, store, user)
+    supplier, product = offers[0]
+    added = await drafts.add_items(Home.RU, store, draft.id, [AddLine(supplier, product, 1)])
+
+    sent = await sender.send(Home.RU, store, user, added.id, source=OrderSource.API)
+
+    assert [order.source for order in sent] == [OrderSource.API.value]
 
 
 async def test_a_changed_price_refuses_the_send_and_reopens_the_draft(

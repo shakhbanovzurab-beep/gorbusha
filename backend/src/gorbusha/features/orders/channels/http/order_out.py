@@ -53,6 +53,7 @@ class OrderOut(BaseModel):
     supplier_contact: str
     supplier_phone: str
     status: str
+    source: str
     payment: str
     delivery: str
     comment: str
@@ -110,6 +111,7 @@ def order_out(facts: OrderFacts) -> OrderOut:
         supplier_contact=facts.supplier_contact,
         supplier_phone=facts.supplier_phone,
         status=facts.status,
+        source=facts.source,
         payment=facts.payment,
         delivery=facts.delivery,
         comment=facts.comment,

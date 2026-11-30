@@ -1,0 +1,42 @@
+# inventory
+
+The store's own assortment — «Мои товары» (G11.1). A store sees the goods it bought on
+the platform, the goods it added by hand, their stock and the retail price it sells at.
+The section is the store's side of the marketplace: the supplier's catalogue ends at the
+order, and the store's catalogue starts at the delivery.
+
+## Read model
+
+The list is built from three sources, never written by this slice:
+
+- `orders.store_purchases` (the orders slice) returns the lines of the store's delivered
+  orders: product, SKU, name, supplier, quantity, purchase price and delivery moment;
+- `sales.store_sales` (the sales slice) returns the paid quantity of each SKU;
+- `store_products` holds the store's own decisions: a retail price and a stock correction
+  for a bought product, or a manual item with its own SKU, name, prices and stock.
+
+The stock of a bought product is `delivered − paid + correction`; a manual item's stock is
+`its stock − paid`. A sale without a SKU changes no stock. The latest delivered line sets
+the purchase price and the supplier of a bought product.
+
+## Table
+
+`store_products`: one row is either a manual item (`product_id` is null, `manual` true,
+SKU and name are set) or the settings of a bought product (`product_id` is set, `manual`
+false). The table is company-isolated; the unique keys are `(org_id, product_id)` and
+`(org_id, sku)`.
+
+## Routes
+
+`GET /v1/store/products` with `q`, `stock` (`all|in|out|negative`), `limit` and a keyset
+`cursor`; `POST /v1/store/products` for a manual item; `PUT
+/v1/store/products/purchases/{product_id}` for a bought product's retail price and stock
+correction; `PATCH` and `DELETE /v1/store/products/{id}` for a manual item or to clear a
+bought product's settings. The caller names the store panel with `X-Portal-Role`; the
+`orders` permission is required.
+
+## Boundaries
+
+The slice owns no order, sale or catalogue row. It reads orders and sales only through
+their contracts and exposes no port of its own. The store frontend reads the API; the
+supplier never sees a store's assortment.

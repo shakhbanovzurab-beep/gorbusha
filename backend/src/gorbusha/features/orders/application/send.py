@@ -23,6 +23,7 @@ from gorbusha.features.orders.contracts.events import OrderCreated
 from gorbusha.features.orders.domain.orders import (
     ActorSide,
     DraftStatus,
+    OrderSource,
     OrderStatus,
     ReservationState,
 )
@@ -49,6 +50,7 @@ class _OrderContext:
     draft: OrderDraft
     now: datetime
     store_name: str
+    source: OrderSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +61,7 @@ class SendPlan:
     groups: Mapping[UUID, dict[UUID, int]]
     quotes: Mapping[tuple[UUID, UUID], MarketQuote]
     store: AccountFacts | None
+    source: OrderSource
 
 
 class DraftSender:
@@ -72,7 +75,13 @@ class DraftSender:
         self._outbox = outbox
 
     async def send(
-        self, home: Home, org_id: UUID, user_id: UUID, draft_id: UUID
+        self,
+        home: Home,
+        org_id: UUID,
+        user_id: UUID,
+        draft_id: UUID,
+        *,
+        source: OrderSource = OrderSource.CABINET,
     ) -> tuple[OrderFacts, ...]:
         """Send once; a repeated send returns the orders the first one created."""
         snapshot = await self._claim(home, org_id, user_id, draft_id)
@@ -88,7 +97,7 @@ class DraftSender:
                 await market.reserve(home, supplier_id, lines)
                 reserved.append((supplier_id, lines))
             return await self._create(
-                home, org_id, user_id, SendPlan(draft_id, groups, quotes, store)
+                home, org_id, user_id, SendPlan(draft_id, groups, quotes, store, source)
             )
         except Exception:
             for supplier_id, lines in reversed(reserved):
@@ -161,7 +170,7 @@ class DraftSender:
             draft = await session.get(OrderDraft, plan.draft_id, with_for_update=True)
             if draft is None or draft.status != DraftStatus.SENDING:
                 raise AppError("draft_being_sent", HTTPStatus.CONFLICT)
-            context = _OrderContext(org_id, user_id, plan, draft, now, store_name)
+            context = _OrderContext(org_id, user_id, plan, draft, now, store_name, plan.source)
             for supplier_id, supplier_items in (
                 await self._by_supplier(session, plan.draft_id)
             ).items():
@@ -207,6 +216,7 @@ class DraftSender:
             supplier_contact=quote.supplier_contact,
             supplier_phone=quote.supplier_phone,
             status=OrderStatus.SENT,
+            source=context.source,
             payment=draft.payment,
             delivery=draft.delivery,
             comment=draft.comment,

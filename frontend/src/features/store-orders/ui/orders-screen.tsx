@@ -95,7 +95,7 @@ export function OrdersScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
-      <h1 className="sr-only">Заказы</h1>
+      <h1 className="sr-only">Закупки</h1>
 
       <OrdersStats orders={orders} />
 

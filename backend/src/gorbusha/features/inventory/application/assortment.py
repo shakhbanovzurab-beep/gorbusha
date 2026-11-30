@@ -1,0 +1,116 @@
+"""Filters, totals and the keyset page of the store assortment (G11.1)."""
+
+import base64
+import binascii
+from dataclasses import dataclass
+from decimal import Decimal
+from http import HTTPStatus
+
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.features.inventory.domain.products import AssortmentItem
+
+STOCK_FILTERS = frozenset({"all", "in", "out", "negative"})
+MAX_LIMIT = 200
+DEFAULT_LIMIT = 100
+
+
+@dataclass(frozen=True, slots=True)
+class AssortmentFilters:
+    """Search, stock state and the keyset page."""
+
+    query: str = ""
+    stock: str = "all"
+    limit: int = DEFAULT_LIMIT
+    cursor: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AssortmentTotals:
+    """The filtered assortment's size and value."""
+
+    count: int
+    units: int
+    purchase_value: Decimal
+    retail_value: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class AssortmentPage:
+    items: tuple[AssortmentItem, ...]
+    next_cursor: str | None
+    totals: AssortmentTotals
+
+
+def filter_items(
+    items: tuple[AssortmentItem, ...], filters: AssortmentFilters
+) -> list[AssortmentItem]:
+    """The rows matching the text and the stock state."""
+    if filters.stock not in STOCK_FILTERS:
+        raise AppError("store_product_stock_filter_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    needle = filters.query.strip().casefold()
+    visible: list[AssortmentItem] = []
+    for item in items:
+        if filters.stock == "in" and item.stock <= 0:
+            continue
+        if filters.stock == "out" and item.stock > 0:
+            continue
+        if filters.stock == "negative" and item.stock >= 0:
+            continue
+        if needle and needle not in f"{item.name} {item.sku} {item.supplier_name}".casefold():
+            continue
+        visible.append(item)
+    return visible
+
+
+def totals_of(items: list[AssortmentItem]) -> AssortmentTotals:
+    """The size and value of the filtered rows."""
+    return AssortmentTotals(
+        count=len(items),
+        units=sum(item.stock for item in items),
+        purchase_value=sum(
+            ((item.purchase_price or Decimal("0")) * item.stock for item in items),
+            Decimal("0"),
+        ),
+        retail_value=sum(
+            ((item.retail_price or Decimal("0")) * item.stock for item in items),
+            Decimal("0"),
+        ),
+    )
+
+
+def page_of(
+    items: list[AssortmentItem], filters: AssortmentFilters
+) -> tuple[tuple[AssortmentItem, ...], str | None]:
+    """The requested slice and the cursor of the next one."""
+    limit = max(1, min(filters.limit, MAX_LIMIT))
+    after = _decode_cursor(filters.cursor)
+    start = 0
+    if after is not None:
+        start = len(items)
+        for index, item in enumerate(items):
+            if _sort_key(item) > after:
+                start = index
+                break
+    page = items[start : start + limit]
+    next_cursor = _encode_cursor(page[-1]) if page and start + limit < len(items) else None
+    return tuple(page), next_cursor
+
+
+def _sort_key(item: AssortmentItem) -> tuple[str, str, str]:
+    return item.name.casefold(), item.sku.casefold(), str(item.product_id or item.id or "")
+
+
+def _encode_cursor(item: AssortmentItem) -> str:
+    raw = "|".join(_sort_key(item))
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def _decode_cursor(value: str | None) -> tuple[str, str, str] | None:
+    if not value:
+        return None
+    try:
+        raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4)).decode()
+        name, sku, key = raw.split("|", 2)
+        return name, sku, key
+    except (UnicodeDecodeError, binascii.Error, ValueError) as error:
+        raise AppError("store_product_cursor_invalid", HTTPStatus.UNPROCESSABLE_ENTITY) from error

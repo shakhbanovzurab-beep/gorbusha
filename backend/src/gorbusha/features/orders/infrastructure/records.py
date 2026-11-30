@@ -22,6 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from gorbusha.core.db.model_base import ModelBase
 
 STATUSES = "'sent', 'processing', 'packed', 'shipped', 'delivered', 'cancelled'"
+SOURCES = "'cabinet', 'api'"
 DRAFT_STATUSES = "'open', 'sending', 'split'"
 DELIVERY = "'pickup', 'courier', 'transport'"
 PAYMENT = "'pending', 'paid'"
@@ -108,6 +109,7 @@ class Order(ModelBase):
     __tablename__ = "orders"
     __table_args__ = (
         CheckConstraint(f"status IN ({STATUSES})", name="status_known"),
+        CheckConstraint(f"source IN ({SOURCES})", name="source_known"),
         CheckConstraint(f"payment IN ({PAYMENT})", name="payment_known"),
         CheckConstraint(f"delivery IN ({DELIVERY})", name="delivery_known"),
         CheckConstraint("length(comment) <= 2000", name="comment_length"),
@@ -133,6 +135,7 @@ class Order(ModelBase):
     supplier_contact: Mapped[str] = mapped_column(Text, server_default="")
     supplier_phone: Mapped[str] = mapped_column(Text, server_default="")
     status: Mapped[str] = mapped_column(Text, server_default="sent")
+    source: Mapped[str] = mapped_column(Text, server_default="cabinet")
     payment: Mapped[str] = mapped_column(Text, server_default="pending")
     delivery: Mapped[str] = mapped_column(Text, server_default="courier")
     comment: Mapped[str] = mapped_column(Text, server_default="")

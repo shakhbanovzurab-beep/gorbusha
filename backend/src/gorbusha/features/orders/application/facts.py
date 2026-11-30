@@ -58,6 +58,7 @@ class OrderFacts:
     supplier_contact: str
     supplier_phone: str
     status: str
+    source: str
     payment: str
     delivery: str
     comment: str
@@ -106,6 +107,7 @@ async def order_facts(session: AsyncSession, order: Order) -> OrderFacts:
         supplier_contact=order.supplier_contact,
         supplier_phone=order.supplier_phone,
         status=order.status,
+        source=order.source,
         payment=order.payment,
         delivery=order.delivery,
         comment=order.comment,

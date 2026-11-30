@@ -19,6 +19,7 @@ export const storePanelRoutes: RouteObject[] = [
       { path: "suppliers", ...page(() => import("../pages/store/suppliers")) },
       { path: "products", ...page(() => import("../pages/store/products")) },
       { path: "orders", ...page(() => import("../pages/store/orders")) },
+      { path: "my-products", ...page(() => import("../pages/store/my-products")) },
       { path: "sales", ...page(() => import("../pages/store/sales")) },
       { path: "messages", ...page(() => import("../pages/store/messages")) },
       { path: "mail", ...page(() => import("../pages/store/mail")) },

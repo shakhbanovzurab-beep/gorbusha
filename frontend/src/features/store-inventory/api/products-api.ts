@@ -1,0 +1,78 @@
+import { apiClient } from "@/lib/api/app-client";
+import { dataOf } from "@/lib/api/client";
+import type { components } from "@/lib/api/generated/schema";
+
+import type { StockFilter } from "../domain/product";
+
+export type ProductOut = components["schemas"]["StoreProductOut"];
+export type ProductListOut = components["schemas"]["StoreProductList"];
+
+const STORE = { "X-Portal-Role": "store" } as const;
+
+export async function listProducts(filters: {
+  query?: string;
+  stock: StockFilter;
+  limit?: number;
+  cursor?: string;
+}): Promise<ProductListOut> {
+  const query: Record<string, string | number> = {
+    stock: filters.stock,
+    limit: filters.limit ?? 100,
+  };
+  if (filters.query?.trim()) query.q = filters.query.trim();
+  if (filters.cursor) query.cursor = filters.cursor;
+  return dataOf(apiClient.GET("/v1/store/products", { headers: STORE, params: { query } }));
+}
+
+export async function createManualProduct(body: {
+  sku: string;
+  name: string;
+  supplier_name: string;
+  purchase_price: number | null;
+  retail_price: number | null;
+  stock: number;
+}): Promise<ProductOut> {
+  return dataOf(apiClient.POST("/v1/store/products", { headers: STORE, body }));
+}
+
+export async function setPurchaseSettings(
+  productId: string,
+  body: { retail_price: number | null; stock_adjustment: number },
+): Promise<void> {
+  await dataOf(
+    apiClient.PUT("/v1/store/products/purchases/{product_id}", {
+      headers: STORE,
+      params: { path: { product_id: productId } },
+      body,
+    }),
+  );
+}
+
+export async function updateProduct(
+  productId: string,
+  body: {
+    name?: string;
+    sku?: string;
+    supplier_name?: string;
+    purchase_price?: number | null;
+    retail_price?: number | null;
+    stock_adjustment?: number;
+  },
+): Promise<void> {
+  await dataOf(
+    apiClient.PATCH("/v1/store/products/{product_id}", {
+      headers: STORE,
+      params: { path: { product_id: productId } },
+      body,
+    }),
+  );
+}
+
+export async function deleteProduct(productId: string): Promise<void> {
+  await dataOf(
+    apiClient.DELETE("/v1/store/products/{product_id}", {
+      headers: STORE,
+      params: { path: { product_id: productId } },
+    }),
+  );
+}

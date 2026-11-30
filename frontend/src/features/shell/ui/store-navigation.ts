@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Mail,
   MessageSquare,
+  Package,
   Shapes,
   ShoppingCart,
   TrendingUp,
@@ -16,9 +17,9 @@ import {
 import type { NavGroup } from "./navigation";
 
 /**
- * The shop platform's sidebar. It mirrors the supplier cabinet section by section, but the counterpart of
- * «Магазины» is the supplier directory and «Товары» is the whole market. The store platform is Russian-only,
- * so its labels live here, like the admin panel's.
+ * The shop platform's sidebar. It mirrors the supplier cabinet section by section: «Каталог» is the whole
+ * market and «Закупки» are the orders to suppliers. The store platform is Russian-only, so its labels live
+ * here, like the admin panel's.
  */
 export const storePanelItems: NavGroup[] = [
   {
@@ -30,10 +31,11 @@ export const storePanelItems: NavGroup[] = [
     id: 2,
     label: "Основное меню",
     items: [
-      { id: "store-suppliers", title: "Поставщики", url: "/store/suppliers", icon: Factory },
-      { id: "store-products", title: "Товары", url: "/store/products", icon: Boxes },
-      { id: "store-orders", title: "Заказы", url: "/store/orders", icon: ShoppingCart },
+      { id: "store-products", title: "Каталог", url: "/store/products", icon: Boxes },
+      { id: "store-orders", title: "Закупки", url: "/store/orders", icon: ShoppingCart },
+      { id: "store-my-products", title: "Мои товары", url: "/store/my-products", icon: Package },
       { id: "store-sales", title: "Продажи", url: "/store/sales", icon: TrendingUp },
+      { id: "store-suppliers", title: "Поставщики", url: "/store/suppliers", icon: Factory },
       { id: "store-messages", title: "Сообщения", url: "/store/messages", icon: MessageSquare },
     ],
   },

@@ -1,0 +1,70 @@
+"""The store's own products: manual items and settings for bought goods (G11.1)."""
+
+from datetime import datetime
+from decimal import Decimal
+from uuid import UUID
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Index,
+    Integer,
+    Numeric,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from gorbusha.core.db.model_base import ModelBase
+
+
+def moment(*, default_now: bool = False) -> Mapped[datetime]:
+    return mapped_column(
+        DateTime(timezone=True), server_default=func.now() if default_now else None
+    )
+
+
+class StoreProduct(ModelBase):
+    """A manual item or the store's settings for a bought product."""
+
+    __tablename__ = "store_products"
+    __table_args__ = (
+        CheckConstraint("sku IS NULL OR length(sku) BETWEEN 1 AND 120", name="sku_length"),
+        CheckConstraint("name IS NULL OR length(name) BETWEEN 1 AND 300", name="name_length"),
+        CheckConstraint(
+            "supplier_name IS NULL OR length(supplier_name) <= 120", name="supplier_length"
+        ),
+        CheckConstraint(
+            "purchase_price IS NULL OR purchase_price >= 0", name="purchase_not_negative"
+        ),
+        CheckConstraint("retail_price IS NULL OR retail_price >= 0", name="retail_not_negative"),
+        CheckConstraint(
+            "stock_adjustment BETWEEN -999999 AND 999999", name="stock_adjustment_range"
+        ),
+        CheckConstraint("manual = (product_id IS NULL)", name="manual_has_no_product"),
+        CheckConstraint(
+            "NOT manual OR (sku IS NOT NULL AND name IS NOT NULL)", name="manual_fields"
+        ),
+        UniqueConstraint("org_id", "product_id", name="uq_store_products_org_product"),
+        UniqueConstraint("org_id", "sku", name="uq_store_products_org_sku"),
+        Index("ix_store_products_org_name", "org_id", "name"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = mapped_column(Uuid)
+    product_id: Mapped[UUID | None] = mapped_column(Uuid)
+    sku: Mapped[str | None] = mapped_column(Text)
+    name: Mapped[str | None] = mapped_column(Text)
+    supplier_name: Mapped[str | None] = mapped_column(Text)
+    purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    retail_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    stock_adjustment: Mapped[int] = mapped_column(Integer, server_default="0")
+    manual: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    created_at: Mapped[datetime] = moment(default_now=True)
+    updated_at: Mapped[datetime] = moment(default_now=True)
+
+
+STORE_PRODUCT_MODELS = (StoreProduct,)
