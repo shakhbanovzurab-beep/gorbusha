@@ -316,7 +316,10 @@ class CalendarEvents:
             await session.execute(delete(EventReminder).where(EventReminder.event_id == event_id))
             await session.execute(delete(Recurrence).where(Recurrence.event_id == event_id))
             await session.execute(
-                delete(ReminderDelivery).where(ReminderDelivery.event_id == event_id)
+                delete(ReminderDelivery).where(
+                    ReminderDelivery.event_id == event_id,
+                    ReminderDelivery.delivered_at.is_(None),
+                )
             )
             await self._write_parts(session, row, draft)
             await self._outbox.add(

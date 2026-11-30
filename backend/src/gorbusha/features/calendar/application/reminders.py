@@ -35,6 +35,7 @@ from gorbusha.features.calendar.infrastructure.records import (
 GRACE: Final = timedelta(minutes=10)
 PAGE: Final = 1_000
 MAX_AHEAD: Final = timedelta(minutes=10_080)
+STALE: Final = timedelta(days=1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,6 +156,7 @@ class CalendarReminders:
                         ReminderDelivery.account_id == account_id,
                         ReminderDelivery.delivered_at.is_(None),
                         ReminderDelivery.due_at <= now,
+                        ReminderDelivery.due_at >= now - STALE,
                     )
                     .order_by(ReminderDelivery.due_at, ReminderDelivery.id)
                     .limit(PAGE)
