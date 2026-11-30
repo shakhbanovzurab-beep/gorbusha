@@ -1,6 +1,6 @@
 """Notes record the voices only; the video recording is the person's own action (owner's rule).
 
-The room's composite MP4 is the «записать встречу» feature: it starts when the owner asks for
+The room's composite MP4 is the “record the meeting” feature: it starts when the owner asks for
 it, never on a participant's arrival. Leo's notes need the voices alone, and those are the
 per-microphone channels recorded since the channel-diarization change. A recording row now
 says whether it carries the composite video and when it was published to Notes.

@@ -147,7 +147,7 @@ class EntitlementSnapshots:
         """The paid plan of the account the person belongs to, with that account's id.
 
         An account's stored plan wins; without one the catalogue's featured paid plan
-        stands in for it (the single «Бизнес» tariff, 2026-11-25). No account, no seat.
+        stands in for it (the single “Business” tariff, 2026-11-25). No account, no seat.
         """
         if self._ports is None:
             return None

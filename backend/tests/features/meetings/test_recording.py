@@ -324,7 +324,7 @@ async def test_a_published_microphone_becomes_its_own_channel_and_the_recording_
 async def test_notes_start_only_the_voices_and_the_video_joins_when_the_owner_asks(
     homes: DatabaseAccess,
 ) -> None:
-    """«Записать встречу» is the person's action: notes record the voices alone."""
+    """“Record the meeting” is the person's action: notes record the voices alone."""
     owner, sfu, people = uuid.uuid4(), SfuDouble(), People()
     room = await add_room(homes, room_row(owner, notes_on=True))
     async with homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
@@ -349,7 +349,7 @@ async def test_notes_start_only_the_voices_and_the_video_joins_when_the_owner_as
         row = await session.get_one(RoomRecordingRecord, record.id)
     assert (row.video, row.egress_id, row.s3_key, row.state) == (False, None, None, "active")
 
-    # «Записать встречу» добавляет видео к уже идущим голосам, не начиная вторую запись.
+    # “Record the meeting” добавляет видео к уже идущим голосам, не начиная вторую запись.
     await recordings.start(person, room.id, video=True)
     composite = [key for key, target in sfu.targets.items() if "/channels/" not in target.key]
     assert len(composite) == 1

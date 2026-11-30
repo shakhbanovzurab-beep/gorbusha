@@ -1,6 +1,6 @@
 """The Business plan: the single paid tariff for the supplier and store systems.
 
-The owner's decision (2026-11-23): the pricing page sells one tariff, «Бизнес», at
+The owner's decision (2026-11-23): the pricing page sells one tariff, “Business”, at
 5 000 ₽ a month, and shows no feature lines on its card. The Free plan stays the
 fallback everyone drops to (BL-D2) and is not part of the offer.
 """
