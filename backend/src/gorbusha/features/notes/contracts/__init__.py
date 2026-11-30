@@ -39,6 +39,7 @@ __all__ = [
     "LiveMeeting",
     "LiveMeetings",
     "LiveSignal",
+    "MeetingChoice",
     "MeetingFacts",
     "MeetingFindings",
     "MeetingNotFoundError",
@@ -153,6 +154,15 @@ class ParticipantFacts:
 
 
 @dataclass(frozen=True, slots=True)
+class MeetingChoice:
+    """A readable meeting as a picker lists it: a title and when it happened."""
+
+    meeting_id: UUID
+    title: str
+    started_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
 class MeetingFacts:
     """A meeting the viewer may read, as other slices see it."""
 
@@ -202,6 +212,12 @@ class MeetingReader(Protocol):
         Called outside a transaction: it opens its own, and an archived transcript is read from
         the bucket after it (plan step 20).
         """
+        ...
+
+    async def recent(
+        self, session: AsyncSession, viewer: Viewer, limit: int
+    ) -> tuple[MeetingChoice, ...]:
+        """The viewer's most recent readable meetings, latest first."""
         ...
 
     async def readable(

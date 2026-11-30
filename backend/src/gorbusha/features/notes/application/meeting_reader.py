@@ -32,6 +32,7 @@ from gorbusha.features.notes.application.meeting_content import (
 from gorbusha.features.notes.application.visibility import visible_meetings
 from gorbusha.features.notes.contracts import (
     FindingFacts,
+    MeetingChoice,
     MeetingFacts,
     MeetingNotFoundError,
     ParticipantFacts,
@@ -118,6 +119,19 @@ class MeetingsReader:
             )
             for meeting in meetings
         }  # fmt: skip
+
+    async def recent(
+        self, session: AsyncSession, viewer: Viewer, limit: int
+    ) -> tuple[MeetingChoice, ...]:
+        """The viewer's most recent readable meetings, latest first."""
+        rows = await session.scalars(
+            readable_meetings(self._ports, viewer)
+            .order_by(MeetingRecord.started_at.desc(), MeetingRecord.id.desc())
+            .limit(limit)
+        )
+        return tuple(
+            MeetingChoice(row.id, row.title, row.started_at) for row in rows
+        )
 
     async def transcript(
         self,

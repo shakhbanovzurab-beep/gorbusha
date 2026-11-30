@@ -58,9 +58,8 @@ export function CalendarView({
           end: event.end,
           allDay: event.allDay,
           display: event.display === "background" ? "background" : "auto",
-          backgroundColor: color,
-          borderColor: color,
-          textColor: contrastOn(color),
+          color,
+          contrastColor: contrastOn(color),
         };
       })}
       editable

@@ -38,6 +38,7 @@ from gorbusha.features.meetings.application.broadcast_stage import BroadcastStag
 from gorbusha.features.meetings.application.broadcasts import Broadcasts
 from gorbusha.features.meetings.application.calls import Calls
 from gorbusha.features.meetings.application.chat import Chat
+from gorbusha.features.meetings.application.event_rooms import EventRooms
 from gorbusha.features.meetings.application.joining import JoinDesk
 from gorbusha.features.meetings.application.passes import PassCheck
 from gorbusha.features.meetings.application.recording import Recordings
@@ -62,6 +63,7 @@ from gorbusha.features.meetings.channels.http.rooms import build_rooms_router
 from gorbusha.features.meetings.channels.http.webhook import build_webhook_router
 from gorbusha.features.meetings.channels.subscriptions import subscriptions
 from gorbusha.features.meetings.channels.tasks import PERIODIC_JOBS, task_handlers
+from gorbusha.features.meetings.contracts import ROOM_LINKS
 from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
 from gorbusha.features.meetings.contracts.recordings import RECORDING_CHANNELS
 from gorbusha.features.meetings.infrastructure.broadcast_queues import BroadcastQueues
@@ -174,6 +176,7 @@ def _parts(
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(MeetingsAccountData(services.transactions)),
             RECORDING_CHANNELS.bind(RecordingChannelReader()),
+            ROOM_LINKS.bind(EventRooms(origin)),
         ),
     )
 

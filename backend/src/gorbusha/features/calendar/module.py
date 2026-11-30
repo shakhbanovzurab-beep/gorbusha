@@ -10,10 +10,12 @@ from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.calendar.application.account_data import ACCOUNT_DATA, CalendarAccountData
 from gorbusha.features.calendar.application.categories import CalendarCategories
 from gorbusha.features.calendar.application.events import CalendarEvents
+from gorbusha.features.calendar.application.link_options import CalendarLinkOptions
 from gorbusha.features.calendar.application.reminders import CalendarReminders
 from gorbusha.features.calendar.channels.agent_tools import CALENDAR_TOOLS, CalendarTools
 from gorbusha.features.calendar.channels.http.categories import build_categories_router
 from gorbusha.features.calendar.channels.http.events import build_calendar_router
+from gorbusha.features.calendar.channels.http.links import build_links_router
 from gorbusha.features.calendar.channels.http.reminders import build_reminders_router
 from gorbusha.features.calendar.channels.tasks import PERIODIC_JOBS, task_handlers
 from gorbusha.features.calendar.contracts import CALENDAR_EVENTS
@@ -26,6 +28,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     events = CalendarEvents(services.transactions, services.outbox, services.ports)
     categories = CalendarCategories(services.transactions)
     reminders = CalendarReminders(services.transactions)
+    options = CalendarLinkOptions(services.transactions, services.ports)
     tools = CalendarTools(
         events,
         services.transactions,
@@ -36,6 +39,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_calendar_router(events, services.transactions, services.ports),
             build_categories_router(categories, services.transactions, services.ports),
             build_reminders_router(reminders, services.transactions, services.ports),
+            build_links_router(options, services.transactions, services.ports),
         ),
         task_handlers=task_handlers(reminders),
         periodic_jobs=PERIODIC_JOBS,

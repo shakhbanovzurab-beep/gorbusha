@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.features.workspaces.contracts import (
     AccountBrief,
     AccountFacts,
+    AccountMember,
     AccountMembership,
     AccountReader,
     PublicAccount,
@@ -201,6 +202,23 @@ class AccountDirectory(AccountReader):
         account, supplier, store = row
         return _account_facts(
             account, cast("SupplierProfile | None", supplier), cast("StoreProfile | None", store)
+        )
+
+    async def members(
+        self, session: AsyncSession, org_id: UUID
+    ) -> tuple[AccountMember, ...]:
+        """The active people of the account, oldest membership first."""
+        rows = await session.execute(
+            select(Membership.user_id, Membership.job_title)
+            .where(
+                Membership.org_id == org_id,
+                Membership.state == MembershipState.ACTIVE,
+            )
+            .order_by(Membership.joined_at, Membership.id)
+        )
+        return tuple(
+            AccountMember(UUID(str(user_id)), JobTitle(str(title)))
+            for user_id, title in rows
         )
 
     async def all_accounts(self, session: AsyncSession) -> tuple[AccountFacts, ...]:

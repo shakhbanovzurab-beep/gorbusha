@@ -45,6 +45,7 @@ export type CalendarEvent = {
   recurrence?: EventRecurrence | null;
   linkedType?: string | null;
   linkedId?: string | null;
+  linkTitle?: string | null;
   link?: CalendarLink | null;
 };
 

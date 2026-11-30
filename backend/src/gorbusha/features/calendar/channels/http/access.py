@@ -14,6 +14,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
 from gorbusha.features.workspaces.contracts import (
     ACCOUNT_READER,
+    AccountKind,
     Permission,
     Viewer,
     choose_account,
@@ -24,6 +25,7 @@ from gorbusha.features.workspaces.contracts import (
 class CalendarAccess:
     home: Home
     account_id: UUID
+    account_kind: AccountKind
     user_id: UUID
     viewer: Viewer
 
@@ -47,6 +49,7 @@ def require_calendar(transactions: HomeTransactions, ports: PortDirectory) -> Ca
         return CalendarAccess(
             home=person.home,
             account_id=membership.org_id,
+            account_kind=membership.kind,
             user_id=person.user_id,
             viewer=Viewer(
                 user_id=person.user_id,

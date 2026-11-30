@@ -186,6 +186,19 @@ class TaskReads:
         )
         return {row.id: _facts(row) for row in rows}
 
+    async def recent(
+        self, session: AsyncSession, viewer: Viewer, limit: int
+    ) -> tuple[TaskFacts, ...]:
+        """The viewer's most recently changed readable tasks, newest first."""
+        rows = await _rows(
+            session,
+            select(TaskRecord)
+            .where(self.readable(viewer))
+            .order_by(TaskRecord.updated_at.desc(), TaskRecord.id.desc())
+            .limit(limit),
+        )
+        return tuple(_facts(row) for row in rows)
+
 
 async def zone_of(session: AsyncSession, ports: PortDirectory, user_id: UUID) -> ZoneInfo:
     """The person's zone from their profile; UTC when none is known (ADR 0058)."""

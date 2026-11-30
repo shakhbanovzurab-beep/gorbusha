@@ -10,7 +10,7 @@ export const dayOptions: CalendarOptions = {
     dayHeaderClass: (info) => cn(
         'justify-center',
         info.inPopover ? 'border-b bg-foreground/5' :
-          info.isMajor && 'border border-foreground/20',
+          info.isMajor && 'border border-foreground/10',
       ),
     dayHeaderInnerClass: (info) => cn(
         'flex flex-row items-center',
@@ -55,8 +55,7 @@ export const dayOptions: CalendarOptions = {
     ----------------------------------------------------------------------------------------- */
 
     dayCellClass: (info) => cn(
-        'border',
-        info.isMajor && 'border-foreground/20',
+        'border border-foreground/10',
       ),
     dayCellTopClass: (info) => cn(
         info.isNarrow ? 'min-h-0.5' : 'min-h-1',

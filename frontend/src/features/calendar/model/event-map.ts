@@ -41,6 +41,7 @@ export function eventOf(row: EventRow, occurrence?: CalendarEvent): CalendarEven
     recurrence: recurrenceOf(row),
     linkedType: row.linked_type,
     linkedId: row.linked_id,
+    linkTitle: row.link?.title ?? occurrence?.linkTitle ?? null,
     link: row.link
       ? {
           type: row.link.type,
@@ -68,6 +69,7 @@ export function draftOf(event: CalendarEvent): EventDraft {
     recurrence: event.recurrence,
     linkedType: event.linkedType,
     linkedId: event.linkedId,
+    linkTitle: event.linkTitle,
   };
 }
 

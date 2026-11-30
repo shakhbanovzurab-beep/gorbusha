@@ -59,6 +59,7 @@ __all__ = [
     "AccountBrief",
     "AccountFacts",
     "AccountKind",
+    "AccountMember",
     "AccountMembership",
     "AccountReader",
     "AccountStatus",
@@ -130,6 +131,14 @@ class AccountFacts:
     store: StoreFacts | None
     created_at: datetime | None = None
     slug: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class AccountMember:
+    """One active person of an account, as a picker lists them."""
+
+    user_id: UUID
+    job_title: JobTitle
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,6 +266,12 @@ class AccountReader(Protocol):
 
     async def account(self, session: AsyncSession, org_id: UUID) -> AccountFacts | None:
         """One account with its kind profile, or None when it does not exist."""
+        ...
+
+    async def members(
+        self, session: AsyncSession, org_id: UUID
+    ) -> tuple[AccountMember, ...]:
+        """The active people of the account, oldest membership first."""
         ...
 
     async def all_accounts(self, session: AsyncSession) -> tuple[AccountFacts, ...]:

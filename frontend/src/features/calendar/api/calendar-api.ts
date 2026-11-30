@@ -7,6 +7,7 @@ export type EventBody = components["schemas"]["EventIn"];
 export type CategoryRow = components["schemas"]["CategoryOut"];
 export type CategoryBody = components["schemas"]["CategoryIn"];
 export type ReminderRow = components["schemas"]["ReminderOut"];
+export type LinkOptionRow = components["schemas"]["LinkOptionOut"];
 
 const headers = () =>
   ({
@@ -66,6 +67,13 @@ export const calendarApi = {
       }),
     );
   },
+  linkOptions: async (type: string): Promise<LinkOptionRow[]> =>
+    dataOf(
+      apiClient.GET("/v1/calendar/links", {
+        headers: headers(),
+        params: { query: { type } },
+      }),
+    ).then((page) => page.items),
   reminders: async (): Promise<ReminderRow[]> =>
     dataOf(apiClient.GET("/v1/calendar/reminders", { headers: headers() })),
   ackReminder: async (id: string): Promise<void> => {

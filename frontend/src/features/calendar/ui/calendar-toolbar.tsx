@@ -37,15 +37,15 @@ export function CalendarToolbar({
   const t = useTranslations("calendar");
 
   return (
-    <div className="flex flex-col gap-4 border-b bg-sidebar p-4 text-sidebar-foreground lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex min-w-0 shrink-0 flex-col gap-1">
-        <div className="font-medium text-lg leading-none">{title}</div>
-        <p className="text-muted-foreground text-sm">{t("summary", { days, events: eventCount })}</p>
+    <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+        <div className="font-semibold text-lg leading-none">{title}</div>
+        <p className="text-muted-foreground text-xs">{t("summary", { days, events: eventCount })}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <Select value={category} onValueChange={onCategoryChange}>
-          <SelectTrigger className="w-full sm:w-44" aria-label={t("calendars.label")}>
+          <SelectTrigger className="w-auto min-w-36 border-0 bg-transparent shadow-none" aria-label={t("calendars.label")}>
             <CalendarIcon />
             <SelectValue />
           </SelectTrigger>
@@ -62,18 +62,18 @@ export function CalendarToolbar({
           </SelectContent>
         </Select>
         <ButtonGroup>
-          <Button size="icon" variant="outline" onClick={() => controller.prev()} aria-label={t("previous")}>
+          <Button size="icon-sm" variant="ghost" onClick={() => controller.prev()} aria-label={t("previous")}>
             <ChevronLeft className="rtl:-scale-x-100" />
           </Button>
-          <Button variant="outline" onClick={() => controller.today()}>
+          <Button variant="ghost" onClick={() => controller.today()}>
             {t("today")}
           </Button>
-          <Button size="icon" variant="outline" onClick={() => controller.next()} aria-label={t("next")}>
+          <Button size="icon-sm" variant="ghost" onClick={() => controller.next()} aria-label={t("next")}>
             <ChevronRight className="rtl:-scale-x-100" />
           </Button>
         </ButtonGroup>
         <Select value={controller.view?.type ?? VIEWS[0]} onValueChange={(value) => controller.changeView(value)}>
-          <SelectTrigger aria-label={t("views.label")}>
+          <SelectTrigger className="border-0 bg-transparent shadow-none" aria-label={t("views.label")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">

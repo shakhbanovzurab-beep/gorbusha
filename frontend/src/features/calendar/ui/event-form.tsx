@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { CalendarCategory, EventDraft } from "../domain/calendar-event";
@@ -42,37 +43,47 @@ export function EventForm({
   };
 
   return (
-    <div className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto">
+    <div className="flex min-w-0 flex-col gap-4 overflow-x-hidden">
       <DialogHeader>
         <DialogTitle>{t(initial.title ? "form.editTitle" : "form.newTitle")}</DialogTitle>
       </DialogHeader>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="event-title">{common("fields.name")}</Label>
-        <Input
-          id="event-title"
-          autoFocus
-          value={draft.title}
-          onChange={(event) => patch({ title: event.target.value })}
-          placeholder={t("form.namePlaceholder")}
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="event-description">{t("form.description")}</Label>
-        <Textarea
-          id="event-description"
-          rows={3}
-          value={draft.description}
-          onChange={(event) => patch({ description: event.target.value })}
-          placeholder={t("form.descriptionPlaceholder")}
-        />
-      </div>
-      <EventFormSchedule draft={draft} patch={patch} />
-      <EventFormPlanner
-        draft={draft}
-        patch={patch}
-        categories={categories}
-        onCreateCategory={onCreateCategory}
-      />
+      <Tabs defaultValue="event" className="min-w-0 gap-3">
+        <TabsList className="w-full">
+          <TabsTrigger value="event">{t("form.tabEvent")}</TabsTrigger>
+          <TabsTrigger value="details">{t("form.tabDetails")}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="event" className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor="event-title">{common("fields.name")}</Label>
+            <Input
+              id="event-title"
+              autoFocus
+              value={draft.title}
+              onChange={(event) => patch({ title: event.target.value })}
+              placeholder={t("form.namePlaceholder")}
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor="event-description">{t("form.description")}</Label>
+            <Textarea
+              id="event-description"
+              rows={2}
+              value={draft.description}
+              onChange={(event) => patch({ description: event.target.value })}
+              placeholder={t("form.descriptionPlaceholder")}
+            />
+          </div>
+          <EventFormSchedule draft={draft} patch={patch} />
+        </TabsContent>
+        <TabsContent value="details" className="flex min-w-0 flex-col gap-3">
+          <EventFormPlanner
+            draft={draft}
+            patch={patch}
+            categories={categories}
+            onCreateCategory={onCreateCategory}
+          />
+        </TabsContent>
+      </Tabs>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>{common("actions.cancel")}</Button>
         <Button type="button" onClick={save} disabled={!draft.title.trim() || saving}>

@@ -70,7 +70,7 @@ export function Calendar() {
   });
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-md border">
+    <div className="flex min-w-0 flex-col gap-3">
       <CalendarToolbar
         controller={controller}
         title={dateInfo.title}

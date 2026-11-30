@@ -29,7 +29,7 @@ export function EventDialog({
 }) {
   return (
     <Dialog open={editor !== null || detail !== null} onOpenChange={(open) => { if (!open) onCancel(); }}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="min-w-0 overflow-x-hidden sm:max-w-2xl">
         {editor ? (
           <EventForm
             key={`${editor.seriesId ?? "new"}:${editor.draft.start.toISOString()}`}

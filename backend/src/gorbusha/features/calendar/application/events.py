@@ -34,6 +34,7 @@ from gorbusha.features.calendar.infrastructure.records import (
     ReminderDelivery,
 )
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
+from gorbusha.features.meetings.contracts import ROOM_LINKS
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind, Viewer
 
 MAX_TITLE = 200
@@ -261,6 +262,7 @@ class CalendarEvents:
         """Create the event in the account's default calendar."""
         draft = _normalized(draft)
         _check(draft)
+        auto_room = draft.linked_type == "room" and draft.linked_id is None
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(home, user_id, account_id)) as session:
             calendar = await self._calendar(session, account_id, user_id)
@@ -282,6 +284,8 @@ class CalendarEvents:
                 EventCreated(event_id=row.id, account_id=account_id, starts_at=row.starts_at),
             )
             await session.flush()
+            if auto_room:
+                link = await self._open_room(session, user_id, account_id, row)
             return _row_facts(
                 row, row.starts_at, row.ends_at, recurring=False,
                 category=category, reminders=draft.reminders,
@@ -296,12 +300,15 @@ class CalendarEvents:
         _check(draft)
         if draft.linked_type == "event" and draft.linked_id == event_id:
             raise AppError("event_link_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+        auto_room = draft.linked_type == "room" and draft.linked_id is None
         async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
             row = await session.get(Event, event_id, with_for_update=True)
             if row is None or row.account_id != account_id:
                 raise not_found()
             category = await self._category(session, account_id, draft.category_id)
-            link = await self._check_link(session, account_id, user_id, draft, strict=True)
+            link = await self._check_link(
+                session, account_id, user_id, draft, strict=True, room_owner_id=row.created_by
+            )
             row.title = draft.title.strip()
             row.description = draft.description
             row.starts_at = draft.starts_at
@@ -324,6 +331,8 @@ class CalendarEvents:
                 )
             )
             await self._write_parts(session, row, draft)
+            if auto_room:
+                link = await self._open_room(session, row.created_by, account_id, row)
             await self._outbox.add(
                 session,
                 EventChanged(event_id=row.id, account_id=account_id, starts_at=row.starts_at),
@@ -406,7 +415,7 @@ class CalendarEvents:
             raise AppError("calendar_account_not_found", HTTPStatus.NOT_FOUND)
         return facts.kind
 
-    async def _check_link(
+    async def _check_link(  # noqa: PLR0913 — who, which account, the draft and the room owner
         self,
         session: AsyncSession,
         account_id: UUID,
@@ -414,8 +423,11 @@ class CalendarEvents:
         draft: EventDraft,
         *,
         strict: bool,
+        room_owner_id: UUID | None = None,
     ) -> LinkFacts | None:
         if draft.linked_type is None and draft.linked_id is None:
+            return None
+        if draft.linked_type == "room" and draft.linked_id is None:
             return None
         if self._links is None:
             if strict:
@@ -425,7 +437,24 @@ class CalendarEvents:
         return await self._links.resolve(
             session, _viewer(account_id, user_id), account_id, kind,
             draft.linked_type, draft.linked_id, strict=strict,
+            room_owner_id=room_owner_id,
         )
+
+    async def _open_room(
+        self,
+        session: AsyncSession,
+        owner_id: UUID,
+        account_id: UUID,
+        row: Event,
+    ) -> LinkFacts:
+        """The event's new video room, made once and kept by its id."""
+        if self._ports is None:
+            raise AppError("calendar_links_unavailable", HTTPStatus.CONFLICT)
+        room = await self._ports.get(ROOM_LINKS).open_for_event(
+            session, owner_id, account_id, str(row.id), row.title
+        )
+        row.linked_type, row.linked_id = "room", room.room_id
+        return LinkFacts("room", room.room_id, row.title, room.url)
 
     async def _resolve_link(
         self, session: AsyncSession, account_id: UUID, user_id: UUID, row: Event
@@ -436,6 +465,7 @@ class CalendarEvents:
         return await self._links.resolve(
             session, _viewer(account_id, user_id), account_id, kind,
             row.linked_type, row.linked_id, strict=False,
+            room_owner_id=row.created_by,
         )
 
 
@@ -516,7 +546,9 @@ def _check(draft: EventDraft) -> None:  # noqa: C901 — one refusal per field
         raise AppError("event_color_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
     if draft.priority not in PRIORITIES:
         raise AppError("event_priority_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-    if (draft.linked_type is None) != (draft.linked_id is None):
+    if (draft.linked_type is None) != (draft.linked_id is None) and not (
+        draft.linked_type == "room" and draft.linked_id is None
+    ):
         raise AppError("event_link_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
     if any(not 0 <= minutes <= MAX_REMINDER_MINUTES for minutes in draft.reminders):
         raise AppError("event_reminder_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)

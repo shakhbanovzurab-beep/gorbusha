@@ -12,6 +12,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.calendar.infrastructure.records import Event
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
+from gorbusha.features.meetings.contracts import ROOM_LINKS, RoomNotFoundError
 from gorbusha.features.notes.contracts import MEETING_READER
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS
 from gorbusha.features.tasks.contracts import TASK_READER
@@ -24,7 +25,7 @@ from gorbusha.features.workspaces.contracts import (
 )
 
 LINK_TYPES: Final = frozenset(
-    {"meeting", "task", "order", "supplier", "store", "user", "note", "event"}
+    {"room", "meeting", "task", "order", "supplier", "store", "user", "note", "event"}
 )
 
 
@@ -54,6 +55,7 @@ class CalendarLinks:
         linked_id: UUID | None,
         *,
         strict: bool,
+        room_owner_id: UUID | None = None,
     ) -> LinkFacts | None:
         """The link's title and route, or None; `strict` raises for a missing/foreign one."""
         if linked_type is None or linked_id is None:
@@ -65,7 +67,13 @@ class CalendarLinks:
                 strict=strict,
             )
         found = await self._found(
-            session, viewer, account_id, account_kind, linked_type, linked_id
+            session,
+            viewer,
+            account_id,
+            account_kind,
+            linked_type,
+            linked_id,
+            room_owner_id,
         )
         if found is None:
             return self._refuse(
@@ -73,7 +81,7 @@ class CalendarLinks:
             )
         return found
 
-    async def _found(  # noqa: C901, PLR0911, PLR0913, PLR0917 — one branch per link type
+    async def _found(  # noqa: C901, PLR0911, PLR0912, PLR0913, PLR0917 — one branch per link type
         self,
         session: AsyncSession,
         viewer: Viewer,
@@ -81,8 +89,17 @@ class CalendarLinks:
         account_kind: AccountKind,
         linked_type: str,
         linked_id: UUID,
+        room_owner_id: UUID | None,
     ) -> LinkFacts | None:
         portal = "store" if account_kind is AccountKind.STORE else "app"
+        if linked_type == "room":
+            try:
+                room = await self._ports.get(ROOM_LINKS).link(
+                    session, room_owner_id or viewer.user_id, linked_id
+                )
+            except RoomNotFoundError:
+                return None
+            return LinkFacts("room", linked_id, "", room.url)
         if linked_type in {"meeting", "note"}:
             meetings = await self._ports.get(MEETING_READER).facts(
                 session, viewer, [linked_id]

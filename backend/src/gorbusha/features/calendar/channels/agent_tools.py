@@ -94,9 +94,12 @@ class EventFields(Strict):
         default=None, description="How it repeats; null for a single event."
     )
     linked_type: Literal[
-        "meeting", "task", "order", "supplier", "store", "user", "note", "event"
+        "room", "meeting", "task", "order", "supplier", "store", "user", "note", "event"
     ] | None = Field(default=None, description="What platform object it points at.")
-    linked_id: UUID | None = Field(default=None, description="That object's id.")
+    linked_id: UUID | None = Field(
+        default=None,
+        description="That object's id; null for a room, which the save opens.",
+    )
 
 
 class CreateEvent(EventFields):
@@ -160,7 +163,9 @@ def _check(draft: EventDraft) -> str | None:  # noqa: PLR0911 — one code per f
         return "color"
     if draft.priority not in {"none", "low", "medium", "high"}:
         return "priority"
-    if (draft.linked_type is None) != (draft.linked_id is None):
+    if (draft.linked_type is None) != (draft.linked_id is None) and not (
+        draft.linked_type == "room" and draft.linked_id is None
+    ):
         return "linked_id"
     return None
 

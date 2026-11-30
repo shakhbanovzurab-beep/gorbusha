@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 
 import type { EventDraft, EventRecurrence } from "../domain/calendar-event";
+import { CalendarLinkPicker, NewRoomNote } from "./calendar-link-picker";
 
 const FREQUENCIES = ["daily", "weekly", "monthly", "yearly"] as const;
 const FREQUENCY_LABEL = {
@@ -121,7 +122,8 @@ export function EventFormRepeat({
             onChange={(event) =>
               patch({
                 linkedType: event.target.value || null,
-                linkedId: event.target.value ? draft.linkedId : null,
+                linkedId: null,
+                linkTitle: null,
               })
             }
           >
@@ -135,13 +137,17 @@ export function EventFormRepeat({
         </div>
         {draft.linkedType ? (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="event-linked-id">{t("form.linkId")}</Label>
-            <Input
-              id="event-linked-id"
-              value={draft.linkedId ?? ""}
-              onChange={(event) => patch({ linkedId: event.target.value || null })}
-              placeholder={t("form.linkIdPlaceholder")}
-            />
+            <Label>{t("form.linkObject")}</Label>
+            {draft.linkedType === "room" ? (
+              <NewRoomNote />
+            ) : (
+              <CalendarLinkPicker
+                type={draft.linkedType}
+                value={draft.linkedId ?? null}
+                title={draft.linkTitle ?? null}
+                onSelect={(id, title) => patch({ linkedId: id, linkTitle: title })}
+              />
+            )}
           </div>
         ) : null}
       </div>

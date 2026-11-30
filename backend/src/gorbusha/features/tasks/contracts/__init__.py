@@ -126,6 +126,12 @@ class TaskReader(Protocol):
         """The readable ones among `task_ids`; the others are absent."""
         ...
 
+    async def recent(
+        self, session: AsyncSession, viewer: Viewer, limit: int
+    ) -> tuple[TaskFacts, ...]:
+        """The viewer's most recently changed readable tasks, newest first."""
+        ...
+
 
 @dataclass(frozen=True, slots=True)
 class TaskDraft:

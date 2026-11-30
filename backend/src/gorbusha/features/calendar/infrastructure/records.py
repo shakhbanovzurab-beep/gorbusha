@@ -28,7 +28,7 @@ from gorbusha.core.db.model_base import ModelBase
 DISPLAYS = "'auto', 'background'"
 RESPONSES = "'accepted', 'declined', 'tentative', 'needs_action'"
 PRIORITIES = "'none', 'low', 'medium', 'high'"
-LINK_TYPES = "'meeting', 'task', 'order', 'supplier', 'store', 'user', 'note', 'event'"
+LINK_TYPES = "'room', 'meeting', 'task', 'order', 'supplier', 'store', 'user', 'note', 'event'"
 
 
 def moment(*, default_now: bool = False, nullable: bool = False) -> Mapped[datetime]:
@@ -97,7 +97,10 @@ class Event(ModelBase):
             f"linked_type IS NULL OR linked_type IN ({LINK_TYPES})", name="link_type_known"
         ),
         CheckConstraint(
-            "(linked_type IS NULL) = (linked_id IS NULL)", name="link_pair"
+            "(linked_type IS NULL AND linked_id IS NULL) OR "
+            "(linked_type IS NOT NULL AND linked_id IS NOT NULL) OR "
+            "(linked_type = 'room' AND linked_id IS NULL)",
+            name="link_pair",
         ),
         Index("ix_calendar_events_account_time", "account_id", "starts_at"),
         Index("ix_calendar_events_calendar_time", "calendar_id", "starts_at"),

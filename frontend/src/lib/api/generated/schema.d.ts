@@ -3110,6 +3110,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/calendar/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Link Options
+         * @description Up to fifty recent choices; an unknown type is 422.
+         */
+        get: operations["link_options_v1_calendar_links_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/plans": {
         parameters: {
             query?: never;
@@ -11001,6 +11021,29 @@ export interface components {
              * @description People in one video call; null takes the platform's ceiling (50).
              */
             room_participants?: number | null;
+        };
+        /**
+         * LinkOptionOut
+         * @description One object the form may link: its id, title and a hint.
+         */
+        LinkOptionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle: string | null;
+        };
+        /**
+         * LinkOptionsOut
+         * @description The choices of one link type.
+         */
+        LinkOptionsOut: {
+            /** Items */
+            items: components["schemas"]["LinkOptionOut"][];
         };
         /**
          * LiveAdmitIn
@@ -24916,6 +24959,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    link_options_v1_calendar_links_get: {
+        parameters: {
+            query: {
+                /** @description room, meeting, task, order… */
+                type: string;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOptionsOut"];
+                };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {

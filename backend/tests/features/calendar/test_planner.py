@@ -19,10 +19,13 @@ from gorbusha.features.calendar.application.events import (
     EventDraft,
     RecurrenceDraft,
 )
+from gorbusha.features.calendar.application.link_options import CalendarLinkOptions
 from gorbusha.features.calendar.application.reminders import CalendarReminders
 from gorbusha.features.calendar.contracts import CALENDAR_EVENTS
 from gorbusha.features.calendar.infrastructure.records import Calendar, Event
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER
+from gorbusha.features.meetings.application.event_rooms import EventRooms
+from gorbusha.features.meetings.contracts import ROOM_LINKS
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind, Viewer
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.features.orders.test_send import seed
 from tests.harness.database_access import (
@@ -209,6 +212,70 @@ async def test_links_resolve_to_a_real_platform_object(homes: DatabaseAccess) ->
             user,
             EventDraft("Странное", start, linked_type="spaceship", linked_id=uuid4()),
         )
+
+
+async def test_link_choices_name_the_objects(homes: DatabaseAccess) -> None:
+    store, user, _ = await seed(homes)
+    events = events_of(homes)
+    start = datetime.now(UTC) + timedelta(days=1)
+    made = await events.create(Home.RU, store, user, EventDraft("Планирование", start))
+    options = CalendarLinkOptions(homes.transactions, PortDirectory())
+    choices = await options.list(
+        Home.RU,
+        Viewer(user_id=user, account_id=store),
+        store,
+        AccountKind.STORE,
+        "event",
+    )
+    assert [(item.id, item.title) for item in choices] == [(made.id, "Планирование")]
+    assert (
+        await options.list(
+            Home.RU,
+            Viewer(user_id=user, account_id=store),
+            store,
+            AccountKind.STORE,
+            "room",
+        )
+        == ()
+    )
+    with pytest.raises(AppError, match="calendar_link_type_invalid"):
+        await options.list(
+            Home.RU,
+            Viewer(user_id=user, account_id=store),
+            store,
+            AccountKind.STORE,
+            "spaceship",
+        )
+
+
+async def test_a_video_room_is_opened_once_for_an_event(homes: DatabaseAccess) -> None:
+    store, user, _ = await seed(homes)
+    ports = PortDirectory()
+    ports.install(
+        [
+            ACCOUNT_READER.bind(AccountDirectory()),
+            ROOM_LINKS.bind(EventRooms("https://example.test")),
+        ]
+    )
+    events = events_of(homes, ports)
+    start = datetime.now(UTC) + timedelta(days=1)
+    made = await events.create(
+        Home.RU, store, user, EventDraft("Созвон", start, linked_type="room")
+    )
+    assert made.linked_type == "room"
+    assert made.linked_id is not None
+    assert made.link is not None
+    assert made.link.title == "Созвон"
+    assert made.link.url.startswith("https://example.test/meet/")
+
+    again = await events.update(
+        Home.RU, store, user, made.id, EventDraft("Созвон", start, linked_type="room")
+    )
+    assert again.linked_id == made.linked_id
+
+    found = await events.get(Home.RU, store, user, made.id)
+    assert found.link is not None
+    assert found.link.url == made.link.url
 
 
 async def test_a_series_is_stored_once(homes: DatabaseAccess) -> None:
