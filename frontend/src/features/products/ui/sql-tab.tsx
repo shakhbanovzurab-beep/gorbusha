@@ -6,10 +6,10 @@ import { Download, Loader2, Network } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { SqlResult } from "@/features/prices/domain/sql";
+import type { SqlResult, SqlRow } from "@/features/prices/domain/sql";
 import { sqlErrorMessage } from "@/features/prices/domain/sql";
 import { runCatalogQuery } from "@/features/products/model/query-api";
-import { onAgentClientAction } from "@/lib/agent-client-actions";
+import { onAgentClientAction, type AgentSqlResult } from "@/lib/agent-client-actions";
 import { lazyComponent } from "@/lib/lazy-component";
 import { Link } from "@/lib/navigation";
 
@@ -29,6 +29,32 @@ const EXAMPLES = [
 ];
 
 const DEFAULT_QUERY = EXAMPLES[0];
+const NUMERIC_COLUMNS = new Set(["best_price", "offers_count", "stock", "markup", "sale_price", "margin"]);
+
+function cellValue(column: string, value: unknown): string | number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") return value;
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (NUMERIC_COLUMNS.has(column)) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return String(value);
+}
+
+function resultOf(answer: AgentSqlResult): SqlResult {
+  return {
+    columns: [...answer.columns],
+    rows: answer.rows.map(
+      (row) =>
+        Object.fromEntries(
+          answer.columns.map((column) => [column, cellValue(column, row[column])]),
+        ) as SqlRow,
+    ),
+    error: answer.error,
+    ms: answer.ms,
+  };
+}
 
 /** The PostgreSQL-flavoured console over the catalogue; the server parses and runs the statement. */
 export function SqlTab() {
@@ -65,7 +91,12 @@ export function SqlTab() {
           return;
         }
         setQuery(sql.sql);
-        if (sql.action === "run") runText(sql.sql);
+        if (sql.action === "run") {
+          if (sql.result) {
+            setResult(resultOf(sql.result));
+            setRunning(false);
+          } else runText(sql.sql);
+        }
       }),
     [runText],
   );

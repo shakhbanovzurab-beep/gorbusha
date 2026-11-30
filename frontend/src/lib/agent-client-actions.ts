@@ -21,9 +21,17 @@ export type AgentDashboardAction = {
   readonly widgets: readonly DashboardWidgetKey[];
 };
 
+export type AgentSqlResult = {
+  readonly columns: readonly string[];
+  readonly rows: readonly Readonly<Record<string, unknown>>[];
+  readonly error: string | null;
+  readonly ms: number;
+};
+
 export type AgentSqlAction = {
   readonly action: "set" | "append" | "clear" | "run";
   readonly sql: string;
+  readonly result?: AgentSqlResult;
 };
 
 export type AgentClientAction = {

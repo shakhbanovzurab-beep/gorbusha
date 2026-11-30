@@ -250,4 +250,15 @@ class ToolRound:
         elif name in {DASHBOARD, SQL} and output is not None:
             key = "dashboard" if name == DASHBOARD else "sql"
             payload = output.model_dump(mode="json")
+            if name == SQL:
+                # Строки ответа уже у модели; клиент показывает тот же снимок, не повторяя запрос.
+                dumped = output.model_dump(mode="json")
+                payload = {"action": dumped["action"], "sql": dumped["sql"]}
+                if payload["action"] == "run":
+                    payload["result"] = {
+                        "columns": dumped["columns"],
+                        "rows": dumped["rows"],
+                        "error": dumped["error"],
+                        "ms": dumped["duration_ms"] or 0,
+                    }
             await self._emitter.emit(EventKind.CLIENT_ACTION, {key: payload})
