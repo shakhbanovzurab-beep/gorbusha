@@ -107,6 +107,7 @@ export function ComplaintButton({
               <Label htmlFor="complaint-reason">Причина жалобы</Label>
               <NativeSelect
                 id="complaint-reason"
+                className="w-full"
                 value={reason}
                 onChange={(event) => setReason(event.target.value as ComplaintReason)}
               >
