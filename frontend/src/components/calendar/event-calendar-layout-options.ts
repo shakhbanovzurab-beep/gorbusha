@@ -1,15 +1,18 @@
 // Оформление дорожек, списка дней, месяцев, таблиц и служебных элементов.
 import type { CalendarOptions } from '@fullcalendar/react'
 import { cn } from "cn"
-import { xxsTextClass } from './event-calendar-classes'
+import { closeGridCell, closeGridColumn, xxsTextClass } from './event-calendar-classes'
 
 export const layoutOptions: CalendarOptions = {
+    dayLaneDidMount: ({ el }) => closeGridCell(el),
+    slotLaneDidMount: ({ el }) => closeGridColumn(el),
+
     /* Lane
     ----------------------------------------------------------------------------------------- */
 
     dayLaneClass: (info) => cn(
-        'border',
-        info.isMajor && 'border-foreground/20',
+        'border border-foreground/10 border-b! border-e!',
+        info.isMajor && 'border-foreground/10',
         info.isDisabled && 'bg-foreground/3',
       ),
     dayLaneInnerClass: (info) => (
@@ -18,7 +21,7 @@ export const layoutOptions: CalendarOptions = {
           : info.isNarrow ? 'mx-px' : 'mx-0.5'
       ),
     slotLaneClass: (info) => cn(
-        'border',
+        'border border-foreground/10 border-b! border-e!',
         info.isMinor && 'border-dotted',
       ),
 

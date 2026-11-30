@@ -4,6 +4,20 @@ import { cn } from "cn"
 
 export const xxsTextClass = 'text-[0.6875rem]/[1.090909]'
 
+const GRID_LINE = 'color-mix(in oklab, var(--foreground) 9%, transparent)'
+
+/** FullCalendar removes the end border; restore it so the columns reach the edge. */
+export const closeGridColumn = (el: HTMLElement) => {
+  el.style.setProperty('border-inline-start', '0', 'important')
+  el.style.setProperty('border-inline-end', `1px solid ${GRID_LINE}`, 'important')
+}
+
+/** FullCalendar removes end and bottom borders; restore them so the grid reaches the edge. */
+export const closeGridCell = (el: HTMLElement) => {
+  closeGridColumn(el)
+  el.style.setProperty('border-bottom', `1px solid ${GRID_LINE}`, 'important')
+}
+
 export const blockPointerResizerClass = 'absolute hidden group-hover:block'
 export const rowPointerResizerClass = `${blockPointerResizerClass} inset-y-0 w-2`
 export const columnPointerResizerClass = `${blockPointerResizerClass} inset-x-0 h-2`
