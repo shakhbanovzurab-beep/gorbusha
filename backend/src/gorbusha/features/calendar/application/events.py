@@ -294,6 +294,8 @@ class CalendarEvents:
         """Replace the event's fields and its reminders, recurrence and link."""
         draft = _normalized(draft)
         _check(draft)
+        if draft.linked_type == "event" and draft.linked_id == event_id:
+            raise AppError("event_link_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
             row = await session.get(Event, event_id, with_for_update=True)
             if row is None or row.account_id != account_id:
