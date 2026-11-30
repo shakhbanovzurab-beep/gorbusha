@@ -46,6 +46,7 @@ MAX_DESCRIPTION: Final = 5_000
 MAX_EVENT_BODY: Final = 5_000
 MAX_ATTACHMENTS: Final = 5
 MAX_ATTACHMENT_BYTES: Final = 10 * 1024 * 1024
+MAX_TOTAL_ATTACHMENT_BYTES: Final = 25 * 1024 * 1024
 
 
 def reference(home: str, number: int) -> str:

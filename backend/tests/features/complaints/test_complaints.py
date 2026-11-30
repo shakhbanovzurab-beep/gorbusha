@@ -145,6 +145,22 @@ async def test_the_whole_complaint_flow(homes: DatabaseAccess) -> None:
             user,
             ComplaintDraft("supplier", supplier, "fraud", "Повторная жалоба."),
         )
+    with pytest.raises(AppError, match="attachments_total_too_large"):
+        await complaints.create(
+            Home.RU,
+            store,
+            user,
+            ComplaintDraft(
+                "supplier",
+                supplier,
+                "rules",
+                "Слишком много доказательств.",
+                tuple(
+                    IncomingFile(f"part-{index}.png", "image/png", b"x" * (9 * 1024 * 1024))
+                    for index in range(3)
+                ),
+            ),
+        )
     with pytest.raises(AppError, match="complaint_own_account"):
         await complaints.create(
             Home.RU, store, user, ComplaintDraft("store", store, "other", "На себя.")

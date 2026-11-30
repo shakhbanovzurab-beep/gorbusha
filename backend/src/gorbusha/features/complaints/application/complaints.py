@@ -37,6 +37,7 @@ from gorbusha.features.complaints.domain.complaints import (
     MAX_ATTACHMENT_BYTES,
     MAX_ATTACHMENTS,
     MAX_DESCRIPTION,
+    MAX_TOTAL_ATTACHMENT_BYTES,
     Reason,
     Status,
     TargetKind,
@@ -258,9 +259,13 @@ def _description(value: str) -> str:
 def _check_files(files: Sequence[IncomingFile]) -> None:
     if len(files) > MAX_ATTACHMENTS:
         raise AppError("too_many_attachments", HTTPStatus.UNPROCESSABLE_ENTITY)
+    total = 0
     for file in files:
         if not 1 <= len(file.body) <= MAX_ATTACHMENT_BYTES:
             raise AppError("attachment_too_large", HTTPStatus.UNPROCESSABLE_ENTITY)
+        total += len(file.body)
+    if total > MAX_TOTAL_ATTACHMENT_BYTES:
+        raise AppError("attachments_total_too_large", HTTPStatus.UNPROCESSABLE_ENTITY)
 
 
 def _key(account_id: UUID, complaint_id: UUID, name: str) -> str:
