@@ -1,10 +1,11 @@
 """Leo's `files` toolset: what the model may call over the person's files (files step 9).
 
-Three reads and three writes (Leo §8.1). The reads see what the person may read — their own
+Three reads and five writes (Leo §8.1). The reads see what the person may read — their own
 files and those shared with them in a workspace — through `visible_files`; a file's name
 and text are the user's or a colleague's words, returned as data. Each write names one
 target, frozen when the action is proposed, and acts on the person's own files only:
-Leo's switch on a file or a folder, a move, a deletion (hidden for 7 days, then gone).
+Leo's switch on a file or a folder, a move, a rename, a deletion (hidden for 7 days, then
+gone), and the text of a new or an existing plain-text file.
 """
 
 from datetime import datetime, timedelta
@@ -16,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
+from gorbusha.features.files.application.file_content import CONTENT_MAX
 from gorbusha.features.files.channels import agent_previews as words
 from gorbusha.features.files.domain.kinds import FileKind
 from gorbusha.features.files.domain.leo import LeoVia
@@ -203,6 +205,52 @@ class DeletedFile(BaseModel):
     file_id: UUID = Field(description="The file that is gone from the user's files.")
 
 
+class WriteText(Strict):
+    """Arguments of writing a text file: a new one by name, or an existing one by id."""
+
+    file_id: UUID | None = Field(
+        default=None,
+        description="The user's plain-text file to replace. Omit it to create a new file.",
+    )
+    name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=120,
+        description=(
+            "A new file's name, with .txt, .md, .csv or .json at the end. Omit it when "
+            "file_id is given."
+        ),
+    )
+    content: str = Field(
+        max_length=CONTENT_MAX, description="The text to write, exactly as the user wants it."
+    )
+    folder_id: UUID | None = Field(
+        default=None,
+        description="For a new file, the user's folder; null: My files. Not with file_id.",
+    )
+
+    @model_validator(mode="after")
+    def one_target(self) -> Self:
+        """Either an existing file by id or a new one by name, never both."""
+        if (self.file_id is None) == (self.name is None):
+            message = "give either file_id or name"
+            raise ValueError(message)
+        if self.file_id is not None and self.folder_id is not None:
+            message = "folder_id applies to a new file only"
+            raise ValueError(message)
+        return self
+
+
+class TextFile(BaseModel):
+    """A new or changed text file."""
+
+    file_id: UUID = Field(description="The file's id, for files.read and files.write.")
+    name: str = Field(description="Its name.")
+    size_bytes: int = Field(description="Its size in bytes.")
+    folder_id: UUID | None = Field(description="Its folder; null at the root.")
+    created: bool = Field(description="True for a new file; false when its text was replaced.")
+
+
 FOLDERS: Final = ToolSpec(
     name="files.folders",
     toolset="files",
@@ -276,9 +324,7 @@ MOVE: Final = ToolSpec(
 RENAME: Final = ToolSpec(
     name="files.rename",
     toolset="files",
-    description=(
-        "Rename one of the user's own files. The user approves the new name first."
-    ),
+    description=("Rename one of the user's own files. The user approves the new name first."),
     input=RenameFile,
     output=FileRenamed,
     effect=ToolEffect.WRITE,
@@ -300,4 +346,30 @@ DELETE: Final = ToolSpec(
     invalidates=FILES_DOMAIN,
     previews=(words.DELETE,),
 )
-FILES_TOOLS: Final = (FOLDERS, SEARCH, READ, SET_LEO_USE, MOVE, RENAME, DELETE)
+WRITE: Final = ToolSpec(
+    name="files.write",
+    toolset="files",
+    description=(
+        "Write text in the user's files: create a new .txt, .md, .csv or .json file by name "
+        "(at the root or in one of their folders), or replace the text of an existing "
+        "plain-text file by file_id. Read an existing file first; its old text is not kept. "
+        "The user approves the name or file and the text first. It cannot carry binary content."
+    ),
+    input=WriteText,
+    output=TextFile,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.IRREVERSIBLE,
+    invalidates=FILES_DOMAIN,
+    previews=(words.CREATE, words.CREATE_IN, words.WRITE),
+    result_budget=800,
+)
+FILES_TOOLS: Final = (
+    FOLDERS,
+    SEARCH,
+    READ,
+    SET_LEO_USE,
+    MOVE,
+    RENAME,
+    DELETE,
+    WRITE,
+)

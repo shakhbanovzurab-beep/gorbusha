@@ -5,6 +5,7 @@ turns them into Excalidraw elements and appends them to the board's scene. The w
 through the Action Gateway: the card names the board and counts what will be added.
 """
 
+import json
 import secrets
 from collections.abc import Awaitable, Callable, Mapping
 from contextlib import suppress
@@ -103,6 +104,23 @@ class BoardDeleted(BaseModel):
     board_id: UUID = Field(description="The board that is gone.")
 
 
+class EditElement(Strict):
+    board_id: UUID = Field(description="The board id from whiteboards.list.")
+    element_id: str = Field(min_length=1, max_length=120, description="The element's id.")
+    text: str = Field(min_length=1, max_length=500, description="Its new text.")
+
+
+class DeleteElement(Strict):
+    board_id: UUID = Field(description="The board id from whiteboards.list.")
+    element_id: str = Field(min_length=1, max_length=120, description="The element's id.")
+
+
+class ElementWriteOut(BaseModel):
+    board_id: UUID = Field(description="The board that changed.")
+    element_id: str = Field(description="The element.")
+    deleted: bool = Field(description="Whether it is gone.")
+
+
 DRAW: Final = ToolSpec(
     name="whiteboards.draw",
     toolset=TOOLSET,
@@ -122,9 +140,7 @@ DRAW: Final = ToolSpec(
 RENAME_BOARD: Final = ToolSpec(
     name="whiteboards.rename",
     toolset=TOOLSET,
-    description=(
-        "Rename one of the user's whiteboards. The user approves the new title first."
-    ),
+    description=("Rename one of the user's whiteboards. The user approves the new title first."),
     input=RenameBoard,
     output=BoardChanged,
     effect=ToolEffect.WRITE,
@@ -149,7 +165,61 @@ DELETE_BOARD: Final = ToolSpec(
     invalidates=("whiteboards",),
     previews=(words.CHANGE,),
 )
-WHITEBOARDS_WRITES: Final = (DRAW, RENAME_BOARD, DELETE_BOARD)
+EDIT_ELEMENT: Final = ToolSpec(
+    name="whiteboards.edit_element",
+    toolset=TOOLSET,
+    description=(
+        "Change the text of one element on a whiteboard. Read the board first for its element "
+        "ids. The user approves the card with the new text."
+    ),
+    input=EditElement,
+    output=ElementWriteOut,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.REVERSIBLE,
+    result_budget=400,
+    timeout=timedelta(seconds=10),
+    invalidates=("whiteboards",),
+    previews=(words.ELEMENT,),
+)
+DELETE_ELEMENT: Final = ToolSpec(
+    name="whiteboards.delete_element",
+    toolset=TOOLSET,
+    description=(
+        "Delete one element from a whiteboard, with arrows bound to it. Read the board first "
+        "for its element ids. The user approves the card first."
+    ),
+    input=DeleteElement,
+    output=ElementWriteOut,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.IRREVERSIBLE,
+    result_budget=400,
+    timeout=timedelta(seconds=10),
+    invalidates=("whiteboards",),
+    previews=(words.ELEMENT,),
+)
+WHITEBOARDS_WRITES: Final = (
+    DRAW,
+    RENAME_BOARD,
+    DELETE_BOARD,
+    EDIT_ELEMENT,
+    DELETE_ELEMENT,
+)
+
+
+def _bound_to(item: dict[str, Any], element_id: str) -> bool:
+    """Whether an element belongs to the deleted one: an arrow bound to it or its text."""
+    if item.get("containerId") == element_id:
+        return True
+    for side in ("startBinding", "endBinding"):
+        binding = item.get(side)
+        if isinstance(binding, dict) and binding.get("elementId") == element_id:
+            return True
+    return False
+
+
+def _has_text(item: dict[str, Any]) -> bool:
+    """Whether the element's words can be changed: it is text or carries text."""
+    return item.get("type") == "text" or isinstance(item.get("text"), str)
 
 
 def _access(context: ToolContext) -> Access | None:
@@ -274,6 +344,18 @@ class WhiteboardWrites:
             WriteTool(DRAW, self.plan, self.preview, self.execute),
             WriteTool(RENAME_BOARD, self.plan_rename, self.preview_change, self.execute_rename),
             WriteTool(DELETE_BOARD, self.plan_delete, self.preview_change, self.execute_delete),
+            WriteTool(
+                EDIT_ELEMENT,
+                self.plan_edit_element,
+                self.preview_element,
+                self.execute_edit_element,
+            ),
+            WriteTool(
+                DELETE_ELEMENT,
+                self.plan_delete_element,
+                self.preview_element,
+                self.execute_delete_element,
+            ),
         )
 
     async def plan(self, arguments: DrawArgs, context: ToolContext) -> PlannedEffect | ToolError:
@@ -485,6 +567,152 @@ class WhiteboardWrites:
             return BoardDeleted(board_id=board_id)
 
         return await self._once(context, key, DELETE_BOARD.name, BoardDeleted, effect)
+
+    async def plan_edit_element(
+        self, arguments: EditElement, context: ToolContext
+    ) -> PlannedEffect | ToolError:
+        return await self._element_plan(
+            arguments.board_id, arguments.element_id, context, "edit", arguments.text
+        )
+
+    async def plan_delete_element(
+        self, arguments: DeleteElement, context: ToolContext
+    ) -> PlannedEffect | ToolError:
+        return await self._element_plan(
+            arguments.board_id, arguments.element_id, context, "delete", None
+        )
+
+    async def _element_plan(
+        self,
+        board_id: UUID,
+        element_id: str,
+        context: ToolContext,
+        action: str,
+        text: str | None,
+    ) -> PlannedEffect | ToolError:
+        access = await board_access(
+            self._transactions, self._ports, self._boards, context, board_id
+        )
+        if access is None:
+            return ToolError(ToolErrorCode.FORBIDDEN)
+        try:
+            board = await self._boards.read(access, board_id)
+            scene = await self._boards.scene(access, board_id)
+        except AppError:
+            return ToolError(ToolErrorCode.NOT_FOUND)
+        elements = json.loads(scene.elements)
+        found = next(
+            (
+                item
+                for item in elements
+                if isinstance(item, dict) and item.get("id") == element_id
+            ),
+            None,
+        )
+        if found is None:
+            return ToolError(ToolErrorCode.NOT_FOUND)
+        if action == "edit" and not _has_text(found):
+            return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "element_id"})
+        data: dict[str, JsonValue] = {
+            "account_id": None if access.account_id is None else str(access.account_id),
+            "title": board.title,
+            "element_id": element_id,
+            "text": text,
+            "action": action,
+        }
+        return PlannedEffect((str(board_id),), data, org_id=access.account_id)
+
+    async def preview_element(self, planned: PlannedEffect, context: ToolContext) -> Preview:
+        del context
+        data = dict(planned.data)
+        raw_text = data.get("text")
+        return Preview(
+            words.ELEMENT.key,
+            {
+                "action": str(data.get("action")),
+                "name": str(data.get("title")),
+                "text": raw_text if isinstance(raw_text, str) else None,
+            },
+        )
+
+    async def execute_edit_element(
+        self, planned: PlannedEffect, context: ToolContext, key: str
+    ) -> ToolResult[ElementWriteOut]:
+        return await self._element_effect(planned, context, key, EDIT_ELEMENT.name, edit=True)
+
+    async def execute_delete_element(
+        self, planned: PlannedEffect, context: ToolContext, key: str
+    ) -> ToolResult[ElementWriteOut]:
+        return await self._element_effect(planned, context, key, DELETE_ELEMENT.name, edit=False)
+
+    async def _element_effect(
+        self, planned: PlannedEffect, context: ToolContext, key: str, tool: str, *, edit: bool
+    ) -> ToolResult[ElementWriteOut]:
+        user = context.scope.user_id
+        if user is None:
+            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+        account = planned.data.get("account_id")
+        account_id = None if account is None else UUID(str(account))
+        board_id = UUID(planned.targets[0])
+        element_id = str(planned.data["element_id"])
+        text = str(planned.data.get("text") or "")
+
+        async def effect(session: AsyncSession) -> ElementWriteOut:
+            board = await self._board(
+                session, Access(context.scope.home, user, account_id), board_id
+            )
+            if board is None:
+                raise AppError("whiteboard_not_found", HTTPStatus.NOT_FOUND)
+            row = await session.scalar(
+                select(Scene).where(Scene.whiteboard_id == board_id).with_for_update()
+            )
+            if row is None:
+                raise AppError("whiteboard_not_found", HTTPStatus.NOT_FOUND)
+            elements = list(row.elements)
+            found = next((item for item in elements if item.get("id") == element_id), None)
+            if found is None:
+                raise AppError("whiteboard_element_not_found", HTTPStatus.NOT_FOUND)
+            if edit:
+                found["text"] = text
+                found["originalText"] = text
+                result = ElementWriteOut(board_id=board_id, element_id=element_id, deleted=False)
+            else:
+                row.elements = [
+                    item
+                    for item in elements
+                    if item.get("id") != element_id and not _bound_to(item, element_id)
+                ]
+                result = ElementWriteOut(board_id=board_id, element_id=element_id, deleted=True)
+            row.version += 1
+            row.updated_at = datetime.now(UTC)
+            row.updated_by = user
+            board.updated_at = datetime.now(UTC)
+            await session.flush()
+            return result
+
+        return await self._element_once(context, key, tool, effect, account_id)
+
+    async def _element_once(
+        self,
+        context: ToolContext,
+        key: str,
+        tool: str,
+        effect: Callable[[AsyncSession], Awaitable[ElementWriteOut]],
+        account_id: UUID | None,
+    ) -> ToolResult[ElementWriteOut]:
+        try:
+            scope = TenancyScope(context.scope.home, context.scope.user_id, account_id)
+            async with self._transactions.begin(scope) as session:
+                outcome = await self._items.once(
+                    session, (key, tool, 1), ElementWriteOut, lambda: effect(session)
+                )
+            return ToolResult(outcome)
+        except AppError as error:
+            return ToolResult.failed(
+                ToolErrorCode.NOT_FOUND
+                if error.status == HTTPStatus.NOT_FOUND
+                else ToolErrorCode.FAILED
+            )
 
     async def _once[O: BaseModel](
         self,

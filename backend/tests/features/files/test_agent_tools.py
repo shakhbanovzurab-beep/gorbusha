@@ -212,6 +212,7 @@ async def test_a_read_names_its_file_in_its_space_and_labels_whose_text_it_is(
     assert [s.org_id for s in by_owner.sources] == [None]
     assert by_owner.provenance is Provenance.FILE_OWN
 
+
 async def test_the_digest_reads_an_office_document_as_text(file_bench: FileBench) -> None:
     who = person(Home.RU, uuid.uuid4())
     book = Workbook()
@@ -234,6 +235,7 @@ async def test_the_digest_reads_an_office_document_as_text(file_bench: FileBench
     assert read.output.excerpt is not None
     assert "Ноутбук" in read.output.excerpt
     assert "120000" in read.output.excerpt
+
 
 async def test_folders_are_listed_by_name_for_moves(file_bench: FileBench) -> None:
     who = person(Home.RU, uuid.uuid4())

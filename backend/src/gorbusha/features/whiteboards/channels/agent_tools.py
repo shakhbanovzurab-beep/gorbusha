@@ -49,6 +49,12 @@ class ReadBoard(Strict):
     board_id: UUID = Field(description="The board id from whiteboards.list.")
 
 
+class BoardElement(BaseModel):
+    id: str = Field(description="The element's id, for whiteboards.edit_element/delete_element.")
+    type: str = Field(description="Its Excalidraw kind.")
+    text: str | None = Field(description="Its words, when it has any.")
+
+
 class BoardRead(BaseModel):
     id: str = Field(description="The board's id.")
     title: str = Field(description="The board's title.")
@@ -56,6 +62,9 @@ class BoardRead(BaseModel):
     elements: int = Field(description="How many elements the scene holds.")
     types: dict[str, int] = Field(description="How many elements of each kind.")
     text: list[str] = Field(description="The words on the board, in reading order.")
+    element_ids: list[BoardElement] = Field(
+        description="Up to 100 elements with their ids, kinds and words."
+    )
 
 
 LIST: Final = ToolSpec(
@@ -129,12 +138,15 @@ def whiteboard_tools(
         rows = [item for item in elements if isinstance(item, dict)]
         types: dict[str, int] = {}
         text: list[str] = []
+        with_ids: list[BoardElement] = []
         for item in rows:
             kind = str(item.get("type") or "unknown")
             types[kind] = types.get(kind, 0) + 1
             words = _text_of(item)
             if words and len(text) < TEXT_CAP:
                 text.append(words)
+            if len(with_ids) < 100 and isinstance(item.get("id"), str):
+                with_ids.append(BoardElement(id=str(item["id"]), type=kind, text=words))
         return ToolResult(
             BoardRead(
                 id=str(board.id),
@@ -143,6 +155,7 @@ def whiteboard_tools(
                 elements=len(rows),
                 types=types,
                 text=text,
+                element_ids=with_ids,
             )
         )
 

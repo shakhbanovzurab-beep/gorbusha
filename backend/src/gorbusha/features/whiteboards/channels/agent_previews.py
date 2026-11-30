@@ -86,3 +86,47 @@ CHANGE: Final = PreviewWording(
         }),
     ),
 )  # fmt: skip
+
+
+ELEMENT_ACTION: Final = {
+    "edit": {
+        "en": "Change", "ru": "Изменить", "de": "Ändern", "fr": "Modifier", "es": "Cambiar",
+        "it": "Modifica", "pt-BR": "Alterar", "nl": "Wijzigen", "tr": "Değiştir",
+        "ar": "تعديل", "hi": "बदलें", "id": "Ubah", "ja": "編集", "ko": "수정",
+        "vi": "Sửa", "zh-Hant": "修改",
+    },
+    "delete": {
+        "en": "Delete", "ru": "Удалить", "de": "Löschen", "fr": "Supprimer", "es": "Eliminar",
+        "it": "Elimina", "pt-BR": "Excluir", "nl": "Verwijderen", "tr": "Sil", "ar": "حذف",
+        "hi": "हटाएँ", "id": "Hapus", "ja": "削除", "ko": "삭제", "vi": "Xóa", "zh-Hant": "刪除",
+    },
+}  # fmt: skip
+
+ELEMENT: Final = PreviewWording(
+    key="agent.whiteboards.element",
+    params=("action", "name", "text"),
+    title={
+        "en": "{action} an element of “{name}”", "ru": "{action} элемент доски «{name}»",
+        "de": "{action} ein Element von „{name}“", "fr": "{action} un élément de « {name} »",
+        "es": "{action} un elemento de «{name}»", "it": "{action} un elemento di «{name}»",
+        "pt-BR": "{action} um elemento de “{name}”", "nl": "{action} een element van ‘{name}’",
+        "tr": "“{name}” öğesinin bir öğesini {action}", "ar": "{action} عنصرًا في «{name}»",
+        "hi": "“{name}” का एक तत्व {action}", "id": "{action} elemen “{name}”",
+        "ja": "「{name}」の要素を{action}", "ko": "“{name}”의 요소 {action}",
+        "vi": "{action} một phần tử của “{name}”", "zh-Hant": "{action}「{name}」的元素",
+    },
+    fields=(
+        PreviewField("action", {
+            "en": "Action", "ru": "Действие", "de": "Aktion", "fr": "Action", "es": "Acción",
+            "it": "Azione", "pt-BR": "Ação", "nl": "Actie", "tr": "İşlem", "ar": "الإجراء",
+            "hi": "क्रिया", "id": "Tindakan", "ja": "操作", "ko": "작업", "vi": "Hành động",
+            "zh-Hant": "動作",
+        }, ELEMENT_ACTION),
+        PreviewField("text", {
+            "en": "Text", "ru": "Текст", "de": "Text", "fr": "Texte", "es": "Texto",
+            "it": "Testo", "pt-BR": "Texto", "nl": "Tekst", "tr": "Metin", "ar": "النص",
+            "hi": "पाठ", "id": "Teks", "ja": "テキスト", "ko": "텍스트", "vi": "Văn bản",
+            "zh-Hant": "文字",
+        }),
+    ),
+)  # fmt: skip

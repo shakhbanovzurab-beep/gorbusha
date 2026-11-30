@@ -135,6 +135,11 @@ class GuardedObjects:
         self._guard.check()
         return await self._inner.put(key, body, content_type=content_type)
 
+    async def delete(self, key: str) -> None:
+        """Delete one object."""
+        self._guard.check()
+        await self._inner.delete(key)
+
     def list_objects(self, prefix: str) -> AsyncIterator[ObjectInfo]:
         """The objects under the prefix."""
         self._guard.check()

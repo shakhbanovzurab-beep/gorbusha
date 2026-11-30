@@ -139,3 +139,58 @@ RENAME: Final = PreviewWording(
         "id": "Ganti nama “{name}” menjadi “{new_name}”",
     }),
 )  # fmt: skip
+
+
+CREATE: Final = PreviewWording(
+    key="agent.files.create",
+    params=("name", "content"),
+    body="content",
+    title=titled({
+        "en": "Create the file “{name}”", "fr": "Créer le fichier « {name} »",
+        "de": "Datei „{name}“ erstellen", "ru": "Создать файл «{name}»",
+        "nl": "Bestand ‘{name}’ maken", "it": "Crea il file «{name}»",
+        "es": "Crear el archivo «{name}»", "pt-BR": "Criar o arquivo “{name}”",
+        "ar": "إنشاء الملف «{name}»", "tr": "“{name}” dosyasını oluştur",
+        "ko": "“{name}” 파일 만들기", "hi": "फ़ाइल “{name}” बनाएँ",
+        "vi": "Tạo tệp “{name}”", "zh-Hant": "建立檔案「{name}」",
+        "ja": "ファイル「{name}」を作成", "id": "Buat file “{name}”",
+    }),
+)  # fmt: skip
+CREATE_IN: Final = PreviewWording(
+    key="agent.files.create_in",
+    params=("name", "folder", "content"),
+    body="content",
+    title=titled({
+        "en": "Create the file “{name}” in the folder “{folder}”",
+        "fr": "Créer le fichier « {name} » dans le dossier « {folder} »",
+        "de": "Datei „{name}“ im Ordner „{folder}“ erstellen",
+        "ru": "Создать файл «{name}» в папке «{folder}»",
+        "nl": "Bestand ‘{name}’ in de map ‘{folder}’ maken",
+        "it": "Crea il file «{name}» nella cartella «{folder}»",
+        "es": "Crear el archivo «{name}» en la carpeta «{folder}»",
+        "pt-BR": "Criar o arquivo “{name}” na pasta “{folder}”",
+        "ar": "إنشاء الملف «{name}» في المجلد «{folder}»",
+        "tr": "“{name}” dosyasını “{folder}” klasöründe oluştur",
+        "ko": "“{folder}” 폴더에 “{name}” 파일 만들기",
+        "hi": "फ़ोल्डर “{folder}” में फ़ाइल “{name}” बनाएँ",
+        "vi": "Tạo tệp “{name}” trong thư mục “{folder}”",
+        "zh-Hant": "在資料夾「{folder}」中建立檔案「{name}」",
+        "ja": "フォルダ「{folder}」にファイル「{name}」を作成",
+        "id": "Buat file “{name}” di folder “{folder}”",
+    }),
+)  # fmt: skip
+WRITE: Final = PreviewWording(
+    key="agent.files.write",
+    params=("name", "content"),
+    body="content",
+    title=titled({
+        "en": "Change the text of “{name}”", "fr": "Modifier le texte de « {name} »",
+        "de": "Text von „{name}“ ändern", "ru": "Изменить текст «{name}»",
+        "nl": "De tekst van ‘{name}’ wijzigen", "it": "Modifica il testo di «{name}»",
+        "es": "Cambiar el texto de «{name}»", "pt-BR": "Alterar o texto de “{name}”",
+        "ar": "تغيير نص «{name}»", "tr": "“{name}” dosyasının metnini değiştir",
+        "ko": "“{name}”의 텍스트 변경", "hi": "“{name}” का पाठ बदलें",
+        "vi": "Đổi văn bản của “{name}”", "zh-Hant": "修改「{name}」的文字",
+        "ja": "「{name}」のテキストを変更", "id": "Ubah teks “{name}”",
+    }),
+)  # fmt: skip

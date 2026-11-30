@@ -51,7 +51,8 @@ from gorbusha.features.identity.contracts import Principal
 
 # Отказы срезов, которые модель понимает как «не найдено» и «сервис недоступен».
 GONE: Final = frozenset({"file_not_found", "folder_not_found"})
-UNAVAILABLE: Final = frozenset({"entitlements_unavailable"})
+UNAVAILABLE: Final = frozenset({"entitlements_unavailable", "storage_unavailable"})
+NOT_ENTITLED: Final = frozenset({"storage_not_included"})
 
 type Effect[O] = Callable[[AsyncSession], Awaitable[O]]
 
@@ -69,10 +70,12 @@ def tool_error(error: AppError) -> ToolError:
     """A slice's refusal as the closed set of tool errors the model can explain."""
     if error.code in GONE:
         return ToolError(ToolErrorCode.NOT_FOUND)
-    if error.code == "leo_limit":
+    if error.code in {"leo_limit", "storage_limit"}:
         limit = error.params.get("limit_bytes")
         params = {} if not isinstance(limit, int) else {"limit_bytes": limit}
         return ToolError(ToolErrorCode.LIMIT_REACHED, params)
+    if error.code in NOT_ENTITLED:
+        return ToolError(ToolErrorCode.NOT_ENTITLED)
     if error.code in UNAVAILABLE:
         return ToolError(ToolErrorCode.UNAVAILABLE)
     return ToolError(ToolErrorCode.FAILED, {"reason": error.code})

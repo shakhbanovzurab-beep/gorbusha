@@ -21,6 +21,7 @@ from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.files.application.account_data import ACCOUNT_DATA, FilesAccountData
 from gorbusha.features.files.application.downloads import Downloads
+from gorbusha.features.files.application.file_content import FileContent
 from gorbusha.features.files.application.file_edits import FileEdits
 from gorbusha.features.files.application.file_manager import FileManager
 from gorbusha.features.files.application.file_reader import FilesReader
@@ -41,6 +42,7 @@ from gorbusha.features.files.application.upload_links import StorageOfHomes
 from gorbusha.features.files.application.upload_sweep import UploadSweep
 from gorbusha.features.files.application.uploads import UploadService
 from gorbusha.features.files.application.written_files import WrittenFilesService
+from gorbusha.features.files.channels.agent_tool_content import FileContentWrites
 from gorbusha.features.files.channels.agent_tool_reads import FileReads
 from gorbusha.features.files.channels.agent_tool_writes import FileWrites
 from gorbusha.features.files.channels.agent_tools import FILES_TOOLS
@@ -115,9 +117,11 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     reader = FilesReader(transactions, (ports, services.objects))
     downloads = Downloads(transactions, (services.objects, ports), edge)
     items = ActionItems(services.effects, services.outbox)
+    content = FileContent(ports, services.objects, (services.outbox, edits))
     tools = (
         *FileReads(transactions, (ports, reader, DocumentReader())).bound(),
         *FileWrites(transactions, (edits, folders, leo, items)).bound(),
+        *FileContentWrites(transactions, (content, items)).bound(),
     )
     yield FeatureParts(
         http_routers=(

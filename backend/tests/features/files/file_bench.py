@@ -25,6 +25,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.contracts import ENTITLEMENTS
 from gorbusha.features.files.application.downloads import Downloads
+from gorbusha.features.files.application.file_content import FileContent
 from gorbusha.features.files.application.file_edits import FileEdits
 from gorbusha.features.files.application.file_manager import FileManager
 from gorbusha.features.files.application.file_reader import FilesReader
@@ -37,6 +38,7 @@ from gorbusha.features.files.application.leo_watch import LeoWatch
 from gorbusha.features.files.application.quota_watch import QuotaWatch
 from gorbusha.features.files.application.support_files import SupportFiles
 from gorbusha.features.files.application.upload_rules import UploadRequest
+from gorbusha.features.files.channels.agent_tool_content import FileContentWrites
 from gorbusha.features.files.channels.agent_tool_reads import FileReads
 from gorbusha.features.files.channels.agent_tool_writes import FileWrites
 from gorbusha.features.files.domain.purposes import UploadPurpose
@@ -102,6 +104,7 @@ class FileBench:
     reader: FilesReader
     reads: FileReads
     writes: FileWrites
+    content_writes: FileContentWrites
     registry: CollectorRegistry
 
     async def uploaded(self, who: Principal, name: str, body: bytes) -> uuid.UUID:
@@ -186,6 +189,7 @@ async def file_bench(upload_bench: UploadBench) -> AsyncIterator[FileBench]:
     folders = Folders(transactions, (ports, leo))
     reader = FilesReader(transactions, (ports, upload_bench.storage.objects))
     items = ActionItems(EffectLedger(EffectKeyMetrics(registry)), outbox)
+    content = FileContent(ports, upload_bench.storage.objects, (outbox, edits))
     yield FileBench(
         uploads=upload_bench,
         ports=ports,
@@ -202,5 +206,6 @@ async def file_bench(upload_bench: UploadBench) -> AsyncIterator[FileBench]:
         reader=reader,
         reads=FileReads(transactions, (ports, reader, DocumentReader())),
         writes=FileWrites(transactions, (edits, folders, leo, items)),
+        content_writes=FileContentWrites(transactions, (content, items)),
         registry=registry,
     )

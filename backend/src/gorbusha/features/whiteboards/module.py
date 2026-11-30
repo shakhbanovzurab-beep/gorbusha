@@ -9,7 +9,9 @@ from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.whiteboards.application.boards import Whiteboards
 from gorbusha.features.whiteboards.channels.agent_draw import (
     DELETE_BOARD,
+    DELETE_ELEMENT,
     DRAW,
+    EDIT_ELEMENT,
     RENAME_BOARD,
     WhiteboardWrites,
 )
@@ -46,5 +48,12 @@ WHITEBOARDS: Final = FeatureModule(
     name="whiteboards",
     build=build,
     models=(Whiteboard, Scene),
-    agent_tools=(*BOARDS_TOOLS, DRAW, RENAME_BOARD, DELETE_BOARD),
+    agent_tools=(
+        *BOARDS_TOOLS,
+        DRAW,
+        RENAME_BOARD,
+        DELETE_BOARD,
+        EDIT_ELEMENT,
+        DELETE_ELEMENT,
+    ),
 )
