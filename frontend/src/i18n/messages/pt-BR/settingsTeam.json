@@ -49,5 +49,11 @@
   "noInvitations": "Nenhum convite pendente.",
   "expires": "Expira em {date}",
   "revoke": "Revogar",
-  "invitationRevoked": "Convite revogado"
+  "invitationRevoked": "Convite revogado",
+  "minOrder": "Pedido mínimo",
+  "minOrderHint": "As lojas não podem fazer pedidos abaixo deste valor. 0 significa sem mínimo.",
+  "minOrderSave": "Salvar",
+  "minOrderSaved": "Pedido mínimo salvo",
+  "minOrderFailed": "Não foi possível salvar o pedido mínimo",
+  "saving": "Salvando…"
 }

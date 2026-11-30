@@ -24,6 +24,15 @@ export async function readTeam(role: PortalScope | null): Promise<TeamView> {
   return dataOf(apiClient.GET("/v1/account/team", headed(role)));
 }
 
+export async function changeMinOrder(role: PortalScope | null, minOrder: number): Promise<AccountView> {
+  return dataOf(
+    apiClient.PATCH("/v1/account/min-order", {
+      ...headed(role),
+      body: { min_order: minOrder },
+    }),
+  );
+}
+
 export async function changeJobTitle(
   membershipId: string,
   jobTitle: JobTitle,

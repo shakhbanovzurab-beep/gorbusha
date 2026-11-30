@@ -26,6 +26,7 @@ from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.contracts import (
     ACCOUNT_READER,
     AccountFacts,
+    AccountKind,
     AccountMembership,
     choose_account,
 )
@@ -36,7 +37,10 @@ from gorbusha.features.workspaces.domain.accounts import (
     permissions_of,
 )
 from gorbusha.features.workspaces.domain.memberships import MembershipState
-from gorbusha.features.workspaces.infrastructure.organization_records import Membership
+from gorbusha.features.workspaces.infrastructure.organization_records import (
+    Membership,
+    SupplierProfile,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,6 +147,26 @@ class Team:
             members=tuple(items),
             positions=tuple((title, POSITION_ACCESS[title]) for title in JobTitle),
         )
+
+    async def change_min_order(
+        self, principal: Principal, role_hint: str | None, min_order: int
+    ) -> AccountFacts:
+        """The supplier's head sets the least order the store may place."""
+        membership = await self.require(principal, role_hint, Permission.TEAM)
+        if membership.kind is not AccountKind.SUPPLIER:
+            raise AppError("account_not_supplier", HTTPStatus.UNPROCESSABLE_ENTITY)
+        scope = TenancyScope(principal.home, principal.user_id, membership.org_id)
+        async with self._transactions.begin(scope) as session:
+            profile = await session.get(SupplierProfile, membership.org_id, with_for_update=True)
+            if profile is None:
+                raise AppError("supplier_profile_not_found", HTTPStatus.NOT_FOUND)
+            profile.min_order = max(0, min_order)
+            account = await self._ports.get(ACCOUNT_READER).account(
+                session, membership.org_id
+            )
+        if account is None:
+            raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
+        return account
 
     async def change_title(
         self,

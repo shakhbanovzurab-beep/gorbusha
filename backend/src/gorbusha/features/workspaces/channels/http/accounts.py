@@ -123,6 +123,12 @@ class JobTitlePatch(BaseModel):
     permissions: list[Permission] | None = None
 
 
+class SupplierMinOrderPatch(BaseModel):
+    """The least order a supplier accepts."""
+
+    min_order: int = Field(ge=0, le=100_000_000)
+
+
 class OwnershipTransfer(BaseModel):
     membership_id: UUID
 
@@ -284,6 +290,17 @@ def _account_write_routes(
             slug=created.slug,
             kind=body.kind,
             name=body.name,
+        )
+
+    @router.patch("/account/min-order")
+    async def change_min_order(
+        body: SupplierMinOrderPatch,
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: PortalRoleHeader = None,
+    ) -> AccountView:
+        """The supplier's head sets the least order the store may place."""
+        return account_view(
+            await team.change_min_order(person, portal_role, body.min_order)
         )
 
     @router.patch("/account/team/{membership_id}", status_code=204)

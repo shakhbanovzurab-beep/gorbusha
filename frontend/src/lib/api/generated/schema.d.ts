@@ -928,6 +928,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/min-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Min Order
+         * @description The supplier's head sets the least order the store may place.
+         */
+        patch: operations["change_min_order_v1_account_min_order_patch"];
+        trace?: never;
+    };
     "/v1/account/team/{membership_id}": {
         parameters: {
             query?: never;
@@ -16715,6 +16735,14 @@ export interface components {
             dimensions?: null;
         };
         /**
+         * SupplierMinOrderPatch
+         * @description The least order a supplier accepts.
+         */
+        SupplierMinOrderPatch: {
+            /** Min Order */
+            min_order: number;
+        };
+        /**
          * SupplierOut
          * @description The supplier profile a store sees.
          */
@@ -20057,6 +20085,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewAccountView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_min_order_v1_account_min_order_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierMinOrderPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountView"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

@@ -3024,6 +3024,82 @@
         }
       }
     },
+    "/v1/account/min-order": {
+      "patch": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Change Min Order",
+        "description": "The supplier's head sets the least order the store may place.",
+        "operationId": "change_min_order_v1_account_min_order_patch",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierMinOrderPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/account/team/{membership_id}": {
       "patch": {
         "tags": [
@@ -56449,6 +56525,22 @@
         ],
         "title": "SupplierDashboardOut",
         "description": "The supplier dashboard's contract."
+      },
+      "SupplierMinOrderPatch": {
+        "properties": {
+          "min_order": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Min Order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_order"
+        ],
+        "title": "SupplierMinOrderPatch",
+        "description": "The least order a supplier accepts."
       },
       "SupplierOut": {
         "properties": {

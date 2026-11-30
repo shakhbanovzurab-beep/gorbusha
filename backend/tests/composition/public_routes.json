@@ -224,6 +224,7 @@
     "GET /v1/whiteboards",
     "GET /v1/whiteboards/{board_id}",
     "GET /v1/whiteboards/{board_id}/scene",
+    "PATCH /v1/account/min-order",
     "PATCH /v1/account/team/{membership_id}",
     "PATCH /v1/admin/agent/threads/{thread_id}",
     "PATCH /v1/admin/ai-models/{model_id}",

@@ -25,6 +25,7 @@ import { AccessTable } from "./access-table";
 import { EmployeeDialog } from "./employee-dialog";
 import { InviteDialog } from "./invite-dialog";
 import { PositionsList } from "./positions-list";
+import { SupplierMinOrder } from "./supplier-min-order";
 
 function employeeOf(
   member: {
@@ -77,7 +78,7 @@ export function TeamSection() {
 
   return (
     <div className="flex flex-col gap-6">
-      <SettingsGroup title={t("employees")}>
+      {canManage && team.data.account.kind === "supplier" ? <SupplierMinOrder role={role} value={team.data.account.supplier?.min_order ?? 0} /> : null}      <SettingsGroup title={t("employees")}>
         <div className="flex flex-wrap items-center justify-between gap-3 py-4">
           <p className="text-muted-foreground text-sm">{t("employeesHint")}</p>
           <div className="flex items-center gap-3">

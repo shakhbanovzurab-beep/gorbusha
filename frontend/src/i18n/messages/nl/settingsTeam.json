@@ -49,5 +49,11 @@
   "noInvitations": "Geen openstaande uitnodigingen.",
   "expires": "Verloopt op {date}",
   "revoke": "Intrekken",
-  "invitationRevoked": "Uitnodiging ingetrokken"
+  "invitationRevoked": "Uitnodiging ingetrokken",
+  "minOrder": "Minimale bestelling",
+  "minOrderHint": "Winkels kunnen niet onder dit bedrag bestellen. 0 betekent geen minimum.",
+  "minOrderSave": "Opslaan",
+  "minOrderSaved": "Minimale bestelling opgeslagen",
+  "minOrderFailed": "Minimale bestelling opslaan mislukt",
+  "saving": "Opslaan…"
 }

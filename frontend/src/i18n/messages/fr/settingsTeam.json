@@ -49,5 +49,11 @@
   "noInvitations": "Aucune invitation en attente.",
   "expires": "Expire le {date}",
   "revoke": "Révoquer",
-  "invitationRevoked": "Invitation révoquée"
+  "invitationRevoked": "Invitation révoquée",
+  "minOrder": "Commande minimale",
+  "minOrderHint": "Les magasins ne peuvent pas commander moins que ce montant. 0 signifie aucun minimum.",
+  "minOrderSave": "Enregistrer",
+  "minOrderSaved": "Commande minimale enregistrée",
+  "minOrderFailed": "Impossible d’enregistrer la commande minimale",
+  "saving": "Enregistrement…"
 }

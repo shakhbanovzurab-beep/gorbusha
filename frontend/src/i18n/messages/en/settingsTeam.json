@@ -49,5 +49,11 @@
   "noInvitations": "No pending invitations.",
   "expires": "Expires {date}",
   "revoke": "Revoke",
-  "invitationRevoked": "Invitation revoked"
+  "invitationRevoked": "Invitation revoked",
+  "minOrder": "Minimum order",
+  "minOrderHint": "Stores cannot place orders below this amount. Set 0 for no minimum.",
+  "minOrderSave": "Save",
+  "minOrderSaved": "Minimum order saved",
+  "minOrderFailed": "Couldn’t save the minimum order",
+  "saving": "Saving…"
 }

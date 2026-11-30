@@ -5,6 +5,7 @@ from collections.abc import Collection, Mapping
 from typing import cast
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.events.domain_event import DomainEvent
@@ -28,6 +29,7 @@ from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAudit
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
+    SupplierProfile,
 )
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -236,3 +238,24 @@ async def test_the_head_edits_a_member_s_rights(homes: DatabaseAccess, run_slot:
     assert default.permissions == frozenset(
         {Permission.CABINET, Permission.PRICES, Permission.ORDERS}
     )
+
+
+async def test_the_supplier_head_sets_the_minimum_order(homes: DatabaseAccess) -> None:
+    owner, buyer = uuid.uuid4(), uuid.uuid4()
+    owner_membership, _ = await seed(homes, owner, buyer)
+    async with homes.transactions.begin(
+        TenancyScope(Home.RU, owner), read_only=True
+    ) as session:
+        org = await session.scalar(
+            select(Membership.org_id).where(Membership.id == owner_membership)
+        )
+    assert org is not None
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner, org)) as session:
+        session.add(SupplierProfile(org_id=org, min_order=0))
+    account = await services(homes).change_min_order(principal(owner), None, 50_000)
+    assert account.supplier is not None
+    assert account.supplier.min_order == 50_000
+    async with homes.transactions.begin(
+        TenancyScope(Home.RU, owner, org), read_only=True
+    ) as session:
+        assert (await session.get(SupplierProfile, org)).min_order == 50_000  # type: ignore[union-attr]

@@ -49,5 +49,11 @@
   "noInvitations": "لا توجد دعوات معلّقة.",
   "expires": "تنتهي في {date}",
   "revoke": "إلغاء",
-  "invitationRevoked": "تم إلغاء الدعوة"
+  "invitationRevoked": "تم إلغاء الدعوة",
+  "minOrder": "الحد الأدنى للطلب",
+  "minOrderHint": "لا يمكن للمتاجر الطلب بأقل من هذا المبلغ. 0 يعني بلا حد أدنى.",
+  "minOrderSave": "حفظ",
+  "minOrderSaved": "تم حفظ الحد الأدنى للطلب",
+  "minOrderFailed": "تعذّر حفظ الحد الأدنى للطلب",
+  "saving": "جارٍ الحفظ…"
 }

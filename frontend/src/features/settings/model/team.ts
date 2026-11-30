@@ -7,6 +7,7 @@ import { apiErrorDescription } from "@/lib/api/error-description";
 import type { JobTitle, TeamPermission } from "../domain/team";
 import {
   changeJobTitle,
+  changeMinOrder,
   inviteMember,
   listInvitations,
   type PortalScope,
@@ -83,6 +84,12 @@ export function useTeamActions(role: PortalScope | null) {
     onSuccess: () => done(t("transferred")),
     onError: failed,
   });
+  const minOrder = useMutation({
+    mutationFn: (value: number) => changeMinOrder(role, value),
+    onSuccess: () => done(t("minOrderSaved")),
+    onError: (error: unknown) =>
+      toast.error(t("minOrderFailed"), { description: apiErrorDescription(error) }),
+  });
   const invite = useMutation({
     mutationFn: ({
       email,
@@ -102,5 +109,5 @@ export function useTeamActions(role: PortalScope | null) {
     onError: failed,
   });
 
-  return { changeTitle, remove, transfer, invite, revoke };
+  return { changeTitle, remove, transfer, invite, revoke, minOrder };
 }

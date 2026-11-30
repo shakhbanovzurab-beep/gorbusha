@@ -49,5 +49,11 @@
   "noInvitations": "कोई लंबित न्योता नहीं।",
   "expires": "{date} को समाप्त",
   "revoke": "रद्द करें",
-  "invitationRevoked": "न्योता रद्द हुआ"
+  "invitationRevoked": "न्योता रद्द हुआ",
+  "minOrder": "न्यूनतम ऑर्डर",
+  "minOrderHint": "स्टोर इस राशि से कम ऑर्डर नहीं कर सकते। 0 का अर्थ है कोई सीमा नहीं।",
+  "minOrderSave": "सेव करें",
+  "minOrderSaved": "न्यूनतम ऑर्डर सेव किया गया",
+  "minOrderFailed": "न्यूनतम ऑर्डर सेव नहीं हो सका",
+  "saving": "सेव हो रहा है…"
 }
