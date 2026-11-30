@@ -40,7 +40,7 @@ export function MessageRow({
           className={cn(
             "flex flex-col rounded-2xl transition-colors duration-500",
             mine ? "items-end" : "items-start",
-            highlighted && "bg-amber-100/60 ring-2 ring-amber-400/70 ring-offset-2 ring-offset-background dark:bg-amber-400/10",
+            highlighted && "bg-muted/70 ring-1 ring-border ring-offset-2 ring-offset-background",
           )}
           role={selecting ? "button" : undefined}
           tabIndex={selecting ? 0 : undefined}
