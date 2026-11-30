@@ -27,13 +27,31 @@ function PinnedThumbnail({ message }: { message: Message }) {
                 : MessageSquareText;
 
   return (
-    <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted text-muted-foreground">
+    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted text-muted-foreground">
       {image ? <img src={image} alt="" className="size-full object-cover" /> : <Icon className="size-4" />}
     </span>
   );
 }
 
-/** One plaque above the conversation; its list holds every pin in pin order. */
+/** The pinned rail: one dash per pin, the active one in the platform accent. */
+function PinnedRail({ count, active }: { count: number; active: number }) {
+  if (count < 2) return null;
+  return (
+    <span className="flex h-11 w-1 shrink-0 flex-col-reverse justify-center gap-[2px]" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <span
+          key={index}
+          className={cn(
+            "min-h-[2px] flex-1 rounded-full transition-colors",
+            index === active ? "bg-primary" : "bg-primary/20",
+          )}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** One plaque above the conversation; a click advances to the next pin, the rail shows which one. */
 export function PinnedBar({
   messages,
   onJump,
@@ -58,20 +76,24 @@ export function PinnedBar({
     onJump(message);
   };
 
+  const advance = () => {
+    const next = messages.length > 1 ? (active + 1) % messages.length : active;
+    setActive(next);
+    jump(messages[next] ?? current);
+  };
+
   return (
-    <div className="flex min-h-[4.25rem] shrink-0 items-center gap-3 border-b bg-background px-3 py-2.5 sm:px-4">
+    <div className="flex min-h-14 shrink-0 items-center gap-3 border-b bg-background px-3 py-2 sm:px-4">
+      <PinnedRail count={messages.length} active={active} />
       <button
         type="button"
-        onClick={() => jump(current)}
+        onClick={advance}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={`Перейти к закреплённому сообщению #${active + 1}`}
+        aria-label="Следующее закреплённое сообщение"
       >
         <PinnedThumbnail message={current} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium text-primary text-sm">
-            Закреплённое сообщение
-            {messages.length > 1 ? ` · ${active + 1}/${messages.length}` : ""}
-          </span>
+          <span className="block truncate font-medium text-primary text-sm">Закреплённое сообщение</span>
           <span className="block truncate text-foreground text-sm" dir="auto">
             {previewOf(current)}
           </span>
