@@ -108,7 +108,8 @@
     "roomOnSave": "Al salvataggio verrà creato un nuovo link per la riunione video.",
     "linkObject": "Oggetto",
     "tabEvent": "Evento",
-    "tabDetails": "Dettagli"
+    "tabDetails": "Dettagli",
+    "roomExisting": "Questa riunione video è già collegata. Il link resta lo stesso."
   },
   "created": "Evento creato",
   "updated": "Evento aggiornato",

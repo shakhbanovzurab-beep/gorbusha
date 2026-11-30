@@ -84,13 +84,15 @@ export function CalendarLinkPicker({
   );
 }
 
-/** A room has no list: saving the event opens a new one and keeps its link. */
-export function NewRoomNote() {
+/** A room has no list: saving opens one, or keeps the one already linked. */
+export function NewRoomNote({ existing = false }: { existing?: boolean }) {
   const t = useTranslations("calendar");
   return (
     <div className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-sm">
       <Video className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-      <p className="text-muted-foreground">{t("form.roomOnSave")}</p>
+      <p className="text-muted-foreground">
+        {t(existing ? "form.roomExisting" : "form.roomOnSave")}
+      </p>
     </div>
   );
 }

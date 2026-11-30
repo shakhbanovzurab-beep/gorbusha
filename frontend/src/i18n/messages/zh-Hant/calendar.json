@@ -108,7 +108,8 @@
     "roomOnSave": "儲存時將建立新的視訊會議連結。",
     "linkObject": "物件",
     "tabEvent": "行程",
-    "tabDetails": "詳細資料"
+    "tabDetails": "詳細資料",
+    "roomExisting": "此視訊會議已連結。連結將保持不變。"
   },
   "created": "已建立行程",
   "updated": "已更新行程",

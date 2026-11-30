@@ -139,7 +139,7 @@ export function EventFormRepeat({
           <div className="flex flex-col gap-1.5">
             <Label>{t("form.linkObject")}</Label>
             {draft.linkedType === "room" ? (
-              <NewRoomNote />
+              <NewRoomNote existing={Boolean(draft.linkedId)} />
             ) : (
               <CalendarLinkPicker
                 type={draft.linkedType}

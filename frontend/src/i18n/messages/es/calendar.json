@@ -108,7 +108,8 @@
     "roomOnSave": "Se creará un nuevo enlace de videollamada al guardar.",
     "linkObject": "Objeto",
     "tabEvent": "Evento",
-    "tabDetails": "Detalles"
+    "tabDetails": "Detalles",
+    "roomExisting": "Esta videollamada ya está vinculada. El enlace se mantiene."
   },
   "created": "Evento creado",
   "updated": "Evento actualizado",

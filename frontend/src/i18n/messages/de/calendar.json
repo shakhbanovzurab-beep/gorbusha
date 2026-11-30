@@ -108,7 +108,8 @@
     "roomOnSave": "Beim Speichern wird ein neuer Videotermin-Link erstellt.",
     "linkObject": "Objekt",
     "tabEvent": "Termin",
-    "tabDetails": "Details"
+    "tabDetails": "Details",
+    "roomExisting": "Dieser Videotermin ist bereits verknüpft. Sein Link bleibt gleich."
   },
   "created": "Termin erstellt",
   "updated": "Termin aktualisiert",

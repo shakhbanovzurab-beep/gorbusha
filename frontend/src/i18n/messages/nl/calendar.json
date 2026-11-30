@@ -108,7 +108,8 @@
     "roomOnSave": "Bij opslaan wordt een nieuwe link voor een videovergadering gemaakt.",
     "linkObject": "Object",
     "tabEvent": "Afspraak",
-    "tabDetails": "Details"
+    "tabDetails": "Details",
+    "roomExisting": "Deze videovergadering is al gekoppeld. De link blijft hetzelfde."
   },
   "created": "Afspraak gemaakt",
   "updated": "Afspraak bijgewerkt",

@@ -108,7 +108,8 @@
     "roomOnSave": "저장하면 새 화상 회의 링크가 만들어집니다.",
     "linkObject": "개체",
     "tabEvent": "일정",
-    "tabDetails": "세부 정보"
+    "tabDetails": "세부 정보",
+    "roomExisting": "이 화상 회의는 이미 연결되어 있습니다. 링크는 그대로 유지됩니다."
   },
   "created": "일정을 만들었습니다",
   "updated": "일정을 업데이트했습니다",

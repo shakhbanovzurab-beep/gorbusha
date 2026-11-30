@@ -108,7 +108,8 @@
     "roomOnSave": "Tautan rapat video baru akan dibuat saat disimpan.",
     "linkObject": "Objek",
     "tabEvent": "Acara",
-    "tabDetails": "Detail"
+    "tabDetails": "Detail",
+    "roomExisting": "Rapat video ini sudah tertaut. Tautannya tetap sama."
   },
   "created": "Acara dibuat",
   "updated": "Acara diperbarui",

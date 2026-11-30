@@ -108,7 +108,8 @@
     "roomOnSave": "保存するとビデオ会議の新しいリンクが作成されます。",
     "linkObject": "オブジェクト",
     "tabEvent": "予定",
-    "tabDetails": "詳細"
+    "tabDetails": "詳細",
+    "roomExisting": "このビデオ会議はすでにリンクされています。リンクは変わりません。"
   },
   "created": "予定を作成しました",
   "updated": "予定を更新しました",

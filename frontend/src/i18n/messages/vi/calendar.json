@@ -108,7 +108,8 @@
     "roomOnSave": "Liên kết cuộc họp video mới sẽ được tạo khi lưu.",
     "linkObject": "Đối tượng",
     "tabEvent": "Sự kiện",
-    "tabDetails": "Chi tiết"
+    "tabDetails": "Chi tiết",
+    "roomExisting": "Cuộc họp video này đã được liên kết. Liên kết sẽ giữ nguyên."
   },
   "created": "Đã tạo sự kiện",
   "updated": "Đã cập nhật sự kiện",

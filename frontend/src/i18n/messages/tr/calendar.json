@@ -108,7 +108,8 @@
     "roomOnSave": "Kaydederken yeni bir görüntülü toplantı bağlantısı oluşturulur.",
     "linkObject": "Nesne",
     "tabEvent": "Etkinlik",
-    "tabDetails": "Ayrıntılar"
+    "tabDetails": "Ayrıntılar",
+    "roomExisting": "Bu görüntülü toplantı zaten bağlı. Bağlantısı aynı kalır."
   },
   "created": "Etkinlik oluşturuldu",
   "updated": "Etkinlik güncellendi",

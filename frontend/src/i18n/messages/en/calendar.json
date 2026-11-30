@@ -108,7 +108,8 @@
     "roomOnSave": "A new video meeting link will be created when you save.",
     "linkObject": "Object",
     "tabEvent": "Event",
-    "tabDetails": "Details"
+    "tabDetails": "Details",
+    "roomExisting": "This video meeting is already linked. Its link stays the same."
   },
   "created": "Event created",
   "updated": "Event updated",
