@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addHours, differenceInCalendarDays, startOfDay } from "date-fns";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -26,16 +26,23 @@ export type EventEditor = { draft: EventDraft; seriesId?: string };
 const listKey = ["calendar", "events"] as const;
 const categoriesKey = ["calendar", "categories"] as const;
 
+const initialRange = () => {
+  const now = new Date();
+  return { from: new Date(now.getFullYear() - 1, 0, 1), to: new Date(now.getFullYear() + 2, 0, 1) };
+};
+
 /** The calendar's events, categories, form state and the actions its menus offer. */
 export function useCalendarEvents() {
   const t = useTranslations("calendar");
   const common = useTranslations("common");
   const when = useEventWhen();
   const client = useQueryClient();
-  const now = new Date();
-  const from = new Date(now.getFullYear() - 1, 0, 1);
-  const to = new Date(now.getFullYear() + 2, 0, 1);
-  const query = useQuery({ queryKey: listKey, queryFn: () => calendarApi.list(from, to) });
+  const [range, setRange] = useState(initialRange);
+  const query = useQuery({
+    queryKey: [...listKey, range.from.toISOString(), range.to.toISOString()],
+    queryFn: () => calendarApi.list(range.from, range.to),
+    placeholderData: keepPreviousData,
+  });
   const categoriesQuery = useQuery({ queryKey: categoriesKey, queryFn: calendarApi.categories });
   const events = (query.data ?? []).map((row) => eventOf(row));
   const categories: CategoryRow[] = categoriesQuery.data ?? [];
@@ -45,6 +52,12 @@ export function useCalendarEvents() {
 
   const fail = (error: unknown) => toast.error(t("saveFailed"), { description: apiErrorDescription(error) });
   const refresh = () => void client.invalidateQueries({ queryKey: listKey });
+  const loadRange = (start: Date, end: Date) =>
+    setRange((current) =>
+      current.from.getTime() === start.getTime() && current.to.getTime() === end.getTime()
+        ? current
+        : { from: start, to: end },
+    );
 
   const save = (draft: EventDraft, seriesId?: string): Promise<void> => {
     const request = seriesId
@@ -147,6 +160,7 @@ export function useCalendarEvents() {
     events,
     categories,
     find,
+    loadRange,
     actions,
     editor,
     detail,

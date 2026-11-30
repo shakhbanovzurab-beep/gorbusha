@@ -34,6 +34,7 @@ export function Calendar() {
     events,
     categories,
     find,
+    loadRange,
     actions,
     editor,
     detail,
@@ -104,6 +105,7 @@ export function Calendar() {
                 days: differenceInCalendarDays(info.view.currentEnd, info.view.currentStart),
               });
               setRange({ start: info.start, end: info.end });
+              loadRange(info.start, info.end);
             }}
           />
         </Suspense>
