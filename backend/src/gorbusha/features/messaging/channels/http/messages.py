@@ -164,6 +164,16 @@ def build_messages_router(
         await messages.delete(_actor(access), conversation_id, body.ids)
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
+    @router.get("/pins")
+    async def pins(
+        access: Annotated[MessagingAccess, Depends(dependency)],
+        conversation_id: UUID,
+    ) -> list[ConversationMessageOut]:
+        """The conversation's pinned messages, in the order they were pinned."""
+        return [
+            message_out(item) for item in await messages.pinned(_actor(access), conversation_id)
+        ]
+
     return router
 
 
@@ -220,7 +230,7 @@ def build_message_actions_router(
         conversation_id: UUID,
         message_id: UUID,
     ) -> ConversationOut:
-        """Pin the message above the chat, or unpin it when it already is."""
+        """Pin the message at the end of the list, or unpin it when it already is."""
         await messages.pin(_actor(access), conversation_id, message_id)
         return conversation_out(await conversations.get(_actor(access), conversation_id))
 

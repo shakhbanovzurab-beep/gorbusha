@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Chat, MediaItem } from "../domain/types";
 import { dayLabel } from "./format";
@@ -9,26 +9,45 @@ import { MessageRow } from "./message-row";
 export function MessageList({
   chat,
   actions,
-  pinnedId,
+  pinnedIds,
+  focusId,
   selectedIds,
   onToggleSelect,
   onOpenMedia,
 }: {
   chat: Chat;
   actions: MessageActions;
-  pinnedId?: string | null;
+  pinnedIds: readonly string[];
+  focusId?: string | null;
   selectedIds: Set<string> | null;
   onToggleSelect: (id: string) => void;
   onOpenMedia: (item: MediaItem) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [highlight, setHighlight] = useState<string | null>(null);
   const selecting = selectedIds !== null;
 
   useEffect(() => {
+    if (focusId) return;
     const element = containerRef.current;
     if (!element) return;
     element.scrollTop = element.scrollHeight;
-  }, [chat.id, chat.messages.length]);
+  }, [chat.id, chat.messages.length, focusId]);
+
+  useEffect(() => {
+    if (!focusId) {
+      setHighlight(null);
+      return;
+    }
+    const target = containerRef.current?.querySelector<HTMLElement>(
+      `[data-message-id="${focusId}"]`,
+    );
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlight(focusId);
+    const timer = window.setTimeout(() => setHighlight(null), 1800);
+    return () => window.clearTimeout(timer);
+  }, [focusId, chat.messages.length]);
 
   return (
     <div
@@ -49,14 +68,18 @@ export function MessageList({
                   </span>
                 </div>
               ) : null}
-              <div className={newAuthor ? "mt-2" : undefined}>
+              <div
+                className={newAuthor ? "mt-2" : undefined}
+                data-message-id={message.id}
+              >
                 <MessageRow
                   chat={chat}
                   message={message}
-                  pinned={pinnedId === message.id}
+                  pinned={pinnedIds.includes(message.id)}
                   actions={actions}
                   selecting={selecting}
                   selected={selectedIds?.has(message.id) ?? false}
+                  highlighted={highlight === message.id}
                   onToggleSelect={() => onToggleSelect(message.id)}
                   onOpenMedia={onOpenMedia}
                 />

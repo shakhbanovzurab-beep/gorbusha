@@ -43,6 +43,10 @@ export interface Chat {
   pinned: boolean;
   blocked: boolean;
   pinnedMessageId?: string | null;
+  /** The ordered pinned messages; the first is the legacy single pin. */
+  pinnedMessageIds: string[];
+  /** Their loaded copies, so the strip can show them before the history reaches them. */
+  pinnedMessages: Message[];
   messages: Message[];
   /** The last line before the history of this conversation has loaded. */
   lastMessage?: Message;

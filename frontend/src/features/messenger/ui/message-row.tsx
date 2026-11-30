@@ -15,6 +15,7 @@ export function MessageRow({
   actions,
   selecting,
   selected,
+  highlighted,
   onToggleSelect,
   onOpenMedia,
 }: {
@@ -24,6 +25,7 @@ export function MessageRow({
   actions: MessageActions;
   selecting: boolean;
   selected: boolean;
+  highlighted: boolean;
   onToggleSelect: () => void;
   onOpenMedia: (item: MediaItem) => void;
 }) {
@@ -35,7 +37,11 @@ export function MessageRow({
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <div
-          className={cn("flex flex-col", mine ? "items-end" : "items-start")}
+          className={cn(
+            "flex flex-col rounded-2xl transition-colors duration-500",
+            mine ? "items-end" : "items-start",
+            highlighted && "bg-amber-100/60 ring-2 ring-amber-400/70 ring-offset-2 ring-offset-background dark:bg-amber-400/10",
+          )}
           role={selecting ? "button" : undefined}
           tabIndex={selecting ? 0 : undefined}
           onClickCapture={

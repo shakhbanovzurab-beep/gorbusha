@@ -88,6 +88,15 @@ export async function listMessages(
   );
 }
 
+export async function listPinned(id: string): Promise<MessageRow[]> {
+  return dataOf(
+    apiClient.GET("/v1/conversations/{conversation_id}/messages/pins", {
+      headers: headers(),
+      params: { path: { conversation_id: id } },
+    }),
+  );
+}
+
 export async function sendMessage(id: string, body: CreateMessageBody): Promise<MessageRow> {
   return dataOf(
     apiClient.POST("/v1/conversations/{conversation_id}/messages", {

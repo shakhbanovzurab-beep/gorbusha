@@ -22,6 +22,8 @@ export interface MessengerState {
   send: (chatId: string, content: MessageContent, options?: SendOptions) => void;
   react: (chatId: string, messageId: string, emoji: string) => void;
   pinMessage: (chatId: string, messageId: string) => void;
+  focusMessage: (chatId: string, message: Message) => Promise<void>;
+  loadPinned: (chatId: string) => void;
   editMessage: (chatId: string, messageId: string, text: string) => void;
   deleteMessage: (chatId: string, messageId: string) => void;
   deleteMessages: (chatId: string, ids: string[]) => void;

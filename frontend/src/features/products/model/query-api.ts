@@ -1,4 +1,5 @@
 import type { SqlResult, SqlRow } from "@/features/prices/domain/sql";
+import type { AgentSqlResult } from "@/lib/agent-client-actions";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 
@@ -25,5 +26,21 @@ export async function runCatalogQuery(sql: string): Promise<SqlResult> {
     ),
     error: answer.error,
     ms: answer.duration_ms,
+  };
+}
+
+
+/** The agent's run snapshot as the console's result: the same conversion as a manual run. */
+export function resultFromAgent(answer: AgentSqlResult): SqlResult {
+  return {
+    columns: [...answer.columns],
+    rows: answer.rows.map(
+      (row) =>
+        Object.fromEntries(
+          answer.columns.map((column) => [column, cellValue(column, row[column])]),
+        ) as SqlRow,
+    ),
+    error: answer.error,
+    ms: answer.ms,
   };
 }

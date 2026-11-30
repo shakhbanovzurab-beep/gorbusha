@@ -46,6 +46,7 @@ export function removeMessages(chats: Chat[], chatId: string, ids: string[]): Ch
       messages,
       lastMessage: messages.at(-1) ?? chat.lastMessage,
       pinnedMessageId: chat.pinnedMessageId && selected.has(chat.pinnedMessageId) ? null : chat.pinnedMessageId,
+      pinnedMessageIds: chat.pinnedMessageIds.filter((id) => !selected.has(id)),
     };
   });
 }
@@ -67,8 +68,27 @@ export function setPresence(chats: Chat[], accountId: string, online: boolean): 
   return chats.map((chat) => (chat.accountId === accountId && chat.online !== online ? { ...chat, online } : chat));
 }
 
-export function setPinned(chats: Chat[], chatId: string, messageId: string | null): Chat[] {
-  return chats.map((chat) => (chat.id === chatId ? { ...chat, pinnedMessageId: messageId } : chat));
+export function setPinned(chats: Chat[], chatId: string, messageIds: string[]): Chat[] {
+  return chats.map((chat) =>
+    chat.id === chatId
+      ? {
+          ...chat,
+          pinnedMessageIds: messageIds,
+          pinnedMessageId: messageIds[0] ?? null,
+        }
+      : chat,
+  );
+}
+
+/** Merge a history page loaded around a pinned message without touching its unread state. */
+export function mergeHistory(chats: Chat[], chatId: string, loaded: Message[]): Chat[] {
+  return chats.map((chat) => {
+    if (chat.id !== chatId) return chat;
+    const known = new Set(chat.messages.map((item) => item.id));
+    const added = loaded.filter((item) => !known.has(item.id));
+    if (added.length === 0) return chat;
+    return { ...chat, messages: sortMessages([...chat.messages, ...added]) };
+  });
 }
 
 /** Replace one conversation's metadata, keeping the history this tab already has. */
@@ -80,6 +100,7 @@ export function withConversation(chats: Chat[], incoming: Chat): Chat[] {
       ? {
           ...incoming,
           messages: chat.messages,
+          pinnedMessages: chat.pinnedMessages,
           lastMessage: chat.lastMessage ?? incoming.lastMessage,
         }
       : chat,

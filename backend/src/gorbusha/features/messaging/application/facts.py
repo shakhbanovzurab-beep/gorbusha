@@ -22,6 +22,7 @@ from gorbusha.features.messaging.infrastructure.records import (
     ConversationRead,
     Message,
     MessageAttachment,
+    MessagePin,
     MessageReaction,
 )
 
@@ -101,6 +102,7 @@ class ConversationFacts:
     counterpart: CounterpartFacts
     last_message: LastMessageFacts | None
     pinned_message_id: UUID | None
+    pinned_message_ids: tuple[UUID, ...]
     pinned: bool
     hidden: bool
 
@@ -152,6 +154,7 @@ async def conversation_facts(
     """The list's rows with each account's pin, block, hide and unread state."""
     ids = [row.id for row in rows]
     pins = await _pins(session, ids, org_id)
+    pinned_messages = await _message_pins(session, ids)
     hidden = await _hidden(session, ids, org_id)
     blocks = await _blocks(session, ids)
     unread = await _unread(session, ids, org_id, user_id)
@@ -171,6 +174,7 @@ async def conversation_facts(
             ),
             last_message=_last(row, org_id),
             pinned_message_id=row.pinned_message_id,
+            pinned_message_ids=pinned_messages.get(row.id, ()),
             pinned=pins.get(row.id, False),
             hidden=hidden.get(row.id, False),
         )
@@ -204,6 +208,20 @@ async def _pins(session: AsyncSession, ids: list[UUID], org_id: UUID) -> dict[UU
         )
     )
     return {conversation_id: pinned for conversation_id, pinned in rows}
+
+
+async def _message_pins(session: AsyncSession, ids: list[UUID]) -> dict[UUID, tuple[UUID, ...]]:
+    if not ids:
+        return {}
+    rows = await session.execute(
+        select(MessagePin.conversation_id, MessagePin.message_id)
+        .where(MessagePin.conversation_id.in_(ids))
+        .order_by(MessagePin.conversation_id, MessagePin.position, MessagePin.created_at)
+    )
+    found: dict[UUID, list[UUID]] = {}
+    for conversation_id, message_id in rows:
+        found.setdefault(conversation_id, []).append(message_id)
+    return {conversation_id: tuple(items) for conversation_id, items in found.items()}
 
 
 async def _hidden(session: AsyncSession, ids: list[UUID], org_id: UUID) -> dict[UUID, bool]:

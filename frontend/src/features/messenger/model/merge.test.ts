@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { Chat, Message } from "../domain/types";
-import { markMessagesRead, mergeMessage, removeMessages, setPinned, setPresence } from "./merge";
+import {
+  markMessagesRead,
+  mergeHistory,
+  mergeMessage,
+  removeMessages,
+  setPinned,
+  setPresence,
+} from "./merge";
 
 const chat = (id: string, messages: Message[] = []): Chat => ({
   id,
@@ -12,6 +19,8 @@ const chat = (id: string, messages: Message[] = []): Chat => ({
   unread: 0,
   pinned: false,
   blocked: false,
+  pinnedMessageIds: [],
+  pinnedMessages: [],
   messages,
 });
 
@@ -54,9 +63,33 @@ describe("merging socket and optimistic messages", () => {
   it("updates presence, a pin and a deletion", () => {
     const before = chat("c", [message("m1", 1), message("m2", 2)]);
     expect(setPresence([before], "a-2", true)[0].online).toBe(true);
-    expect(setPinned([before], "c", "m2")[0].pinnedMessageId).toBe("m2");
-    const after = removeMessages([{ ...before, pinnedMessageId: "m2" }], "c", ["m2"]);
+    expect(setPinned([before], "c", ["m2"])[0].pinnedMessageIds).toEqual(["m2"]);
+    const after = removeMessages(
+      [{ ...before, pinnedMessageId: "m2", pinnedMessageIds: ["m2"] }],
+      "c",
+      ["m2"],
+    );
     expect(after[0].messages.map((item) => item.id)).toEqual(["m1"]);
+    expect(after[0].pinnedMessageIds).toEqual([]);
     expect(after[0].pinnedMessageId).toBeNull();
+  });
+
+  it("keeps several pins in order and drops only the removed one", () => {
+    const before = chat("c", [message("m1", 1), message("m2", 2)]);
+    const two = setPinned([before], "c", ["m1", "m2"]);
+    const after = removeMessages(two, "c", ["m1"]);
+
+    expect(two[0].pinnedMessageIds).toEqual(["m1", "m2"]);
+    expect(two[0].pinnedMessageId).toBe("m1");
+    expect(after[0].pinnedMessageIds).toEqual(["m2"]);
+  });
+
+  it("merges a loaded history page once and keeps the sequence order", () => {
+    const before = chat("c", [message("m2", 2)]);
+    const merged = mergeHistory([before], "c", [message("m3", 3), message("m1", 1)]);
+    const again = mergeHistory(merged, "c", [message("m1", 1)]);
+
+    expect(merged[0].messages.map((item) => item.id)).toEqual(["m1", "m2", "m3"]);
+    expect(again[0].messages.map((item) => item.id)).toEqual(["m1", "m2", "m3"]);
   });
 });

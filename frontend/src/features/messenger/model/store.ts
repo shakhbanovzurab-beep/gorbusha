@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { ensureConversation, initialize, readChat } from "./actions";
+import { ensureConversation, focusMessage, initialize, loadPinned, readChat } from "./actions";
 import { edit, forward, pin, react, remove, removeChat, toggleBlock, togglePin } from "./message-actions";
 import { sendContent } from "./send";
 import type { MessengerState } from "./state";
@@ -20,6 +20,8 @@ export const useMessengerStore = create<MessengerState>((set, get) => ({
   send: (chatId, content, options) => sendContent(set, get, chatId, content, options),
   react: (chatId, messageId, emoji) => react(set, get, chatId, messageId, emoji),
   pinMessage: (chatId, messageId) => pin(set, get, chatId, messageId),
+  focusMessage: (chatId, message) => focusMessage(set, get, chatId, message),
+  loadPinned: (chatId) => void loadPinned(set, get, chatId),
   editMessage: (chatId, messageId, text) => edit(set, get, chatId, messageId, text),
   deleteMessage: (chatId, messageId) => remove(set, get, chatId, [messageId]),
   deleteMessages: (chatId, ids) => remove(set, get, chatId, ids),

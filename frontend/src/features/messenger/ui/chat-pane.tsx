@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Lock } from "lucide-react";
 import { toast } from "sonner";
@@ -24,6 +24,8 @@ export function ChatPane({ chat, chats, onBack }: { chat: Chat; chats: Chat[]; o
   const send = useMessengerStore((state) => state.send);
   const react = useMessengerStore((state) => state.react);
   const pinMessage = useMessengerStore((state) => state.pinMessage);
+  const focusMessage = useMessengerStore((state) => state.focusMessage);
+  const loadPinned = useMessengerStore((state) => state.loadPinned);
   const editMessage = useMessengerStore((state) => state.editMessage);
   const deleteMessages = useMessengerStore((state) => state.deleteMessages);
   const forwardMessages = useMessengerStore((state) => state.forwardMessages);
@@ -34,6 +36,25 @@ export function ChatPane({ chat, chats, onBack }: { chat: Chat; chats: Chat[]; o
   const [editing, setEditing] = useState<Message | null>(null);
   const [forwarding, setForwarding] = useState<Message[] | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
+
+  const pinnedKey = chat.pinnedMessageIds.join("|");
+  useEffect(() => {
+    if (pinnedKey) loadPinned(chat.id);
+  }, [chat.id, pinnedKey, loadPinned]);
+  useEffect(() => setFocusId(null), [chat.id]);
+
+  const pinnedMessages = chat.pinnedMessages;
+
+  const jumpTo = async (message: Message) => {
+    try {
+      await focusMessage(chat.id, message);
+      setFocusId(null);
+      window.requestAnimationFrame(() => setFocusId(message.id));
+    } catch {
+      toast.error("Не удалось открыть закреплённое сообщение");
+    }
+  };
 
   const sendMessage = (content: MessageContent, options?: { onFailed?: () => void }) => {
     send(chat.id, content, { ...(reply ? { replyTo: reply.id } : {}), ...options });
@@ -89,9 +110,6 @@ export function ChatPane({ chat, chats, onBack }: { chat: Chat; chats: Chat[]; o
     react: (message, emoji) => react(chat.id, message.id, emoji),
   };
 
-  const pinnedMessage = chat.pinnedMessageId
-    ? chat.messages.find((message) => message.id === chat.pinnedMessageId)
-    : undefined;
   const selectedMessages = selectedIds ? chat.messages.filter((message) => selectedIds.has(message.id)) : [];
   const forwardTargets = chats.filter((target) => target.id !== chat.id);
 
@@ -105,13 +123,18 @@ export function ChatPane({ chat, chats, onBack }: { chat: Chat; chats: Chat[]; o
   return (
     <>
       <ChatHeader chat={chat} onBack={onBack} />
-      {pinnedMessage ? (
-        <PinnedBar message={pinnedMessage} onUnpin={() => pinMessage(chat.id, pinnedMessage.id)} />
+      {pinnedMessages.length > 0 ? (
+        <PinnedBar
+          messages={pinnedMessages}
+          onJump={(message) => void jumpTo(message)}
+          onUnpin={(messageId) => pinMessage(chat.id, messageId)}
+        />
       ) : null}
       <MessageList
         chat={chat}
         actions={actions}
-        pinnedId={chat.pinnedMessageId}
+        pinnedIds={chat.pinnedMessageIds}
+        focusId={focusId}
         selectedIds={selectedIds}
         onToggleSelect={toggleSelected}
         onOpenMedia={setMedia}

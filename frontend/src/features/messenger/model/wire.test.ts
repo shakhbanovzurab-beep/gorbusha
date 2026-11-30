@@ -24,6 +24,7 @@ const conversation: ConversationRow = {
     from_me: false,
   },
   pinned_message_id: "m-1",
+  pinned_message_ids: ["m-1"],
   pinned: true,
   hidden: false,
 };
@@ -60,7 +61,7 @@ describe("the messaging wire", () => {
     const chat = conversationOf(conversation);
     expect(chat.accountId).toBe("a-2");
     expect(chat.lastMessage).toMatchObject({ kind: "text", text: "Есть в наличии?", from: "them" });
-    expect([chat.unread, chat.pinned, chat.pinnedMessageId]).toEqual([2, true, "m-1"]);
+    expect([chat.unread, chat.pinned, chat.pinnedMessageIds]).toEqual([2, true, ["m-1"]]);
   });
 
   it("maps a stored file message and the socket's side", () => {

@@ -166,7 +166,11 @@ async def test_edit_delete_reaction_and_pin(messaging: Messaging, run_slot: RunS
     assert (edited.body, edited.edited_at is not None) == ({"text": "Новое"}, True)
     assert reacted.reactions == {"👍": 1}
     assert reacted.my_reaction == "👍"
-    assert (pinned, facts.pinned_message_id) == (sent.id, sent.id)
+    assert (pinned, facts.pinned_message_id, facts.pinned_message_ids) == (
+        (sent.id,),
+        sent.id,
+        (sent.id,),
+    )
     assert gone.items == ()
 
 
@@ -226,3 +230,24 @@ async def test_a_stale_counter_still_takes_the_next_free_number(
     sent = await messaging.messages.send(actor, conversation, text("s-2"))
 
     assert sent.seq == 2
+
+
+async def test_pins_keep_their_order_and_do_not_duplicate(
+    messaging: Messaging, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store_org, _, store_user, conversation = await seeded(messaging)
+    actor = store(store_org, store_user)
+    first = await messaging.messages.send(actor, conversation, text("c-1", "Первый"))
+    second = await messaging.messages.send(actor, conversation, text("c-2", "Второй"))
+
+    one = await messaging.messages.pin(actor, conversation, first.id)
+    two = await messaging.messages.pin(actor, conversation, second.id)
+    again = await messaging.messages.pin(actor, conversation, first.id)
+    facts = await messaging.conversations.get(actor, conversation)
+    listed = await messaging.messages.pinned(actor, conversation)
+
+    assert (one, two) == ((first.id,), (first.id, second.id))
+    assert again == (second.id,)
+    assert facts.pinned_message_ids == (second.id,)
+    assert [item.id for item in listed] == [second.id]

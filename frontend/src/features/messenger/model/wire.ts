@@ -3,7 +3,10 @@ import type { components } from "@/lib/api/generated/schema";
 import type { CreateMessageBody } from "../api/messaging-api";
 import type { Chat, Message, MessageContent } from "../domain/types";
 
-export type ConversationRow = components["schemas"]["ConversationOut"];
+export type ConversationRow = components["schemas"]["ConversationOut"] & {
+  /** New servers send the ordered list; older ones only the first pin. */
+  pinned_message_ids?: string[];
+};
 export type MessageRow = components["schemas"]["ConversationMessageOut"];
 
 /** One message as the socket publishes it; the sender tells which side it is. */
@@ -148,6 +151,8 @@ export function conversationOf(row: ConversationRow): Chat {
     pinned: row.counterpart.pinned,
     blocked: row.counterpart.blocked,
     pinnedMessageId: row.pinned_message_id,
+    pinnedMessageIds: row.pinned_message_ids ?? (row.pinned_message_id ? [row.pinned_message_id] : []),
+    pinnedMessages: [],
     messages: [],
     lastMessage: row.last_message ? previewOf(row.last_message) : undefined,
   };

@@ -12864,6 +12864,86 @@
         }
       }
     },
+    "/v1/conversations/{conversation_id}/messages/pins": {
+      "get": {
+        "tags": [
+          "messaging"
+        ],
+        "summary": "Pins",
+        "description": "The conversation's pinned messages, in the order they were pinned.",
+        "operationId": "pins_v1_conversations__conversation_id__messages_pins_get",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConversationMessageOut"
+                  },
+                  "title": "Response Pins V1 Conversations  Conversation Id  Messages Pins Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/conversations/{conversation_id}/messages/{message_id}": {
       "patch": {
         "tags": [
@@ -13139,7 +13219,7 @@
           "messaging"
         ],
         "summary": "Pin",
-        "description": "Pin the message above the chat, or unpin it when it already is.",
+        "description": "Pin the message at the end of the list, or unpin it when it already is.",
         "operationId": "pin_v1_conversations__conversation_id__messages__message_id__pin_post",
         "parameters": [
           {
@@ -36621,6 +36701,14 @@
             ],
             "title": "Pinned Message Id"
           },
+          "pinned_message_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Pinned Message Ids"
+          },
           "pinned": {
             "type": "boolean",
             "title": "Pinned"
@@ -36637,6 +36725,7 @@
           "counterpart",
           "last_message",
           "pinned_message_id",
+          "pinned_message_ids",
           "pinned",
           "hidden"
         ],

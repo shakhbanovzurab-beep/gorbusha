@@ -40,6 +40,7 @@ class ConversationOut(BaseModel):
     counterpart: CounterpartOut
     last_message: LastMessageOut | None
     pinned_message_id: UUID | None
+    pinned_message_ids: list[UUID]
     pinned: bool
     hidden: bool
 
@@ -107,6 +108,7 @@ def conversation_out(facts: ConversationFacts) -> ConversationOut:
             )
         ),
         pinned_message_id=facts.pinned_message_id,
+        pinned_message_ids=list(facts.pinned_message_ids),
         pinned=facts.pinned,
         hidden=facts.hidden,
     )

@@ -221,6 +221,28 @@ class ConversationPin(ModelBase):
     updated_at: Mapped[datetime] = moment(default_now=True)
 
 
+class MessagePin(ModelBase):
+    """One message pinned above a conversation; position keeps the order it was added."""
+
+    __tablename__ = "message_pins"
+    __table_args__ = (
+        CheckConstraint("position >= 0", name="position_not_negative"),
+        Index("ix_message_pins_conversation", "conversation_id", "position"),
+    )
+
+    conversation_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("conversations.id", ondelete="CASCADE"), primary_key=True
+    )
+    message_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    store_org_id: Mapped[UUID] = mapped_column(Uuid)
+    supplier_org_id: Mapped[UUID] = mapped_column(Uuid)
+    pinned_by_user_id: Mapped[UUID | None] = mapped_column(Uuid)
+    position: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    created_at: Mapped[datetime] = moment(default_now=True)
+
+
 class ConversationBlock(ModelBase):
     """One account blocked the other in a conversation; either block stops both sides."""
 
@@ -243,5 +265,6 @@ MESSAGING_MODELS = (
     MessageReaction,
     ConversationRead,
     ConversationPin,
+    MessagePin,
     ConversationBlock,
 )

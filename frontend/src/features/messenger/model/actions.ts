@@ -4,13 +4,14 @@ import {
   currentAccount,
   listConversations,
   listMessages,
+  listPinned,
   markRead,
   openConversation,
   portalRole,
 } from "../api/messaging-api";
-import type { Chat } from "../domain/types";
+import type { Chat, Message } from "../domain/types";
 import { handleFrame } from "./incoming";
-import { withConversation } from "./merge";
+import { mergeHistory, withConversation } from "./merge";
 import { MessagingSocket } from "./socket";
 import type { GetMessenger, SetMessenger } from "./state";
 import { conversationOf, messageOf } from "./wire";
@@ -113,6 +114,38 @@ export async function readChat(set: SetMessenger, get: GetMessenger, id: string)
     }
   } catch (error) {
     toast.error("Не удалось загрузить переписку", { description: String(error) });
+  }
+}
+
+/** Make sure a pinned message's part of the history is loaded, without losing the current page. */
+export async function focusMessage(
+  set: SetMessenger,
+  get: GetMessenger,
+  chatId: string,
+  message: Message,
+): Promise<void> {
+  const chat = get().chats.find((item) => item.id === chatId);
+  if (!chat || message.seq === undefined || chat.messages.some((item) => item.id === message.id)) return;
+  const [older, newer] = await Promise.all([
+    listMessages(chatId, { beforeSeq: message.seq + 1, limit: 50 }),
+    listMessages(chatId, { afterSeq: message.seq, limit: 50 }),
+  ]);
+  const loaded = [...older.items, ...newer.items].map(messageOf);
+  set((state) => ({
+    chats: state.chats.map((item) => (item.id === chatId ? mergeHistory([item], chatId, loaded)[0] ?? item : item)),
+  }));
+}
+
+/** Load the pinned messages for the strip, including pins outside the loaded history. */
+export async function loadPinned(set: SetMessenger, get: GetMessenger, chatId: string): Promise<void> {
+  try {
+    const rows = await listPinned(chatId);
+    const pinnedMessages = rows.map(messageOf);
+    set((state) => ({
+      chats: state.chats.map((chat) => (chat.id === chatId ? { ...chat, pinnedMessages } : chat)),
+    }));
+  } catch {
+    // The history still shows what it has; the strip appears on the next open.
   }
 }
 

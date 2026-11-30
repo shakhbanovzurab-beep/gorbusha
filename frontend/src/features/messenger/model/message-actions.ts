@@ -34,7 +34,8 @@ export function pin(set: SetMessenger, get: GetMessenger, chatId: string, messag
   void pinMessage(chatId, messageId)
     .then((row) => {
       set((state) => ({ chats: withConversation(state.chats, conversationOf(row)) }));
-      toast.success(row.pinned_message_id ? "Сообщение закреплено" : "Сообщение откреплено");
+      const pinned = row.pinned_message_ids ?? (row.pinned_message_id ? [row.pinned_message_id] : []);
+      toast.success(pinned.includes(messageId) ? "Сообщение закреплено" : "Сообщение откреплено");
     })
     .catch(() => void readChat(set, get, chatId));
 }

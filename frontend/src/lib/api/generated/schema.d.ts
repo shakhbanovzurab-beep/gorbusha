@@ -2714,6 +2714,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/conversations/{conversation_id}/messages/pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pins
+         * @description The conversation's pinned messages, in the order they were pinned.
+         */
+        get: operations["pins_v1_conversations__conversation_id__messages_pins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/conversations/{conversation_id}/messages/{message_id}": {
         parameters: {
             query?: never;
@@ -2769,7 +2789,7 @@ export interface paths {
         put?: never;
         /**
          * Pin
-         * @description Pin the message above the chat, or unpin it when it already is.
+         * @description Pin the message at the end of the list, or unpin it when it already is.
          */
         post: operations["pin_v1_conversations__conversation_id__messages__message_id__pin_post"];
         delete?: never;
@@ -8848,6 +8868,8 @@ export interface components {
             last_message: components["schemas"]["LastMessageOut"] | null;
             /** Pinned Message Id */
             pinned_message_id: string | null;
+            /** Pinned Message Ids */
+            pinned_message_ids: string[];
             /** Pinned */
             pinned: boolean;
             /** Hidden */
@@ -23694,6 +23716,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pins_v1_conversations__conversation_id__messages_pins_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationMessageOut"][];
+                };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {

@@ -204,7 +204,6 @@ async def _kind(
 
 
 def messaging_tools(  # noqa: C901, PLR0915 — three writes share one plan
-
     conversations: Conversations,
     messages: Messages,
     ports: PortDirectory,
@@ -355,9 +354,7 @@ def messaging_tools(  # noqa: C901, PLR0915 — three writes share one plan
                         message_ids=[changed.id], conversation_id=conversation_id, text=text
                     )
                 await messages.delete(actor, conversation_id, ids)
-                return MessageWritten(
-                    message_ids=ids, conversation_id=conversation_id, text=None
-                )
+                return MessageWritten(message_ids=ids, conversation_id=conversation_id, text=None)
 
             outcome = await items.once(
                 session,

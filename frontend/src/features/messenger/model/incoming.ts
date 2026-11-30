@@ -40,7 +40,11 @@ export function handleFrame(set: SetMessenger, get: GetMessenger, frame: Record<
   }
   if (frame.type === "conversation.pinned") {
     const conversationId = String(frame.conversation_id ?? "");
-    const pinned = frame.pinned_message_id ? String(frame.pinned_message_id) : null;
+    const pinned = Array.isArray(frame.pinned_message_ids)
+      ? frame.pinned_message_ids.map(String)
+      : frame.pinned_message_id
+        ? [String(frame.pinned_message_id)]
+        : [];
     set((state) => ({ chats: setPinned(state.chats, conversationId, pinned) }));
   }
 }

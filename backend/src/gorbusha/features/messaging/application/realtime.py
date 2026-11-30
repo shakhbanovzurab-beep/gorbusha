@@ -6,7 +6,7 @@ message anyway.
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Any
 from uuid import UUID
 
@@ -88,14 +88,16 @@ class MessageTopics:
             },
         )
 
-    async def pinned(self, conversation_id: UUID, message_id: UUID | None) -> None:
-        """The conversation's pinned message changed."""
+    async def pinned(self, conversation_id: UUID, message_ids: Sequence[UUID]) -> None:
+        """The conversation's pinned messages changed, in their order."""
         await self._publish(
             channel(conversation_id),
             {
                 "type": "conversation.pinned",
                 "conversation_id": str(conversation_id),
-                "pinned_message_id": None if message_id is None else str(message_id),
+                "pinned_message_ids": [str(item) for item in message_ids],
+                # Old clients read the first pin; new ones use the whole ordered list.
+                "pinned_message_id": str(message_ids[0]) if message_ids else None,
             },
         )
 

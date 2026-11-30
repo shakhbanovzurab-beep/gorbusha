@@ -48,12 +48,14 @@ from gorbusha.features.messaging.infrastructure.records import (
     ConversationRead,
     Message,
     MessageAttachment,
+    MessagePin,
     MessageReaction,
 )
 from gorbusha.features.workspaces.contracts import Viewer
 
 MAX_LIMIT = 100
 DEFAULT_LIMIT = 50
+MAX_PINS = 50
 
 
 @dataclass(frozen=True, slots=True)
@@ -235,6 +237,7 @@ class Messages:
         wanted = list(dict.fromkeys(ids))
         if not wanted:
             raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
+        pinned: tuple[UUID, ...] | None = None
         async with self._transactions.begin(
             TenancyScope(actor.home, actor.user_id, actor.org_id)
         ) as session:
@@ -258,11 +261,15 @@ class Messages:
                 await session.execute(
                     delete(MessageAttachment).where(MessageAttachment.message_id.in_(removed))
                 )
-            if row.pinned_message_id in removed:
-                row.pinned_message_id = None
+            if removed:
+                await session.execute(delete(MessagePin).where(MessagePin.message_id.in_(removed)))
+                pinned = await _pinned_ids(session, conversation_id)
+                row.pinned_message_id = pinned[0] if pinned else None
             if removed:
                 await _refresh_last(session, row)
         await self._releases.owner(TenancyScope(actor.home, actor.user_id))
+        if pinned is not None:
+            await self._topics.pinned(conversation_id, pinned)
         if removed:
             await self._topics.deleted(conversation_id, removed)
 
@@ -300,17 +307,71 @@ class Messages:
         await self._topics.updated(conversation_id, result)
         return result
 
-    async def pin(self, actor: Actor, conversation_id: UUID, message_id: UUID) -> UUID | None:
-        """Pin the message above the chat, or unpin it when it is already pinned."""
+    async def pin(self, actor: Actor, conversation_id: UUID, message_id: UUID) -> tuple[UUID, ...]:
+        """Pin the message at the end of the list, or unpin it when it is already pinned."""
         async with self._transactions.begin(
             TenancyScope(actor.home, actor.user_id, actor.org_id)
         ) as session:
             row = await find_conversation(session, actor.org_id, conversation_id, lock=True)
             await _message(session, conversation_id, message_id)
-            row.pinned_message_id = None if row.pinned_message_id == message_id else message_id
-            pinned = row.pinned_message_id
+            existing = await session.get(MessagePin, (conversation_id, message_id))
+            if existing is not None:
+                await session.delete(existing)
+                await session.flush()
+            else:
+                count = await session.scalar(
+                    select(func.count())
+                    .select_from(MessagePin)
+                    .where(MessagePin.conversation_id == conversation_id)
+                )
+                if int(count or 0) >= MAX_PINS:
+                    raise AppError("pin_limit", HTTPStatus.CONFLICT)
+                last = await session.scalar(
+                    select(func.coalesce(func.max(MessagePin.position), 0)).where(
+                        MessagePin.conversation_id == conversation_id
+                    )
+                )
+                session.add(
+                    MessagePin(
+                        conversation_id=conversation_id,
+                        message_id=message_id,
+                        store_org_id=row.store_org_id,
+                        supplier_org_id=row.supplier_org_id,
+                        pinned_by_user_id=actor.user_id,
+                        position=int(last or 0) + 1,
+                    )
+                )
+                await session.flush()
+            pinned = await _pinned_ids(session, conversation_id)
+            row.pinned_message_id = pinned[0] if pinned else None
         await self._topics.pinned(conversation_id, pinned)
         return pinned
+
+    async def pinned(self, actor: Actor, conversation_id: UUID) -> tuple[MessageFacts, ...]:
+        """The conversation's pinned messages, in the order they were pinned."""
+        async with self._transactions.begin(
+            TenancyScope(actor.home, actor.user_id, actor.org_id), read_only=True
+        ) as session:
+            await find_conversation(session, actor.org_id, conversation_id)
+            peer = await peer_read(session, conversation_id, actor.org_id)
+            rows = list(
+                await session.scalars(
+                    select(Message)
+                    .join(MessagePin, MessagePin.message_id == Message.id)
+                    .where(
+                        MessagePin.conversation_id == conversation_id,
+                        Message.deleted_at.is_(None),
+                    )
+                    .order_by(MessagePin.position, MessagePin.created_at, Message.id)
+                )
+            )
+            facts = await message_facts(
+                session,
+                self._ports,
+                rows,
+                MessageScope(actor.org_id, actor.user_id, conversation_id, peer),
+            )
+        return await self._linked(actor, facts)
 
     async def download(
         self,
@@ -505,6 +566,16 @@ async def _attachment_named(session: AsyncSession, held_id: UUID) -> bool:
             select(MessageAttachment.id).where(MessageAttachment.held_object_id == held_id)
         )
         is not None
+    )
+
+
+async def _pinned_ids(session: AsyncSession, conversation_id: UUID) -> tuple[UUID, ...]:
+    return tuple(
+        await session.scalars(
+            select(MessagePin.message_id)
+            .where(MessagePin.conversation_id == conversation_id)
+            .order_by(MessagePin.position, MessagePin.created_at, MessagePin.message_id)
+        )
     )
 
 
