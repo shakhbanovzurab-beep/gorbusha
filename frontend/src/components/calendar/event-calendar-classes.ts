@@ -4,20 +4,6 @@ import { cn } from "cn"
 
 export const xxsTextClass = 'text-[0.6875rem]/[1.090909]'
 
-const GRID_LINE = 'color-mix(in oklab, var(--foreground) 9%, transparent)'
-
-/** FullCalendar removes the end border; restore it so the columns reach the edge. */
-export const closeGridColumn = (el: HTMLElement) => {
-  el.style.setProperty('border-inline-start', '0', 'important')
-  el.style.setProperty('border-inline-end', `1px solid ${GRID_LINE}`, 'important')
-}
-
-/** FullCalendar removes end and bottom borders; restore them so the grid reaches the edge. */
-export const closeGridCell = (el: HTMLElement) => {
-  closeGridColumn(el)
-  el.style.setProperty('border-bottom', `1px solid ${GRID_LINE}`, 'important')
-}
-
 export const blockPointerResizerClass = 'absolute hidden group-hover:block'
 export const rowPointerResizerClass = `${blockPointerResizerClass} inset-y-0 w-2`
 export const columnPointerResizerClass = `${blockPointerResizerClass} inset-x-0 h-2`
@@ -25,6 +11,33 @@ export const columnPointerResizerClass = `${blockPointerResizerClass} inset-x-0 
 export const blockTouchResizerClass = 'absolute size-2 border border-(--fc-event-color) bg-background rounded-full'
 export const rowTouchResizerClass = `${blockTouchResizerClass} top-1/2 -mt-1`
 export const columnTouchResizerClass = `${blockTouchResizerClass} left-1/2 -ml-1`
+
+const GRID_LINE = 'color-mix(in oklab, var(--foreground) 9%, transparent)'
+const BLEED = 10
+const VERTICAL = `linear-gradient(to bottom, ${GRID_LINE}, ${GRID_LINE})`
+const HORIZONTAL = `linear-gradient(to right, ${GRID_LINE}, ${GRID_LINE})`
+
+/** A hairline at the start of a column, running a little past the cell above and below. */
+export const bleedGridColumn = (el: HTMLElement) => {
+  const side = getComputedStyle(el).direction === 'rtl' ? 'right' : 'left'
+  el.style.setProperty('border-inline-start', '0', 'important')
+  el.style.setProperty('border-inline-end', '0', 'important')
+  el.style.backgroundImage = VERTICAL
+  el.style.backgroundSize = `1px calc(100% + ${BLEED * 2}px)`
+  el.style.backgroundPosition = `${side} -${BLEED}px`
+  el.style.backgroundRepeat = 'no-repeat'
+}
+
+/** Column and row hairlines that run past the calendar edges; no closing border on the right. */
+export const bleedGridCell = (el: HTMLElement) => {
+  bleedGridColumn(el)
+  el.style.setProperty('border', '0', 'important')
+  el.style.backgroundImage = `${VERTICAL}, ${HORIZONTAL}`
+  el.style.backgroundSize = `1px calc(100% + ${BLEED * 2}px), calc(100% + ${BLEED * 2}px) 1px`
+  el.style.backgroundPosition = `${getComputedStyle(el).direction === 'rtl' ? 'right' : 'left'} -${BLEED}px, -${BLEED}px 100%`
+  el.style.backgroundRepeat = 'no-repeat'
+}
+
 
 export const tallDayCellBottomClass = 'min-h-3'
 export const getShortDayCellBottomClass = (info: DayCellInfo) => cn(

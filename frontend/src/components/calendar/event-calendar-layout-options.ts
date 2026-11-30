@@ -1,11 +1,11 @@
 // Оформление дорожек, списка дней, месяцев, таблиц и служебных элементов.
 import type { CalendarOptions } from '@fullcalendar/react'
 import { cn } from "cn"
-import { closeGridCell, closeGridColumn, xxsTextClass } from './event-calendar-classes'
+import { bleedGridCell, bleedGridColumn, xxsTextClass } from './event-calendar-classes'
 
 export const layoutOptions: CalendarOptions = {
-    dayLaneDidMount: ({ el }) => closeGridCell(el),
-    slotLaneDidMount: ({ el }) => closeGridColumn(el),
+    dayLaneDidMount: ({ el }) => bleedGridCell(el),
+    slotLaneDidMount: ({ el }) => bleedGridColumn(el),
 
     /* Lane
     ----------------------------------------------------------------------------------------- */

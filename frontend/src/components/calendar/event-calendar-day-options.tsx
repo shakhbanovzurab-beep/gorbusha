@@ -1,11 +1,11 @@
 // Оформление заголовков и ячеек дней и всплывающего окна дня.
 import type { CalendarOptions } from '@fullcalendar/react'
 import { cn } from "cn"
-import { closeGridCell, xxsTextClass } from './event-calendar-classes'
+import { bleedGridCell, xxsTextClass } from './event-calendar-classes'
 
 export const dayOptions: CalendarOptions = {
-    dayHeaderDidMount: ({ el }) => closeGridCell(el),
-    dayCellDidMount: ({ el }) => closeGridCell(el),
+    dayHeaderDidMount: ({ el }) => bleedGridCell(el),
+    dayCellDidMount: ({ el }) => bleedGridCell(el),
 
     /* Day Header
     ----------------------------------------------------------------------------------------- */
