@@ -25,11 +25,13 @@ export function ComplaintButton({
   targetId,
   targetName,
   variant = "outline",
+  className,
 }: {
   targetType: "supplier" | "store";
   targetId: string;
   targetName: string;
   variant?: "outline" | "ghost" | "secondary";
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ComplaintReason>("fraud");
@@ -68,7 +70,7 @@ export function ComplaintButton({
 
   return (
     <>
-      <Button type="button" variant={variant} onClick={() => setOpen(true)}>
+      <Button type="button" variant={variant} className={className} onClick={() => setOpen(true)}>
         <Flag />
         Пожаловаться
       </Button>

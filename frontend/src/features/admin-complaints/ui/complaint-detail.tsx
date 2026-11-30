@@ -151,7 +151,7 @@ export function ComplaintDetailView({
             )}
           </section>
 
-          <ComplaintActions detail={detail} onChanged={onChanged} />
+          <ComplaintActions key={item.id} detail={detail} onChanged={onChanged} />
         </div>
 
         <aside className="flex flex-col gap-3 rounded-lg border p-4 text-sm">
