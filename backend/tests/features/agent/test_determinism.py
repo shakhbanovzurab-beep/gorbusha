@@ -1,0 +1,123 @@
+"""Controlled Determinism: versions, temperature, seed and a replayable run record (AG-D15)."""
+
+import uuid
+from dataclasses import replace
+from typing import cast
+
+from gorbusha.core.ai.adapters.openrouter_wire import chat_body
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
+from gorbusha.features.agent.application.run_context import ContextBuilder, PreparedContext
+from gorbusha.features.agent.application.tool_registry import ToolRegistry
+from gorbusha.features.agent.domain.determinism import (
+    POLICY_VERSION,
+    TEMPERATURE,
+    TOOLS_VERSION,
+    WORKFLOW,
+    WORKFLOW_VERSION,
+    seed_of,
+)
+from gorbusha.features.agent.infrastructure.prompts import POLICY_SHA256, PROMPT_VERSION
+from tests.features.agent.tool_doubles import calling, saying
+from tests.features.agent.turn_bench import TurnBench
+from tests.harness.connections import fetch_rows
+
+RUN = (
+    "SELECT determinism FROM agent_runs WHERE user_id = %s AND thread_id = %s "
+    "ORDER BY started_at DESC LIMIT 1"
+)
+
+
+async def test_a_controlled_turn_records_versions_temperature_seed_and_tools(
+    turn_bench: TurnBench,
+) -> None:
+    person = uuid.uuid4()
+    thread = await turn_bench.thread(person)
+    turn_bench.starter._parts = replace(turn_bench.starter._parts, controlled_determinism=True)
+    turn_bench.model.calls.clear()
+    turn_bench.model.scripts = [
+        calling(("notes__search", '{"query": "x"}')),
+        saying("Done."),
+    ]
+
+    await turn_bench.ask(person, thread, "Find x.")
+    row = (await fetch_rows(turn_bench.connection, RUN, (person, uuid.UUID(thread))))[0]
+    record = row["determinism"]
+    request = turn_bench.model.calls[0]
+
+    assert request.temperature == TEMPERATURE
+    assert request.seed == record["generation"]["seed"]
+    assert record["policy"] == POLICY_VERSION
+    assert record["prompt_version"] == PROMPT_VERSION
+    assert record["workflow"] == WORKFLOW_VERSION
+    assert record["tools_version"] == TOOLS_VERSION
+    assert record["generation"]["temperature"] == TEMPERATURE
+    assert record["tool_sequence"] == ["notes.search"]
+    assert len(record["prompt_sha256"]) == 64
+    assert len(record["tools_sha256"]) == 64
+    assert len(record["answer_sha256"]) == 64
+    assert record["routing"]["rule"]
+    assert record["judges"] == {"router": "rule", "effort": "rule"}
+
+
+async def test_two_runs_with_the_same_script_repeat_the_tool_order_and_answer(
+    turn_bench: TurnBench,
+) -> None:
+    person = uuid.uuid4()
+    thread = await turn_bench.thread(person)
+    turn_bench.starter._parts = replace(turn_bench.starter._parts, controlled_determinism=True)
+    turn_bench.model.scripts = [
+        calling(("notes__search", '{"query": "x"}')),
+        saying("Same answer."),
+    ]
+
+    await turn_bench.ask(person, thread, "Find x.")
+    first = (await fetch_rows(turn_bench.connection, RUN, (person, uuid.UUID(thread))))[0]
+    turn_bench.model.calls.clear()
+    turn_bench.model.scripts = [
+        calling(("notes__search", '{"query": "x"}')),
+        saying("Same answer."),
+    ]
+    await turn_bench.ask(person, thread, "Find x.")
+    rows = await fetch_rows(turn_bench.connection, RUN, (person, uuid.UUID(thread)))
+    second = rows[0]
+
+    assert first["determinism"]["generation"]["seed"] == second["determinism"]["generation"]["seed"]
+    assert first["determinism"]["generation"]["temperature"] == TEMPERATURE
+    assert first["determinism"]["tool_sequence"] == second["determinism"]["tool_sequence"]
+    assert first["determinism"]["answer_sha256"] == second["determinism"]["answer_sha256"]
+
+
+def test_the_same_terms_give_the_same_request_and_seed() -> None:
+    prepared = PreparedContext(
+        "head", [], "volatile", "asked", None,
+        temperature=TEMPERATURE, max_output_tokens=123, seed=42,
+    )  # fmt: skip
+    first, second = ContextBuilder.build(prepared), ContextBuilder.build(prepared)
+    body = chat_body("probe/leo", first, stream=False)
+
+    assert first == second
+    assert (first.temperature, first.seed, first.max_output_tokens) == (0.0, 42, 123)
+    assert (body["temperature"], body["seed"]) == (0.0, 42)
+    assert seed_of("same", {"b": 2, "a": 1}) == seed_of("same", {"a": 1, "b": 2})
+    assert seed_of("same") != seed_of("other")
+    assert POLICY_SHA256
+    transitions = cast("dict[str, object]", WORKFLOW["transitions"])
+    assert transitions["model"] == ("tools", "end")
+
+
+def test_the_tool_registry_fingerprint_is_stable(turn_bench: TurnBench) -> None:
+    first = ToolRegistry(turn_bench.catalog).toolsets().fingerprint()
+    second = ToolRegistry(turn_bench.catalog).toolsets().fingerprint()
+
+    assert first == second
+    assert len(first) == 64
+
+
+def test_the_wire_body_carries_no_temperature_when_the_request_has_none() -> None:
+    request = ChatRequest(
+        messages=(ChatMessage(Role.USER, (TextPart("hello"),)),), max_output_tokens=10
+    )
+    body = chat_body("probe/leo", request, stream=False)
+
+    assert "temperature" not in body
+    assert "seed" not in body

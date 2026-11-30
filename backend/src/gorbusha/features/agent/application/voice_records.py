@@ -24,6 +24,7 @@ from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.contracts.events import TurnCompleted
 from gorbusha.features.agent.contracts.voice import VoiceExchange
 from gorbusha.features.agent.domain.budgets import estimate_tokens
+from gorbusha.features.agent.domain.determinism import text_digest
 from gorbusha.features.agent.domain.runs import Channel, RunStatus
 from gorbusha.features.agent.domain.threads import (
     QUESTION_MAX,
@@ -47,6 +48,10 @@ def voice_run(payload: TurnPayload, status: RunStatus) -> AgentRunRecord:
         id=payload.run_id, started_at=payload.started_at, thread_id=payload.thread_id,
         user_id=payload.user_id, channel=Channel.VOICE.value, language=payload.language,
         status=status.value, token_route=payload.token_route,
+        determinism=(
+            {} if payload.determinism is None
+            else payload.determinism.model_dump(mode="json")
+        ),
     )  # fmt: skip
 
 
@@ -72,6 +77,12 @@ async def record_exchange(
     transactions, outbox = writers
     payload, work = record.payload, record.work
     question, answer = exchange.question.strip()[:QUESTION_MAX], exchange.answer.strip()
+    determinism = {
+        **work.determinism,
+        "tool_sequence": list(work.tool_sequence),
+        "answer_sha256": text_digest(answer),
+        "outcome": "answered" if answer else "empty",
+    }
     if not question and not answer and not record.run_open:
         return False
     async with transactions.begin(payload.scope()) as session:
@@ -85,11 +96,17 @@ async def record_exchange(
             await session.execute(
                 update(RUN)
                 .where(RUN.id == payload.run_id, RUN.started_at == payload.started_at)
-                .values(status=status.value, ended_at=exchange.ended_at, tool_calls=len(work.steps))
+                .values(
+                    status=status.value,
+                    ended_at=exchange.ended_at,
+                    tool_calls=len(work.steps),
+                    determinism=determinism,
+                )
             )
         else:
             row = voice_run(payload, status)
             row.ended_at, row.tool_calls = exchange.ended_at, len(work.steps)
+            row.determinism = determinism
             session.add(row)
         if thread is None:
             return False

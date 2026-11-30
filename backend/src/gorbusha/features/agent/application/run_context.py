@@ -40,6 +40,7 @@ from gorbusha.features.agent.domain.budgets import (
     recent_window,
 )
 from gorbusha.features.agent.domain.context import clean_path, clip, now_line, page_line
+from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS, TEMPERATURE
 from gorbusha.features.agent.domain.memory_text import MemoryBlock
 from gorbusha.features.agent.domain.operator import is_operator
 from gorbusha.features.agent.domain.runs import RunStatus
@@ -99,6 +100,11 @@ class PreparedContext:
     volatile: str
     asked: str
     recalling: Recalling | None
+    # Controlled Determinism: the generation terms the turn carries.
+    temperature: float | None = TEMPERATURE
+    max_output_tokens: int = DEFAULT_MAX_TOKENS
+    seed: int | None = None
+    memory_on: bool = False
 
 
 class ContextBuilder:
@@ -166,7 +172,18 @@ class ContextBuilder:
                 Segment.VOLATILE: estimate_tokens(volatile),
                 Segment.QUESTION: estimate_tokens(asked),
             }
-        return PreparedContext(head, history, volatile, asked, recalling)
+        terms = payload.determinism
+        return PreparedContext(
+            head,
+            history,
+            volatile,
+            asked,
+            recalling,
+            temperature=None if terms is None else terms.temperature,
+            max_output_tokens=(DEFAULT_MAX_TOKENS if terms is None else terms.max_tokens),
+            seed=None if terms is None else terms.seed,
+            memory_on=remembered.on,
+        )
 
     @staticmethod
     def build(prepared: PreparedContext, recalled: MemoryBlock | None = None) -> ChatRequest:
@@ -179,7 +196,9 @@ class ContextBuilder:
                 *prepared.history,
                 text_message(Role.USER, last),
             ),
-            max_output_tokens=MAX_OUTPUT_TOKENS,
+            max_output_tokens=prepared.max_output_tokens,
+            temperature=prepared.temperature,
+            seed=prepared.seed,
         )
 
     async def _turn(

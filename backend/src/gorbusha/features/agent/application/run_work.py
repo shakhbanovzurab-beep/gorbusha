@@ -104,6 +104,8 @@ class EarlierWork:
     rounds: int = 0
     calls: int = 0
     routing: dict[str, JsonValue] = field(default_factory=dict)
+    determinism: dict[str, JsonValue] = field(default_factory=dict)
+    tool_sequence: tuple[str, ...] = ()
     taint: Taint = Taint.NONE
     taint_sources: tuple[str, ...] = ()
 
@@ -130,6 +132,9 @@ class RunWork:
     # Раунды и вызовы прогона до карточки: возобновлённый прогон продолжает их счёт.
     rounds_before: int = 0
     calls_before: int = 0
+    # Controlled Determinism: условия хода и последовательность выбранных инструментов.
+    determinism: dict[str, JsonValue] = field(default_factory=dict)
+    tool_sequence: list[str] = field(default_factory=list)
     # Пространства человека с именами: читаются при первом источнике, один раз за ход.
     spaces: dict[UUID, str] | None = None
     spaces_read: asyncio.Lock = field(default_factory=asyncio.Lock)
@@ -154,6 +159,8 @@ class RunWork:
     def resume_from(self, earlier: EarlierWork) -> None:
         """Go on from the run's work before its card."""
         self.rounds_before, self.calls_before = earlier.rounds, earlier.calls
+        self.determinism = dict(earlier.determinism)
+        self.tool_sequence = list(earlier.tool_sequence)
         self.steps = list(earlier.steps)
         self.opened = max((step.seq for step in earlier.steps), default=0)
         self.sources = SourceLedger(earlier.sources)
@@ -163,6 +170,10 @@ class RunWork:
         for label in earlier.taint_sources:
             if label not in self.taint_sources:
                 self.taint_sources.append(label)
+
+    def note_tool(self, name: str) -> None:
+        """This run selected the tool, in the order the model called it."""
+        self.tool_sequence.append(name)
 
     @property
     def round_number(self) -> int:

@@ -73,6 +73,8 @@ class TurnParts:
     frames: TurnSaver
     # Задан AGENT_STANDARD_MODEL: пока у роли leo нет умолчания в каталоге, ход отвечает им.
     legacy_route: bool = False
+    # Controlled Determinism (AG-D15): temperature 0 and the fixed routing rule.
+    controlled_determinism: bool = True
 
 
 class TurnMade(BaseModel):
@@ -109,6 +111,10 @@ async def commit_turn(
                     user_id=principal.user_id, channel=Channel.WEB.value,
                     language=terms.language, status=RunStatus.RUNNING.value,
                     token_route=terms.token_route,
+                    determinism=(
+                        {} if terms.determinism is None
+                        else terms.determinism.model_dump(mode="json")
+                    ),
                 )
             )  # fmt: skip
             closed = await close_for_new_turn(session, thread.id, now)

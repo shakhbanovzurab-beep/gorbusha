@@ -81,7 +81,13 @@ def run_counts(run: AgentRunRecord | None) -> dict[str, Any]:
     """The rounds, calls and toolsets the run's row recorded before its card."""
     if run is None:
         return {}
-    return {"rounds": run.rounds, "calls": run.tool_calls, "routing": dict(run.routing)}
+    return {
+        "rounds": run.rounds,
+        "calls": run.tool_calls,
+        "routing": dict(run.routing),
+        "determinism": dict(run.determinism),
+        "tool_sequence": tuple(str(name) for name in run.determinism.get("tool_sequence", ())),
+    }
 
 
 def reached_taint(action: AgentActionRecord | None) -> dict[str, Any]:

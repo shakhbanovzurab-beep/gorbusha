@@ -15,15 +15,39 @@ from datetime import datetime, timedelta
 from typing import Final, Protocol
 from uuid import UUID
 
+from pydantic import BaseModel, Field
+
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration
 from gorbusha.core.tasks.payloads import HomeTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.agent.application.surface_digest import SubjectKind
 from gorbusha.features.agent.application.turn_route import TurnRoute
+from gorbusha.features.agent.domain.determinism import (
+    DEFAULT_MAX_TOKENS,
+    POLICY_VERSION,
+    SEED_MAX,
+    TEMPERATURE,
+    TOOLS_VERSION,
+    WORKFLOW_VERSION,
+)
 from gorbusha.features.agent.domain.preferences import ResponseLength
 from gorbusha.features.agent.domain.stream import EventData, EventKind, StreamEvent, StreamLedger
 from gorbusha.features.agent.domain.threads import TurnKind
+from gorbusha.features.agent.infrastructure.prompts import PROMPT_VERSION
 from gorbusha.features.agent.infrastructure.run_log import RunLog
+
+
+class DeterminismTerms(BaseModel):
+    """The fixed terms of a turn: versions, generation parameters and the input seed."""
+
+    policy: str = POLICY_VERSION
+    workflow: str = WORKFLOW_VERSION
+    prompt_version: str = PROMPT_VERSION
+    tools_version: str = TOOLS_VERSION
+    temperature: float | None = Field(default=TEMPERATURE, ge=0, le=2)
+    max_tokens: int = Field(default=DEFAULT_MAX_TOKENS, ge=1)
+    seed: int = Field(ge=0, le=SEED_MAX)
+    controlled: bool = True
 
 
 class TurnPayload(HomeTaskPayload):
@@ -51,6 +75,8 @@ class TurnPayload(HomeTaskPayload):
     think_longer: bool = False
     # Маршрут studio для роли leo (шаг 11 studio); нет — AGENT_STANDARD_MODEL, как прежде.
     route: TurnRoute | None = None
+    # Controlled Determinism: versions, seed and generation terms of the run (AG-D15).
+    determinism: DeterminismTerms | None = None
 
 
 RUN_TURN: Final = TaskDeclaration(

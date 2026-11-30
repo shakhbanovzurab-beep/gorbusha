@@ -21,6 +21,7 @@ from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.ai.requests import ToolSchema
 from gorbusha.features.agent.domain.budgets import estimate_tokens
+from gorbusha.features.agent.domain.determinism import tool_fingerprint
 from gorbusha.features.agent.domain.digests import compact
 from gorbusha.features.agent.domain.operator import offered_to
 from gorbusha.features.agent.domain.routing import CORE
@@ -113,6 +114,10 @@ class Toolsets:
         tools = (tool for toolset in self.by_name.values() for tool in toolset)
         return any(tool.spec.entitlement is not None for tool in tools)
 
+    def fingerprint(self) -> str:
+        """A stable digest of every offerable tool's name, description and schema."""
+        return tool_fingerprint([tool.schema for name in self.names for tool in self.by_name[name]])
+
 
 class ToolRegistry:
     """Reads the catalog once, on the first turn that needs it."""
@@ -132,10 +137,11 @@ def toolsets_of(catalog: AgentToolCatalog) -> Toolsets:
     """The catalog's offerable tools by toolset, in the fixed order."""
     bound = catalog.toolsets()
     order = [name for name in TOOLSET_ORDER if name in bound]
-    order += [name for name in bound if name not in TOOLSET_ORDER]
+    # Unknown toolsets bind in a deterministic order too, whatever the slices' install order.
+    order += sorted(name for name in bound if name not in TOOLSET_ORDER)
     by_name: dict[str, tuple[OfferedTool, ...]] = {}
     for name in order:
-        tools = catalog.toolset(name)
+        tools = sorted(catalog.toolset(name), key=lambda tool: tool.spec.name)
         if len(tools) > TOOLS_PER_TOOLSET:
             message = f"в наборе {name} {len(tools)} инструментов, предел {TOOLS_PER_TOOLSET}"
             raise ValueError(message)

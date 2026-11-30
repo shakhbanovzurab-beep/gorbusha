@@ -217,6 +217,10 @@ class TurnRouting:
         self, session: AsyncSession, payload: TurnPayload, offer: TurnOffer
     ) -> Asked | None:
         """Start a bound router on what fills the offer's room; None when nothing is to rank."""
+        if payload.determinism is not None and payload.determinism.controlled:
+            # Controlled Determinism keeps the rule's fixed order; the model still chooses
+            # among the tools it receives.
+            return None
         return await self._ranking.ask(session, payload, offer, page_section(payload))
 
     async def settle(self, offer: TurnOffer, asked: Asked | None) -> None:

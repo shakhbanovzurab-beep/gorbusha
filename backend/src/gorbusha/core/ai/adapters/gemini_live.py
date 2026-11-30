@@ -86,6 +86,8 @@ def live_config(setup: NativeTranslationSetup | VoiceSetup) -> types.LiveConnect
             silence_duration_ms=setup.silence_ms
         )
     )
+    if setup.temperature is not None:
+        config.temperature = setup.temperature
     if setup.tools:
         declarations = [
             types.FunctionDeclaration(

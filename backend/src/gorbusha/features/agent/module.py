@@ -156,6 +156,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             transactions, ports, services.effects, services.rate_limiter, services.tasks,
             run_log, leases, fleet, threads, frames,
             legacy_route=settings.standard_route() is not None,
+            controlled_determinism=settings.agent_controlled_determinism,
         )
     )  # fmt: skip
     streams = RunStreams(transactions, (run_log, tail), leases, metrics)

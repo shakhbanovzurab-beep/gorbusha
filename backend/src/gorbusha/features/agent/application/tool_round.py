@@ -132,6 +132,18 @@ class ToolRound:
                 for index, call in enumerate(calls)
             )
         )  # fmt: skip
+        # Порядок выбранных инструментов — порядок вызовов модели, не завершения параллельных
+        # корутин: он попадает в отчёт детерминизма и журнал решений.
+        for call in calls:
+            chosen = offer.tool(call.name)
+            if chosen is not None:
+                self._work.note_tool(chosen.spec.name)
+                log.info(
+                    "Leo: выбран инструмент",
+                    round=number,
+                    tool=chosen.spec.name,
+                    effect=chosen.spec.effect.value,
+                )
         self._work.rounds.append(Round(datetime.now(UTC), answer.text, calls, tuple(answers)))
         parts = (TextPart(answer.text),) if answer.text else ()
         return (

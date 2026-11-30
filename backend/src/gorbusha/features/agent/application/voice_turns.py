@@ -38,7 +38,7 @@ from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.application.token_admission import standard_tokens
 from gorbusha.features.agent.application.tool_offer import TurnOffer, TurnRouting
 from gorbusha.features.agent.application.tool_round import ToolParts, ToolRound
-from gorbusha.features.agent.application.turn_task import TurnPayload
+from gorbusha.features.agent.application.turn_task import DeterminismTerms, TurnPayload
 from gorbusha.features.agent.application.voice_approval import ReadBack, VoiceApproval, told
 from gorbusha.features.agent.application.voice_emitter import VoiceEmitter
 from gorbusha.features.agent.application.voice_records import (
@@ -48,6 +48,7 @@ from gorbusha.features.agent.application.voice_records import (
 )
 from gorbusha.features.agent.contracts.voice import VoiceEvents, VoiceExchange, VoiceStart
 from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET
+from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS, TEMPERATURE, seed_of
 from gorbusha.features.agent.domain.operator import is_operator
 from gorbusha.features.agent.domain.preferences import AUTO, Switch, answer_language
 from gorbusha.features.agent.domain.threads import ScopeKind, ThreadScope
@@ -152,7 +153,10 @@ class VoiceTalk:
                     "started_at": self.clock(),
                 }
             )  # fmt: skip
-            self.exchange = Exchange(payload, RunWork(offer=self.offer))
+            determinism = (
+                {} if payload.determinism is None else payload.determinism.model_dump(mode="json")
+            )
+            self.exchange = Exchange(payload, RunWork(offer=self.offer, determinism=determinism))
         return self.exchange
 
     async def call(self, call: tuple[str, str, str], events: VoiceEvents, *, heard: str) -> str:
@@ -259,6 +263,13 @@ class AgentVoiceTurns:
         if thread_id is None:
             thread_id = (await parts.threads.create(principal, scope, f"voice:{new_id()}")).id
         language = answer_language(preferences, start.locale)
+        determinism = DeterminismTerms(
+            temperature=TEMPERATURE,
+            max_tokens=DEFAULT_MAX_TOKENS,
+            seed=seed_of(
+                "leo-voice", thread_id, scope.kind.value, scope.org_id, start.path, language
+            ),
+        )
         terms = TurnPayload(
             home=principal.home, user_id=principal.user_id, org_id=scope.org_id,
             run_id=new_id(), thread_id=thread_id, started_at=self._clock(),
@@ -266,6 +277,7 @@ class AgentVoiceTurns:
             length=preferences.response_length, cross_border_consent=consent, token_route=route,
             path=start.path,
             switches_on=(*(s.value for s in Switch if preferences.switched_on(s)), *memory),
+            determinism=determinism,
         )  # fmt: skip
         async with parts.transactions.begin(principal.scope(), read_only=True) as session:
             # Голос не может догрузить набор позже: берём все доступные целиком.

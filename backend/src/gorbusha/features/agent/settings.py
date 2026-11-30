@@ -37,6 +37,10 @@ class AgentSettings(SettingsSection):
     # Модель OpenRouter, что рисует картинки Leo администратора (`images.draw`); без неё
     # инструмент отвечает `unavailable`. Цена — за токены картинки, из ежедневной синхронизации.
     agent_image_model: str | None = None
+    # Controlled Determinism: temperature 0, fixed routing order, the run's versions and
+    # fingerprints recorded. Turn it off to restore studio's temperature and the bound
+    # routing/effort judges.
+    agent_controlled_determinism: bool = True
     # Токен GitHub хранилища навыков: 5 000 запросов в час вместо 60; без него — анонимно.
     agent_github_token: SecretStr | None = None
     # Трассировка LangChain в LangSmith: разговоры не уходят с платформы, поэтому всегда выключена.

@@ -50,7 +50,13 @@ from gorbusha.features.agent.application.turn_commit import (
     commit_turn,
 )
 from gorbusha.features.agent.application.turn_route import leo_route
-from gorbusha.features.agent.application.turn_task import RUN_TURN, TurnPayload, started_event
+from gorbusha.features.agent.application.turn_task import (
+    RUN_TURN,
+    DeterminismTerms,
+    TurnPayload,
+    started_event,
+)
+from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS, TEMPERATURE, seed_of
 from gorbusha.features.agent.domain.operator import OPERATOR_LANGUAGE, is_operator
 from gorbusha.features.agent.domain.preferences import Switch, answer_language
 from gorbusha.features.agent.domain.threads import ThreadRuleError, TurnKind, check_question
@@ -180,6 +186,30 @@ class TurnStarter:
         language = OPERATOR_LANGUAGE if operator else answer_language(preferences, request.locale)
         leo = tuple(s.value for s in Switch if preferences.switched_on(s))
         switches = () if operator else (*leo, *memory)
+        controlled = parts.controlled_determinism
+        determinism = DeterminismTerms(
+            temperature=(
+                TEMPERATURE
+                if controlled
+                else (None if turn_route is None else turn_route.requested_temperature)
+            ),
+            controlled=controlled,
+            max_tokens=DEFAULT_MAX_TOKENS if turn_route is None else turn_route.max_tokens,
+            seed=seed_of(
+                "leo",
+                thread.id,
+                thread.org_id,
+                question,
+                language,
+                preferences.response_length.value,
+                page.path,
+                page.subject.kind.value if page.subject else None,
+                page.subject.subject_id if page.subject else None,
+                switches,
+                None if turn_route is None else turn_route.model_dump(mode="json"),
+                request.attachments,
+            ),
+        )
         terms = TurnPayload(
             home=principal.home, user_id=principal.user_id, org_id=thread.org_id,
             run_id=new_id(), thread_id=thread_id,
@@ -190,7 +220,7 @@ class TurnStarter:
             subject_kind=page.subject.kind if page.subject else None,
             subject_id=page.subject.subject_id if page.subject else None,
             switches_on=switches, attachments=request.attachments,
-            think_longer=request.think_longer, route=turn_route,
+            think_longer=request.think_longer, route=turn_route, determinism=determinism,
         )  # fmt: skip
         return await self._admitted(
             principal, terms, (effect, question), supersede=request.supersede

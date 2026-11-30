@@ -87,6 +87,8 @@ class ChatRequest:
     messages: tuple[ChatMessage, ...]
     max_output_tokens: int
     temperature: float | None = None
+    # A provider's sampling seed; None leaves it to the provider. OpenRouter passes it on.
+    seed: int | None = None
     tools: tuple[ToolSchema, ...] = ()
     # Серверный инструмент OpenRouter: поиск в сети с ссылками на источники.
     web_search_results: int = 0
@@ -102,6 +104,9 @@ class ChatRequest:
             raise ValueError(message)
         if not 0 <= self.web_search_results <= 10:
             message = "результатов веб-поиска — от 0 до 10"
+            raise ValueError(message)
+        if self.seed is not None and not 0 <= self.seed <= 2**31 - 1:
+            message = "seed — от 0 до 2^31-1"
             raise ValueError(message)
 
 
@@ -214,6 +219,9 @@ class VoiceSetup:
     voice: str
     tools: tuple[ToolSchema, ...] = field(default=())
     silence_ms: int = 200
+    # Controlled Determinism: speech models get the same sampling settings; None leaves
+    # the provider's default.
+    temperature: float | None = 0.0
 
     def __post_init__(self) -> None:
         if not self.instruction.strip() or not self.voice:
@@ -221,4 +229,7 @@ class VoiceSetup:
             raise ValueError(message)
         if not 100 <= self.silence_ms <= 2000:
             message = "пауза конца реплики — от 100 до 2000 мс"
+            raise ValueError(message)
+        if self.temperature is not None and not 0 <= self.temperature <= 2:
+            message = "температура голосовой сессии — от 0 до 2"
             raise ValueError(message)

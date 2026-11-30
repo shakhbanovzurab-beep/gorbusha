@@ -22,6 +22,8 @@ from dataclasses import dataclass, replace
 from datetime import timedelta
 from uuid import UUID
 
+import structlog
+
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.ai.calls import CallContext, CallOrigin, ModelRoute
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ImagePart, ReasoningEffort, Role
@@ -32,6 +34,7 @@ from gorbusha.features.agent.application.page_toolsets import page_section
 from gorbusha.features.agent.application.run_context import PreparedContext, text_message
 from gorbusha.features.agent.application.run_earlier import earlier_work
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
+from gorbusha.features.agent.application.run_manifest import record_manifest
 from gorbusha.features.agent.application.run_telemetry import TurnTimes
 from gorbusha.features.agent.application.run_work import RunWork
 from gorbusha.features.agent.application.tool_offer import TurnOffer
@@ -45,6 +48,8 @@ from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 from gorbusha.features.agent.domain.wrapper import Label, unwrapped
 from gorbusha.features.agent.infrastructure.prompts import CONCLUDE, LAST_ROUND
 from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer
+
+log = structlog.stdlib.get_logger(__name__)
 
 
 def with_images(request: ChatRequest, images: tuple[ImagePart, ...]) -> ChatRequest:
@@ -122,6 +127,10 @@ class RunSteps:
         transaction; nothing in time is nothing."""
         pending = () if prepared.recalling is None else (prepared.recalling,)
         recalled = await self._parts.context.memory.recalled(pending)
+        self._run.work.determinism["memory"] = {
+            "on": prepared.memory_on,
+            "recalled": prepared.recalling is not None,
+        }
         labels.extend(recalled.tainting)
         sizes[Segment.VOLATILE] = sizes.get(Segment.VOLATILE, 0) + estimate_tokens(recalled.text)
         return self._parts.context.build(prepared, recalled)
@@ -161,7 +170,7 @@ class RunSteps:
         labels: list[tuple[Provenance, str]],
         earlier: tuple[ChatMessage, ...] = (),
     ) -> None:
-        work = self._run.work
+        work, payload = self._run.work, self._run.payload
         work.offer = offer
         if self._run.payload.think_longer:
             request = replace(request, reasoning=ReasoningEffort.HIGH)
@@ -169,6 +178,7 @@ class RunSteps:
             work.read_wrapped(Label.of(provenance), unwrapped(text))
         self._run.times.sizes[Segment.TOOLS] = offer.tokens()
         self._request = replace(request, messages=(*request.messages, *earlier))
+        record_manifest(work, payload, self._run.route, self._request, offer)
 
     async def model(self) -> ModelAnswer:
         """One round's answer through the provider port, streamed as it is written."""
@@ -203,6 +213,14 @@ class RunSteps:
             self._run.times.model += timedelta(seconds=self._monotonic() - began)
         if not tools and answer.tool_calls:
             answer = replace(answer, tool_calls=())
+        log.info(
+            "Leo: раунд модели",
+            round=number,
+            finish=answer.finish_reason,
+            tool_calls=[call.name for call in answer.tool_calls],
+            temperature=request.temperature,
+            seed=request.seed,
+        )
         work.answers.append(answer)
         return answer
 
@@ -229,3 +247,4 @@ class RunSteps:
             message = "раунд хода до его контекста"
             raise RuntimeError(message)
         return self._request
+

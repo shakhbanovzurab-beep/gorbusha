@@ -138,6 +138,8 @@ class TurnBench:
     ports: PortDirectory
     # Загрузки слота: вложения вопросов идут через них, как у files.
     uploads: UploadBench
+    # Приём ходов: тест переключает Controlled Determinism на этом же объекте.
+    starter: TurnStarter
 
     @property
     def connection(self) -> Connection:
@@ -271,6 +273,7 @@ async def turn_bench(
         TurnParts(
             homes.transactions, ports, effects, RateLimiter(valkey, KeyValueMetrics(registry)),
             queue, run_log, leases, fleet, threads, frames,
+            controlled_determinism=False,
         ),
         limit=GENEROUS,
     )  # fmt: skip
@@ -291,7 +294,7 @@ async def turn_bench(
         async with client_of(build_probe_app(extra=routers).app) as http:
             yield TurnBench(
                 http, homes, valkey, model, queue, terms, parts, run_slot, meetings,
-                (registry, spans), tools, catalog, ports, upload_bench,
+                (registry, spans), tools, catalog, ports, upload_bench, starter,
             )  # fmt: skip
             await queue.settle()
     finally:

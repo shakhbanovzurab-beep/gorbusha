@@ -29,6 +29,7 @@ from gorbusha.features.agent.application.turn_route import tier_of
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.contracts.events import TurnCompleted
 from gorbusha.features.agent.domain.budgets import estimate_tokens
+from gorbusha.features.agent.domain.determinism import text_digest
 from gorbusha.features.agent.domain.endings import Ending, cancelled
 from gorbusha.features.agent.domain.runs import RunStatus
 from gorbusha.features.agent.domain.threads import AnswerStatus, MessageRole, TurnKind
@@ -225,6 +226,13 @@ def telemetry(
         "rounds": len(work.answers),
         "tool_calls": work.tool_calls,
         "routing": work.offer.routing() if work.offer is not None else {},
+        "determinism": {
+            **work.determinism,
+            "tool_sequence": list(work.tool_sequence),
+            "rounds": len(work.answers),
+            "answer_sha256": text_digest(answer.text if answer is not None else ""),
+            "outcome": ending.code or ending.status.value,
+        },
         "taint": int(work.taint),
         "input_tokens": usage.input_tokens if usage is not None else 0,
         "cached_tokens": usage.cached_tokens if usage is not None else 0,

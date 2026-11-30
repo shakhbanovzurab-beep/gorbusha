@@ -96,6 +96,11 @@ class AgentRunRecord(ModelBase):
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     # Какие наборы инструментов выбраны и каким правилом (AG-D7): имена и код правила.
     routing: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=sql_text("'{}'::jsonb"))
+    # Controlled Determinism (AG-D15): версии, модель, параметры генерации, seed и отпечатки
+    # промпта, контекста и инструментов; заполняется при приёме и дополняется к концу хода.
+    determinism: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, server_default=sql_text("'{}'::jsonb")
+    )
     # Как далеко дошёл чужой текст к концу хода: 0 — нет, 1 — внешний, 2 — подозрительный.
     taint: Mapped[int] = mapped_column(SmallInteger, server_default="0")
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

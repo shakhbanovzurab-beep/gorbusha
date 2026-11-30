@@ -20,6 +20,7 @@ from gorbusha.core.ai.requests import ReasoningEffort
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.token_admission import standard_tokens
+from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS
 from gorbusha.features.agent.domain.preferences import AUTO
 from gorbusha.features.billing.contracts import ENTITLEMENTS
 from gorbusha.features.identity.contracts import Principal
@@ -46,6 +47,9 @@ class TurnRoute(BaseModel):
     call_class: CallClass = CallClass.STANDARD
     tier: str = STANDARD_TIER
     substitution: str | None = None
+    # What studio asked for; Controlled Determinism records it and uses temperature 0.
+    requested_temperature: float | None = None
+    max_tokens: int = DEFAULT_MAX_TOKENS
 
     @classmethod
     def of(cls, resolved: ResolvedRoute) -> TurnRoute:
@@ -58,6 +62,8 @@ class TurnRoute(BaseModel):
             call_class=resolved.call_class,
             tier=resolved.tier.value,
             substitution=resolved.substitution.value if resolved.substitution else None,
+            requested_temperature=resolved.temperature,
+            max_tokens=resolved.max_tokens,
         )
 
     def model_route(self, reasoning: ReasoningEffort | None) -> ModelRoute:

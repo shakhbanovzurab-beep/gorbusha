@@ -39,6 +39,7 @@ from gorbusha.features.agent.application.run_telemetry import TurnTimes
 from gorbusha.features.agent.application.run_work import RunWork
 from gorbusha.features.agent.application.turn_route import turn_model_route
 from gorbusha.features.agent.application.turn_task import RunEmitter, TurnPayload
+from gorbusha.features.agent.domain.determinism import text_digest
 from gorbusha.features.agent.domain.endings import (
     Ending,
     answered,
@@ -91,10 +92,17 @@ class RunEngine:
         emitter = RunEmitter(self._parts.run_log, payload.run_id, resumed.after if resumed else 1)
         now = self._clock()
         times = TurnTimes(began=now if resumed else payload.started_at, picked_up=now)
+        determinism = (
+            {} if payload.determinism is None else payload.determinism.model_dump(mode="json")
+        )
         state = RunState(
             payload, turn_model_route(payload.route, self._parts.route), times,
             AnswerBuffer(emitter.text, self._monotonic()),
-            RunWork(watch=injection_watch(self._parts.ports, payload)), emitter,
+            RunWork(
+                watch=injection_watch(self._parts.ports, payload),
+                determinism=determinism,
+            ),
+            emitter,
         )  # fmt: skip
         telemetry, registry = self._parts.telemetry, self._parts.registry
         if resumed is None:
@@ -173,6 +181,15 @@ class RunEngine:
         text = state.buffer.text
         answer = state.work.total(text)
         await state.work.settle_judgements()
+
+        log.info(
+            "Leo: ход закончен",
+            status=ending.status.value,
+            outcome=ending.code,
+            rounds=len(state.work.answers),
+            tool_sequence=state.work.tool_sequence,
+            answer_sha256=text_digest(text),
+        )
         now = self._clock()
         recorded: Ending | None = None
         try:

@@ -44,7 +44,12 @@ class EffortJudging:
     async def ask(self, session: AsyncSession, payload: TurnPayload, section: str) -> Judged | None:
         """Start the judge on the turn's question; None when there is nobody to ask."""
         judges = self._judges()
-        if not judges or payload.think_longer or is_operator(payload.user_id):
+        if (
+            not judges
+            or payload.think_longer
+            or is_operator(payload.user_id)
+            or (payload.determinism is not None and payload.determinism.controlled)
+        ):
             return None
         question, previous, turn = await turn_texts(session, payload)
         request = EffortRequest(
