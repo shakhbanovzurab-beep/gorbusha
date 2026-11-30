@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePricesStore } from "@/features/prices/model/prices-store";
 import { UploadDialog } from "@/features/prices/ui/upload-dialog";
 import { lazyComponent } from "@/lib/lazy-component";
+import { useRouter, useSearchParams } from "@/lib/navigation";
 
 import { useCatalogStore } from "../model/catalog-store";
 import { AutomationTab } from "./automation-tab";
@@ -22,6 +23,11 @@ const AnalyticsTab = lazyComponent(
 );
 
 type TabValue = "catalog" | "analytics" | "sources" | "markup" | "automation" | "sql";
+
+const TAB_VALUES: readonly TabValue[] = ["catalog", "analytics", "sources", "markup", "automation", "sql"];
+
+const tabOf = (raw: string | null): TabValue | null =>
+  TAB_VALUES.includes(raw as TabValue) ? (raw as TabValue) : null;
 
 /** The products centre: one catalogue over every price list, markups, exports, SQL and automation. */
 export function ProductsScreen() {
@@ -44,21 +50,35 @@ export function ProductsScreen() {
     void refreshRows().catch(() => undefined);
   }, [catalogRevision, refreshRows]);
 
-  const [tab, setTab] = useState<TabValue>("catalog");
+  const params = useSearchParams();
+  const router = useRouter();
+  const requestedTab = tabOf(params.get("tab"));
+  const [tab, setTab] = useState<TabValue>(() => requestedTab ?? "catalog");
   const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    if (requestedTab !== null) setTab(requestedTab);
+  }, [requestedTab]);
+
+  const changeTab = (value: TabValue) => {
+    setTab(value);
+    const next = new URLSearchParams(params);
+    next.set("tab", value);
+    router.replace(`/app/products?${next.toString()}`, { scroll: false });
+  };
   // Запрос на переход к прайсу: новый объект перемонтирует каталог и применяет фильтр заново.
   const [focusList, setFocusList] = useState<{ id: string; nonce: number } | null>(null);
 
   const showProducts = (id: string) => {
     setFocusList({ id, nonce: Date.now() });
-    setTab("catalog");
+    changeTab("catalog");
   };
 
   return (
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
       <h1 className="sr-only">Товары</h1>
 
-      <Tabs value={tab} onValueChange={(value) => setTab(value as TabValue)} className="gap-4">
+      <Tabs value={tab} onValueChange={(value) => changeTab(value as TabValue)} className="gap-4">
         <TabsList variant="line" className="w-auto justify-start overflow-x-auto">
           <TabsTrigger value="sources" className="flex-none px-3">
             Прайсы и поставщики

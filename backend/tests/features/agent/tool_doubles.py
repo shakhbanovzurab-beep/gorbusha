@@ -132,6 +132,8 @@ class ProbeTools:
     ran: list[str] = field(default_factory=list)
     # Ключи пунктов, которые запись действительно применила.
     executed: list[str] = field(default_factory=list)
+    # Пространства, в которых запись исполнялась: карточка должна нести своё.
+    scopes: list[uuid.UUID | None] = field(default_factory=list)
     # Ворота записи: тест держит её посреди эффекта, чтобы «уронить» исполнителя.
     effect_gate: asyncio.Event = field(default_factory=asyncio.Event)
     refuse_plan: bool = False
@@ -198,7 +200,7 @@ class ProbeTools:
         async def execute(
             planned: PlannedEffect, context: ToolContext, key: str
         ) -> ToolResult[Found]:
-            del context
+            self.scopes.append(context.scope.org_id)
             await self.effect_gate.wait()
             if self.refuse_execute:
                 return ToolResult.failed(ToolErrorCode.FAILED)

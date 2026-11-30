@@ -110,9 +110,7 @@ def _check(draft: EventDraft) -> str | None:
     return None
 
 
-def _data(
-    action: str, fields: EventFields, event_id: UUID | None = None
-) -> dict[str, JsonValue]:
+def _data(action: str, fields: EventFields, event_id: UUID | None = None) -> dict[str, JsonValue]:
     return {
         "action": action,
         "event_id": None if event_id is None else str(event_id),
@@ -130,9 +128,7 @@ def _fields(data: Mapping[str, JsonValue]) -> EventFields:
         title=str(data["title"]),
         starts_at=datetime.fromisoformat(str(data["starts_at"])),
         ends_at=(
-            None
-            if data.get("ends_at") is None
-            else datetime.fromisoformat(str(data["ends_at"]))
+            None if data.get("ends_at") is None else datetime.fromisoformat(str(data["ends_at"]))
         ),
         all_day=bool(data.get("all_day")),
         description=str(data.get("description") or ""),
@@ -264,8 +260,11 @@ class CalendarTools:
         problem = _check(_draft(arguments))
         if problem is not None:
             return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {problem: "invalid"})
+        org = context.scope.org_id
+        if org is None:
+            return ToolError(ToolErrorCode.FORBIDDEN)
         data = _data("create", arguments)
-        return PlannedEffect(("calendar",), data, org_id=context.scope.org_id)
+        return PlannedEffect(("calendar",), data, org_id=org)
 
     async def plan_update(
         self, arguments: UpdateEvent, context: ToolContext

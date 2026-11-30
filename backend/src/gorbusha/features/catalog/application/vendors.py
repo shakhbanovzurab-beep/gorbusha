@@ -35,6 +35,7 @@ class VendorFacts:
     id: UUID
     name: str
     price_lists: int
+    products: int
     offers: int
     last_uploaded_at: datetime | None
 
@@ -57,7 +58,7 @@ class Vendors:
                 await session.flush()
         except IntegrityError as error:
             raise AppError("vendor_exists", HTTPStatus.CONFLICT) from error
-        return VendorFacts(vendor.id, vendor.name, 0, 0, None)
+        return VendorFacts(vendor.id, vendor.name, 0, 0, 0, None)
 
     async def rename(self, home: Home, org_id: UUID, vendor_id: UUID, name: str) -> VendorFacts:
         """Rename a vendor; the normalized name stays unique inside the account."""
@@ -123,6 +124,7 @@ class Vendors:
                 select(
                     Vendor,
                     _price_lists_count(org_id),
+                    _products_count(org_id),
                     _offers_count(org_id),
                     _last_upload(org_id),
                 )
@@ -130,28 +132,37 @@ class Vendors:
                 .order_by(Vendor.name)
             )
             return tuple(
-                VendorFacts(vendor.id, vendor.name, lists, offers, uploaded)
-                for vendor, lists, offers, uploaded in rows
+                VendorFacts(vendor.id, vendor.name, lists, products, offers, uploaded)
+                for vendor, lists, products, offers, uploaded in rows
             )
 
 
 async def _facts(session: AsyncSession, org_id: UUID, vendor: Vendor) -> VendorFacts:
-    lists, offers, uploaded = (
+    lists, products, offers, uploaded = (
         await session.execute(
             select(
                 _price_lists_count(org_id),
+                _products_count(org_id),
                 _offers_count(org_id),
                 _last_upload(org_id),
             ).where(Vendor.id == vendor.id)
         )
     ).one()
-    return VendorFacts(vendor.id, vendor.name, lists, offers, uploaded)
+    return VendorFacts(vendor.id, vendor.name, lists, products, offers, uploaded)
 
 
 def _price_lists_count(org_id: UUID) -> ScalarSelect[int]:
     return (
         select(func.count(PriceList.id))
         .where(PriceList.vendor_id == Vendor.id, PriceList.org_id == org_id)
+        .scalar_subquery()
+    )
+
+
+def _products_count(org_id: UUID) -> ScalarSelect[int]:
+    return (
+        select(func.count(func.distinct(ProductOffer.product_id)))
+        .where(ProductOffer.vendor_id == Vendor.id, ProductOffer.org_id == org_id)
         .scalar_subquery()
     )
 

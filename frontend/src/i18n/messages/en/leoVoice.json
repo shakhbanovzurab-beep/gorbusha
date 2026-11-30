@@ -21,6 +21,6 @@
     "limit": "Too many voice sessions right now. Try again in a minute.",
     "failed": "Voice mode couldn’t connect. Try again in a moment."
   },
-  "proposed": "Leo prepared an action — confirm it in the chat.",
+  "proposed": "Leo prepared an action — confirm it here.",
   "openChat": "Open chat"
 }

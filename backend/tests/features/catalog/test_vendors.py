@@ -153,8 +153,8 @@ async def test_deleting_a_vendor_takes_its_price_lists_and_keeps_shared_products
             )
 
     found = {item.name: item for item in await vendors.list(Home.RU, org)}
-    assert (found["ТехноЛайн"].price_lists, found["ТехноЛайн"].offers) == (1, 2)
-    assert found["ТехноЛайн"].last_uploaded_at == now
+    assert (found["ТехноЛайн"].price_lists, found["ТехноЛайн"].products) == (1, 2)
+    assert (found["ТехноЛайн"].offers, found["ТехноЛайн"].last_uploaded_at) == (2, now)
 
     await vendors.delete(Home.RU, org, first.id)
 

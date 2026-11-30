@@ -19,6 +19,7 @@ from gorbusha.features.agent.contracts.voice import VoiceExchange, VoiceStart
 from gorbusha.features.agent.infrastructure.person_records import AgentSettingsRecord
 from gorbusha.features.identity.contracts import Principal
 from tests.features.agent.action_bench import ActionBench
+from tests.features.agent.thread_bench import ThreadBench
 from tests.features.agent.turn_bench import HOME, TurnBench
 from tests.features.agent.voice_doubles import Heard, agent_voices
 from tests.harness.connections import fetch_rows
@@ -140,3 +141,18 @@ async def test_voice_opens_a_cabinet_page_like_a_text_turn(
 
     assert heard.navigations == ["/app/kanban"]
 
+
+async def test_a_voice_conversation_carries_the_workspace_scope(
+    turn_bench: TurnBench, action_bench: ActionBench, thread_bench: ThreadBench
+) -> None:
+    person, org = uuid.uuid4(), uuid.uuid4()
+    await thread_bench.workspace(org, person)
+    thread = await thread_bench.thread(person, org)
+    start = VoiceStart(
+        workspace_id=org, thread_id=uuid.UUID(thread), path="/app/products", locale="en"
+    )
+
+    talk = await agent_voices(action_bench).open(Principal(person, HOME, 0), start)
+
+    # Инструменты хода получают scope из этих условий: без org_id они отвечают forbidden.
+    assert (talk.terms.org_id, talk.terms.path) == (org, "/app/products")

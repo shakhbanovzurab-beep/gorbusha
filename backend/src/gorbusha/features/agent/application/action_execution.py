@@ -19,6 +19,7 @@ from typing import Any
 from uuid import UUID
 
 import structlog
+from sqlalchemy import select
 
 from gorbusha.core.agent_tools.bindings import ReadTool, WriteTool
 from gorbusha.core.agent_tools.catalog import AgentToolCatalog
@@ -48,6 +49,7 @@ from gorbusha.features.agent.domain.actions import (
 )
 from gorbusha.features.agent.infrastructure.action_metrics import ActionMetrics
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord
+from gorbusha.features.agent.infrastructure.thread_records import AgentThreadRecord
 
 TOOL_UNAVAILABLE = "tool_unavailable"
 TIMED_OUT = "timeout"
@@ -88,10 +90,16 @@ class ActionExecution:
                 session, action_id, transition(ActionStatus.APPROVED, ActionEvent.CLAIM),
                 {"updated_at": self._clock()},
             )  # fmt: skip
+            org_id = None if record is None else record.org_id
+            if record is not None and org_id is None and record.thread_id is not None:
+                org_id = await session.scalar(
+                    select(AgentThreadRecord.org_id).where(AgentThreadRecord.id == record.thread_id)
+                )
         if record is None:
             return
         await self._paused.tell(home, record)
-        claimed = Claimed(record, scope)
+        # Карточка помнит пространство, в котором её предложили: запись идёт в нём, не в личном.
+        claimed = Claimed(record, TenancyScope(home, user_id, org_id))
         items = list(items_of(record))
         for index, item in enumerate(items):
             items[index] = item.with_state(ItemState.EXECUTING)

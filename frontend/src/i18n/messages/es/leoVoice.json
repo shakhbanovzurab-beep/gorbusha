@@ -21,6 +21,6 @@
     "limit": "Hay demasiadas sesiones de voz ahora. Inténtalo de nuevo en un minuto.",
     "failed": "El modo de voz no pudo conectarse. Inténtalo de nuevo en un momento."
   },
-  "proposed": "Leo preparó una acción: confírmala en el chat.",
+  "proposed": "Leo preparó una acción: confírmala aquí.",
   "openChat": "Abrir chat"
 }

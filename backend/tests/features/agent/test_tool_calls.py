@@ -107,7 +107,7 @@ async def test_navigate_sends_the_cabinet_a_page_and_refuses_anything_else(
     refused = json.loads(text_of(turn_bench.model.calls[3].messages[-1]))
 
     assert [data for kind, _, data in events if kind == "client.action"] == [
-        {"navigate": {"to": "/app/kanban"}}
+        {"navigate": {"to": "/app/kanban?view=board"}}
     ]
     assert codes(turn_bench.model.calls[3]) == [None, "invalid_arguments", "not_found"]
     assert "/app/kanban (Kanban boards with all of the user's tasks)" in refused["error"]["pages"]

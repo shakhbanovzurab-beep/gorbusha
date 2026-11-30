@@ -142,6 +142,7 @@ async def test_a_rejected_card_ends_its_run_without_an_epilogue(action_bench: Ac
     assert (run["status"], run["outcome_code"]) == ("completed", "decided")
     assert not await action_bench.turns.valkey.exists(checkpoint_key(run_id))
 
+
 async def test_a_failed_action_closes_without_an_epilogue(action_bench: ActionBench) -> None:
     """A failed write must not give the model a turn to call it done."""
     person = uuid.uuid4()
@@ -159,3 +160,20 @@ async def test_a_failed_action_closes_without_an_epilogue(action_bench: ActionBe
     assert len(action_bench.turns.model.calls) == calls_before
     assert (run["status"], run["outcome_code"]) == ("completed", "decided")
     assert [row["role"] for row in rows] == ["user", "assistant", "server"]
+
+
+async def test_an_approved_card_executes_in_the_workspace_it_was_proposed_in(
+    action_bench: ActionBench,
+) -> None:
+    person, org = uuid.uuid4(), uuid.uuid4()
+    turn = await action_bench.paused_turn(person)
+    await action_bench.move(
+        "UPDATE agent_actions SET org_id = %s WHERE id = %s",
+        org,
+        uuid.UUID(turn["card"]["id"]),
+    )
+
+    await action_bench.decide(person, turn["card"], "approve")
+    await action_bench.queue.settle()
+
+    assert action_bench.turns.tools.scopes == [org]

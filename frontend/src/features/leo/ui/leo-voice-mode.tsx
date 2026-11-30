@@ -1,12 +1,14 @@
 "use client";
 
-import { MessageSquare, Mic, MicOff, X } from "lucide-react";
+import { Mic, MicOff, X } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 
+import { usePendingProposals } from "../model/proposal-store";
 import type { useLeoVoice } from "../model/use-leo-voice";
 import { LeoVoiceOrb } from "./leo-voice-orb";
+import { LeoProposalCard } from "./proposal/leo-proposal";
 
 const ORB_SIZE = 160;
 
@@ -21,7 +23,9 @@ const PHASE_ORBS = {
 
 /** Голосовой режим: сфера, что сейчас происходит, последняя реплика и кнопки микрофона и конца разговора. */
 export function LeoVoiceMode({ voice }: { readonly voice: ReturnType<typeof useLeoVoice> }) {
-  const { phase, transcript, muted, proposed, level, unavailableReason, end, toggleMute } = voice;
+  const { phase, transcript, muted, level, unavailableReason, end, toggleMute } = voice;
+  const pending = usePendingProposals();
+  const cards = pending.status === "ready" ? pending.data.items : [];
   const isUnavailable = phase === "unavailable";
   const t = useTranslations("leoVoice");
   const phaseLabels = {
@@ -46,13 +50,11 @@ export function LeoVoiceMode({ voice }: { readonly voice: ReturnType<typeof useL
             {isUnavailable ? unavailableReason : transcript}
           </p>
         </div>
-        {proposed ? (
-          <div className="flex flex-col items-center gap-2 rounded-lg border bg-card px-4 py-3 text-sm">
-            <p>{t("proposed")}</p>
-            <Button variant="outline" size="sm" onClick={end}>
-              <MessageSquare data-icon="inline-start" />
-              {t("openChat")}
-            </Button>
+        {cards.length > 0 ? (
+          <div className="flex max-h-72 w-full max-w-sm flex-col gap-2 overflow-y-auto">
+            {cards.map((card) => (
+              <LeoProposalCard key={card.id} proposal={card} />
+            ))}
           </div>
         ) : null}
       </div>

@@ -7,6 +7,7 @@ import { useTranslations } from "use-intl";
 import { dispatchAgentClientAction } from "@/lib/agent-client-actions";
 
 import type { VoiceEnd, VoiceServerFrame } from "../domain/voice-wire";
+import { proposalArrived } from "./proposal-store";
 import { rereadCard } from "./proposals";
 import { openVoiceAudio, type VoiceAudio } from "./voice/voice-audio";
 import { VoiceSocket, type VoiceTarget } from "./voice/voice-socket";
@@ -83,6 +84,7 @@ export function useLeoVoice({ target, onEnded, onNavigate }: UseLeoVoiceOptions)
         break;
       case "action.proposed":
         setProposed(true);
+        proposalArrived();
         break;
       case "action.decided":
         void rereadCard(frame.action_id);

@@ -5,7 +5,7 @@ store buys from. The account is the thread's, never an id the model names, so a 
 asked in one account never reads another's rows.
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from http import HTTPStatus
 from typing import Final, Literal, cast
@@ -77,8 +77,18 @@ class SuppliersArgs(Strict):
 class SupplierItem(BaseModel):
     id: UUID = Field(description="The supplier's or vendor's id.")
     name: str = Field(description="Its name.")
-    products: int = Field(description="How many products it has in the catalogue or market.")
+    products: int = Field(
+        description="How many distinct products it has in the catalogue or market."
+    )
     offers: int = Field(description="How many price offers it has.")
+    price_lists: int = Field(
+        default=0,
+        description="How many price lists were uploaded from it; 0 for a market supplier.",
+    )
+    last_uploaded_at: datetime | None = Field(
+        default=None,
+        description="When its latest price list was uploaded; null when there is none.",
+    )
     min_price: Decimal | None = Field(description="Its cheapest offer; null when none.")
     max_price: Decimal | None = Field(description="Its dearest offer; null when none.")
     city: str | None = Field(description="Its city, for a store's market supplier.")
@@ -109,10 +119,6 @@ class FoundProducts(BaseModel):
 
     products: list[FoundProduct] = Field(description="The products, best match first.")
     more: bool = Field(description="Whether the account has more products matching.")
-
-
-
-
 
 
 class SqlInput(Strict):
@@ -160,9 +166,7 @@ class AutomationChange(Strict):
     new_items: bool | None = Field(default=None, description="Include new items.")
     notify: bool | None = Field(default=None, description="Notify about changes.")
     threshold: int | None = Field(default=None, ge=0, le=100, description="Notification threshold.")
-    notify_new_vendors: bool | None = Field(
-        default=None, description="Notify about new suppliers."
-    )
+    notify_new_vendors: bool | None = Field(default=None, description="Notify about new suppliers.")
 
 
 class ChangeSettings(Strict):
@@ -173,6 +177,7 @@ class ChangeSettings(Strict):
 class SettingsChanged(BaseModel):
     action: str = Field(description="What changed.")
     rule_id: UUID | None = Field(description="The rule touched, when there is one.")
+
 
 class QueryProducts(Strict):
     """One read-only SQL statement over the catalogue's tables and view."""
@@ -235,9 +240,11 @@ SUPPLIERS: Final = ToolSpec(
     name="catalog.suppliers",
     toolset=TOOLSET,
     description=(
-        "Read the suppliers behind the products: a supplier's own upstream vendors with their "
-        "price lists, or a store's market supplier directory with cities, statuses, price "
-        "ranges and product counts."
+        "Read the suppliers behind the products: a supplier's own upstream vendors with how "
+        "many price lists were uploaded from each, when the latest was uploaded, and their "
+        "product and offer counts; or a store's market supplier directory with cities, "
+        "statuses, price ranges and product counts. Use it for questions about where the "
+        "uploaded goods came from."
     ),
     input=SuppliersArgs,
     output=SuppliersOutput,
@@ -360,14 +367,11 @@ def catalog_tools(  # noqa: C901, PLR0915 — six reads and a settings write
             return ToolResult(FoundProducts(products=bought, more=offers.next_cursor is not None))
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
 
-
     async def query(arguments: QueryProducts, context: ToolContext) -> ToolResult[ProductQueryOut]:
         org = context.scope.org_id
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        answer = await SqlRunner(transactions).run(
-            context.scope.home, org, arguments.sql
-        )
+        answer = await SqlRunner(transactions).run(context.scope.home, org, arguments.sql)
         rows = [
             {
                 column: cast(JsonValue, value)
@@ -386,7 +390,6 @@ def catalog_tools(  # noqa: C901, PLR0915 — six reads and a settings write
             )
         )
 
-
     async def suppliers(
         arguments: SuppliersArgs, context: ToolContext
     ) -> ToolResult[SuppliersOutput]:
@@ -403,8 +406,10 @@ def catalog_tools(  # noqa: C901, PLR0915 — six reads and a settings write
                         SupplierItem(
                             id=item.id,
                             name=item.name,
-                            products=item.offers,
+                            products=item.products,
                             offers=item.offers,
+                            price_lists=item.price_lists,
+                            last_uploaded_at=item.last_uploaded_at,
                             min_price=None,
                             max_price=None,
                             city=None,
@@ -428,6 +433,8 @@ def catalog_tools(  # noqa: C901, PLR0915 — six reads and a settings write
                             name=item.name,
                             products=item.products,
                             offers=item.offers,
+                            price_lists=0,
+                            last_uploaded_at=None,
                             min_price=item.min_price,
                             max_price=item.max_price,
                             city=item.city,
@@ -440,10 +447,7 @@ def catalog_tools(  # noqa: C901, PLR0915 — six reads and a settings write
             )
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
 
-
-    async def sql_editor(
-        arguments: SqlInput, context: ToolContext
-    ) -> ToolResult[SqlOutput]:
+    async def sql_editor(arguments: SqlInput, context: ToolContext) -> ToolResult[SqlOutput]:
         del context
         if arguments.action in {"set", "append"} and not arguments.sql.strip():
             return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="sql")
@@ -462,7 +466,9 @@ def catalog_tools(  # noqa: C901, PLR0915 — six reads and a settings write
             if change.action in {"update", "toggle", "delete"} and change.rule_id is None:
                 return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "rule_id"})
             if change.action == "create" and (
-                change.scope is None or change.target is None or change.kind is None
+                change.scope is None
+                or change.target is None
+                or change.kind is None
                 or change.value is None
             ):
                 return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "scope"})
@@ -472,9 +478,7 @@ def catalog_tools(  # noqa: C901, PLR0915 — six reads and a settings write
                 "action": f"markup_{change.action}",
                 "target": change.target,
             }
-            return PlannedEffect(
-                (str(change.rule_id or "markup"),), data, org_id=org
-            )
+            return PlannedEffect((str(change.rule_id or "markup"),), data, org_id=org)
         automation_change = arguments.automation
         if automation_change is None:
             return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "automation"})
@@ -535,11 +539,7 @@ def catalog_tools(  # noqa: C901, PLR0915 — six reads and a settings write
                             target=markup_change.target or "all",
                             kind=markup_change.kind or "percent",
                             value=markup_change.value or Decimal(0),
-                            active=(
-                                True
-                                if markup_change.active is None
-                                else markup_change.active
-                            ),
+                            active=(True if markup_change.active is None else markup_change.active),
                             priority=markup_change.priority or 0,
                         ),
                     )
@@ -547,9 +547,7 @@ def catalog_tools(  # noqa: C901, PLR0915 — six reads and a settings write
                 if markup_change.rule_id is None:
                     raise AppError("markup_rule_not_found", HTTPStatus.NOT_FOUND)
                 if markup_change.action == "toggle":
-                    made = await markup.toggle_rule(
-                        context.scope.home, org, markup_change.rule_id
-                    )
+                    made = await markup.toggle_rule(context.scope.home, org, markup_change.rule_id)
                     return SettingsChanged(action="markup_toggle", rule_id=made.id)
                 if markup_change.action == "delete":
                     await markup.delete_rule(context.scope.home, org, markup_change.rule_id)

@@ -260,8 +260,9 @@ class AgentVoiceTurns:
             thread_id = (await parts.threads.create(principal, scope, f"voice:{new_id()}")).id
         language = answer_language(preferences, start.locale)
         terms = TurnPayload(
-            home=principal.home, user_id=principal.user_id, run_id=new_id(), thread_id=thread_id,
-            started_at=self._clock(), question_id=new_id(), reply_id=new_id(), language=language,
+            home=principal.home, user_id=principal.user_id, org_id=scope.org_id,
+            run_id=new_id(), thread_id=thread_id, started_at=self._clock(),
+            question_id=new_id(), reply_id=new_id(), language=language,
             length=preferences.response_length, cross_border_consent=consent, token_route=route,
             path=start.path,
             switches_on=(*(s.value for s in Switch if preferences.switched_on(s)), *memory),

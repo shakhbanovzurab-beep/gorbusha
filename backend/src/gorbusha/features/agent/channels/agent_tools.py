@@ -8,6 +8,7 @@ acts on the last two itself — the toolset joins the run, the cabinet gets `cli
 so their handlers only check and echo the request.
 """
 
+import re
 from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -23,6 +24,7 @@ from gorbusha.features.agent.domain.context import PATH_MAX, clean_path
 
 TOOLSET_NAME_MAX: Final = 40
 REF_MAX: Final = 64
+SAFE_QUERY: Final = re.compile(r"[A-Za-z0-9_.~%&=+-]*")
 
 
 class Strict(BaseModel):
@@ -74,7 +76,9 @@ class NavigateInput(Strict):
         max_length=PATH_MAX,
         description=(
             "A page of the Gorbusha web app with its ids filled in, such as /app/kanban for "
-            "boards and every task, /app/notes for meetings' notes or /app/file-manager."
+            "boards and every task, /app/notes for meetings' notes or /app/file-manager. "
+            "On /app/products add ?tab=sources for prices and suppliers, ?tab=catalog, "
+            "?tab=markup, ?tab=analytics, ?tab=automation or ?tab=sql."
         ),
     )
 
@@ -148,13 +152,17 @@ def core_tools(pages: ResultPages) -> tuple[AgentTool, ...]:
         arguments: NavigateInput, context: ToolContext
     ) -> ToolResult[NavigateOutput]:
         del context
-        path = clean_path(arguments.to)
+        raw = arguments.to.strip()
+        path = clean_path(raw)
         if path is None:
             return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="to")
         if not is_cabinet_page(path):
             # Выдуманную страницу кабинет открыл бы как «не найдено»: модель выбирает из списка.
             return ToolResult.failed(ToolErrorCode.NOT_FOUND, fields="to", pages=PAGE_LIST)
-        return ToolResult(NavigateOutput(to=path))
+        query = raw.split("?", 1)[1].split("#", 1)[0] if "?" in raw else ""
+        if not SAFE_QUERY.fullmatch(query):
+            return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="to")
+        return ToolResult(NavigateOutput(to=path if not query else f"{path}?{query}"))
 
     return (
         ReadTool(READ_RESULT, read_result),
