@@ -11,6 +11,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 
+import { ComplaintButton } from "@/features/complaints/ui/complaint-button";
+
 import type { Store } from "../domain/store";
 import { date, initials, integer, money } from "./format";
 import { StoreStatusBadge } from "./status-badge";
@@ -74,6 +76,7 @@ export function StoreSheet({ store, onOpenChange }: { store: Store | null; onOpe
                   Написать письмо
                 </a>
               </Button>
+              <ComplaintButton targetType="store" targetId={store.id} targetName={store.name} />
               <SheetClose asChild>
                 <Button variant="outline">Закрыть</Button>
               </SheetClose>

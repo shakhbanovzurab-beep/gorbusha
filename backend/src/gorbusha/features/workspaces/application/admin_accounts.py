@@ -35,6 +35,51 @@ class AdminAccounts:
         """Return a frozen account; a repeat changes nothing."""
         await self._change(account_id, AccountStatus.ACTIVE, AuditAction.ACCOUNT_UNBLOCKED, reason)
 
+    async def restrict(self, account_id: UUID, reason: str) -> None:
+        """Pause an active account temporarily; trading stops until it is reinstated."""
+        await self._move(
+            account_id,
+            AccountStatus.ACTIVE,
+            AccountStatus.PAUSED,
+            AuditAction.SUSPENDED,
+            reason,
+        )
+
+    async def reinstate(self, account_id: UUID, reason: str) -> None:
+        """Return a paused account to active."""
+        await self._move(
+            account_id,
+            AccountStatus.PAUSED,
+            AccountStatus.ACTIVE,
+            AuditAction.RESUMED,
+            reason,
+        )
+
+    async def _move(
+        self,
+        account_id: UUID,
+        source: AccountStatus,
+        target: AccountStatus,
+        action: AuditAction,
+        reason: str,
+    ) -> None:
+        """Move an account from the named state, refusing any other."""
+        home = await self._home_of(account_id)
+        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+            account = await session.get(Organization, account_id, with_for_update=True)
+            if account is None:
+                raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
+            current = AccountStatus(account.status)
+            if current is target:
+                return
+            if current is not source:
+                raise AppError("account_state_conflict", HTTPStatus.CONFLICT)
+            account.status = target.value
+            await self._audit.record(
+                session,
+                AuditEntry(account_id, action, None, "account", account_id, reason),
+            )
+
     async def _change(
         self,
         account_id: UUID,

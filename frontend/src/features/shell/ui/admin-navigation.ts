@@ -1,4 +1,4 @@
-import { Cpu, LayoutDashboard, LifeBuoy, Tags, Users, Video } from "lucide-react";
+import { Cpu, Flag, LayoutDashboard, LifeBuoy, Tags, Users, Video } from "lucide-react";
 
 import type { NavGroup } from "./navigation";
 
@@ -29,6 +29,9 @@ export const adminSidebarItems: NavGroup[] = [
   {
     id: 5,
     label: "Сопровождение",
-    items: [{ id: "support", title: "Поддержка", url: "/admin/support", icon: LifeBuoy }],
+    items: [
+      { id: "support", title: "Поддержка", url: "/admin/support", icon: LifeBuoy },
+      { id: "complaints", title: "Жалобы", url: "/admin/complaints", icon: Flag },
+    ],
   },
 ];

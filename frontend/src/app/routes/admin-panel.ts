@@ -15,6 +15,7 @@ export const adminPanelRoutes: RouteObject[] = [
       { path: "plans", ...page(() => import("../pages/admin/plans")) },
       { path: "livekit", ...page(() => import("../pages/admin/livekit")) },
       { path: "support", ...page(() => import("../pages/admin/support")) },
+      { path: "complaints", ...page(() => import("../pages/admin/complaints")) },
       { path: "users", ...page(() => import("../pages/admin/users")) },
       { path: "users/:id", ...page(() => import("../pages/admin/user")) },
     ],

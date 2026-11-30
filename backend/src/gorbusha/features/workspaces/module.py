@@ -35,6 +35,7 @@ from gorbusha.features.workspaces.channels.tasks import PERIODIC_JOBS, task_hand
 from gorbusha.features.workspaces.contracts import (
     ACCESS_POLICY,
     ACCOUNT_ACCESS,
+    ACCOUNT_MODERATION,
     ACCOUNT_READER,
     AUDIT_LOG,
     KNOWLEDGE_TRANSFER,
@@ -140,6 +141,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ACCESS_POLICY.bind(policy),
             ACCOUNT_ACCESS.bind(policy),
             ACCOUNT_READER.bind(AccountDirectory()),
+            ACCOUNT_MODERATION.bind(admin_accounts),
             PUBLIC_ACCOUNT_READER.bind(AccountDirectory()),
             STORE_DIRECTORY_READER.bind(AccountDirectory()),
             MEMBERSHIP_READER.bind(MembershipDirectory()),

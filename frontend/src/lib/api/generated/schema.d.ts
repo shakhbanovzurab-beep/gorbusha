@@ -2970,6 +2970,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Complaints
+         * @description The account's complaints, newest first.
+         */
+        get: operations["list_complaints_v1_complaints_get"];
+        put?: never;
+        /**
+         * Create Complaint
+         * @description File a complaint with its reason, description and evidence.
+         */
+        post: operations["create_complaint_v1_complaints_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/complaints/{complaint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Complaint
+         * @description One complaint of the account with the visible history.
+         */
+        get: operations["get_complaint_v1_complaints__complaint_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Complaints
+         * @description All matching complaints with per-status counts.
+         */
+        get: operations["list_complaints_v1_admin_complaints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/complaints/{complaint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Complaint
+         * @description One complaint with its events, evidence and the target's history.
+         */
+        get: operations["complaint_v1_admin_complaints__complaint_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Status
+         * @description Move the status and tell the reporter.
+         */
+        patch: operations["change_status_v1_admin_complaints__complaint_id__patch"];
+        trace?: never;
+    };
+    "/v1/admin/complaints/{complaint_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Event
+         * @description Keep an internal note, request details or warn the reported account.
+         */
+        post: operations["add_event_v1_admin_complaints__complaint_id__events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/complaints/{complaint_id}/sanctions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sanction
+         * @description Pause, block or reinstate the reported account.
+         */
+        post: operations["sanction_v1_admin_complaints__complaint_id__sanctions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/calendar/events": {
         parameters: {
             query?: never;
@@ -7199,6 +7327,18 @@ export interface components {
             /** Defaults */
             defaults: components["schemas"]["AdminRoleDefault"][];
         };
+        /** AdminComplaintDetailOut */
+        AdminComplaintDetailOut: {
+            complaint: components["schemas"]["ComplaintOut"];
+            /** Events */
+            events: components["schemas"]["ComplaintEventOut"][];
+            /** Target Status */
+            target_status: string | null;
+            /** Target Owner Id */
+            target_owner_id: string | null;
+            /** Target History */
+            target_history: components["schemas"]["ComplaintOut"][];
+        };
         /**
          * AdminConnectionCheck
          * @description The connection check's answer.
@@ -8767,6 +8907,154 @@ export interface components {
             created_at: string;
             /** Edited At */
             edited_at: string | null;
+        };
+        /** ComplaintAttachmentOut */
+        ComplaintAttachmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Content Type */
+            content_type: string;
+            /** Url */
+            url: string | null;
+        };
+        /** ComplaintDetailOut */
+        ComplaintDetailOut: {
+            complaint: components["schemas"]["ComplaintOut"];
+            /** Events */
+            events: components["schemas"]["ComplaintEventOut"][];
+        };
+        /** ComplaintEventOut */
+        ComplaintEventOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Body */
+            body: string;
+            /** Internal */
+            internal: boolean;
+            /** Actor Name */
+            actor_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ComplaintHistoryIn
+         * @description A note, a request for details or a warning.
+         */
+        ComplaintHistoryIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "comment" | "request_info" | "warning";
+            /** Body */
+            body: string;
+        };
+        /** ComplaintOut */
+        ComplaintOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Number */
+            number: number;
+            /** Home */
+            home: string;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Submitted By
+             * Format: uuid
+             */
+            submitted_by: string;
+            /** Reporter Name */
+            reporter_name: string;
+            /** Reporter Email */
+            reporter_email: string;
+            /** Target Type */
+            target_type: string;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /** Target Name */
+            target_name: string;
+            /** Reason */
+            reason: string;
+            /** Description */
+            description: string;
+            /** Status */
+            status: string;
+            /** Resolution */
+            resolution: string;
+            /** Attachments */
+            attachments: components["schemas"]["ComplaintAttachmentOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ComplaintPageOut */
+        ComplaintPageOut: {
+            /** Items */
+            items: components["schemas"]["ComplaintOut"][];
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * ComplaintSanctionIn
+         * @description A temporary restriction, a block or its reversal.
+         */
+        ComplaintSanctionIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "restrict" | "block" | "unblock";
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * ComplaintStatusIn
+         * @description The status and the resolution the admin sets.
+         */
+        ComplaintStatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "reviewing" | "confirmed" | "rejected" | "closed";
+            /** Resolution */
+            resolution?: string | null;
         };
         /** @enum {string} */
         ConnectorAuth: "oauth" | "password" | "api_key" | "webhook";
@@ -24581,6 +24869,283 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupportCannedRepliesOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_complaints_v1_complaints_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintOut"][];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_complaint_v1_complaints_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintDetailOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_complaint_v1_complaints__complaint_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintDetailOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_complaints_v1_admin_complaints_get: {
+        parameters: {
+            query?: {
+                status?: "new" | "reviewing" | "confirmed" | "rejected" | "closed" | "all";
+                target_type?: ("supplier" | "store") | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                shosai_admin?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintPageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    complaint_v1_admin_complaints__complaint_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: {
+                shosai_admin?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminComplaintDetailOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_status_v1_admin_complaints__complaint_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: {
+                shosai_admin?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminComplaintDetailOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_event_v1_admin_complaints__complaint_id__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: {
+                shosai_admin?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintHistoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminComplaintDetailOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sanction_v1_admin_complaints__complaint_id__sanctions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: {
+                shosai_admin?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintSanctionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminComplaintDetailOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

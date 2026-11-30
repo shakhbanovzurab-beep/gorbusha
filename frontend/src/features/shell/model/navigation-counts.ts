@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import { useQuery } from "@tanstack/react-query";
 
+import { complaintsApi } from "@/features/admin-complaints/api/complaints-api";
 import { supportApi } from "@/features/admin-support/api/support-api";
 import { listOrders as listSupplierOrders } from "@/features/commerce/api/orders-api";
 import { mailApi } from "@/features/mail/api/account-mail-api";
@@ -75,6 +76,13 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
     refetchInterval: 2_000,
     ...LIVE,
   });
+  const complaints = useQuery({
+    queryKey: ["nav", "complaints"],
+    queryFn: () => complaintsApi.list("new", "all", ""),
+    enabled: admin,
+    refetchInterval: 3_000,
+    ...LIVE,
+  });
 
   const unreadMessages = conversations.data?.items.reduce((sum, row) => sum + row.counterpart.unread, 0) ?? 0;
   const unreadMail = mail.data?.find((folder) => folder.role === "inbox")?.unread ?? 0;
@@ -83,15 +91,17 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
     : (orders.data?.filter((order) => order.status !== "delivered" && order.status !== "cancelled").length ?? 0);
   const pendingSales = sales.data?.items.filter((sale) => sale.status === "pending").length ?? 0;
   const openSupport = support.data?.counts.open ?? 0;
+  const newComplaints = complaints.data?.counts.new ?? 0;
 
   let ready = conversations.isFetched && mail.isFetched && orders.isFetched;
   if (store) ready = ready && sales.isFetched;
-  if (admin) ready = support.isFetched;
+  if (admin) ready = support.isFetched && complaints.isFetched;
 
   const counts = useMemo<NavigationCounts>(() => {
     const counts: NavigationCounts = {};
     if (admin) {
       counts.support = openSupport;
+      counts.complaints = newComplaints;
     } else if (store) {
       counts["store-messages"] = unreadMessages;
       counts["store-orders"] = newOrders;
@@ -103,7 +113,7 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
       counts.mail = unreadMail;
     }
     return counts;
-  }, [admin, store, unreadMessages, newOrders, pendingSales, unreadMail, openSupport]);
+  }, [admin, store, unreadMessages, newOrders, pendingSales, unreadMail, openSupport, newComplaints]);
 
   return { counts, ready };
 }

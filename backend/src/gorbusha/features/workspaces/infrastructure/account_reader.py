@@ -209,7 +209,7 @@ class AccountDirectory(AccountReader):
     ) -> tuple[AccountMember, ...]:
         """The active people of the account, oldest membership first."""
         rows = await session.execute(
-            select(Membership.user_id, Membership.job_title)
+            select(Membership.user_id, Membership.job_title, Membership.is_owner)
             .where(
                 Membership.org_id == org_id,
                 Membership.state == MembershipState.ACTIVE,
@@ -217,8 +217,24 @@ class AccountDirectory(AccountReader):
             .order_by(Membership.joined_at, Membership.id)
         )
         return tuple(
-            AccountMember(UUID(str(user_id)), JobTitle(str(title)))
-            for user_id, title in rows
+            AccountMember(UUID(str(user_id)), JobTitle(str(title)), bool(owner))
+            for user_id, title, owner in rows
+        )
+
+    async def members_for_operator(
+        self, session: AsyncSession, org_id: UUID
+    ) -> tuple[AccountMember, ...]:
+        """The account's active people for a moderation decision, across tenants."""
+        rows = await session.execute(
+            text(
+                "SELECT user_id, job_title, is_owner "
+                "FROM complaints_account_members(:org_id)"
+            ),
+            {"org_id": org_id},
+        )
+        return tuple(
+            AccountMember(UUID(str(user_id)), JobTitle(str(title)), bool(owner))
+            for user_id, title, owner in rows
         )
 
     async def all_accounts(self, session: AsyncSession) -> tuple[AccountFacts, ...]:

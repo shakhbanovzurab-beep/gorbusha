@@ -12,6 +12,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { ComplaintButton } from "@/features/complaints/ui/complaint-button";
 import { Link } from "@/lib/navigation";
 
 import type { StoreDirectoryItem } from "../domain/directory";
@@ -81,6 +82,7 @@ export function StoreDirectorySheet({
                   Написать
                 </Link>
               </Button>
+              <ComplaintButton targetType="store" targetId={store.id} targetName={store.name} />
               <SheetClose asChild>
                 <Button variant="outline">Закрыть</Button>
               </SheetClose>

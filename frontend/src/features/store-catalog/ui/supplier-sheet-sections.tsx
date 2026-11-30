@@ -9,6 +9,8 @@ import { initials, integer } from "@/features/store-portal/domain/format";
 import { Link } from "@/lib/navigation";
 
 import { SUPPLIER_STATUS_LABELS, SUPPLIER_STATUS_STYLE, type SupplierProfile } from "../domain/supplier";
+import { ComplaintButton } from "@/features/complaints/ui/complaint-button";
+
 import type { SupplierSheetProduct } from "./supplier-sheet";
 
 /** The partner's name, status, rating and city. */
@@ -135,7 +137,7 @@ export function SupplierProducts({ products }: { products: SupplierSheetProduct[
 }
 
 /** The two ways to move from the partner card to work with them. */
-export function SupplierActions({ supplierId }: { supplierId: string }) {
+export function SupplierActions({ supplierId, supplierName }: { supplierId: string; supplierName: string }) {
   return (
     <div className="sticky bottom-0 flex flex-wrap gap-2 border-t bg-background p-4">
       <Button asChild className="flex-1">
@@ -150,6 +152,7 @@ export function SupplierActions({ supplierId }: { supplierId: string }) {
           Написать
         </Link>
       </Button>
+      <ComplaintButton targetType="supplier" targetId={supplierId} targetName={supplierName} />
     </div>
   );
 }

@@ -33,7 +33,7 @@ export function SupplierSheet({
               <SupplierDetails supplier={supplier} />
               <SupplierProducts products={products} />
             </div>
-            <SupplierActions supplierId={supplier.id} />
+            <SupplierActions supplierId={supplier.id} supplierName={supplier.name} />
           </>
         ) : null}
       </SheetContent>

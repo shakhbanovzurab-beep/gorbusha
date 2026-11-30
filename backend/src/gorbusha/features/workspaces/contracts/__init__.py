@@ -45,6 +45,7 @@ from gorbusha.features.workspaces.domain.roles import WorkspaceRole
 __all__ = [
     "ACCESS_POLICY",
     "ACCOUNT_ACCESS",
+    "ACCOUNT_MODERATION",
     "ACCOUNT_READER",
     "AUDIT_LOG",
     "KNOWLEDGE_TRANSFER",
@@ -61,6 +62,7 @@ __all__ = [
     "AccountKind",
     "AccountMember",
     "AccountMembership",
+    "AccountModeration",
     "AccountReader",
     "AccountStatus",
     "ActiveMembership",
@@ -139,6 +141,7 @@ class AccountMember:
 
     user_id: UUID
     job_title: JobTitle
+    is_owner: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -274,8 +277,34 @@ class AccountReader(Protocol):
         """The active people of the account, oldest membership first."""
         ...
 
+    async def members_for_operator(
+        self, session: AsyncSession, org_id: UUID
+    ) -> tuple[AccountMember, ...]:
+        """The account's active people for a moderation decision, across tenants."""
+        ...
+
     async def all_accounts(self, session: AsyncSession) -> tuple[AccountFacts, ...]:
         """Every account of the home, for a platform-wide derived projection."""
+        ...
+
+
+class AccountModeration(Protocol):
+    """The operator's sanctions on one account: pause, block and their reversal."""
+
+    async def restrict(self, account_id: UUID, reason: str) -> None:
+        """Pause an active account temporarily."""
+        ...
+
+    async def reinstate(self, account_id: UUID, reason: str) -> None:
+        """Return a paused account to active."""
+        ...
+
+    async def block(self, account_id: UUID, reason: str) -> None:
+        """Freeze an active account."""
+        ...
+
+    async def unblock(self, account_id: UUID, reason: str) -> None:
+        """Return a blocked account to active."""
         ...
 
 
@@ -489,6 +518,7 @@ class SeatAllowance(Protocol):
 ACCESS_POLICY: Final = PortKey[AccessPolicy]("workspaces.access_policy")
 ACCOUNT_ACCESS: Final = PortKey[AccessPolicy]("workspaces.account_access")
 ACCOUNT_READER: Final = PortKey[AccountReader]("workspaces.account_reader")
+ACCOUNT_MODERATION: Final = PortKey[AccountModeration]("workspaces.account_moderation")
 PUBLIC_ACCOUNT_READER: Final = PortKey[PublicAccountReader]("workspaces.public_account_reader")
 STORE_DIRECTORY_READER: Final = PortKey[StoreDirectoryReader]("workspaces.store_directory_reader")
 MEMBERSHIP_READER: Final = PortKey[MembershipReader]("workspaces.membership_reader")
