@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { FileText, Film, Image, List, MapPin, MessageSquareText, Mic, Phone, PinOff } from "lucide-react";
+import { List, PinOff } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -10,25 +10,10 @@ import type { Message } from "../domain/types";
 import { previewOf } from "./format";
 
 function PinnedThumbnail({ message }: { message: Message }) {
-  const image = message.kind === "image" ? message.url : null;
-  const Icon =
-    message.kind === "image"
-      ? Image
-      : message.kind === "video" || message.kind === "videoNote"
-        ? Film
-        : message.kind === "document"
-          ? FileText
-          : message.kind === "location"
-            ? MapPin
-            : message.kind === "audio"
-              ? Mic
-              : message.kind === "call"
-                ? Phone
-                : MessageSquareText;
-
+  if (message.kind !== "image" || !message.url) return null;
   return (
-    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted text-muted-foreground">
-      {image ? <img src={image} alt="" className="size-full object-cover" /> : <Icon className="size-4" />}
+    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
+      <img src={message.url} alt="" className="size-full object-cover" />
     </span>
   );
 }

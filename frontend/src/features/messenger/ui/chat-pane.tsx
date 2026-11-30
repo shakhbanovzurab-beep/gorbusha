@@ -36,22 +36,20 @@ export function ChatPane({ chat, chats, onBack }: { chat: Chat; chats: Chat[]; o
   const [editing, setEditing] = useState<Message | null>(null);
   const [forwarding, setForwarding] = useState<Message[] | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
-  const [focusId, setFocusId] = useState<string | null>(null);
+  const [focus, setFocus] = useState<{ chatId: string; id: string; nonce: number } | null>(null);
 
   const pinnedKey = chat.pinnedMessageIds.join("|");
   useEffect(() => {
     if (pinnedKey) loadPinned(chat.id);
   }, [chat.id, pinnedKey, loadPinned]);
-  useEffect(() => setFocusId(null), [chat.id]);
-
+  useEffect(() => setFocus(null), [chat.id]);
   const pinnedMessages = chat.pinnedMessages;
-
   const jumpTo = async (message: Message) => {
+    setFocus({ chatId: chat.id, id: message.id, nonce: Date.now() });
     try {
       await focusMessage(chat.id, message);
-      setFocusId(null);
-      window.requestAnimationFrame(() => setFocusId(message.id));
     } catch {
+      setFocus(null);
       toast.error("Не удалось открыть закреплённое сообщение");
     }
   };
@@ -134,7 +132,9 @@ export function ChatPane({ chat, chats, onBack }: { chat: Chat; chats: Chat[]; o
         chat={chat}
         actions={actions}
         pinnedIds={chat.pinnedMessageIds}
-        focusId={focusId}
+        focusId={focus?.chatId === chat.id ? focus.id : null}
+        focusNonce={focus?.nonce}
+        onFocusDone={() => setFocus(null)}
         selectedIds={selectedIds}
         onToggleSelect={toggleSelected}
         onOpenMedia={setMedia}

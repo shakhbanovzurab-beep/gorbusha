@@ -11,6 +11,8 @@ export function MessageList({
   actions,
   pinnedIds,
   focusId,
+  focusNonce,
+  onFocusDone,
   selectedIds,
   onToggleSelect,
   onOpenMedia,
@@ -19,20 +21,37 @@ export function MessageList({
   actions: MessageActions;
   pinnedIds: readonly string[];
   focusId?: string | null;
+  focusNonce?: number;
+  onFocusDone?: () => void;
   selectedIds: Set<string> | null;
   onToggleSelect: (id: string) => void;
   onOpenMedia: (item: MediaItem) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const focusRef = useRef(focusId);
+  const lastChat = useRef(chat.id);
+  const atBottom = useRef(true);
+  const done = useRef(onFocusDone);
   const [highlight, setHighlight] = useState<string | null>(null);
   const selecting = selectedIds !== null;
+  done.current = onFocusDone;
 
   useEffect(() => {
-    if (focusId) return;
+    focusRef.current = focusId;
+  }, [focusId]);
+
+  useEffect(() => {
     const element = containerRef.current;
     if (!element) return;
-    element.scrollTop = element.scrollHeight;
-  }, [chat.id, chat.messages.length, focusId]);
+    const changed = lastChat.current !== chat.id;
+    lastChat.current = chat.id;
+    if (changed || atBottom.current) {
+      if (!focusRef.current || changed) {
+        element.scrollTop = element.scrollHeight;
+        atBottom.current = true;
+      }
+    }
+  }, [chat.id, chat.messages.length]);
 
   useEffect(() => {
     if (!focusId) {
@@ -45,13 +64,20 @@ export function MessageList({
     if (!target) return;
     target.scrollIntoView({ behavior: "smooth", block: "center" });
     setHighlight(focusId);
-    const timer = window.setTimeout(() => setHighlight(null), 1800);
+    const timer = window.setTimeout(() => {
+      setHighlight(null);
+      done.current?.();
+    }, 1800);
     return () => window.clearTimeout(timer);
-  }, [focusId, chat.messages.length]);
+  }, [focusId, focusNonce, chat.messages.length]);
 
   return (
     <div
       ref={containerRef}
+      onScroll={(event) => {
+        const element = event.currentTarget;
+        atBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
+      }}
       className="min-h-0 flex-1 overflow-y-auto bg-gradient-to-b from-muted/30 to-background px-3 py-4 sm:px-5"
     >
       <div className="flex min-h-full flex-col justify-end gap-1">
