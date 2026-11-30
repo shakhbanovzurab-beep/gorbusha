@@ -68,7 +68,8 @@ async def test_an_event_changes_and_cancels(homes: DatabaseAccess) -> None:
     start = datetime.now(UTC)
     made = await events.create(Home.RU, store, user, EventDraft("Old", start))
     moved = await events.update(
-        Home.RU, store, made.id, EventDraft("New", start + timedelta(days=1), display="background")
+        Home.RU, store, user, made.id,
+        EventDraft("New", start + timedelta(days=1), display="background"),
     )
     assert (moved.title, moved.display) == ("New", "background")
     await events.delete(Home.RU, store, made.id)

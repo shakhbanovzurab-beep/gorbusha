@@ -2979,7 +2979,7 @@ export interface paths {
         };
         /**
          * List Events
-         * @description Events overlapping [from, to), earliest first.
+         * @description Occurrences overlapping [from, to), earliest first.
          */
         get: operations["list_events_v1_calendar_events_get"];
         put?: never;
@@ -3001,7 +3001,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Get Event
+         * @description One event with its resolved platform link.
+         */
+        get: operations["get_event_v1_calendar_events__event_id__get"];
         put?: never;
         post?: never;
         /**
@@ -3016,6 +3020,94 @@ export interface paths {
          * @description Replace the event's fields.
          */
         patch: operations["change_event_v1_calendar_events__event_id__patch"];
+        trace?: never;
+    };
+    "/v1/calendar/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Categories
+         * @description The account's categories, in their order.
+         */
+        get: operations["list_categories_v1_calendar_categories_get"];
+        put?: never;
+        /**
+         * Create Category
+         * @description A new category; a repeated name is 409.
+         */
+        post: operations["create_category_v1_calendar_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/calendar/categories/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Category
+         * @description Delete a category; its events stay and keep their own colour.
+         */
+        delete: operations["delete_category_v1_calendar_categories__category_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Category
+         * @description Rename or recolour a category.
+         */
+        patch: operations["change_category_v1_calendar_categories__category_id__patch"];
+        trace?: never;
+    };
+    "/v1/calendar/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pending Reminders
+         * @description Reminders due now and not yet shown, earliest first.
+         */
+        get: operations["pending_reminders_v1_calendar_reminders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/calendar/reminders/{delivery_id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge Reminder
+         * @description Mark a reminder as shown so it is not delivered again.
+         */
+        post: operations["acknowledge_reminder_v1_calendar_reminders__delivery_id__ack_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/admin/plans": {
@@ -8337,6 +8429,40 @@ export interface components {
             count: number;
         };
         /**
+         * CategoryIn
+         * @description A category's name and colour.
+         */
+        CategoryIn: {
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+        };
+        /** CategoryOut */
+        CategoryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+            /** Position */
+            position: number;
+        };
+        /**
+         * CategoryPatch
+         * @description What to rename or recolour; absent fields stay as they are.
+         */
+        CategoryPatch: {
+            /** Name */
+            name?: string | null;
+            /** Color */
+            color?: string | null;
+        };
+        /**
          * ChallengeRequest
          * @description A challenge, for a new code.
          */
@@ -9771,6 +9897,36 @@ export interface components {
             display: string;
             /** Group Id */
             group_id?: string | null;
+            /** Color */
+            color?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /**
+             * Priority
+             * @default none
+             */
+            priority: string;
+            /** Reminders */
+            reminders?: number[];
+            recurrence?: components["schemas"]["RecurrenceIn"] | null;
+            /** Linked Type */
+            linked_type?: string | null;
+            /** Linked Id */
+            linked_id?: string | null;
+        };
+        /** EventLinkOut */
+        EventLinkOut: {
+            /** Type */
+            type: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
         };
         /** EventOut */
         EventOut: {
@@ -9779,6 +9935,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Occurrence Id */
+            occurrence_id: string;
+            /** Series Id */
+            series_id: string | null;
             /** Title */
             title: string;
             /** Description */
@@ -9796,6 +9956,24 @@ export interface components {
             display: string;
             /** Group Id */
             group_id: string | null;
+            /** Color */
+            color: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /** Category Color */
+            category_color: string | null;
+            /** Priority */
+            priority: string;
+            /** Reminders */
+            reminders: number[];
+            recurrence: components["schemas"]["RecurrenceOut"] | null;
+            /** Linked Type */
+            linked_type: string | null;
+            /** Linked Id */
+            linked_id: string | null;
+            link: components["schemas"]["EventLinkOut"] | null;
             /**
              * Created At
              * Format: date-time
@@ -14285,6 +14463,34 @@ export interface components {
         RecordingState: "starting" | "active" | "ending" | "complete" | "failed";
         Recurrence: components["schemas"]["DayRule"] | components["schemas"]["WeekRule"] | components["schemas"]["MonthRule"];
         /**
+         * RecurrenceIn
+         * @description How an event repeats.
+         */
+        RecurrenceIn: {
+            /** Frequency */
+            frequency: string;
+            /**
+             * Interval
+             * @default 1
+             */
+            interval: number;
+            /** Until */
+            until?: string | null;
+            /** Count */
+            count?: number | null;
+        };
+        /** RecurrenceOut */
+        RecurrenceOut: {
+            /** Frequency */
+            frequency: string;
+            /** Interval */
+            interval: number;
+            /** Until */
+            until: string | null;
+            /** Count */
+            count: number | null;
+        };
+        /**
          * RegisterBody
          * @description Ready uploads to turn into files, where to put them, and whether Leo uses them.
          */
@@ -14338,6 +14544,36 @@ export interface components {
             registration_id: string;
             /** Resend After Seconds */
             resend_after_seconds: number;
+        };
+        /**
+         * ReminderOut
+         * @description One reminder whose moment has come, with the event it belongs to.
+         */
+        ReminderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Minutes Before */
+            minutes_before: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
         };
         /**
          * ReplaceIn
@@ -24386,6 +24622,40 @@ export interface operations {
             };
         };
     };
+    get_event_v1_calendar_events__event_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     cancel_event_v1_calendar_events__event_id__delete: {
         parameters: {
             query?: never;
@@ -24444,6 +24714,208 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EventOut"];
                 };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_categories_v1_calendar_categories_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"][];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_category_v1_calendar_categories_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_category_v1_calendar_categories__category_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_category_v1_calendar_categories__category_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pending_reminders_v1_calendar_reminders_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderOut"][];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    acknowledge_reminder_v1_calendar_reminders__delivery_id__ack_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                delivery_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {

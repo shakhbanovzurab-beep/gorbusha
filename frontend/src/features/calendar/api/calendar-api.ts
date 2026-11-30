@@ -4,6 +4,9 @@ import type { components } from "@/lib/api/generated/schema";
 
 export type EventRow = components["schemas"]["EventOut"];
 export type EventBody = components["schemas"]["EventIn"];
+export type CategoryRow = components["schemas"]["CategoryOut"];
+export type CategoryBody = components["schemas"]["CategoryIn"];
+export type ReminderRow = components["schemas"]["ReminderOut"];
 
 const headers = () =>
   ({
@@ -16,6 +19,13 @@ export const calendarApi = {
       apiClient.GET("/v1/calendar/events", {
         headers: headers(),
         params: { query: { from: from.toISOString(), to: to.toISOString() } },
+      }),
+    ),
+  get: async (id: string): Promise<EventRow> =>
+    dataOf(
+      apiClient.GET("/v1/calendar/events/{event_id}", {
+        headers: headers(),
+        params: { path: { event_id: id } },
       }),
     ),
   create: async (body: EventBody): Promise<EventRow> =>
@@ -33,6 +43,36 @@ export const calendarApi = {
       apiClient.DELETE("/v1/calendar/events/{event_id}", {
         headers: headers(),
         params: { path: { event_id: id } },
+      }),
+    );
+  },
+  categories: async (): Promise<CategoryRow[]> =>
+    dataOf(apiClient.GET("/v1/calendar/categories", { headers: headers() })),
+  createCategory: async (body: CategoryBody): Promise<CategoryRow> =>
+    dataOf(apiClient.POST("/v1/calendar/categories", { headers: headers(), body })),
+  updateCategory: async (id: string, body: Partial<CategoryBody>): Promise<CategoryRow> =>
+    dataOf(
+      apiClient.PATCH("/v1/calendar/categories/{category_id}", {
+        headers: headers(),
+        params: { path: { category_id: id } },
+        body,
+      }),
+    ),
+  removeCategory: async (id: string): Promise<void> => {
+    await dataOf(
+      apiClient.DELETE("/v1/calendar/categories/{category_id}", {
+        headers: headers(),
+        params: { path: { category_id: id } },
+      }),
+    );
+  },
+  reminders: async (): Promise<ReminderRow[]> =>
+    dataOf(apiClient.GET("/v1/calendar/reminders", { headers: headers() })),
+  ackReminder: async (id: string): Promise<void> => {
+    await dataOf(
+      apiClient.POST("/v1/calendar/reminders/{delivery_id}/ack", {
+        headers: headers(),
+        params: { path: { delivery_id: id } },
       }),
     );
   },

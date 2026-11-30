@@ -9,8 +9,9 @@ import { useTranslations } from "use-intl";
 
 import { apiErrorDescription } from "@/lib/api/error-description";
 
-import { calendarApi, type EventBody, type EventRow } from "../api/calendar-api";
-import { type CalendarEvent, type EventSlot, shiftEvent } from "../domain/calendar-event";
+import { calendarApi, type CategoryRow } from "../api/calendar-api";
+import { type CalendarEvent, type EventDraft, type EventSlot, shiftEvent } from "../domain/calendar-event";
+import { bodyOf, draftOf, eventOf } from "./event-map";
 import { useEventWhen } from "./use-event-when";
 
 type EventNameRequest = {
@@ -20,9 +21,12 @@ type EventNameRequest = {
   onSubmit: (name: string) => void;
 };
 
-const listKey = ["calendar", "events"] as const;
+export type EventEditor = { draft: EventDraft; seriesId?: string };
 
-/** The calendar's events from the account API, with the actions its menus offer. */
+const listKey = ["calendar", "events"] as const;
+const categoriesKey = ["calendar", "categories"] as const;
+
+/** The calendar's events, categories, form state and the actions its menus offer. */
 export function useCalendarEvents() {
   const t = useTranslations("calendar");
   const common = useTranslations("common");
@@ -31,36 +35,61 @@ export function useCalendarEvents() {
   const now = new Date();
   const from = new Date(now.getFullYear() - 1, 0, 1);
   const to = new Date(now.getFullYear() + 2, 0, 1);
-  const query = useQuery({
-    queryKey: listKey,
-    queryFn: () => calendarApi.list(from, to),
-  });
-  const events = (query.data ?? []).map(eventOf);
+  const query = useQuery({ queryKey: listKey, queryFn: () => calendarApi.list(from, to) });
+  const categoriesQuery = useQuery({ queryKey: categoriesKey, queryFn: calendarApi.categories });
+  const events = (query.data ?? []).map((row) => eventOf(row));
+  const categories: CategoryRow[] = categoriesQuery.data ?? [];
   const [nameRequest, setNameRequest] = useState<EventNameRequest | null>(null);
+  const [editor, setEditor] = useState<EventEditor | null>(null);
+  const [detail, setDetail] = useState<CalendarEvent | null>(null);
 
   const fail = (error: unknown) => toast.error(t("saveFailed"), { description: apiErrorDescription(error) });
   const refresh = () => void client.invalidateQueries({ queryKey: listKey });
 
-  const save = (event: CalendarEvent) => {
-    void calendarApi.update(event.id, bodyOf(event)).then(refresh, fail);
+  const save = (draft: EventDraft, seriesId?: string): Promise<void> => {
+    const request = seriesId
+      ? calendarApi.update(seriesId, bodyOf(draft))
+      : calendarApi.create(bodyOf(draft));
+    return request.then(
+      () => {
+        setEditor(null);
+        refresh();
+        toast.success(t(seriesId ? "updated" : "created"));
+      },
+      (error: unknown) => {
+        fail(error);
+        throw error;
+      },
+    );
   };
   const find = (id: string) => events.find((event) => event.id === id);
   const update = (id: string, patch: (event: CalendarEvent) => Partial<CalendarEvent>) => {
     const event = find(id);
     if (!event) return;
-    save({ ...event, ...patch(event) });
+    const changed = { ...event, ...patch(event) };
+    void calendarApi.update(event.seriesId ?? event.id, bodyOf(draftOf(changed))).then(refresh, fail);
+  };
+  const open = (event: CalendarEvent) => {
+    setDetail(event);
+    void calendarApi
+      .get(event.seriesId ?? event.id)
+      .then((row) => setDetail(eventOf(row, event)))
+      .catch(() => undefined);
   };
 
   const actions = {
+    open,
+    edit: (event: CalendarEvent) => {
+      setDetail(null);
+      setEditor({ draft: draftOf(event), seriesId: event.seriesId });
+    },
     rename: (id: string) => {
       const event = find(id);
       if (!event) return;
       setNameRequest({
-        title: t("renameTitle"),
-        initial: event.title,
-        submitLabel: common("actions.rename"),
+        title: t("renameTitle"), initial: event.title, submitLabel: common("actions.rename"),
         onSubmit: (title) => update(id, () => ({ title })),
-      });
+      });  // fmt: skip
     },
     reschedule: (id: string, days: number) => update(id, (event) => shiftEvent(event, days)),
     moveToToday: (id: string) =>
@@ -69,13 +98,13 @@ export function useCalendarEvents() {
       const event = find(id);
       if (!event) return;
       void calendarApi
-        .create(bodyOf({ ...event, id: "", title: t("copyName", { title: event.title }) }))
+        .create(bodyOf({ ...draftOf(event), title: t("copyName", { title: event.title }) }))
         .then(refresh, fail);
     },
     copyDetails: (id: string) => {
       const event = find(id);
       if (!event) return;
-      const details = t("details", { title: event.title, when: when.short(event.start, event.allDay) });
+      const details = t("copyText", { title: event.title, when: when.short(event.start, event.allDay) });
       navigator.clipboard.writeText(details).then(
         () => toast.success(t("detailsCopied")),
         () => toast.error(t("detailsCopyFailed")),
@@ -84,57 +113,48 @@ export function useCalendarEvents() {
     remove: (id: string) => {
       const event = find(id);
       if (!event) return;
-      void calendarApi.remove(id).then(refresh, fail);
+      void calendarApi.remove(event.seriesId ?? event.id).then(() => {
+        setDetail(null);
+        refresh();
+      }, fail);
       toast(t("deleted", { title: event.title }), {
         action: {
           label: common("actions.undo"),
-          onClick: () => {
-            void calendarApi.create(bodyOf(event)).then(refresh, fail);
-          },
+          onClick: () => void calendarApi.create(bodyOf(draftOf(event))).then(refresh, fail),
         },
       });
     },
-    add: ({ date, allDay }: EventSlot) =>
-      setNameRequest({
-        title: t("newTitle", { when: when.short(date, allDay) }),
-        initial: "",
-        submitLabel: t("addEvent"),
-        onSubmit: (title) => {
-          const draft: Omit<CalendarEvent, "id"> = allDay
-            ? { title, start: startOfDay(date), allDay: true }
-            : { title, start: date, end: addHours(date, 1) };
-          void calendarApi.create(bodyOf({ ...draft, id: "" })).then(refresh, fail);
+    add: ({ date, end, allDay }: EventSlot) =>
+      setEditor({
+        draft: {
+          title: "", description: "", start: allDay ? startOfDay(date) : date,
+          end: allDay ? undefined : (end ?? addHours(date, 1)), allDay, priority: "none",
+          reminders: [], recurrence: null, color: null, categoryId: null,
+          linkedType: null, linkedId: null,
         },
-      }),
+      }),  // fmt: skip
     applyChange: (id: string, { start, end, allDay }: { start: Date | null; end: Date | null; allDay: boolean }) => {
       if (start) update(id, () => ({ start, end: end ?? undefined, allDay }));
     },
+    createCategory: (name: string, color: string) =>
+      calendarApi.createCategory({ name, color }).then((row) => {
+        void client.invalidateQueries({ queryKey: categoriesKey });
+        return row;
+      }),
   };
 
-  return { events, find, actions, nameRequest, closeNameDialog: () => setNameRequest(null) };
-}
-
-function eventOf(row: EventRow): CalendarEvent {
   return {
-    id: row.id,
-    title: row.title,
-    start: new Date(row.starts_at),
-    end: row.ends_at ? new Date(row.ends_at) : undefined,
-    allDay: row.all_day,
-    groupId: row.group_id ?? undefined,
-    display: row.display,
-  };
-}
-
-function bodyOf(event: CalendarEvent): EventBody {
-  return {
-    title: event.title,
-    starts_at: event.start.toISOString(),
-    ends_at: event.end ? event.end.toISOString() : null,
-    all_day: event.allDay ?? false,
-    description: "",
-    display: event.display === "background" ? "background" : "auto",
-    group_id: event.groupId ?? null,
+    events,
+    categories,
+    find,
+    actions,
+    editor,
+    detail,
+    save,
+    closeEditor: () => setEditor(null),
+    closeDetail: () => setDetail(null),
+    nameRequest,
+    closeNameDialog: () => setNameRequest(null),
   };
 }
 

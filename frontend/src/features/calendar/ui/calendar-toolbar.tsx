@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import type { CalendarController } from "@fullcalendar/react";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -10,9 +8,8 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+import type { CalendarCategory } from "../domain/calendar-event";
 import { VIEWS } from "./calendar-views";
-
-const CALENDARS = ["all", "work", "personal", "team", "focus"] as const;
 
 type CalendarToolbarProps = {
   controller: CalendarController;
@@ -20,13 +17,24 @@ type CalendarToolbarProps = {
   title: string;
   days: number;
   eventCount: number;
+  categories: CalendarCategory[];
+  category: string;
+  onCategoryChange: (category: string) => void;
   onAdd: () => void;
 };
 
-/** The period on show with its counts, then the calendar filter, navigation, view switch and "Add event". */
-export function CalendarToolbar({ controller, title, days, eventCount, onAdd }: CalendarToolbarProps) {
+/** The period on show with its counts, then the category filter, navigation, view switch and "Add event". */
+export function CalendarToolbar({
+  controller,
+  title,
+  days,
+  eventCount,
+  categories,
+  category,
+  onCategoryChange,
+  onAdd,
+}: CalendarToolbarProps) {
   const t = useTranslations("calendar");
-  const [selectedCalendar, setSelectedCalendar] = useState<string>(CALENDARS[0]);
 
   return (
     <div className="flex flex-col gap-4 border-b bg-sidebar p-4 text-sidebar-foreground lg:flex-row lg:items-center lg:justify-between">
@@ -36,16 +44,18 @@ export function CalendarToolbar({ controller, title, days, eventCount, onAdd }: 
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Select value={selectedCalendar} onValueChange={setSelectedCalendar}>
+        <Select value={category} onValueChange={onCategoryChange}>
           <SelectTrigger className="w-full sm:w-44" aria-label={t("calendars.label")}>
             <CalendarIcon />
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper">
             <SelectGroup>
-              {CALENDARS.map((key) => (
-                <SelectItem key={key} value={key}>
-                  {t(`calendars.${key}`)}
+              <SelectItem value="all">{t("calendars.all")}</SelectItem>
+              {categories.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  <span className="size-2 rounded-full" style={{ backgroundColor: item.color }} />
+                  {item.name}
                 </SelectItem>
               ))}
             </SelectGroup>
