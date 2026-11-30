@@ -250,8 +250,6 @@ async def test_the_supplier_head_sets_the_minimum_order(homes: DatabaseAccess) -
             select(Membership.org_id).where(Membership.id == owner_membership)
         )
     assert org is not None
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner, org)) as session:
-        session.add(SupplierProfile(org_id=org, min_order=0))
     account = await services(homes).change_min_order(principal(owner), None, 50_000)
     assert account.supplier is not None
     assert account.supplier.min_order == 50_000

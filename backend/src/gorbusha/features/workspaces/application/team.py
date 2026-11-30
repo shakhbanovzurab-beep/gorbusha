@@ -159,8 +159,14 @@ class Team:
         async with self._transactions.begin(scope) as session:
             profile = await session.get(SupplierProfile, membership.org_id, with_for_update=True)
             if profile is None:
-                raise AppError("supplier_profile_not_found", HTTPStatus.NOT_FOUND)
-            profile.min_order = max(0, min_order)
+                # A supplier made before the profile row existed gets it on the first save.
+                profile = SupplierProfile(
+                    org_id=membership.org_id, min_order=max(0, min_order)
+                )
+                session.add(profile)
+            else:
+                profile.min_order = max(0, min_order)
+            await session.flush()
             account = await self._ports.get(ACCOUNT_READER).account(
                 session, membership.org_id
             )
