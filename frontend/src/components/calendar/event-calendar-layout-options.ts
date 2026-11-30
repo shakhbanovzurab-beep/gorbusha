@@ -1,18 +1,15 @@
 // Оформление дорожек, списка дней, месяцев, таблиц и служебных элементов.
 import type { CalendarOptions } from '@fullcalendar/react'
 import { cn } from "cn"
-import { bleedGridCell, bleedGridColumn, xxsTextClass } from './event-calendar-classes'
+import { xxsTextClass } from './event-calendar-classes'
 
 export const layoutOptions: CalendarOptions = {
-    dayLaneDidMount: ({ el }) => bleedGridCell(el),
-    slotLaneDidMount: ({ el }) => bleedGridColumn(el),
-
     /* Lane
     ----------------------------------------------------------------------------------------- */
 
     dayLaneClass: (info) => cn(
-        'border border-foreground/10 border-b! border-e!',
-        info.isMajor && 'border-foreground/10',
+        'border',
+        info.isMajor && 'border-foreground/20',
         info.isDisabled && 'bg-foreground/3',
       ),
     dayLaneInnerClass: (info) => (
@@ -21,7 +18,7 @@ export const layoutOptions: CalendarOptions = {
           : info.isNarrow ? 'mx-px' : 'mx-0.5'
       ),
     slotLaneClass: (info) => cn(
-        'border border-foreground/10 border-b! border-e!',
+        'border',
         info.isMinor && 'border-dotted',
       ),
 

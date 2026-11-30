@@ -1,19 +1,16 @@
 // Оформление заголовков и ячеек дней и всплывающего окна дня.
 import type { CalendarOptions } from '@fullcalendar/react'
 import { cn } from "cn"
-import { bleedGridCell, xxsTextClass } from './event-calendar-classes'
+import { xxsTextClass } from './event-calendar-classes'
 
 export const dayOptions: CalendarOptions = {
-    dayHeaderDidMount: ({ el }) => bleedGridCell(el),
-    dayCellDidMount: ({ el }) => bleedGridCell(el),
-
     /* Day Header
     ----------------------------------------------------------------------------------------- */
 
     dayHeaderClass: (info) => cn(
-        'justify-center border-e border-foreground/10 border-e!',
+        'justify-center',
         info.inPopover ? 'border-b bg-foreground/5' :
-          info.isMajor && 'border border-foreground/10 border-b! border-e!',
+          info.isMajor && 'border border-foreground/20',
       ),
     dayHeaderInnerClass: (info) => cn(
         'flex flex-row items-center',
@@ -58,7 +55,8 @@ export const dayOptions: CalendarOptions = {
     ----------------------------------------------------------------------------------------- */
 
     dayCellClass: (info) => cn(
-        'border border-foreground/10 border-b! border-e!',
+        'border',
+        info.isMajor && 'border-foreground/20',
       ),
     dayCellTopClass: (info) => cn(
         info.isNarrow ? 'min-h-0.5' : 'min-h-1',

@@ -12,68 +12,6 @@ export const blockTouchResizerClass = 'absolute size-2 border border-(--fc-event
 export const rowTouchResizerClass = `${blockTouchResizerClass} top-1/2 -mt-1`
 export const columnTouchResizerClass = `${blockTouchResizerClass} left-1/2 -ml-1`
 
-const GRID_LINE = 'color-mix(in oklab, var(--foreground) 9%, transparent)'
-const BLEED = 10
-const LINE = 'data-calendar-grid-line'
-
-function add(el: HTMLElement, kind: string, style: Partial<CSSStyleDeclaration>) {
-  if (el.querySelector(`[${LINE}="${kind}"]`)) return
-  if (getComputedStyle(el).position === 'static') el.style.position = 'relative'
-  const span = document.createElement('span')
-  span.setAttribute(LINE, kind)
-  span.setAttribute('aria-hidden', 'true')
-  Object.assign(span.style, {
-    position: 'absolute',
-    pointerEvents: 'none',
-    background: GRID_LINE,
-    zIndex: '1',
-    ...style,
-  })
-  el.appendChild(span)
-}
-
-function hasNextDayRow(el: HTMLElement): boolean {
-  let row = el.closest('[role="row"]')?.nextElementSibling
-  while (row) {
-    if (row.querySelector('[data-date]')) return true
-    row = row.nextElementSibling
-  }
-  return false
-}
-
-/** A hairline at the start of a column, running a little past the cell above and below. */
-export const bleedGridColumn = (el: HTMLElement, first = false) => {
-  const rtl = getComputedStyle(el).direction === 'rtl'
-  el.style.setProperty('border-inline-start', '0', 'important')
-  el.style.setProperty('border-inline-end', '0', 'important')
-  el.style.setProperty('overflow', 'visible', 'important')
-  if (!first) {
-    add(el, 'column', {
-      [rtl ? 'right' : 'left']: '0',
-      top: `-${BLEED}px`,
-      bottom: `-${BLEED}px`,
-      width: '1px',
-    })
-  }
-}
-
-/** Row and column hairlines that run past the calendar on every side; no outer frame. */
-export const bleedGridCell = (el: HTMLElement) => {
-  const first = !el.previousElementSibling
-  bleedGridColumn(el, first)
-  el.style.setProperty('border', '0', 'important')
-  const header = el.getAttribute('role') === 'columnheader'
-  if (header || hasNextDayRow(el)) {
-    add(el, 'row', {
-      left: `-${BLEED}px`,
-      right: `-${BLEED}px`,
-      bottom: '0',
-      height: '1px',
-    })
-  }
-}
-
-
 export const tallDayCellBottomClass = 'min-h-3'
 export const getShortDayCellBottomClass = (info: DayCellInfo) => cn(
   !info.isNarrow && 'min-h-0.5'
