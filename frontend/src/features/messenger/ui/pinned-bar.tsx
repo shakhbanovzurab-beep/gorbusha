@@ -72,7 +72,7 @@ export function PinnedBar({
             Закреплённое сообщение
             {messages.length > 1 ? ` · ${active + 1}/${messages.length}` : ""}
           </span>
-          <span className="block truncate text-muted-foreground text-sm" dir="auto">
+          <span className="block truncate text-foreground text-sm" dir="auto">
             {previewOf(current)}
           </span>
         </span>
@@ -110,7 +110,7 @@ export function PinnedBar({
                     <span className="block font-medium text-[11px] text-muted-foreground">
                       Закреплённое сообщение #{index + 1}
                     </span>
-                    <span className="block truncate text-sm" dir="auto">
+                    <span className="block truncate text-foreground text-sm" dir="auto">
                       {previewOf(message)}
                     </span>
                   </span>
