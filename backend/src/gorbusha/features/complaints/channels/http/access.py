@@ -35,9 +35,7 @@ class ComplaintAccess:
 ComplaintDependency = Callable[..., Awaitable[ComplaintAccess]]
 
 
-def require_complaints(
-    transactions: HomeTransactions, ports: PortDirectory
-) -> ComplaintDependency:
+def require_complaints(transactions: HomeTransactions, ports: PortDirectory) -> ComplaintDependency:
     """The account with the cabinet right; suppliers and stores both may complain."""
     person_dependency = bearer_principal(ports)
     portal_role_header = Annotated[str | None, Header(alias="X-Portal-Role")]

@@ -48,8 +48,7 @@ class TaskDraftArgs(Strict):
     column_id: UUID | None = Field(
         default=None,
         description=(
-            "The column on the named board; null puts the task in the board's first todo "
-            "column."
+            "The column on the named board; null puts the task in the board's first todo column."
         ),
     )
 

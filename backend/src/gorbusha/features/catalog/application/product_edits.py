@@ -216,8 +216,7 @@ async def preferred_list(
         raise AppError("price_list_has_no_offer", HTTPStatus.UNPROCESSABLE_CONTENT)
     chosen_place = "none" if place is None or str(place).strip() == "" else str(place).strip()
     keys = {
-        stored_place_key(offer.place_kind, offer.place_code, offer.place_emoji)
-        for offer in offers
+        stored_place_key(offer.place_kind, offer.place_code, offer.place_emoji) for offer in offers
     }
     if chosen_place not in keys:
         raise AppError("price_list_has_no_offer", HTTPStatus.UNPROCESSABLE_CONTENT)

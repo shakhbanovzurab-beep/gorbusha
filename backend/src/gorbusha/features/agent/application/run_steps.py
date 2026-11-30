@@ -247,4 +247,3 @@ class RunSteps:
             message = "раунд хода до его контекста"
             raise RuntimeError(message)
         return self._request
-

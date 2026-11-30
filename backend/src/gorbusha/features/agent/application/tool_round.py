@@ -29,6 +29,7 @@ from pydantic import BaseModel, JsonValue
 
 from gorbusha.core.agent_tools.arguments import parse_arguments
 from gorbusha.core.agent_tools.bindings import ReadTool
+from gorbusha.core.agent_tools.client import DASHBOARD, SQL
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolError, ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.sources import ArtifactKind, ArtifactRef
@@ -50,7 +51,6 @@ from gorbusha.features.agent.application.tool_registry import OfferedTool, waits
 from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
 from gorbusha.features.agent.domain.budgets import CALLS_PER_ROUND, estimate_tokens
 from gorbusha.features.agent.domain.charts import SPEC_FIELD
-from gorbusha.features.agent.domain.client_tools import DASHBOARD, SQL
 from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET, NAVIGATE
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 from gorbusha.features.agent.domain.stream import EventKind

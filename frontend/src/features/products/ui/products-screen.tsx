@@ -52,16 +52,10 @@ export function ProductsScreen() {
 
   const params = useSearchParams();
   const router = useRouter();
-  const requestedTab = tabOf(params.get("tab"));
-  const [tab, setTab] = useState<TabValue>(() => requestedTab ?? "catalog");
+  const tab = tabOf(params.get("tab")) ?? "catalog";
   const [uploading, setUploading] = useState(false);
 
-  useEffect(() => {
-    if (requestedTab !== null) setTab(requestedTab);
-  }, [requestedTab]);
-
   const changeTab = (value: TabValue) => {
-    setTab(value);
     const next = new URLSearchParams(params);
     next.set("tab", value);
     router.replace(`/app/products?${next.toString()}`, { scroll: false });

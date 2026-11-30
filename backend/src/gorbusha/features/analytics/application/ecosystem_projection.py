@@ -106,7 +106,7 @@ class EcosystemProjector:
                 session, supplier_ids
             )
             drafts = await self._ports.get(ORDERS_ANALYTICS).draft_counts(session, store_ids)
-        return _home(_Sources(day, accounts, orders, market, products, drafts))
+        return _home(_Sources(day, accounts, orders, market, products, drafts), self._business)
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,10 +121,10 @@ class _Sources:
     drafts: Mapping[UUID, int]
 
 
-def _home(sources: _Sources) -> HomeEcosystem:
+def _home(sources: _Sources, business: BusinessCalendar) -> HomeEcosystem:
     metrics = HomeEcosystem()
     by_id = {row.org_id: row for row in sources.accounts}
-    _count_accounts(metrics, sources.accounts, sources.day)
+    _count_accounts(metrics, sources.accounts, sources.day, business)
     _catalog(metrics, sources.market)
     metrics.drafts = sum(sources.drafts.values())
     for order in sources.orders:
@@ -136,20 +136,25 @@ def _home(sources: _Sources) -> HomeEcosystem:
     return metrics
 
 
-def _count_accounts(metrics: HomeEcosystem, accounts: Sequence[AccountFacts], day: date) -> None:
+def _count_accounts(
+    metrics: HomeEcosystem,
+    accounts: Sequence[AccountFacts],
+    day: date,
+    business: BusinessCalendar,
+) -> None:
     stores = [row for row in accounts if row.kind is AccountKind.STORE]
     suppliers = [row for row in accounts if row.kind is AccountKind.SUPPLIER]
     metrics.stores = len(stores)
     metrics.suppliers = len(suppliers)
-    metrics.new_stores = sum(1 for row in stores if _created_on(row, day))
+    metrics.new_stores = sum(1 for row in stores if _created_on(row, day, business))
     metrics.active_stores = sum(1 for row in stores if row.status is AccountStatus.ACTIVE)
     metrics.paused_stores = sum(1 for row in stores if row.status is AccountStatus.PAUSED)
     metrics.pending_stores = sum(1 for row in stores if row.status is AccountStatus.PENDING)
     metrics.verified_suppliers = sum(1 for row in suppliers if _verified(row))
 
 
-def _created_on(account: AccountFacts, day: date) -> bool:
-    return account.created_at is not None and account.created_at.astimezone(UTC).date() == day
+def _created_on(account: AccountFacts, day: date, business: BusinessCalendar) -> bool:
+    return account.created_at is not None and business.date_of(account.created_at) == day
 
 
 def _verified(account: AccountFacts) -> bool:

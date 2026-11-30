@@ -9,6 +9,7 @@ run's end adds the tool order and the answer's hash.
 import hashlib
 
 import structlog
+from pydantic import JsonValue
 
 from gorbusha.core.ai.calls import ModelRoute
 from gorbusha.core.ai.requests import ChatRequest, ImagePart, Role, TextPart
@@ -29,44 +30,17 @@ def record_manifest(
 ) -> None:
     """Fix the run's conditions; same inputs and state give the same record."""
     terms = {} if payload.determinism is None else payload.determinism.model_dump(mode="json")
-    system = request.messages[0] if request.messages else None
-    prompt = (
-        "".join(part.text for part in system.parts if isinstance(part, TextPart))
-        if system is not None and system.role is Role.SYSTEM
-        else ""
-    )
-    memory = work.determinism.get("memory")
-    if not isinstance(memory, dict):
-        memory = {"on": None, "recalled": False}
-    generation = {
-        "temperature": request.temperature,
-        "max_tokens": request.max_output_tokens,
-        "seed": request.seed,
-        "reasoning": None if request.reasoning is None else request.reasoning.value,
-    }
-    model = {
-        "primary": None if route is None else route.primary.model,
-        "fallbacks": [] if route is None else [item.model for item in route.fallbacks],
-        "standard": (
-            None
-            if route is None or route.standard is None
-            else route.standard.model
-        ),
-        "requested_temperature": (
-            None if payload.route is None else payload.route.requested_temperature
-        ),
-    }
     controlled_mode = bool(terms.get("controlled", True))
     work.determinism = controlled.manifest(
         terms,
-        prompt_sha256=controlled.text_digest(prompt),
+        prompt_sha256=controlled.text_digest(_prompt(request)),
         context_sha256=request_digest(request),
         tools_sha256=controlled.tool_fingerprint(offer.schemas()),
         routing=offer.routing(),
-        memory=memory,
-        request=generation,
+        memory=_memory(work),
+        request=_generation(request),
     ) | {
-        "model": model,
+        "model": _model(route, payload),
         "judges": {
             "router": "rule" if controlled_mode else "bound",
             "effort": "rule" if controlled_mode else "bound",
@@ -81,6 +55,40 @@ def record_manifest(
         tools_sha256=work.determinism.get("tools_sha256"),
         routing=work.determinism.get("routing"),
     )
+
+
+def _prompt(request: ChatRequest) -> str:
+    system = request.messages[0] if request.messages else None
+    if system is None or system.role is not Role.SYSTEM:
+        return ""
+    return "".join(part.text for part in system.parts if isinstance(part, TextPart))
+
+
+def _memory(work: RunWork) -> dict[str, JsonValue]:
+    memory = work.determinism.get("memory")
+    if isinstance(memory, dict):
+        return memory
+    return {"on": None, "recalled": False}
+
+
+def _generation(request: ChatRequest) -> dict[str, object]:
+    return {
+        "temperature": request.temperature,
+        "max_tokens": request.max_output_tokens,
+        "seed": request.seed,
+        "reasoning": None if request.reasoning is None else request.reasoning.value,
+    }
+
+
+def _model(route: ModelRoute | None, payload: TurnPayload) -> dict[str, object]:
+    return {
+        "primary": None if route is None else route.primary.model,
+        "fallbacks": [] if route is None else [item.model for item in route.fallbacks],
+        "standard": None if route is None or route.standard is None else route.standard.model,
+        "requested_temperature": (
+            None if payload.route is None else payload.route.requested_temperature
+        ),
+    }
 
 
 def request_digest(request: ChatRequest) -> str:

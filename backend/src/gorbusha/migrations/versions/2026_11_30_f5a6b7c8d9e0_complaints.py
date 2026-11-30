@@ -70,9 +70,8 @@ def moment(name: str, *, default_now: bool = False, nullable: bool = False) -> s
     )
 
 
-@runs_in(applies_to)
-def upgrade(scope: MigrationScope) -> None:
-    """Create the complaints tables, their sequence and the operator policy."""
+def _complaints_table() -> None:
+    """The complaint rows, their indexes and the one open complaint per target."""
     op.create_table(
         "complaints",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -111,6 +110,10 @@ def upgrade(scope: MigrationScope) -> None:
         unique=True,
         postgresql_where=sa.text("status NOT IN ('rejected', 'closed')"),
     )
+
+
+def _attachments_table() -> None:
+    """The files attached to a complaint."""
     op.create_table(
         "complaint_attachments",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -137,9 +140,11 @@ def upgrade(scope: MigrationScope) -> None:
         ),
         check("complaint_attachments", "length(object_key) BETWEEN 1 AND 1024", "key_length"),
     )
-    op.create_index(
-        "ix_complaint_attachments_complaint", "complaint_attachments", ["complaint_id"]
-    )
+    op.create_index("ix_complaint_attachments_complaint", "complaint_attachments", ["complaint_id"])
+
+
+def _events_table() -> None:
+    """The complaint's append-only processing history."""
     op.create_table(
         "complaint_events",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -164,6 +169,10 @@ def upgrade(scope: MigrationScope) -> None:
     op.create_index(
         "ix_complaint_events_complaint", "complaint_events", ["complaint_id", "created_at"]
     )
+
+
+def _policies(scope: MigrationScope) -> None:
+    """Company isolation, the operator policy, the sequence and the members function."""
     for table in TABLES:
         enable_company_isolation(table, "account_id")
         run_ddl(
@@ -174,14 +183,19 @@ def upgrade(scope: MigrationScope) -> None:
         )
         grant_to_application(scope, table, APPLICATION_WRITES)
         grant_to_sweeper(table, ("SELECT",))
-    op.execute(
-        sa.text("CREATE SEQUENCE complaint_number_seq START WITH 1 INCREMENT BY 1 NO CYCLE")
-    )
+    op.execute(sa.text("CREATE SEQUENCE complaint_number_seq START WITH 1 INCREMENT BY 1 NO CYCLE"))
     run_ddl(GRANT_SEQUENCE, sequence="complaint_number_seq", role=scope.application_role)
     op.execute(sa.text(MEMBERS_FUNCTION))
-    open_function(
-        "complaints_account_members", ("uuid",), (scope.application_role,)
-    )
+    open_function("complaints_account_members", ("uuid",), (scope.application_role,))
+
+
+@runs_in(applies_to)
+def upgrade(scope: MigrationScope) -> None:
+    """Create the complaints tables, their sequence and the operator policy."""
+    _complaints_table()
+    _attachments_table()
+    _events_table()
+    _policies(scope)
 
 
 @runs_in(applies_to)

@@ -204,9 +204,7 @@ class AccountDirectory(AccountReader):
             account, cast("SupplierProfile | None", supplier), cast("StoreProfile | None", store)
         )
 
-    async def members(
-        self, session: AsyncSession, org_id: UUID
-    ) -> tuple[AccountMember, ...]:
+    async def members(self, session: AsyncSession, org_id: UUID) -> tuple[AccountMember, ...]:
         """The active people of the account, oldest membership first."""
         rows = await session.execute(
             select(Membership.user_id, Membership.job_title, Membership.is_owner)
@@ -226,10 +224,7 @@ class AccountDirectory(AccountReader):
     ) -> tuple[AccountMember, ...]:
         """The account's active people for a moderation decision, across tenants."""
         rows = await session.execute(
-            text(
-                "SELECT user_id, job_title, is_owner "
-                "FROM complaints_account_members(:org_id)"
-            ),
+            text("SELECT user_id, job_title, is_owner FROM complaints_account_members(:org_id)"),
             {"org_id": org_id},
         )
         return tuple(

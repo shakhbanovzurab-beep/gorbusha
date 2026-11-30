@@ -57,9 +57,7 @@ class CalendarCategories:
         if rows:
             return tuple(_facts(row) for row in rows)
         try:
-            async with self._transactions.begin(
-                TenancyScope(home, org_id=account_id)
-            ) as session:
+            async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
                 taken = await session.scalar(
                     select(func.count())
                     .select_from(CalendarCategory)
@@ -90,9 +88,7 @@ class CalendarCategories:
             )
         return tuple(_facts(row) for row in rows)
 
-    async def create(
-        self, home: Home, account_id: UUID, name: str, color: str
-    ) -> CategoryFacts:
+    async def create(self, home: Home, account_id: UUID, name: str, color: str) -> CategoryFacts:
         """A new category; a repeated name in the account is 409."""
         clean, shade = _checked(name, color)
         try:
@@ -152,9 +148,7 @@ def _checked(name: str, color: str) -> tuple[str, str]:
     return clean, color
 
 
-async def _own(
-    session: AsyncSession, account_id: UUID, category_id: UUID
-) -> CalendarCategory:
+async def _own(session: AsyncSession, account_id: UUID, category_id: UUID) -> CalendarCategory:
     row = await session.get(CalendarCategory, category_id, with_for_update=True)
     if row is None or row.account_id != account_id:
         raise AppError("calendar_category_not_found", HTTPStatus.NOT_FOUND)

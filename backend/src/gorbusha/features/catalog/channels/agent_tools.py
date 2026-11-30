@@ -5,6 +5,7 @@ store buys from. The account is the thread's, never an id the model names, so a 
 asked in one account never reads another's rows.
 """
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 from http import HTTPStatus
@@ -14,6 +15,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, JsonValue, model_validator
 
 from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool, WriteTool
+from gorbusha.core.agent_tools.client import SQL
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import (
     PlannedEffect,
@@ -30,7 +32,6 @@ from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.agent.domain.client_tools import SQL
 from gorbusha.features.catalog.application.automation import Automation, AutomationPatch
 from gorbusha.features.catalog.application.catalog_query import CatalogFilters
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
@@ -392,7 +393,406 @@ async def _kind(
     return None if facts is None else facts.kind
 
 
-def catalog_tools(  # noqa: C901, PLR0915 — seven reads and a settings write
+@dataclass(frozen=True, slots=True)
+class _Catalog:
+    """The catalogue services one bound toolset shares."""
+
+    transactions: HomeTransactions
+    ports: PortDirectory
+    markup: Markup
+    automation: Automation
+    items: ActionItems
+    reads: CatalogReads
+    market: MarketReads
+
+
+async def _search_products(
+    arguments: SearchProducts, context: ToolContext, catalog: _Catalog
+) -> ToolResult[FoundProducts]:
+    """The products of the account's own catalogue or of the market it buys from."""
+    org = context.scope.org_id
+    if org is None:
+        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+    kind = await _kind(catalog.transactions, catalog.ports, context.scope.home, org)
+    if kind is AccountKind.SUPPLIER:
+        own = await catalog.reads.products(
+            context.scope.home,
+            org,
+            CatalogFilters(query=arguments.query),
+            PageRequest(arguments.limit),
+        )
+        mine = [
+            FoundProduct(
+                key=item.key,
+                name=item.name,
+                brand=item.brand,
+                category=item.category,
+                price=item.sale,
+                stock=item.stock,
+                offers=item.offers_count,
+                supplier=None,
+                listing_id=None,
+            )
+            for item in own.items
+        ]
+        return ToolResult(FoundProducts(products=mine, more=own.next_cursor is not None))
+    if kind is AccountKind.STORE:
+        offers = await catalog.market.rows(
+            context.scope.home,
+            MarketFilters(query=arguments.query),
+            PageRequest(arguments.limit),
+        )
+        bought = [
+            FoundProduct(
+                key=item.key,
+                name=item.name,
+                brand=item.brand,
+                category=item.category,
+                price=item.price,
+                stock=item.stock,
+                offers=item.offers_count,
+                supplier=item.supplier.name,
+                listing_id=item.listing_id,
+            )
+            for item in offers.items
+        ]
+        return ToolResult(FoundProducts(products=bought, more=offers.next_cursor is not None))
+    return ToolResult.failed(ToolErrorCode.NOT_FOUND)
+
+
+async def _query_products(
+    arguments: QueryProducts, context: ToolContext, catalog: _Catalog
+) -> ToolResult[ProductQueryOut]:
+    """One read-only statement over the catalogue's tables and view."""
+    org = context.scope.org_id
+    if org is None:
+        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+    answer = await SqlRunner(catalog.transactions).run(context.scope.home, org, arguments.sql)
+    rows = [
+        {column: cast(JsonValue, value) for column, value in zip(answer.columns, row, strict=True)}
+        for row in answer.rows
+    ]
+    return ToolResult(
+        ProductQueryOut(
+            columns=answer.columns,
+            rows=rows,
+            row_count=len(rows),
+            truncated=answer.truncated,
+            duration_ms=answer.duration_ms,
+            error=answer.error,
+        )
+    )
+
+
+async def _suppliers(
+    arguments: SuppliersArgs, context: ToolContext, catalog: _Catalog
+) -> ToolResult[SuppliersOutput]:
+    """The vendors behind a supplier's catalogue, or a store's market suppliers."""
+    org = context.scope.org_id
+    if org is None:
+        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+    kind = await _kind(catalog.transactions, catalog.ports, context.scope.home, org)
+    if kind is AccountKind.SUPPLIER:
+        vendors = await Vendors(catalog.transactions).list(context.scope.home, org)
+        matched = [item for item in vendors if _matches_name(item.name, arguments.query)]
+        return ToolResult(
+            SuppliersOutput(
+                suppliers=[
+                    SupplierItem(
+                        id=item.id,
+                        name=item.name,
+                        products=item.products,
+                        offers=item.offers,
+                        price_lists=item.price_lists,
+                        last_uploaded_at=item.last_uploaded_at,
+                        min_price=None,
+                        max_price=None,
+                        city=None,
+                        status=None,
+                    )
+                    for item in matched[: arguments.limit]
+                ],
+                more=len(matched) > arguments.limit,
+            )
+        )
+    if kind is AccountKind.STORE:
+        market_suppliers = await catalog.market.suppliers(context.scope.home)
+        market_matched = [
+            item for item in market_suppliers if _matches_name(item.name, arguments.query)
+        ]
+        return ToolResult(
+            SuppliersOutput(
+                suppliers=[
+                    SupplierItem(
+                        id=item.id,
+                        name=item.name,
+                        products=item.products,
+                        offers=item.offers,
+                        price_lists=0,
+                        last_uploaded_at=None,
+                        min_price=item.min_price,
+                        max_price=item.max_price,
+                        city=item.city,
+                        status=item.status,
+                    )
+                    for item in market_matched[: arguments.limit]
+                ],
+                more=len(market_matched) > arguments.limit,
+            )
+        )
+    return ToolResult.failed(ToolErrorCode.NOT_FOUND)
+
+
+async def _schema(
+    arguments: SchemaArgs, context: ToolContext, catalog: _Catalog
+) -> ToolResult[SchemaOutput]:
+    """The catalogue's tables, with a table's row count and sample when asked."""
+    org = context.scope.org_id
+    if org is None:
+        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+    try:
+        tables = await CatalogSchema(catalog.transactions).read(
+            context.scope.home, org, arguments.table, arguments.sample_rows
+        )
+    except AppError as error:
+        code = ToolErrorCode.NOT_FOUND if error.status == 404 else ToolErrorCode.FAILED
+        return ToolResult.failed(code)
+    return ToolResult(
+        SchemaOutput(
+            tables=[
+                TableSchema(
+                    name=table.name,
+                    columns=[column.words() for column in table.columns],
+                    row_count=table.row_count,
+                    sample=(
+                        None
+                        if table.row_count is None
+                        else [
+                            {key: cast(JsonValue, value) for key, value in row.items()}
+                            for row in (table.sample or ())
+                        ]
+                    ),
+                )
+                for table in tables
+            ]
+        )
+    )
+
+
+async def _sql_editor(
+    arguments: SqlInput, context: ToolContext, catalog: _Catalog
+) -> ToolResult[SqlOutput]:
+    """The SQL editor action, running a statement with up to fifty rows."""
+    if arguments.action in {"set", "append"} and not arguments.sql.strip():
+        return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="sql")
+    if arguments.action != "run":
+        return ToolResult(
+            SqlOutput(
+                action=arguments.action,
+                sql=format_sql(arguments.sql) if arguments.sql else "",
+            )
+        )
+    org = context.scope.org_id
+    if org is None:
+        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+    statement = format_sql(arguments.sql)
+    answer = await SqlRunner(catalog.transactions, max_rows=50).run(
+        context.scope.home, org, statement
+    )
+    rows = [
+        {column: cast(JsonValue, value) for column, value in zip(answer.columns, row, strict=True)}
+        for row in answer.rows
+    ]
+    return ToolResult(
+        SqlOutput(
+            action="run",
+            sql=statement,
+            columns=answer.columns,
+            rows=rows,
+            row_count=len(rows),
+            truncated=answer.truncated,
+            duration_ms=answer.duration_ms,
+            error=answer.error,
+        )
+    )
+
+
+def _markup_plan(change: MarkupChange, org: UUID) -> PlannedEffect | ToolError:
+    """A markup rule change frozen with its rule or its target."""
+    if change.action in {"update", "toggle", "delete"} and change.rule_id is None:
+        return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "rule_id"})
+    if change.action == "create" and (
+        change.scope is None or change.target is None or change.kind is None or change.value is None
+    ):
+        return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "scope"})
+    data: dict[str, JsonValue] = {
+        "kind": "markup",
+        "markup": change.model_dump(mode="json"),
+        "action": f"markup_{change.action}",
+        "target": change.target,
+    }
+    return PlannedEffect((str(change.rule_id or "markup"),), data, org_id=org)
+
+
+def _automation_plan(change: AutomationChange, org: UUID) -> PlannedEffect:
+    """The automation settings frozen as one change."""
+    data = {
+        "kind": "automation",
+        "automation": change.model_dump(mode="json"),
+        "action": "automation",
+        "target": None,
+    }
+    return PlannedEffect(("automation",), data, org_id=org)
+
+
+async def _settings_plan(
+    arguments: ChangeSettings, context: ToolContext
+) -> PlannedEffect | ToolError:
+    """The settings change frozen into a markup or automation effect."""
+    org = context.scope.org_id
+    if org is None:
+        return ToolError(ToolErrorCode.FORBIDDEN)
+    if arguments.markup is not None:
+        return _markup_plan(arguments.markup, org)
+    if arguments.automation is not None:
+        return _automation_plan(arguments.automation, org)
+    return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "markup"})
+
+
+async def _settings_preview(planned: PlannedEffect, context: ToolContext) -> Preview:
+    """The action and target shown on the approval card."""
+    del context
+    data = dict(planned.data)
+    raw_target = data.get("target")
+    return Preview(
+        SETTINGS.key,
+        {
+            "action": str(data.get("action")),
+            "target": raw_target if isinstance(raw_target, str) else None,
+        },
+    )
+
+
+async def _settings_execute(
+    planned: PlannedEffect, context: ToolContext, key: str, catalog: _Catalog
+) -> ToolResult[SettingsChanged]:
+    """The planned markup or automation change applied once for the item's key."""
+    org = context.scope.org_id
+    if org is None:
+        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+    data = dict(planned.data)
+    action = str(data["action"])
+    async with catalog.transactions.begin(context.scope) as session:
+
+        async def effect() -> SettingsChanged:
+            if action == "automation":
+                raw = data.get("automation")
+                automation_change = AutomationChange.model_validate(raw)
+                await catalog.automation.update(
+                    context.scope.home,
+                    org,
+                    AutomationPatch(
+                        schedule=automation_change.schedule,
+                        recalc=automation_change.recalc,
+                        new_items=automation_change.new_items,
+                        notify=automation_change.notify,
+                        threshold=automation_change.threshold,
+                        notify_new_vendors=automation_change.notify_new_vendors,
+                    ),
+                )
+                return SettingsChanged(action="automation", rule_id=None)
+            markup_change = MarkupChange.model_validate(data.get("markup"))
+            if markup_change.action == "create":
+                made = await catalog.markup.create_rule(
+                    context.scope.home,
+                    org,
+                    MarkupRuleDraft(
+                        scope=markup_change.scope or "all",
+                        target=markup_change.target or "all",
+                        kind=markup_change.kind or "percent",
+                        value=markup_change.value or Decimal(0),
+                        active=(True if markup_change.active is None else markup_change.active),
+                        priority=markup_change.priority or 0,
+                    ),
+                )
+                return SettingsChanged(action="markup_create", rule_id=made.id)
+            if markup_change.rule_id is None:
+                raise AppError("markup_rule_not_found", HTTPStatus.NOT_FOUND)
+            if markup_change.action == "toggle":
+                made = await catalog.markup.toggle_rule(
+                    context.scope.home, org, markup_change.rule_id
+                )
+                return SettingsChanged(action="markup_toggle", rule_id=made.id)
+            if markup_change.action == "delete":
+                await catalog.markup.delete_rule(context.scope.home, org, markup_change.rule_id)
+                return SettingsChanged(action="markup_delete", rule_id=markup_change.rule_id)
+            changed = await catalog.markup.update_rule(
+                context.scope.home,
+                org,
+                markup_change.rule_id,
+                MarkupRulePatch(
+                    scope=markup_change.scope,
+                    target=markup_change.target,
+                    kind=markup_change.kind,
+                    value=markup_change.value,
+                    active=markup_change.active,
+                    priority=markup_change.priority,
+                ),
+            )
+            return SettingsChanged(action="markup_update", rule_id=changed.id)
+
+        outcome = await catalog.items.once(
+            session, (key, f"catalog.{action}", 1), SettingsChanged, effect
+        )
+    return ToolResult(outcome)
+
+
+def _catalog_sources(catalog: _Catalog) -> AgentTool:
+    """The product search over the account's catalogue or its market."""
+
+    async def search(arguments: SearchProducts, context: ToolContext) -> ToolResult[FoundProducts]:
+        return await _search_products(arguments, context, catalog)
+
+    return ReadTool(SEARCH_PRODUCTS, search)
+
+
+def _catalog_reads(catalog: _Catalog) -> tuple[AgentTool, ...]:
+    """The SQL reads: the query, the suppliers, the schema and the editor."""
+
+    async def query(arguments: QueryProducts, context: ToolContext) -> ToolResult[ProductQueryOut]:
+        return await _query_products(arguments, context, catalog)
+
+    async def suppliers(
+        arguments: SuppliersArgs, context: ToolContext
+    ) -> ToolResult[SuppliersOutput]:
+        return await _suppliers(arguments, context, catalog)
+
+    async def schema(arguments: SchemaArgs, context: ToolContext) -> ToolResult[SchemaOutput]:
+        return await _schema(arguments, context, catalog)
+
+    async def sql_editor(arguments: SqlInput, context: ToolContext) -> ToolResult[SqlOutput]:
+        return await _sql_editor(arguments, context, catalog)
+
+    return (
+        ReadTool(QUERY, query),
+        ReadTool(SUPPLIERS, suppliers),
+        ReadTool(SCHEMA, schema),
+        ReadTool(SQL_EDITOR, sql_editor),
+    )
+
+
+def _catalog_writes(catalog: _Catalog) -> tuple[AgentTool, ...]:
+    """The settings write: markup rules and catalogue automation."""
+
+    async def execute(
+        planned: PlannedEffect, context: ToolContext, key: str
+    ) -> ToolResult[SettingsChanged]:
+        return await _settings_execute(planned, context, key, catalog)
+
+    return (WriteTool(SETTINGS_WRITE, _settings_plan, _settings_preview, execute),)
+
+
+def catalog_tools(
     transactions: HomeTransactions,
     ports: PortDirectory,
     markup: Markup,
@@ -400,331 +800,19 @@ def catalog_tools(  # noqa: C901, PLR0915 — seven reads and a settings write
     items: ActionItems,
 ) -> tuple[AgentTool, ...]:
     """The bound catalogue reads and settings write of Leo's `catalog` toolset."""
-    reads, market = CatalogReads(transactions), MarketReads(transactions)
-
-    async def search(arguments: SearchProducts, context: ToolContext) -> ToolResult[FoundProducts]:
-        org = context.scope.org_id
-        if org is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        kind = await _kind(transactions, ports, context.scope.home, org)
-        if kind is AccountKind.SUPPLIER:
-            own = await reads.products(
-                context.scope.home,
-                org,
-                CatalogFilters(query=arguments.query),
-                PageRequest(arguments.limit),
-            )
-            mine = [
-                FoundProduct(
-                    key=item.key,
-                    name=item.name,
-                    brand=item.brand,
-                    category=item.category,
-                    price=item.sale,
-                    stock=item.stock,
-                    offers=item.offers_count,
-                    supplier=None,
-                    listing_id=None,
-                )
-                for item in own.items
-            ]
-            return ToolResult(FoundProducts(products=mine, more=own.next_cursor is not None))
-        if kind is AccountKind.STORE:
-            offers = await market.rows(
-                context.scope.home,
-                MarketFilters(query=arguments.query),
-                PageRequest(arguments.limit),
-            )
-            bought = [
-                FoundProduct(
-                    key=item.key,
-                    name=item.name,
-                    brand=item.brand,
-                    category=item.category,
-                    price=item.price,
-                    stock=item.stock,
-                    offers=item.offers_count,
-                    supplier=item.supplier.name,
-                    listing_id=item.listing_id,
-                )
-                for item in offers.items
-            ]
-            return ToolResult(FoundProducts(products=bought, more=offers.next_cursor is not None))
-        return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-
-    async def query(arguments: QueryProducts, context: ToolContext) -> ToolResult[ProductQueryOut]:
-        org = context.scope.org_id
-        if org is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        answer = await SqlRunner(transactions).run(context.scope.home, org, arguments.sql)
-        rows = [
-            {
-                column: cast(JsonValue, value)
-                for column, value in zip(answer.columns, row, strict=True)
-            }
-            for row in answer.rows
-        ]
-        return ToolResult(
-            ProductQueryOut(
-                columns=answer.columns,
-                rows=rows,
-                row_count=len(rows),
-                truncated=answer.truncated,
-                duration_ms=answer.duration_ms,
-                error=answer.error,
-            )
-        )
-
-    async def suppliers(
-        arguments: SuppliersArgs, context: ToolContext
-    ) -> ToolResult[SuppliersOutput]:
-        org = context.scope.org_id
-        if org is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        kind = await _kind(transactions, ports, context.scope.home, org)
-        if kind is AccountKind.SUPPLIER:
-            vendors = await Vendors(transactions).list(context.scope.home, org)
-            matched = [item for item in vendors if _matches_name(item.name, arguments.query)]
-            return ToolResult(
-                SuppliersOutput(
-                    suppliers=[
-                        SupplierItem(
-                            id=item.id,
-                            name=item.name,
-                            products=item.products,
-                            offers=item.offers,
-                            price_lists=item.price_lists,
-                            last_uploaded_at=item.last_uploaded_at,
-                            min_price=None,
-                            max_price=None,
-                            city=None,
-                            status=None,
-                        )
-                        for item in matched[: arguments.limit]
-                    ],
-                    more=len(matched) > arguments.limit,
-                )
-            )
-        if kind is AccountKind.STORE:
-            market_suppliers = await market.suppliers(context.scope.home)
-            market_matched = [
-                item for item in market_suppliers if _matches_name(item.name, arguments.query)
-            ]
-            return ToolResult(
-                SuppliersOutput(
-                    suppliers=[
-                        SupplierItem(
-                            id=item.id,
-                            name=item.name,
-                            products=item.products,
-                            offers=item.offers,
-                            price_lists=0,
-                            last_uploaded_at=None,
-                            min_price=item.min_price,
-                            max_price=item.max_price,
-                            city=item.city,
-                            status=item.status,
-                        )
-                        for item in market_matched[: arguments.limit]
-                    ],
-                    more=len(market_matched) > arguments.limit,
-                )
-            )
-        return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-
-    async def schema(arguments: SchemaArgs, context: ToolContext) -> ToolResult[SchemaOutput]:
-        org = context.scope.org_id
-        if org is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        try:
-            tables = await CatalogSchema(transactions).read(
-                context.scope.home, org, arguments.table, arguments.sample_rows
-            )
-        except AppError as error:
-            code = ToolErrorCode.NOT_FOUND if error.status == 404 else ToolErrorCode.FAILED
-            return ToolResult.failed(code)
-        return ToolResult(
-            SchemaOutput(
-                tables=[
-                    TableSchema(
-                        name=table.name,
-                        columns=[column.words() for column in table.columns],
-                        row_count=table.row_count,
-                        sample=(
-                            None
-                            if table.row_count is None
-                            else [
-                                {key: cast(JsonValue, value) for key, value in row.items()}
-                                for row in (table.sample or ())
-                            ]
-                        ),
-                    )
-                    for table in tables
-                ]
-            )
-        )
-
-    async def sql_editor(arguments: SqlInput, context: ToolContext) -> ToolResult[SqlOutput]:
-        if arguments.action in {"set", "append"} and not arguments.sql.strip():
-            return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="sql")
-        if arguments.action != "run":
-            return ToolResult(
-                SqlOutput(
-                    action=arguments.action,
-                    sql=format_sql(arguments.sql) if arguments.sql else "",
-                )
-            )
-        org = context.scope.org_id
-        if org is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        statement = format_sql(arguments.sql)
-        answer = await SqlRunner(transactions, max_rows=50).run(context.scope.home, org, statement)
-        rows = [
-            {
-                column: cast(JsonValue, value)
-                for column, value in zip(answer.columns, row, strict=True)
-            }
-            for row in answer.rows
-        ]
-        return ToolResult(
-            SqlOutput(
-                action="run",
-                sql=statement,
-                columns=answer.columns,
-                rows=rows,
-                row_count=len(rows),
-                truncated=answer.truncated,
-                duration_ms=answer.duration_ms,
-                error=answer.error,
-            )
-        )
-
-    async def settings_plan(  # noqa: PLR0911 — a refusal per branch
-        arguments: ChangeSettings, context: ToolContext
-    ) -> PlannedEffect | ToolError:
-        org = context.scope.org_id
-        if org is None:
-            return ToolError(ToolErrorCode.FORBIDDEN)
-        if arguments.markup is None and arguments.automation is None:
-            return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "markup"})
-        if arguments.markup is not None:
-            change = arguments.markup
-            if change.action in {"update", "toggle", "delete"} and change.rule_id is None:
-                return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "rule_id"})
-            if change.action == "create" and (
-                change.scope is None
-                or change.target is None
-                or change.kind is None
-                or change.value is None
-            ):
-                return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "scope"})
-            data: dict[str, JsonValue] = {
-                "kind": "markup",
-                "markup": change.model_dump(mode="json"),
-                "action": f"markup_{change.action}",
-                "target": change.target,
-            }
-            return PlannedEffect((str(change.rule_id or "markup"),), data, org_id=org)
-        automation_change = arguments.automation
-        if automation_change is None:
-            return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "automation"})
-        data = {
-            "kind": "automation",
-            "automation": automation_change.model_dump(mode="json"),
-            "action": "automation",
-            "target": None,
-        }
-        return PlannedEffect(("automation",), data, org_id=org)
-
-    async def settings_preview(planned: PlannedEffect, context: ToolContext) -> Preview:
-        del context
-        data = dict(planned.data)
-        raw_target = data.get("target")
-        return Preview(
-            SETTINGS.key,
-            {
-                "action": str(data.get("action")),
-                "target": raw_target if isinstance(raw_target, str) else None,
-            },
-        )
-
-    async def settings_execute(
-        planned: PlannedEffect, context: ToolContext, key: str
-    ) -> ToolResult[SettingsChanged]:
-        org = context.scope.org_id
-        if org is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        data = dict(planned.data)
-        action = str(data["action"])
-        async with transactions.begin(context.scope) as session:
-
-            async def effect() -> SettingsChanged:
-                if action == "automation":
-                    raw = data.get("automation")
-                    automation_change = AutomationChange.model_validate(raw)
-                    await automation.update(
-                        context.scope.home,
-                        org,
-                        AutomationPatch(
-                            schedule=automation_change.schedule,
-                            recalc=automation_change.recalc,
-                            new_items=automation_change.new_items,
-                            notify=automation_change.notify,
-                            threshold=automation_change.threshold,
-                            notify_new_vendors=automation_change.notify_new_vendors,
-                        ),
-                    )
-                    return SettingsChanged(action="automation", rule_id=None)
-                markup_change = MarkupChange.model_validate(data.get("markup"))
-                if markup_change.action == "create":
-                    made = await markup.create_rule(
-                        context.scope.home,
-                        org,
-                        MarkupRuleDraft(
-                            scope=markup_change.scope or "all",
-                            target=markup_change.target or "all",
-                            kind=markup_change.kind or "percent",
-                            value=markup_change.value or Decimal(0),
-                            active=(True if markup_change.active is None else markup_change.active),
-                            priority=markup_change.priority or 0,
-                        ),
-                    )
-                    return SettingsChanged(action="markup_create", rule_id=made.id)
-                if markup_change.rule_id is None:
-                    raise AppError("markup_rule_not_found", HTTPStatus.NOT_FOUND)
-                if markup_change.action == "toggle":
-                    made = await markup.toggle_rule(context.scope.home, org, markup_change.rule_id)
-                    return SettingsChanged(action="markup_toggle", rule_id=made.id)
-                if markup_change.action == "delete":
-                    await markup.delete_rule(context.scope.home, org, markup_change.rule_id)
-                    return SettingsChanged(action="markup_delete", rule_id=markup_change.rule_id)
-                changed = await markup.update_rule(
-                    context.scope.home,
-                    org,
-                    markup_change.rule_id,
-                    MarkupRulePatch(
-                        scope=markup_change.scope,
-                        target=markup_change.target,
-                        kind=markup_change.kind,
-                        value=markup_change.value,
-                        active=markup_change.active,
-                        priority=markup_change.priority,
-                    ),
-                )
-                return SettingsChanged(action="markup_update", rule_id=changed.id)
-
-            outcome = await items.once(
-                session, (key, f"catalog.{action}", 1), SettingsChanged, effect
-            )
-        return ToolResult(outcome)
-
+    catalog = _Catalog(
+        transactions=transactions,
+        ports=ports,
+        markup=markup,
+        automation=automation,
+        items=items,
+        reads=CatalogReads(transactions),
+        market=MarketReads(transactions),
+    )
     return (
-        ReadTool(SEARCH_PRODUCTS, search),
+        _catalog_sources(catalog),
         product_tool(transactions, ports),
         match_tool(transactions, ports),
-        ReadTool(QUERY, query),
-        ReadTool(SUPPLIERS, suppliers),
-        ReadTool(SCHEMA, schema),
-        ReadTool(SQL_EDITOR, sql_editor),
-        WriteTool(SETTINGS_WRITE, settings_plan, settings_preview, settings_execute),
+        *_catalog_reads(catalog),
+        *_catalog_writes(catalog),
     )

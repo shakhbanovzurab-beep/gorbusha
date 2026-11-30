@@ -1,22 +1,9 @@
-import {
-  BookmarkPlus,
-  Check,
-  ChevronDown,
-  Combine,
-  Download,
-  FileSpreadsheet,
-  ListFilter,
-  Search,
-  Table2,
-  Trash2,
-} from "lucide-react";
+import { Combine, Download, FileSpreadsheet, ListFilter, Search, Table2 } from "lucide-react";
 
 import { SortSelect } from "@/components/sort-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu-items";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { CatalogFilters, CatalogSort } from "@/features/prices/domain/catalog-view";
 import type { PriceList, Supplier } from "@/features/prices/domain/contracts";
@@ -24,6 +11,7 @@ import type { PriceList, Supplier } from "@/features/prices/domain/contracts";
 import type { SavedView } from "../model/views-store";
 import { ActiveFilters } from "./active-filters";
 import { CatalogFiltersPanel } from "./catalog-filters";
+import { CatalogViewsMenu } from "./catalog-views-menu";
 import type { ColumnKey } from "./columns";
 import { ColumnsMenu } from "./columns-menu";
 import { SORT_LABELS } from "./format";
@@ -81,7 +69,6 @@ export function CatalogToolbar({
     (filters.minPrice !== null || filters.maxPrice !== null ? 1 : 0) +
     (filters.minOffers > 1 ? 1 : 0) +
     (filters.priceListId !== null ? 1 : 0);
-  const currentView = views.find((view) => view.id === activeViewId);
 
   return (
     <div className="flex flex-col gap-2">
@@ -101,50 +88,14 @@ export function CatalogToolbar({
           />
         </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="max-w-52 justify-between gap-2"
-              aria-label="Сохранённые представления"
-            >
-              <span className="truncate">{currentView?.name ?? "Свои фильтры"}</span>
-              <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-64">
-            <DropdownMenuItem onSelect={onCustomView}>
-              {activeViewId === null ? <Check className="size-4" aria-hidden="true" /> : null}
-              Свои фильтры
-            </DropdownMenuItem>
-            {views.length > 0 ? <DropdownMenuSeparator /> : null}
-            {views.map((view) => (
-              <div key={view.id} className="flex items-center gap-0.5">
-                <DropdownMenuItem className="min-w-0 flex-1" onSelect={() => onViewChange(view.id)}>
-                  {view.id === activeViewId ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}
-                  <span className="truncate">{view.name}</span>
-                </DropdownMenuItem>
-                {view.system ? null : (
-                  <DropdownMenuItem
-                    variant="destructive"
-                    className="shrink-0 px-1.5"
-                    aria-label={`Удалить представление «${view.name}»`}
-                    onSelect={() => onDeleteView(view.id)}
-                  >
-                    <Trash2 />
-                  </DropdownMenuItem>
-                )}
-              </div>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onSaveView}>
-              <BookmarkPlus className="size-4" aria-hidden="true" />
-              Сохранить текущее представление
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <CatalogViewsMenu
+          views={views}
+          activeViewId={activeViewId}
+          onViewChange={onViewChange}
+          onCustomView={onCustomView}
+          onSaveView={onSaveView}
+          onDeleteView={onDeleteView}
+        />
 
         <SortSelect value={sort} onChange={onSortChange} options={SORT_LABELS} className="w-52" />
 

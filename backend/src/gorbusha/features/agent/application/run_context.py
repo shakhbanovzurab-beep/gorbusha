@@ -33,7 +33,7 @@ from gorbusha.features.agent.application.memory_context import MemoryContext, Re
 from gorbusha.features.agent.application.profile_segment import profile_segment
 from gorbusha.features.agent.application.studio_context import platform_layer
 from gorbusha.features.agent.application.surface_digest import Subject, subject_digest
-from gorbusha.features.agent.application.turn_task import TurnPayload
+from gorbusha.features.agent.application.turn_task import DeterminismTerms, TurnPayload
 from gorbusha.features.agent.domain.budgets import (
     Segment,
     estimate_tokens,
@@ -107,6 +107,66 @@ class PreparedContext:
     memory_on: bool = False
 
 
+def _summary(thread: AgentThreadRecord) -> str:
+    return SUMMARY.format(summary=clip(thread.summary, cap(5))) if thread.summary else ""
+
+
+def _head(policy: str, layer: str, core: str, summary: str) -> str:
+    return "\n\n".join(part for part in (policy, layer, core, summary) if part)
+
+
+def _asked(
+    question: AgentMessageRecord, token: str, labels: list[tuple[Provenance, str]] | None
+) -> str:
+    attached = attachments_block(question.digest, token)
+    if attached is not None and labels is not None:
+        labels.append((Provenance.FILE_OWN, attached))
+    asked = QUESTION.format(text=question.text)
+    return asked if attached is None else f"{asked}\n\n{attached}"
+
+
+def _sizes(  # noqa: PLR0913, PLR0917 — one argument per context part
+    policy: str,
+    layer: str,
+    core: str,
+    summary: str,
+    history: list[ChatMessage],
+    volatile: str,
+    asked: str,
+) -> dict[Segment, int]:
+    return {
+        Segment.POLICY: estimate_tokens(policy) + estimate_tokens(layer),
+        Segment.PROFILE: estimate_tokens(core),
+        Segment.SUMMARY: estimate_tokens(summary),
+        Segment.RECENT: sum(estimate_tokens(text_of(message)) for message in history),
+        Segment.VOLATILE: estimate_tokens(volatile),
+        Segment.QUESTION: estimate_tokens(asked),
+    }
+
+
+def _prepared(  # noqa: PLR0913, PLR0917 — one argument per prepared field
+    head: str,
+    history: list[ChatMessage],
+    volatile: str,
+    asked: str,
+    recalling: Recalling | None,
+    terms: DeterminismTerms | None,
+    *,
+    memory_on: bool,
+) -> PreparedContext:
+    return PreparedContext(
+        head,
+        history,
+        volatile,
+        asked,
+        recalling,
+        temperature=None if terms is None else terms.temperature,
+        max_output_tokens=(DEFAULT_MAX_TOKENS if terms is None else terms.max_tokens),
+        seed=None if terms is None else terms.seed,
+        memory_on=memory_on,
+    )
+
+
 class ContextBuilder:
     """Builds the model's input of a run, as the person."""
 
@@ -147,41 +207,29 @@ class ContextBuilder:
         core, zone, remembered = await profile_segment((self._ports, self.memory), session, payload)
         if labels is not None:
             labels.extend(remembered.tainting)
-        # Сводка идёт после стабильной головы: кэш провайдера держит голову целиком.
-        summary = SUMMARY.format(summary=clip(thread.summary, cap(5))) if thread.summary else ""
+        summary = _summary(thread)
         policy = OPERATOR_POLICY if is_operator(user_id) else POLICY
         layer = await platform_layer(self._ports, user_id)
-        head = "\n\n".join(part for part in (policy, layer, core, summary) if part)
+        head = _head(policy, layer, core, summary)
         token = boundary(secrets.token_bytes(BOUNDARY_BYTES))
         history = await self._recent(session, thread, question, token)
         earlier = next((text_of(m) for m in reversed(history) if m.role is Role.ASSISTANT), "")
-        recall = recall and remembered.on
-        recalling = self.memory.recall(payload, question.text, earlier) if recall else None
+        recalling = (
+            self.memory.recall(payload, question.text, earlier)
+            if recall and remembered.on
+            else None
+        )
         volatile = await self._volatile(session, payload, zone, labels)
-        attached = attachments_block(question.digest, token)
-        if attached is not None and labels is not None:
-            labels.append((Provenance.FILE_OWN, attached))
-        asked = QUESTION.format(text=question.text)
-        asked = asked if attached is None else f"{asked}\n\n{attached}"
+        asked = _asked(question, token, labels)
         if sizes is not None:
-            sizes |= {
-                Segment.POLICY: estimate_tokens(policy) + estimate_tokens(layer),
-                Segment.PROFILE: estimate_tokens(core),
-                Segment.SUMMARY: estimate_tokens(summary),
-                Segment.RECENT: sum(estimate_tokens(text_of(message)) for message in history),
-                Segment.VOLATILE: estimate_tokens(volatile),
-                Segment.QUESTION: estimate_tokens(asked),
-            }
-        terms = payload.determinism
-        return PreparedContext(
+            sizes |= _sizes(policy, layer, core, summary, history, volatile, asked)
+        return _prepared(
             head,
             history,
             volatile,
             asked,
             recalling,
-            temperature=None if terms is None else terms.temperature,
-            max_output_tokens=(DEFAULT_MAX_TOKENS if terms is None else terms.max_tokens),
-            seed=None if terms is None else terms.seed,
+            payload.determinism,
             memory_on=remembered.on,
         )
 

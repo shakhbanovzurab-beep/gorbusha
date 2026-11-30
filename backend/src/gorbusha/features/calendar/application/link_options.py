@@ -46,7 +46,7 @@ class CalendarLinkOptions:
         self._transactions = transactions
         self._ports = ports
 
-    async def list(  # noqa: PLR0911 — one branch per link type
+    async def list(
         self,
         home: Home,
         viewer: Viewer,
@@ -60,65 +60,86 @@ class CalendarLinkOptions:
         if linked_type == "room":
             return ()
         if linked_type == "order":
-            page = await self._ports.get(OPEN_ORDERS).list(
-                home, account_id, account_kind.value, OpenOrderFilter(limit=LIMIT)
-            )
-            return tuple(
-                LinkChoice(order.id, f"Заказ №{order.number}", order.status)
-                for order in page.items
-            )
+            return await self._orders(home, account_id, account_kind)
         if linked_type == "supplier":
-            suppliers, _ = await self._ports.get(OPEN_CATALOG).suppliers(home, limit=LIMIT)
-            return tuple(
-                LinkChoice(supplier.id, supplier.name, supplier.city)
-                for supplier in suppliers
-            )
+            return await self._suppliers(home)
         async with self._transactions.begin(
             TenancyScope(home, viewer.user_id, account_id), read_only=True
         ) as session:
-            if linked_type == "event":
-                rows = await session.scalars(
-                    select(Event)
-                    .where(Event.account_id == account_id)
-                    .order_by(Event.starts_at.desc(), Event.id.desc())
-                    .limit(LIMIT)
-                )
-                return tuple(
-                    LinkChoice(row.id, row.title, row.starts_at.isoformat()) for row in rows
-                )
-            if linked_type in {"meeting", "note"}:
-                meetings = await self._ports.get(MEETING_READER).recent(
-                    session, viewer, LIMIT
-                )
-                return tuple(
-                    LinkChoice(item.meeting_id, item.title, item.started_at.isoformat())
-                    for item in meetings
-                )
-            if linked_type == "task":
-                tasks = await self._ports.get(TASK_READER).recent(session, viewer, LIMIT)
-                return tuple(
-                    LinkChoice(
-                        item.task_id,
-                        item.title,
-                        item.due_on.isoformat() if item.due_on else item.status.value,
-                    )
-                    for item in tasks
-                )
-            if linked_type == "store":
-                stores = await self._ports.get(STORE_DIRECTORY_READER).public_stores(
-                    session
-                )
-                return tuple(
-                    LinkChoice(store.org_id, store.name, store.city)
-                    for store in stores[:LIMIT]
-                )
-            if linked_type == "user":
-                return await self._people(session, account_id)
-        return ()
+            handlers = {
+                "event": self._events,
+                "meeting": self._meetings,
+                "note": self._meetings,
+                "task": self._tasks,
+                "store": self._stores,
+                "user": self._people,
+            }
+            handler = handlers.get(linked_type)
+            return () if handler is None else await handler(session, viewer, account_id)
+
+    async def _orders(
+        self, home: Home, account_id: UUID, account_kind: AccountKind
+    ) -> tuple[LinkChoice, ...]:
+        page = await self._ports.get(OPEN_ORDERS).list(
+            home, account_id, account_kind.value, OpenOrderFilter(limit=LIMIT)
+        )
+        return tuple(
+            LinkChoice(order.id, f"Заказ №{order.number}", order.status) for order in page.items
+        )
+
+    async def _suppliers(self, home: Home) -> tuple[LinkChoice, ...]:
+        suppliers, _ = await self._ports.get(OPEN_CATALOG).suppliers(home, limit=LIMIT)
+        return tuple(
+            LinkChoice(supplier.id, supplier.name, supplier.city) for supplier in suppliers
+        )
+
+    async def _events(
+        self, session: AsyncSession, viewer: Viewer, account_id: UUID
+    ) -> tuple[LinkChoice, ...]:
+        del viewer
+        rows = await session.scalars(
+            select(Event)
+            .where(Event.account_id == account_id)
+            .order_by(Event.starts_at.desc(), Event.id.desc())
+            .limit(LIMIT)
+        )
+        return tuple(LinkChoice(row.id, row.title, row.starts_at.isoformat()) for row in rows)
+
+    async def _meetings(
+        self, session: AsyncSession, viewer: Viewer, account_id: UUID
+    ) -> tuple[LinkChoice, ...]:
+        del account_id
+        meetings = await self._ports.get(MEETING_READER).recent(session, viewer, LIMIT)
+        return tuple(
+            LinkChoice(item.meeting_id, item.title, item.started_at.isoformat())
+            for item in meetings
+        )
+
+    async def _tasks(
+        self, session: AsyncSession, viewer: Viewer, account_id: UUID
+    ) -> tuple[LinkChoice, ...]:
+        del account_id
+        tasks = await self._ports.get(TASK_READER).recent(session, viewer, LIMIT)
+        return tuple(
+            LinkChoice(
+                item.task_id,
+                item.title,
+                item.due_on.isoformat() if item.due_on else item.status.value,
+            )
+            for item in tasks
+        )
+
+    async def _stores(
+        self, session: AsyncSession, viewer: Viewer, account_id: UUID
+    ) -> tuple[LinkChoice, ...]:
+        del viewer, account_id
+        stores = await self._ports.get(STORE_DIRECTORY_READER).public_stores(session)
+        return tuple(LinkChoice(store.org_id, store.name, store.city) for store in stores[:LIMIT])
 
     async def _people(
-        self, session: AsyncSession, account_id: UUID
+        self, session: AsyncSession, viewer: Viewer, account_id: UUID
     ) -> tuple[LinkChoice, ...]:
+        del viewer
         members = await self._ports.get(ACCOUNT_READER).members(session, account_id)
         names = await self._ports.get(ACCOUNT_PROFILE_READER).names(
             session, [member.user_id for member in members]

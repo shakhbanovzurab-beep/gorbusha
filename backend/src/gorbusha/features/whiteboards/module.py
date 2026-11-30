@@ -4,8 +4,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Final
 
+from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
+from gorbusha.features.whiteboards.application.account_data import (
+    ACCOUNT_DATA,
+    WhiteboardsAccountData,
+)
 from gorbusha.features.whiteboards.application.boards import Whiteboards
 from gorbusha.features.whiteboards.channels.agent_draw import (
     DELETE_BOARD,
@@ -41,6 +46,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 services.ports,
             ).bound(),
         ),
+        provides=(ACCOUNT_DATA_HANDLERS.bind(WhiteboardsAccountData(services.transactions)),),
     )
 
 
@@ -48,6 +54,7 @@ WHITEBOARDS: Final = FeatureModule(
     name="whiteboards",
     build=build,
     models=(Whiteboard, Scene),
+    account_data=(ACCOUNT_DATA,),
     agent_tools=(
         *BOARDS_TOOLS,
         DRAW,

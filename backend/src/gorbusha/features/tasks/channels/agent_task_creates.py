@@ -50,6 +50,7 @@ from gorbusha.features.tasks.infrastructure.board_records import BoardRecord
 
 log = structlog.stdlib.get_logger(__name__)
 
+
 def batch_of(args: CreateTasks, chat: ChatOrigin | None = None) -> LeoBatch:
     """The batch the arguments ask for."""
     return LeoBatch(
@@ -296,4 +297,3 @@ class TaskCreates:
             return ToolResult.failed(ToolErrorCode.FAILED, reason="database")
         await self._writes.release(principal, org_id)
         return ToolResult(outcome)
-

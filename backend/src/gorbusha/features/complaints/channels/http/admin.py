@@ -63,9 +63,7 @@ def build_admin_router(complaints: AdminComplaints, ports: PortDirectory) -> API
         q: Annotated[str | None, Query(max_length=120)] = None,
     ) -> ComplaintPageOut:
         """All matching complaints with per-status counts."""
-        page = await complaints.list(
-            AdminQuery(status=status, target_type=target_type, query=q)
-        )
+        page = await complaints.list(AdminQuery(status=status, target_type=target_type, query=q))
         return ComplaintPageOut(
             items=[complaint_out(item) for item in page.items],
             counts=page.counts,
@@ -77,29 +75,21 @@ def build_admin_router(complaints: AdminComplaints, ports: PortDirectory) -> API
         return admin_detail_out(await complaints.detail(complaint_id))
 
     @router.patch("/{complaint_id}")
-    async def change_status(
-        complaint_id: UUID, body: ComplaintStatusIn
-    ) -> AdminComplaintDetailOut:
+    async def change_status(complaint_id: UUID, body: ComplaintStatusIn) -> AdminComplaintDetailOut:
         """Move the status and tell the reporter."""
         return admin_detail_out(
-            await complaints.change_status(
-                complaint_id, StatusChange(body.status, body.resolution)
-            )
+            await complaints.change_status(complaint_id, StatusChange(body.status, body.resolution))
         )
 
     @router.post("/{complaint_id}/events")
-    async def add_event(
-        complaint_id: UUID, body: ComplaintHistoryIn
-    ) -> AdminComplaintDetailOut:
+    async def add_event(complaint_id: UUID, body: ComplaintHistoryIn) -> AdminComplaintDetailOut:
         """Keep an internal note, request details or warn the reported account."""
         return admin_detail_out(
             await complaints.history(complaint_id, HistoryEntry(body.kind, body.body))
         )
 
     @router.post("/{complaint_id}/sanctions")
-    async def sanction(
-        complaint_id: UUID, body: ComplaintSanctionIn
-    ) -> AdminComplaintDetailOut:
+    async def sanction(complaint_id: UUID, body: ComplaintSanctionIn) -> AdminComplaintDetailOut:
         """Pause, block or reinstate the reported account."""
         return admin_detail_out(
             await complaints.sanction(complaint_id, Sanction(body.kind, body.reason))

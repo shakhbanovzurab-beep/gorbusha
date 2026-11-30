@@ -11,15 +11,14 @@ import type { PriceList, Supplier } from "@/features/prices/domain/contracts";
 import { updateCatalogProduct } from "../model/catalog-api";
 import { clearProductOverride, setBulkOverrides, setProductOverride } from "../model/markup-api";
 import { CatalogBulkBar } from "./catalog-bulk-bar";
-import { CatalogExcel } from "./catalog-excel";
+import { CatalogEmpty } from "./catalog-empty";
 import { CatalogOverlaps } from "./catalog-overlaps";
-import { CatalogCards } from "./catalog-cards";
-import { CatalogEmpty, CatalogNoMatches } from "./catalog-empty";
 import { CatalogOverlays } from "./catalog-overlays";
-import { CatalogTable } from "./catalog-table";
-import { type CatalogMode, CatalogToolbar } from "./catalog-toolbar";
+import { CatalogTabBody } from "./catalog-tab-body";
+import { CatalogToolbar } from "./catalog-toolbar";
 import { type ColumnKey, DEFAULT_COLUMNS } from "./columns";
 import { useCatalogFilters } from "./use-catalog-filters";
+import { useCatalogMode } from "./use-catalog-mode";
 import { useCatalogSelection } from "./use-catalog-selection";
 
 interface CatalogTabProps {
@@ -44,17 +43,8 @@ export function CatalogTab({
 }: CatalogTabProps) {
   const catalog = useCatalogFilters(rows, focusListId);
   const { selected, allSelected, toggle, toggleAll, clear } = useCatalogSelection(catalog.visible);
-
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [mode, setMode] = useState<CatalogMode>(() => readMode());
-  const changeMode = (next: CatalogMode) => {
-    setMode(next);
-    try {
-      localStorage.setItem(MODE_KEY, next);
-    } catch {
-      // Приватный режим: вид просто не запомнится.
-    }
-  };
+  const { mode, changeMode } = useCatalogMode();
   const [columns, setColumns] = useState<Record<ColumnKey, boolean>>(DEFAULT_COLUMNS);
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -62,12 +52,10 @@ export function CatalogTab({
   const [applyOpen, setApplyOpen] = useState(false);
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const [overlapsOpen, setOverlapsOpen] = useState(false);
-
   const selectedRows = rows.filter((row) => selected.has(row.product.key));
   const sheetRow = sheetKey ? (rows.find((row) => row.product.key === sheetKey) ?? null) : null;
   const sheetOverride =
     sheetRow?.markup.source === "product" ? { kind: sheetRow.markup.kind, value: sheetRow.markup.value } : null;
-
   const preferOffer = (key: string, priceListId: string | null, placeKey: string) => {
     void updateCatalogProduct(key, {
       preferredPriceListId: priceListId,
@@ -76,43 +64,12 @@ export function CatalogTab({
       .then((row) => onRowUpdated(row, key))
       .catch(() => toast.error("Не удалось выбрать предложение для витрины"));
   };
-
   const openExport = (selectedOnly: boolean) => {
     setExportSelected(selectedOnly);
     setExportOpen(true);
   };
 
   if (rows.length === 0) return <CatalogEmpty onUpload={onUpload} />;
-
-  let body: React.ReactNode;
-  if (catalog.filtered.length === 0) body = <CatalogNoMatches onReset={catalog.resetFilters} />;
-  else if (mode === "excel") body = <CatalogExcel rows={catalog.filtered} onRowUpdated={onRowUpdated} />;
-  else
-    body = (
-      <>
-        <div className="hidden md:block">
-          <CatalogTable
-            rows={catalog.visible}
-            selected={selected}
-            allSelected={allSelected}
-            onToggleAll={toggleAll}
-            onToggle={toggle}
-            expanded={expanded}
-            onExpand={(key) =>
-              setExpanded((previous) => {
-                const next = new Set(previous);
-                if (next.has(key)) next.delete(key);
-                else next.add(key);
-                return next;
-              })
-            }
-            columns={columns}
-            onOpen={setSheetKey}
-          />
-        </div>
-        <CatalogCards rows={catalog.visible} selected={selected} onToggle={toggle} onOpen={setSheetKey} />
-      </>
-    );
 
   return (
     <div className="flex flex-col gap-3">
@@ -149,7 +106,28 @@ export function CatalogTab({
         />
       ) : null}
 
-      {body}
+      <CatalogTabBody
+        filtered={catalog.filtered}
+        visible={catalog.visible}
+        mode={mode}
+        selected={selected}
+        allSelected={allSelected}
+        onToggleAll={toggleAll}
+        onToggle={toggle}
+        expanded={expanded}
+        onExpand={(key) =>
+          setExpanded((previous) => {
+            const next = new Set(previous);
+            if (next.has(key)) next.delete(key);
+            else next.add(key);
+            return next;
+          })
+        }
+        columns={columns}
+        onOpen={setSheetKey}
+        onResetFilters={catalog.resetFilters}
+        onRowUpdated={onRowUpdated}
+      />
 
       {catalog.hasMore && mode === "table" ? (
         <div className="flex justify-center">
@@ -218,15 +196,4 @@ export function CatalogTab({
       />
     </div>
   );
-}
-
-const MODE_KEY = "catalog:mode";
-
-/** The catalogue's view the person left it in; the table unless they chose the sheet. */
-function readMode(): CatalogMode {
-  try {
-    return localStorage.getItem(MODE_KEY) === "excel" ? "excel" : "table";
-  } catch {
-    return "table";
-  }
 }

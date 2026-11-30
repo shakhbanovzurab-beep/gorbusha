@@ -225,9 +225,7 @@ class FileWrites:
         name = str(planned.data["name"])
 
         async def effect(session: AsyncSession) -> FileRenamed:
-            await self._edits.edit(
-                session, principal, (file_id, FileChanges(name=name)), None
-            )
+            await self._edits.edit(session, principal, (file_id, FileChanges(name=name)), None)
             return FileRenamed(file_id=file_id, name=name)
 
         return await self._apply(context, (key, RENAME.name), FileRenamed, effect)

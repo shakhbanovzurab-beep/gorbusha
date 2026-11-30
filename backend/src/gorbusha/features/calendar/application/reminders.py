@@ -79,9 +79,7 @@ class CalendarReminders:
             .join(Event, Event.id == EventReminder.event_id)
             .join(Calendar, Calendar.id == Event.calendar_id)
             .outerjoin(Recurrence, Recurrence.event_id == EventReminder.event_id)
-            .where(
-                or_(Recurrence.event_id.is_not(None), Event.starts_at < now + MAX_AHEAD)
-            )
+            .where(or_(Recurrence.event_id.is_not(None), Event.starts_at < now + MAX_AHEAD))
         )
         if after is not None:
             query = query.where(EventReminder.event_id > after)
@@ -90,9 +88,7 @@ class CalendarReminders:
         ) as session:
             return list(
                 await session.execute(
-                    query.order_by(EventReminder.event_id, EventReminder.minutes_before).limit(
-                        PAGE
-                    )
+                    query.order_by(EventReminder.event_id, EventReminder.minutes_before).limit(PAGE)
                 )
             )
 
@@ -121,9 +117,7 @@ class CalendarReminders:
                 )
         written = 0
         for account_id, values in pending.items():
-            async with self._transactions.begin(
-                TenancyScope(home, org_id=account_id)
-            ) as session:
+            async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
                 written += len(
                     (
                         await session.scalars(

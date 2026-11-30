@@ -13,6 +13,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool
+from gorbusha.core.agent_tools.client import DASHBOARD
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
@@ -21,7 +22,6 @@ from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.agent.domain.client_tools import DASHBOARD
 from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
 from gorbusha.features.analytics.channels.agent_breakdown import BREAKDOWN, breakdown_tool
@@ -39,8 +39,6 @@ class Strict(BaseModel):
     """Arguments the model sends: a field the schema lacks is refused."""
 
     model_config = {"extra": "forbid"}
-
-
 
 
 class DashboardInput(Strict):
@@ -145,6 +143,71 @@ async def _kind(
     return None if facts is None else facts.kind
 
 
+async def _summary(  # noqa: PLR0913, PLR0917 — the tool's two sides
+    arguments: AccountSummary,
+    context: ToolContext,
+    transactions: HomeTransactions,
+    ports: PortDirectory,
+    supplier: SupplierDashboardReads,
+    store: StoreDashboardReads,
+) -> ToolResult[SummaryOutput]:
+    org = context.scope.org_id
+    if org is None:
+        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+    kind = await _kind(transactions, ports, context.scope.home, org)
+    if kind is AccountKind.SUPPLIER:
+        period = {
+            "day": SupplierPeriod.DAY,
+            "week": SupplierPeriod.WEEK,
+            "month": SupplierPeriod.MONTH,
+            "quarter": SupplierPeriod.MONTH,
+            "year": SupplierPeriod.YEAR,
+        }[arguments.period]
+        own = await supplier.read(context.scope.home, org, period)
+        return ToolResult(
+            SummaryOutput(
+                period=arguments.period,
+                revenue=own.total,
+                previous=own.previous,
+                delta_percent=own.delta,
+                orders=own.orders,
+                active_orders=None,
+                shipped_orders=None,
+                average_order=own.average_order,
+                margin=own.margin,
+                products=own.catalogue.products,
+                out_of_stock=own.catalogue.out_of_stock,
+                suppliers=None,
+            )
+        )
+    if kind is AccountKind.STORE:
+        window = {
+            "day": StorePeriod.DAY,
+            "week": StorePeriod.WEEK,
+            "month": StorePeriod.MONTH,
+            "quarter": StorePeriod.QUARTER,
+            "year": StorePeriod.YEAR,
+        }[arguments.period]
+        shop = await store.read(context.scope.home, org, window)
+        return ToolResult(
+            SummaryOutput(
+                period=arguments.period,
+                revenue=shop.total,
+                previous=shop.previous,
+                delta_percent=shop.delta,
+                orders=None,
+                active_orders=shop.active_orders,
+                shipped_orders=shop.shipped_orders,
+                average_order=shop.average_order,
+                margin=None,
+                products=None,
+                out_of_stock=shop.out_of_stock,
+                suppliers=shop.suppliers,
+            )
+        )
+    return ToolResult.failed(ToolErrorCode.NOT_FOUND)
+
+
 def analytics_tools(
     transactions: HomeTransactions,
     ports: PortDirectory,
@@ -155,61 +218,7 @@ def analytics_tools(
     store = StoreDashboardReads(transactions, business)
 
     async def summary(arguments: AccountSummary, context: ToolContext) -> ToolResult[SummaryOutput]:
-        org = context.scope.org_id
-        if org is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        kind = await _kind(transactions, ports, context.scope.home, org)
-        if kind is AccountKind.SUPPLIER:
-            period = {
-                "day": SupplierPeriod.DAY,
-                "week": SupplierPeriod.WEEK,
-                "month": SupplierPeriod.MONTH,
-                "quarter": SupplierPeriod.MONTH,
-                "year": SupplierPeriod.YEAR,
-            }[arguments.period]
-            own = await supplier.read(context.scope.home, org, period)
-            return ToolResult(
-                SummaryOutput(
-                    period=arguments.period,
-                    revenue=own.total,
-                    previous=own.previous,
-                    delta_percent=own.delta,
-                    orders=own.orders,
-                    active_orders=None,
-                    shipped_orders=None,
-                    average_order=own.average_order,
-                    margin=own.margin,
-                    products=own.catalogue.products,
-                    out_of_stock=own.catalogue.out_of_stock,
-                    suppliers=None,
-                )
-            )
-        if kind is AccountKind.STORE:
-            window = {
-                "day": StorePeriod.DAY,
-                "week": StorePeriod.WEEK,
-                "month": StorePeriod.MONTH,
-                "quarter": StorePeriod.QUARTER,
-                "year": StorePeriod.YEAR,
-            }[arguments.period]
-            shop = await store.read(context.scope.home, org, window)
-            return ToolResult(
-                SummaryOutput(
-                    period=arguments.period,
-                    revenue=shop.total,
-                    previous=shop.previous,
-                    delta_percent=shop.delta,
-                    orders=None,
-                    active_orders=shop.active_orders,
-                    shipped_orders=shop.shipped_orders,
-                    average_order=shop.average_order,
-                    margin=None,
-                    products=None,
-                    out_of_stock=shop.out_of_stock,
-                    suppliers=shop.suppliers,
-                )
-            )
-        return ToolResult.failed(ToolErrorCode.NOT_FOUND)
+        return await _summary(arguments, context, transactions, ports, supplier, store)
 
     async def dashboard(
         arguments: DashboardInput, context: ToolContext
@@ -217,9 +226,7 @@ def analytics_tools(
         del context
         if arguments.action != "reset" and not arguments.widgets:
             return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="widgets")
-        return ToolResult(
-            DashboardOutput(action=arguments.action, widgets=list(arguments.widgets))
-        )
+        return ToolResult(DashboardOutput(action=arguments.action, widgets=list(arguments.widgets)))
 
     return (
         ReadTool(READ_SUMMARY, summary),

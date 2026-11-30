@@ -26,7 +26,7 @@ from gorbusha.features.agent.application.run_engine import RunEngine
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.billing.contracts import ModelTier, TokenDecision, TokenRoute
 from gorbusha.features.identity.contracts import AccountProfile
-from gorbusha.features.notes.contracts import MeetingFacts, TranscriptPage
+from gorbusha.features.notes.contracts import MeetingChoice, MeetingFacts, TranscriptPage
 from gorbusha.features.workspaces.contracts import Viewer
 
 WAIT: Final = 15.0
@@ -169,6 +169,16 @@ class Meetings:
         """The shown ones among the ids."""
         del session, viewer
         return {key: self.shown[key] for key in meeting_ids if key in self.shown}
+
+    async def recent(
+        self, session: AsyncSession, viewer: Viewer, limit: int
+    ) -> tuple[MeetingChoice, ...]:
+        """The shown meetings as a picker lists them."""
+        del session, viewer
+        return tuple(
+            MeetingChoice(facts.meeting_id, facts.title, facts.started_at)
+            for facts in list(self.shown.values())[:limit]
+        )
 
     async def readable(
         self, session: AsyncSession, viewer: Viewer, meeting_ids: Collection[uuid.UUID]

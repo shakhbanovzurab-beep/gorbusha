@@ -243,9 +243,7 @@ async def test_the_head_edits_a_member_s_rights(homes: DatabaseAccess, run_slot:
 async def test_the_supplier_head_sets_the_minimum_order(homes: DatabaseAccess) -> None:
     owner, buyer = uuid.uuid4(), uuid.uuid4()
     owner_membership, _ = await seed(homes, owner, buyer)
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, owner), read_only=True
-    ) as session:
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
         org = await session.scalar(
             select(Membership.org_id).where(Membership.id == owner_membership)
         )

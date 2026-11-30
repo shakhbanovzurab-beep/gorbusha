@@ -65,9 +65,7 @@ class Profiles:
         del session, user_id
         return AccountProfile("Анна", "ru", None, "RU", "anna@example.ru")
 
-    async def names(
-        self, session: object, user_ids: Collection[UUID]
-    ) -> Mapping[UUID, str]:
+    async def names(self, session: object, user_ids: Collection[UUID]) -> Mapping[UUID, str]:
         del session
         return {user_id: "Анна" for user_id in user_ids}
 
@@ -114,7 +112,7 @@ def services(
     )
 
 
-async def test_the_whole_complaint_flow(homes: DatabaseAccess) -> None:
+async def test_the_whole_complaint_flow(homes: DatabaseAccess) -> None:  # noqa: PLR0915
     store, user, suppliers = await seed(homes)
     supplier, _ = suppliers[0]
     complaints, admin, objects, mail, moderation = services(homes)
@@ -181,9 +179,7 @@ async def test_the_whole_complaint_flow(homes: DatabaseAccess) -> None:
     assert reviewed.events[-1].kind == "status"
     assert len(mail.sent) == 2
 
-    noted = await admin.history(
-        complaint.id, HistoryEntry("comment", "Проверить оплату по счёту.")
-    )
+    noted = await admin.history(complaint.id, HistoryEntry("comment", "Проверить оплату по счёту."))
     assert noted.events[-1].internal is True
     own = await complaints.get(Home.RU, store, complaint.id)
     assert all(not event.internal for event in own.events)

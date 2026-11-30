@@ -82,9 +82,7 @@ class ChartArgs(Strict):
         default="vertical", description="Bars: vertical or horizontal."
     )
     bins: int = Field(default=12, ge=2, le=100, description="Histogram bins.")
-    size: str | None = Field(
-        default=None, max_length=40, description="Bubble size result column."
-    )
+    size: str | None = Field(default=None, max_length=40, description="Bubble size result column.")
     fields: dict[str, str] | None = Field(
         default=None,
         description=(
@@ -203,9 +201,7 @@ def _role_problem(requested: ChartArgs, known: set[str]) -> str | None:
     return None
 
 
-def _heatmap_problem(
-    requested: ChartArgs, known: set[str], *, heatmap_long: bool
-) -> str | None:
+def _heatmap_problem(requested: ChartArgs, known: set[str], *, heatmap_long: bool) -> str | None:
     """The x/y/value columns of a long-form heatmap."""
     if not heatmap_long:
         return None

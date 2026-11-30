@@ -113,6 +113,79 @@ def _leaders(items: tuple[dict[str, object], ...]) -> list[Leader]:
     return found
 
 
+async def _breakdown(  # noqa: PLR0913, PLR0917 — the tool's two sides
+    arguments: BreakdownArgs,
+    context: ToolContext,
+    transactions: HomeTransactions,
+    ports: PortDirectory,
+    supplier: SupplierDashboardReads,
+    store: StoreDashboardReads,
+) -> ToolResult[BreakdownOutput]:
+    org = context.scope.org_id
+    if org is None:
+        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+    kind = await _kind(transactions, ports, context.scope.home, org)
+    if kind is AccountKind.SUPPLIER:
+        period = {
+            "day": SupplierPeriod.DAY,
+            "week": SupplierPeriod.WEEK,
+            "month": SupplierPeriod.MONTH,
+            "quarter": SupplierPeriod.MONTH,
+            "year": SupplierPeriod.YEAR,
+        }[arguments.period]
+        own = await supplier.read(context.scope.home, org, period)
+        drawn = chart(
+            f"analytics.breakdown:{arguments.period}:supplier",
+            "Динамика выручки",
+            ("line", "day", (("amount", "Выручка"),)),
+            [{"day": point.day.isoformat(), "amount": float(point.amount)} for point in own.points],
+        )
+        return ToolResult(
+            BreakdownOutput(
+                period=arguments.period,
+                points=[SeriesPoint(day=point.day, amount=point.amount) for point in own.points],
+                products=_leaders(own.top_products),
+                categories=_leaders(own.top_categories),
+                counterparties=_leaders(own.top_stores),
+                statuses=[
+                    StatusRow(status=row.key, count=row.count, amount=row.amount)
+                    for row in own.statuses
+                ],
+            ),
+            artifacts=drawn,
+        )
+    if kind is AccountKind.STORE:
+        window = {
+            "day": StorePeriod.DAY,
+            "week": StorePeriod.WEEK,
+            "month": StorePeriod.MONTH,
+            "quarter": StorePeriod.QUARTER,
+            "year": StorePeriod.YEAR,
+        }[arguments.period]
+        shop = await store.read(context.scope.home, org, window)
+        drawn = chart(
+            f"analytics.breakdown:{arguments.period}:store",
+            "Динамика закупок",
+            ("line", "day", (("amount", "Закупки"),)),
+            [
+                {"day": point.day.isoformat(), "amount": float(point.amount)}
+                for point in shop.points
+            ],
+        )
+        return ToolResult(
+            BreakdownOutput(
+                period=arguments.period,
+                points=[SeriesPoint(day=point.day, amount=point.amount) for point in shop.points],
+                products=[],
+                categories=_leaders(shop.categories),
+                counterparties=_leaders(shop.top_suppliers),
+                statuses=[],
+            ),
+            artifacts=drawn,
+        )
+    return ToolResult.failed(ToolErrorCode.NOT_FOUND)
+
+
 def breakdown_tool(
     transactions: HomeTransactions, ports: PortDirectory, business: BusinessCalendar
 ) -> ReadTool[BreakdownArgs, BreakdownOutput]:
@@ -122,75 +195,6 @@ def breakdown_tool(
     async def breakdown(
         arguments: BreakdownArgs, context: ToolContext
     ) -> ToolResult[BreakdownOutput]:
-        org = context.scope.org_id
-        if org is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        kind = await _kind(transactions, ports, context.scope.home, org)
-        if kind is AccountKind.SUPPLIER:
-            period = {
-                "day": SupplierPeriod.DAY,
-                "week": SupplierPeriod.WEEK,
-                "month": SupplierPeriod.MONTH,
-                "quarter": SupplierPeriod.MONTH,
-                "year": SupplierPeriod.YEAR,
-            }[arguments.period]
-            own = await supplier.read(context.scope.home, org, period)
-            drawn = chart(
-                f"analytics.breakdown:{arguments.period}:supplier",
-                "Динамика выручки",
-                ("line", "day", (("amount", "Выручка"),)),
-                [
-                    {"day": point.day.isoformat(), "amount": float(point.amount)}
-                    for point in own.points
-                ],
-            )
-            return ToolResult(
-                BreakdownOutput(
-                    period=arguments.period,
-                    points=[
-                        SeriesPoint(day=point.day, amount=point.amount) for point in own.points
-                    ],
-                    products=_leaders(own.top_products),
-                    categories=_leaders(own.top_categories),
-                    counterparties=_leaders(own.top_stores),
-                    statuses=[
-                        StatusRow(status=row.key, count=row.count, amount=row.amount)
-                        for row in own.statuses
-                    ],
-                ),
-                artifacts=drawn,
-            )
-        if kind is AccountKind.STORE:
-            window = {
-                "day": StorePeriod.DAY,
-                "week": StorePeriod.WEEK,
-                "month": StorePeriod.MONTH,
-                "quarter": StorePeriod.QUARTER,
-                "year": StorePeriod.YEAR,
-            }[arguments.period]
-            shop = await store.read(context.scope.home, org, window)
-            drawn = chart(
-                f"analytics.breakdown:{arguments.period}:store",
-                "Динамика закупок",
-                ("line", "day", (("amount", "Закупки"),)),
-                [
-                    {"day": point.day.isoformat(), "amount": float(point.amount)}
-                    for point in shop.points
-                ],
-            )
-            return ToolResult(
-                BreakdownOutput(
-                    period=arguments.period,
-                    points=[
-                        SeriesPoint(day=point.day, amount=point.amount) for point in shop.points
-                    ],
-                    products=[],
-                    categories=_leaders(shop.categories),
-                    counterparties=_leaders(shop.top_suppliers),
-                    statuses=[],
-                ),
-                artifacts=drawn,
-            )
-        return ToolResult.failed(ToolErrorCode.NOT_FOUND)
+        return await _breakdown(arguments, context, transactions, ports, supplier, store)
 
     return ReadTool(BREAKDOWN, breakdown)

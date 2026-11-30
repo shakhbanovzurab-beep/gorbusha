@@ -27,6 +27,7 @@ from gorbusha.features.memory.infrastructure.metrics import MemoryMetrics
 from gorbusha.features.memory.infrastructure.records import MemoryFactRecord
 from gorbusha.features.notes.contracts import (
     MEETING_READER,
+    MeetingChoice,
     MeetingFacts,
     MeetingNotFoundError,
     TranscriptPage,
@@ -93,6 +94,16 @@ class Meetings:
             for meeting_id in meeting_ids
             if meeting_id in self.titles
         }  # fmt: skip
+
+    async def recent(
+        self, session: AsyncSession, viewer: Viewer, limit: int
+    ) -> tuple[MeetingChoice, ...]:
+        """The known meetings as a picker lists them."""
+        del session, viewer
+        return tuple(
+            MeetingChoice(meeting_id, title, START)
+            for meeting_id, title in list(self.titles.items())[:limit]
+        )
 
     async def transcript(
         self, home: Home, viewer: Viewer, meeting_id: uuid.UUID, cursor: str | None, limit: int

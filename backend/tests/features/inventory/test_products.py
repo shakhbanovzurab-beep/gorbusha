@@ -12,7 +12,8 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.inventory.application.products import AssortmentFilters, StoreProducts
+from gorbusha.features.inventory.application.assortment import AssortmentFilters
+from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.domain.products import ManualDraft, ProductPatch
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES

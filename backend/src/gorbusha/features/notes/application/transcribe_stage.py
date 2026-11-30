@@ -103,9 +103,7 @@ class TranscribeStage:
             work, (run.audio_key, run.audio_duration_ms), consent=consent, route=route
         )
         key = raw_key(work.run_id)
-        body = json.dumps(
-            {"channelized": channelized, "parts": parts}, ensure_ascii=False
-        ).encode()
+        body = json.dumps({"channelized": channelized, "parts": parts}, ensure_ascii=False).encode()
         await self._storage[work.scope.home].put(key, body, content_type="application/json")
         async with self._transactions.begin(work.scope) as session:
             locked = await session.get(RunRecord, work.run_id, with_for_update=True)
@@ -136,9 +134,7 @@ class TranscribeStage:
             run = await session.get(RunRecord, work.run_id)
         channels = channel_audios(run.channels) if run is not None else []
         if channels:
-            parts = await self._transcribed_channels(
-                work, channels, consent=consent, route=route
-            )
+            parts = await self._transcribed_channels(work, channels, consent=consent, route=route)
             if parts is not None:
                 return parts, True
         key, duration_ms = recording

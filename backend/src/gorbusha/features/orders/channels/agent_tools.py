@@ -4,6 +4,7 @@ One read over the orders of the thread's account, from the side the account trad
 account comes from the thread, so a question asked in one account never reads another's.
 """
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Final, Literal
@@ -183,190 +184,268 @@ async def _kind(
     return None if facts is None else facts.kind
 
 
-def order_tools(  # noqa: C901, PLR0915 — three writes share one plan
+@dataclass(frozen=True, slots=True)
+class _Orders:
+    """The order services one bound toolset shares."""
+
+    views: OrdersView
+    drafts: Drafts
+    sender: DraftSender
+    transactions: HomeTransactions
+    ports: PortDirectory
+    items: ActionItems
+
+
+async def _actor_of(context: ToolContext, orders: _Orders) -> ActorContext | None:
+    """The person acting in the thread's account, or None when the thread names none."""
+    org, user = context.scope.org_id, context.scope.user_id
+    if org is None or user is None:
+        return None
+    kind = await _kind(orders.transactions, orders.ports, context.scope.home, org)
+    return None if kind is None else ActorContext(context.scope.home, org, user, kind)
+
+
+async def _list_orders(
+    arguments: ListOrders, context: ToolContext, orders: _Orders
+) -> ToolResult[FoundOrders]:
+    """The account's orders, newest first, filtered by status."""
+    org, user = context.scope.org_id, context.scope.user_id
+    if org is None or user is None:
+        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+    kind = await _kind(orders.transactions, orders.ports, context.scope.home, org)
+    if kind is None:
+        return ToolResult.failed(ToolErrorCode.NOT_FOUND)
+    actor = ActorContext(context.scope.home, org, user, kind)
+    found = await orders.views.list_orders(actor, status=arguments.status)
+    shown = found[: arguments.limit]
+    return ToolResult(
+        FoundOrders(
+            orders=[
+                FoundOrder(
+                    id=order.id,
+                    number=order.number,
+                    status=order.status,
+                    total=order.total,
+                    units=order.units,
+                    counterparty=(
+                        order.supplier_name if kind is AccountKind.STORE else order.store_name
+                    ),
+                    created_at=order.created_at,
+                    expected_at=order.expected_at,
+                )
+                for order in shown
+            ],
+            more=len(found) > len(shown),
+        )
+    )
+
+
+async def _draft_plan(
+    arguments: ChangeDraft, actor: ActorContext, orders: _Orders
+) -> PlannedEffect | ToolError:
+    """Adding lines to the store's open draft, or to a new one."""
+    if arguments.draft_id is not None:
+        try:
+            await orders.drafts.get(actor.home, actor.org_id, arguments.draft_id)
+        except AppError:
+            return ToolError(ToolErrorCode.NOT_FOUND)
+    data: dict[str, JsonValue] = {
+        "action": "draft",
+        "draft_id": None if arguments.draft_id is None else str(arguments.draft_id),
+        "items": [item.model_dump(mode="json") for item in arguments.items],
+        "count": len(arguments.items),
+        "number": None,
+    }
+    return PlannedEffect((str(arguments.draft_id or "new"),), data, org_id=actor.org_id)
+
+
+async def _send_plan(
+    arguments: SendDraft, actor: ActorContext, orders: _Orders
+) -> PlannedEffect | ToolError:
+    """Sending the store's open draft once its lines are known."""
+    try:
+        draft_found = await orders.drafts.get(actor.home, actor.org_id, arguments.draft_id)
+    except AppError:
+        return ToolError(ToolErrorCode.NOT_FOUND)
+    data: dict[str, JsonValue] = {
+        "action": "send",
+        "draft_id": str(arguments.draft_id),
+        "count": len(draft_found.items),
+        "number": None,
+    }
+    return PlannedEffect((str(arguments.draft_id),), data, org_id=actor.org_id)
+
+
+async def _status_plan(
+    arguments: ChangeOrder, actor: ActorContext, orders: _Orders
+) -> PlannedEffect | ToolError:
+    """Moving one order to another status of its side."""
+    try:
+        order_found = await orders.views.get(actor, arguments.order_id)
+    except AppError:
+        return ToolError(ToolErrorCode.NOT_FOUND)
+    data: dict[str, JsonValue] = {
+        "action": "status",
+        "order_id": str(arguments.order_id),
+        "status": arguments.status,
+        "count": 1,
+        "number": order_found.number,
+    }
+    return PlannedEffect((str(arguments.order_id),), data, org_id=actor.org_id)
+
+
+async def _plan(
+    arguments: ChangeDraft | SendDraft | ChangeOrder,
+    context: ToolContext,
+    orders: _Orders,
+) -> PlannedEffect | ToolError:
+    """The store-order write frozen into a draft, send or status effect."""
+    actor = await _actor_of(context, orders)
+    if actor is None or actor.kind is not AccountKind.STORE:
+        return ToolError(ToolErrorCode.FORBIDDEN)
+    if isinstance(arguments, ChangeDraft):
+        return await _draft_plan(arguments, actor, orders)
+    if isinstance(arguments, SendDraft):
+        return await _send_plan(arguments, actor, orders)
+    return await _status_plan(arguments, actor, orders)
+
+
+async def _preview(planned: PlannedEffect, context: ToolContext) -> Preview:
+    """The action, count and order number shown on the approval card."""
+    del context
+    data = dict(planned.data)
+    raw_number = data.get("number")
+    return Preview(
+        words.ORDER.key,
+        {
+            "action": str(data.get("action")),
+            "count": int(str(data.get("count") or 0)),
+            "number": raw_number if isinstance(raw_number, str) else None,
+        },
+    )
+
+
+async def _execute(
+    planned: PlannedEffect, context: ToolContext, key: str, orders: _Orders
+) -> ToolResult[OrderWriteOut]:
+    """The planned draft, send or status change applied once for the item's key."""
+    actor = await _actor_of(context, orders)
+    if actor is None:
+        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+    data = dict(planned.data)
+    action = str(data["action"])
+    async with orders.transactions.begin(context.scope) as session:
+
+        async def effect() -> OrderWriteOut:
+            if action == "draft":
+                raw_lines = data.get("items")
+                lines = [
+                    AddLine(
+                        UUID(str(item["supplier_id"])),
+                        UUID(str(item["product_id"])),
+                        int(str(item["quantity"])),
+                    )
+                    for item in (raw_lines if isinstance(raw_lines, list) else [])
+                    if isinstance(item, dict)
+                ]
+                draft_id = data.get("draft_id")
+                found = (
+                    await orders.drafts.create(actor.home, actor.org_id, actor.user_id)
+                    if draft_id is None
+                    else await orders.drafts.get(actor.home, actor.org_id, UUID(str(draft_id)))
+                )
+                changed = await orders.drafts.add_items(actor.home, actor.org_id, found.id, lines)
+                return OrderWriteOut(
+                    action="draft",
+                    draft_id=changed.id,
+                    order_ids=[],
+                    order_id=None,
+                    status=None,
+                    items=len(changed.items),
+                    total=changed.total,
+                )
+            if action == "send":
+                made = await orders.sender.send(
+                    actor.home, actor.org_id, actor.user_id, UUID(str(data["draft_id"]))
+                )
+                return OrderWriteOut(
+                    action="send",
+                    draft_id=None,
+                    order_ids=[item.id for item in made],
+                    order_id=None,
+                    status=None,
+                    items=None,
+                    total=None,
+                )
+            changed_order = await orders.views.transition(
+                actor, UUID(str(data["order_id"])), str(data["status"])
+            )
+            return OrderWriteOut(
+                action="status",
+                draft_id=None,
+                order_ids=[],
+                order_id=changed_order.id,
+                status=changed_order.status,
+                items=None,
+                total=None,
+            )
+
+        # The three effects produce different models; the gateway stores the JSON outcome.
+        outcome = await orders.items.once(
+            session,
+            (key, f"orders.{action}", int(str(data.get("count") or 1))),
+            OrderWriteOut,
+            effect,
+        )
+    return ToolResult(outcome)
+
+
+def _orders_list(orders: _Orders) -> AgentTool:
+    """The account's orders read."""
+
+    async def list_orders(arguments: ListOrders, context: ToolContext) -> ToolResult[FoundOrders]:
+        return await _list_orders(arguments, context, orders)
+
+    return ReadTool(LIST_ORDERS, list_orders)
+
+
+def _orders_writes(orders: _Orders) -> tuple[AgentTool, ...]:
+    """The store's draft, send and status writes sharing one plan and preview."""
+
+    async def plan(
+        arguments: ChangeDraft | SendDraft | ChangeOrder, context: ToolContext
+    ) -> PlannedEffect | ToolError:
+        return await _plan(arguments, context, orders)
+
+    async def execute(
+        planned: PlannedEffect, context: ToolContext, key: str
+    ) -> ToolResult[OrderWriteOut]:
+        return await _execute(planned, context, key, orders)
+
+    return (
+        WriteTool(CHANGE_DRAFT, plan, _preview, execute),
+        WriteTool(SEND_DRAFT, plan, _preview, execute),
+        WriteTool(CHANGE_ORDER, plan, _preview, execute),
+    )
+
+
+def order_tools(
     transactions: HomeTransactions,
     ports: PortDirectory,
     outbox: EventOutbox,
     items: ActionItems,
 ) -> tuple[AgentTool, ...]:
     """The bound orders read and store writes of Leo's `orders` toolset."""
-    views = OrdersView(transactions, ports, outbox)
-    drafts = Drafts(transactions, ports)
-    sender = DraftSender(transactions, ports, outbox)
-
-    async def list_orders(arguments: ListOrders, context: ToolContext) -> ToolResult[FoundOrders]:
-        org, user = context.scope.org_id, context.scope.user_id
-        if org is None or user is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        kind = await _kind(transactions, ports, context.scope.home, org)
-        if kind is None:
-            return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-        actor = ActorContext(context.scope.home, org, user, kind)
-        found = await views.list_orders(actor, status=arguments.status)
-        shown = found[: arguments.limit]
-        return ToolResult(
-            FoundOrders(
-                orders=[
-                    FoundOrder(
-                        id=order.id,
-                        number=order.number,
-                        status=order.status,
-                        total=order.total,
-                        units=order.units,
-                        counterparty=(
-                            order.supplier_name if kind is AccountKind.STORE else order.store_name
-                        ),
-                        created_at=order.created_at,
-                        expected_at=order.expected_at,
-                    )
-                    for order in shown
-                ],
-                more=len(found) > len(shown),
-            )
-        )
-
-    async def actor_of(context: ToolContext) -> ActorContext | None:
-        org, user = context.scope.org_id, context.scope.user_id
-        if org is None or user is None:
-            return None
-        kind = await _kind(transactions, ports, context.scope.home, org)
-        return None if kind is None else ActorContext(context.scope.home, org, user, kind)
-
-    async def plan(  # noqa: PLR0911 — a refusal per branch
-        arguments: ChangeDraft | SendDraft | ChangeOrder, context: ToolContext
-    ) -> PlannedEffect | ToolError:
-        actor = await actor_of(context)
-        if actor is None or actor.kind is not AccountKind.STORE:
-            return ToolError(ToolErrorCode.FORBIDDEN)
-        if isinstance(arguments, ChangeDraft):
-            if arguments.draft_id is not None:
-                try:
-                    await drafts.get(actor.home, actor.org_id, arguments.draft_id)
-                except AppError:
-                    return ToolError(ToolErrorCode.NOT_FOUND)
-            data: dict[str, JsonValue] = {
-                "action": "draft",
-                "draft_id": None if arguments.draft_id is None else str(arguments.draft_id),
-                "items": [item.model_dump(mode="json") for item in arguments.items],
-                "count": len(arguments.items),
-                "number": None,
-            }
-            return PlannedEffect((str(arguments.draft_id or "new"),), data, org_id=actor.org_id)
-        if isinstance(arguments, SendDraft):
-            try:
-                draft_found = await drafts.get(actor.home, actor.org_id, arguments.draft_id)
-            except AppError:
-                return ToolError(ToolErrorCode.NOT_FOUND)
-            data = {
-                "action": "send",
-                "draft_id": str(arguments.draft_id),
-                "count": len(draft_found.items),
-                "number": None,
-            }
-            return PlannedEffect((str(arguments.draft_id),), data, org_id=actor.org_id)
-        try:
-            order_found = await views.get(actor, arguments.order_id)
-        except AppError:
-            return ToolError(ToolErrorCode.NOT_FOUND)
-        data = {
-            "action": "status",
-            "order_id": str(arguments.order_id),
-            "status": arguments.status,
-            "count": 1,
-            "number": order_found.number,
-        }
-        return PlannedEffect((str(arguments.order_id),), data, org_id=actor.org_id)
-
-    async def preview(planned: PlannedEffect, context: ToolContext) -> Preview:
-        del context
-        data = dict(planned.data)
-        raw_number = data.get("number")
-        return Preview(
-            words.ORDER.key,
-            {
-                "action": str(data.get("action")),
-                "count": int(str(data.get("count") or 0)),
-                "number": raw_number if isinstance(raw_number, str) else None,
-            },
-        )
-
-    async def execute(
-        planned: PlannedEffect, context: ToolContext, key: str
-    ) -> ToolResult[OrderWriteOut]:
-        actor = await actor_of(context)
-        if actor is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        data = dict(planned.data)
-        action = str(data["action"])
-        async with transactions.begin(context.scope) as session:
-
-            async def effect() -> OrderWriteOut:
-                if action == "draft":
-                    raw_lines = data.get("items")
-                    lines = [
-                        AddLine(
-                            UUID(str(item["supplier_id"])),
-                            UUID(str(item["product_id"])),
-                            int(str(item["quantity"])),
-                        )
-                        for item in (raw_lines if isinstance(raw_lines, list) else [])
-                        if isinstance(item, dict)
-                    ]
-                    draft_id = data.get("draft_id")
-                    found = (
-                        await drafts.create(actor.home, actor.org_id, actor.user_id)
-                        if draft_id is None
-                        else await drafts.get(actor.home, actor.org_id, UUID(str(draft_id)))
-                    )
-                    changed = await drafts.add_items(actor.home, actor.org_id, found.id, lines)
-                    return OrderWriteOut(
-                        action="draft",
-                        draft_id=changed.id,
-                        order_ids=[],
-                        order_id=None,
-                        status=None,
-                        items=len(changed.items),
-                        total=changed.total,
-                    )
-                if action == "send":
-                    made = await sender.send(
-                        actor.home, actor.org_id, actor.user_id, UUID(str(data["draft_id"]))
-                    )
-                    return OrderWriteOut(
-                        action="send",
-                        draft_id=None,
-                        order_ids=[item.id for item in made],
-                        order_id=None,
-                        status=None,
-                        items=None,
-                        total=None,
-                    )
-                changed_order = await views.transition(
-                    actor, UUID(str(data["order_id"])), str(data["status"])
-                )
-                return OrderWriteOut(
-                    action="status",
-                    draft_id=None,
-                    order_ids=[],
-                    order_id=changed_order.id,
-                    status=changed_order.status,
-                    items=None,
-                    total=None,
-                )
-
-            # The three effects produce different models; the gateway stores the JSON outcome.
-            outcome = await items.once(
-                session,
-                (key, f"orders.{action}", int(str(data.get("count") or 1))),
-                OrderWriteOut,
-                effect,
-            )
-        return ToolResult(outcome)
-
+    orders = _Orders(
+        views=OrdersView(transactions, ports, outbox),
+        drafts=Drafts(transactions, ports),
+        sender=DraftSender(transactions, ports, outbox),
+        transactions=transactions,
+        ports=ports,
+        items=items,
+    )
     return (
-        ReadTool(LIST_ORDERS, list_orders),
+        _orders_list(orders),
         detail_tool(transactions, ports, outbox),
-        WriteTool(CHANGE_DRAFT, plan, preview, execute),
-        WriteTool(SEND_DRAFT, plan, preview, execute),
-        WriteTool(CHANGE_ORDER, plan, preview, execute),
+        *_orders_writes(orders),
     )

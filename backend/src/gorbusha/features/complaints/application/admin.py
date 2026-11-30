@@ -78,8 +78,9 @@ class AdminComplaints:
                 statement = self._filter(select(Complaint), query)
                 found = list(
                     await session.scalars(
-                        statement.order_by(Complaint.created_at.desc(), Complaint.id.desc())
-                        .limit(LIMIT)
+                        statement.order_by(Complaint.created_at.desc(), Complaint.id.desc()).limit(
+                            LIMIT
+                        )
                     )
                 )
                 rows.extend((home, row) for row in found)
@@ -140,16 +141,12 @@ class AdminComplaints:
             target_history=tuple(_facts(home, item) for item in past),
         )
 
-    async def change_status(
-        self, complaint_id: UUID, change: StatusChange
-    ) -> ComplaintDetailFacts:
+    async def change_status(self, complaint_id: UUID, change: StatusChange) -> ComplaintDetailFacts:
         """Move the status, write the resolution and tell the reporter."""
         status = _checked_status(change.status)
         resolution = (change.resolution or "").strip()[:5000]
         home = await self.find_home(complaint_id)
-        async with self._transactions.begin(
-            TenancyScope(home), operator=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(home), operator=True) as session:
             row = await session.get(Complaint, complaint_id, with_for_update=True)
             if row is None:
                 raise not_found()
@@ -167,17 +164,13 @@ class AdminComplaints:
             )
         return await self.detail(complaint_id)
 
-    async def history(
-        self, complaint_id: UUID, entry: HistoryEntry
-    ) -> ComplaintDetailFacts:
+    async def history(self, complaint_id: UUID, entry: HistoryEntry) -> ComplaintDetailFacts:
         """Keep a note, request details from the reporter or warn the reported account."""
         body = entry.body.strip()
         if not 1 <= len(body) <= 5000:
             raise AppError("complaint_event_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         home = await self.find_home(complaint_id)
-        async with self._transactions.begin(
-            TenancyScope(home), operator=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(home), operator=True) as session:
             row = await session.get(Complaint, complaint_id, with_for_update=True)
             if row is None:
                 raise not_found()
@@ -200,9 +193,7 @@ class AdminComplaints:
         if not 1 <= len(reason) <= 500:
             raise AppError("complaint_sanction_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         home = await self.find_home(complaint_id)
-        async with self._transactions.begin(
-            TenancyScope(home), operator=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(home), operator=True) as session:
             row = await session.get(Complaint, complaint_id, with_for_update=True)
             if row is None:
                 raise not_found()
@@ -214,9 +205,7 @@ class AdminComplaints:
                 await moderation.block(row.target_id, reason)
             case "unblock":
                 await moderation.unblock(row.target_id, reason)
-        async with self._transactions.begin(
-            TenancyScope(home), operator=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(home), operator=True) as session:
             row = await session.get(Complaint, complaint_id, with_for_update=True)
             if row is None:
                 raise not_found()
@@ -232,9 +221,7 @@ class AdminComplaints:
             async with self._transactions.begin(
                 TenancyScope(home), read_only=True, operator=True
             ) as session:
-                if await session.scalar(
-                    select(Complaint.id).where(Complaint.id == complaint_id)
-                ):
+                if await session.scalar(select(Complaint.id).where(Complaint.id == complaint_id)):
                     return home
         raise not_found()
 
@@ -262,9 +249,7 @@ class AdminComplaints:
     async def _warn_target(
         self, session: AsyncSession, row: Complaint, home: Home, body: str
     ) -> None:
-        members = await self._ports.get(ACCOUNT_READER).members_for_operator(
-            session, row.target_id
-        )
+        members = await self._ports.get(ACCOUNT_READER).members_for_operator(session, row.target_id)
         owners = [member.user_id for member in members if member.is_owner] or [
             member.user_id for member in members[:1]
         ]

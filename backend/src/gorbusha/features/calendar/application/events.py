@@ -6,6 +6,7 @@ window so the cabinet's grid shows the right blocks without duplicating rows.
 """
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -105,6 +106,94 @@ class EventDraft:
     linked_id: UUID | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class _Refs:
+    """Everything one list needs beside the event rows."""
+
+    calendars: Mapping[UUID, str | None]
+    recurrences: Mapping[UUID, RecurrenceFacts]
+    reminders: Mapping[UUID, list[int]]
+    categories: Mapping[UUID, CalendarCategory]
+
+
+async def _load_refs(session: AsyncSession, account_id: UUID, rows: list[Event]) -> _Refs:
+    ids = [row.id for row in rows]
+    calendars = {
+        calendar_row[0]: calendar_row[1]
+        for calendar_row in await session.execute(
+            select(Calendar.id, Calendar.timezone).where(
+                Calendar.id.in_({item.calendar_id for item in rows})
+            )
+        )
+    }
+    recurrences = {
+        recurrence_row.event_id: RecurrenceFacts(
+            recurrence_row.frequency,
+            recurrence_row.interval,
+            recurrence_row.until,
+            recurrence_row.count,
+        )
+        for recurrence_row in await session.scalars(
+            select(Recurrence).where(Recurrence.event_id.in_(ids))
+        )
+    }
+    reminders: dict[UUID, list[int]] = {}
+    for reminder_row in await session.scalars(
+        select(EventReminder).where(EventReminder.event_id.in_(ids))
+    ):
+        reminders.setdefault(reminder_row.event_id, []).append(reminder_row.minutes_before)
+    categories = {
+        category_row.id: category_row
+        for category_row in await session.scalars(
+            select(CalendarCategory).where(
+                CalendarCategory.account_id == account_id,
+                CalendarCategory.id.in_(
+                    {row.category_id for row in rows if row.category_id is not None}
+                ),
+            )
+        )
+    }
+    return _Refs(calendars, recurrences, reminders, categories)
+
+
+def _expand(rows: list[Event], refs: _Refs, start: datetime, end: datetime) -> list[EventFacts]:
+    found: list[EventFacts] = []
+    for row in rows:
+        category = None if row.category_id is None else refs.categories.get(row.category_id)
+        recurrence = refs.recurrences.get(row.id)
+        if recurrence is not None:
+            zone = zone_of(refs.calendars.get(row.calendar_id))
+            found.extend(
+                _row_facts(
+                    row,
+                    occurrence.starts_at,
+                    occurrence.ends_at,
+                    recurring=True,
+                    category=category,
+                    reminders=refs.reminders.get(row.id, []),
+                    recurrence=recurrence,
+                    link=None,
+                )
+                for occurrence in occurrences(
+                    row.starts_at, row.ends_at, recurrence, zone, start, end
+                )
+            )
+        elif row.starts_at < end and (row.ends_at is None or row.ends_at >= start):
+            found.append(
+                _row_facts(
+                    row,
+                    row.starts_at,
+                    row.ends_at,
+                    recurring=False,
+                    category=category,
+                    reminders=refs.reminders.get(row.id, []),
+                    recurrence=None,
+                    link=None,
+                )
+            )
+    return found
+
+
 class CalendarEvents:
     """One account's calendar events, their categories, reminders and links."""
 
@@ -141,84 +230,11 @@ class CalendarEvents:
             )
             if not rows:
                 return ()
-            ids = [row.id for row in rows]
-            calendars = {
-                calendar_row[0]: calendar_row[1]
-                for calendar_row in await session.execute(
-                    select(Calendar.id, Calendar.timezone).where(
-                        Calendar.id.in_({item.calendar_id for item in rows})
-                    )
-                )
-            }
-            recurrences = {
-                recurrence_row.event_id: RecurrenceFacts(
-                    recurrence_row.frequency,
-                    recurrence_row.interval,
-                    recurrence_row.until,
-                    recurrence_row.count,
-                )
-                for recurrence_row in await session.scalars(
-                    select(Recurrence).where(Recurrence.event_id.in_(ids))
-                )
-            }
-            reminders: dict[UUID, list[int]] = {}
-            for reminder_row in await session.scalars(
-                select(EventReminder).where(EventReminder.event_id.in_(ids))
-            ):
-                reminders.setdefault(reminder_row.event_id, []).append(
-                    reminder_row.minutes_before
-                )
-            categories = {
-                category_row.id: category_row
-                for category_row in await session.scalars(
-                    select(CalendarCategory).where(
-                        CalendarCategory.account_id == account_id,
-                        CalendarCategory.id.in_(
-                            {row.category_id for row in rows if row.category_id is not None}
-                        ),
-                    )
-                )
-            }
-        found: list[EventFacts] = []
-        for row in rows:
-            recurrence = recurrences.get(row.id)
-            if recurrence is not None:
-                zone = zone_of(calendars.get(row.calendar_id))
-                found.extend(
-                    _row_facts(
-                        row, occurrence.starts_at, occurrence.ends_at, recurring=True,
-                        category=(
-                            None
-                            if row.category_id is None
-                            else categories.get(row.category_id)
-                        ),
-                        reminders=reminders.get(row.id, []),
-                        recurrence=recurrence, link=None,
-                    )
-                    for occurrence in occurrences(
-                        row.starts_at, row.ends_at, recurrence, zone, start, end
-                    )
-                )  # fmt: skip
-            elif row.starts_at < end and (
-                row.ends_at is None or row.ends_at >= start
-            ):
-                found.append(
-                    _row_facts(
-                        row, row.starts_at, row.ends_at, recurring=False,
-                        category=(
-                            None
-                            if row.category_id is None
-                            else categories.get(row.category_id)
-                        ),
-                        reminders=reminders.get(row.id, []),
-                        recurrence=None, link=None,
-                    )
-                )  # fmt: skip
+            refs = await _load_refs(session, account_id, rows)
+        found = _expand(rows, refs, start, end)
         return tuple(sorted(found, key=lambda item: (item.starts_at, item.id)))
 
-    async def get(
-        self, home: Home, account_id: UUID, user_id: UUID, event_id: UUID
-    ) -> EventFacts:
+    async def get(self, home: Home, account_id: UUID, user_id: UUID, event_id: UUID) -> EventFacts:
         """One event of the account, with its platform link title resolved."""
         async with self._transactions.begin(
             TenancyScope(home, org_id=account_id), read_only=True
@@ -241,8 +257,12 @@ class CalendarEvents:
             )
             link = await self._resolve_link(session, account_id, user_id, row)
             return _row_facts(
-                row, row.starts_at, row.ends_at, recurring=False,
-                category=category, reminders=reminders,
+                row,
+                row.starts_at,
+                row.ends_at,
+                recurring=False,
+                category=category,
+                reminders=reminders,
                 recurrence=(
                     None
                     if recurrence is None
@@ -287,9 +307,14 @@ class CalendarEvents:
             if auto_room:
                 link = await self._open_room(session, user_id, account_id, row)
             return _row_facts(
-                row, row.starts_at, row.ends_at, recurring=False,
-                category=category, reminders=draft.reminders,
-                recurrence=draft.recurrence, link=link,
+                row,
+                row.starts_at,
+                row.ends_at,
+                recurring=False,
+                category=category,
+                reminders=draft.reminders,
+                recurrence=draft.recurrence,
+                link=link,
             )
 
     async def update(
@@ -338,9 +363,14 @@ class CalendarEvents:
                 EventChanged(event_id=row.id, account_id=account_id, starts_at=row.starts_at),
             )
             return _row_facts(
-                row, row.starts_at, row.ends_at, recurring=False,
-                category=category, reminders=draft.reminders,
-                recurrence=draft.recurrence, link=link,
+                row,
+                row.starts_at,
+                row.ends_at,
+                recurring=False,
+                category=category,
+                reminders=draft.reminders,
+                recurrence=draft.recurrence,
+                link=link,
             )
 
     async def delete(self, home: Home, account_id: UUID, event_id: UUID) -> None:
@@ -355,19 +385,13 @@ class CalendarEvents:
             )
             await session.delete(row)
 
-    async def _calendar(
-        self, session: AsyncSession, account_id: UUID, user_id: UUID
-    ) -> Calendar:
+    async def _calendar(self, session: AsyncSession, account_id: UUID, user_id: UUID) -> Calendar:
         calendar = await session.scalar(
-            select(Calendar).where(
-                Calendar.account_id == account_id, Calendar.is_default.is_(True)
-            )
+            select(Calendar).where(Calendar.account_id == account_id, Calendar.is_default.is_(True))
         )
         if calendar is None:
             zone = await self._zone(session, user_id)
-            calendar = Calendar(
-                id=new_id(), account_id=account_id, name="Календарь", timezone=zone
-            )
+            calendar = Calendar(id=new_id(), account_id=account_id, name="Календарь", timezone=zone)
             session.add(calendar)
             await session.flush()
         return calendar
@@ -393,9 +417,7 @@ class CalendarEvents:
     async def _write_parts(self, session: AsyncSession, row: Event, draft: EventDraft) -> None:
         for minutes in draft.reminders:
             session.add(
-                EventReminder(
-                    event_id=row.id, minutes_before=minutes, account_id=row.account_id
-                )
+                EventReminder(event_id=row.id, minutes_before=minutes, account_id=row.account_id)
             )
         if draft.recurrence is not None:
             session.add(
@@ -435,8 +457,13 @@ class CalendarEvents:
             return None
         kind = await self._account_kind(session, account_id)
         return await self._links.resolve(
-            session, _viewer(account_id, user_id), account_id, kind,
-            draft.linked_type, draft.linked_id, strict=strict,
+            session,
+            _viewer(account_id, user_id),
+            account_id,
+            kind,
+            draft.linked_type,
+            draft.linked_id,
+            strict=strict,
             room_owner_id=room_owner_id,
         )
 
@@ -463,8 +490,13 @@ class CalendarEvents:
             return None
         kind = await self._account_kind(session, account_id)
         return await self._links.resolve(
-            session, _viewer(account_id, user_id), account_id, kind,
-            row.linked_type, row.linked_id, strict=False,
+            session,
+            _viewer(account_id, user_id),
+            account_id,
+            kind,
+            row.linked_type,
+            row.linked_id,
+            strict=False,
             room_owner_id=row.created_by,
         )
 
@@ -500,7 +532,9 @@ def _row_facts(  # noqa: PLR0913 — one named field per event part
         priority=row.priority,
         reminders=tuple(sorted(set(reminders))),
         recurrence=(
-            None if recurrence is None else RecurrenceFacts(
+            None
+            if recurrence is None
+            else RecurrenceFacts(
                 recurrence.frequency, recurrence.interval, recurrence.until, recurrence.count
             )
         ),
@@ -525,17 +559,20 @@ def _normalized(draft: EventDraft) -> EventDraft:
             if draft.recurrence is None
             else replace(
                 draft.recurrence,
-                until=(
-                    None
-                    if draft.recurrence.until is None
-                    else as_utc(draft.recurrence.until)
-                ),
+                until=(None if draft.recurrence.until is None else as_utc(draft.recurrence.until)),
             )
         ),
     )
 
 
-def _check(draft: EventDraft) -> None:  # noqa: C901 — one refusal per field
+def _check(draft: EventDraft) -> None:
+    """Refuse an event whose fields or recurrence break the calendar's rules."""
+    _check_fields(draft)
+    _check_link(draft)
+    _check_recurrence(draft)
+
+
+def _check_fields(draft: EventDraft) -> None:
     if not 1 <= len(draft.title.strip()) <= MAX_TITLE:
         raise AppError("event_title_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
     if draft.display not in DISPLAYS:
@@ -546,18 +583,25 @@ def _check(draft: EventDraft) -> None:  # noqa: C901 — one refusal per field
         raise AppError("event_color_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
     if draft.priority not in PRIORITIES:
         raise AppError("event_priority_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if any(not 0 <= minutes <= MAX_REMINDER_MINUTES for minutes in draft.reminders):
+        raise AppError("event_reminder_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+
+
+def _check_link(draft: EventDraft) -> None:
     if (draft.linked_type is None) != (draft.linked_id is None) and not (
         draft.linked_type == "room" and draft.linked_id is None
     ):
         raise AppError("event_link_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-    if any(not 0 <= minutes <= MAX_REMINDER_MINUTES for minutes in draft.reminders):
-        raise AppError("event_reminder_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+
+
+def _check_recurrence(draft: EventDraft) -> None:
     recurrence = draft.recurrence
-    if recurrence is not None:
-        if recurrence.frequency not in FREQUENCIES or recurrence.interval < 1:
-            raise AppError("event_recurrence_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        if recurrence.count is not None and recurrence.count < 1:
-            raise AppError("event_recurrence_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if recurrence is None:
+        return
+    if recurrence.frequency not in FREQUENCIES or recurrence.interval < 1:
+        raise AppError("event_recurrence_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if recurrence.count is not None and recurrence.count < 1:
+        raise AppError("event_recurrence_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
 
 
 def not_found() -> AppError:

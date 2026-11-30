@@ -264,6 +264,7 @@ async def test_a_workspace_batch_names_only_its_members(task_bench: TaskBench) -
     assert not isinstance(elsewhere, PlannedEffect)
     assert elsewhere.code is ToolErrorCode.NOT_FOUND
 
+
 async def test_an_account_board_brings_its_workspace_into_the_batch(task_bench: TaskBench) -> None:
     """A personal call on an account board makes a workspace task in that account's scope."""
     me, org = uuid.uuid4(), uuid.uuid4()
@@ -338,9 +339,9 @@ async def test_a_board_and_a_column_decide_each_task_column(task_bench: TaskBenc
     async with task_bench.homes.transactions.begin(TenancyScope(HOME, me), read_only=True) as s:
         placed = list(
             await s.scalars(
-                select(TaskPlacementRecord).where(TaskPlacementRecord.task_id.in_(
-                    [task.id for task in by_title.values()]
-                ))
+                select(TaskPlacementRecord).where(
+                    TaskPlacementRecord.task_id.in_([task.id for task in by_title.values()])
+                )
             )
         )
     by_task = {row.task_id: row for row in placed}
@@ -412,6 +413,7 @@ async def test_twenty_tasks_are_one_batch(task_bench: TaskBench) -> None:
         str(task_id) for task_id in result.output.task_ids
     ]
 
+
 async def test_a_database_refusal_is_a_failed_item_not_an_unknown_outcome(
     task_bench: TaskBench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -426,9 +428,7 @@ async def test_a_database_refusal_is_a_failed_item_not_an_unknown_outcome(
     async def boom(*args: object, **kwargs: object) -> None:
         raise SQLAlchemyError("new row violates row-level security policy")
 
-    monkeypatch.setattr(
-        "gorbusha.features.tasks.channels.agent_task_creates.make_batch", boom
-    )
+    monkeypatch.setattr("gorbusha.features.tasks.channels.agent_task_creates.make_batch", boom)
     result = await tools.creates.execute(plan, context(me), "failed-item-1")
 
     assert result.error is not None

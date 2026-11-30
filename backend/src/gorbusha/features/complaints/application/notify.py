@@ -79,11 +79,7 @@ class ComplaintNotifier:
             user_id,
             reference,
             "Решение по жалобе" if russian else "Complaint decision",
-            (
-                f"По жалобе {reference}: {label}."
-                if russian
-                else f"Complaint {reference}: {label}."
-            ),
+            (f"По жалобе {reference}: {label}." if russian else f"Complaint {reference}: {label}."),
             note,
         )
 

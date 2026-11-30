@@ -48,9 +48,7 @@ class DataChartOut(BaseModel):
 
     title: str = Field(description="The chart's title.")
     row_count: int = Field(description="How many rows the chart was asked to draw.")
-    chart_error: str | None = Field(
-        description="Why the chart was not drawn, or null when it was."
-    )
+    chart_error: str | None = Field(description="Why the chart was not drawn, or null when it was.")
 
 
 CHART: Final = ToolSpec(

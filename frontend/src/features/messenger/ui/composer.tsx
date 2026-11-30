@@ -9,9 +9,10 @@ import { attachmentMessage, recordingContent } from "../model/upload";
 import { AttachMenu } from "./attach-menu";
 import { ComposerActions } from "./composer-actions";
 import { ComposerInput } from "./composer-input";
+import { RecordedComposer, type RecordedTake, RecordingComposer } from "./composer-recording";
 import { ComposerReply } from "./composer-reply";
-import { RecordedBar, RecordingBar } from "./recording-bar";
-import { MAX_RECORDING_SECONDS, type RecordingMode, useRecorder } from "./use-recorder";
+import { useComposerDraft } from "./use-composer-draft";
+import { type RecordingMode, useRecorder } from "./use-recorder";
 import { useRecordingLimit } from "./use-recording-limit";
 
 /** Text, emoji, attachments, location, voice messages and video notes. */
@@ -26,27 +27,13 @@ export function Composer({
   onCancelReply?: () => void;
   onSend: (content: MessageContent, options?: { onFailed?: () => void }) => void;
 }) {
-  const [text, setText] = useState("");
-  const caret = useRef(0);
   const [mode, setMode] = useState<RecordingMode>("voice");
   // Готовая запись, ещё не отправленная: лимит остановил её, решает человек.
-  const [recorded, setRecorded] = useState<{
-    blob: Blob;
-    seconds: number;
-    mode: RecordingMode;
-    levels: number[];
-  } | null>(null);
+  const [recorded, setRecorded] = useState<RecordedTake | null>(null);
   const [locating, setLocating] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const clickTimer = useRef<number | null>(null);
   const recorder = useRecorder();
-
-  useEffect(() => {
-    const element = textareaRef.current;
-    if (!element) return;
-    element.style.height = "0px";
-    element.style.height = `${Math.min(element.scrollHeight, 144)}px`;
-  }, [text]);
+  const { text, textareaRef, sendText, insertEmoji, changeText, setCaret } = useComposerDraft(onSend);
 
   useEffect(
     () => () => {
@@ -54,24 +41,6 @@ export function Composer({
     },
     [],
   );
-
-  const sendText = () => {
-    const value = text.trim();
-    if (!value) return;
-    onSend({ kind: "text", text: value });
-    setText("");
-    caret.current = 0;
-    textareaRef.current?.focus();
-  };
-
-  const insertEmoji = (emoji: string) => {
-    const start = Math.min(caret.current, text.length);
-    const next = `${text.slice(0, start)}${emoji}${text.slice(start)}`;
-    const cursor = start + emoji.length;
-    setText(next);
-    caret.current = cursor;
-    textareaRef.current?.setSelectionRange(cursor, cursor);
-  };
 
   const addFiles = async (files: FileList | null, kind: "image" | "video" | "document") => {
     if (!files?.length) return;
@@ -154,38 +123,32 @@ export function Composer({
 
   if (recorded) {
     return (
-      <div className="border-t bg-background p-3">
-        <RecordedBar
-          seconds={recorded.seconds}
-          levels={recorded.levels}
-          atLimit={recorded.seconds >= MAX_RECORDING_SECONDS}
-          onDiscard={() => setRecorded(null)}
-          onRerecord={() => void beginRecording(recorded.mode)}
-          onSend={() => {
-            const kept = recorded;
-            onSend(recordingContent(kept.blob, kept.seconds, kept.mode), {
-              // Не ушло — запись возвращается в поле ввода, а не пропадает.
-              onFailed: () => setRecorded(kept),
-            });
-            setRecorded(null);
-          }}
-        />
-      </div>
+      <RecordedComposer
+        recorded={recorded}
+        onDiscard={() => setRecorded(null)}
+        onRerecord={() => void beginRecording(recorded.mode)}
+        onSend={() => {
+          const kept = recorded;
+          onSend(recordingContent(kept.blob, kept.seconds, kept.mode), {
+            // Не ушло — запись возвращается в поле ввода, а не пропадает.
+            onFailed: () => setRecorded(kept),
+          });
+          setRecorded(null);
+        }}
+      />
     );
   }
 
   if (recorder.recording) {
     return (
-      <div className="border-t bg-background p-3">
-        <RecordingBar
-          mode={mode}
-          seconds={recorder.seconds}
-          stream={recorder.stream}
-          levels={recorder.levels}
-          onCancel={recorder.cancel}
-          onSend={() => void finishRecording()}
-        />
-      </div>
+      <RecordingComposer
+        mode={mode}
+        seconds={recorder.seconds}
+        stream={recorder.stream}
+        levels={recorder.levels}
+        onCancel={recorder.cancel}
+        onSend={() => void finishRecording()}
+      />
     );
   }
 
@@ -205,13 +168,8 @@ export function Composer({
             value={text}
             textareaRef={textareaRef}
             placeholder={`Сообщение для «${chat.name}»`}
-            onChange={(value, nextCaret) => {
-              setText(value);
-              caret.current = nextCaret;
-            }}
-            onSelect={(nextCaret) => {
-              caret.current = nextCaret;
-            }}
+            onChange={changeText}
+            onSelect={setCaret}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();

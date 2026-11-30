@@ -44,6 +44,7 @@ from gorbusha.features.identity.contracts import (
 )
 from gorbusha.features.notes.contracts import (
     MEETING_READER,
+    MeetingChoice,
     MeetingFacts,
     MeetingStatus,
     TranscriptPage,
@@ -151,6 +152,13 @@ class EvalMeetings:
             )
         }  # fmt: skip
 
+    async def recent(
+        self, session: AsyncSession, viewer: Viewer, limit: int
+    ) -> tuple[MeetingChoice, ...]:
+        """The eval page opens the subject by id, not from a picker."""
+        del session, viewer, limit
+        return ()
+
     async def readable(
         self, session: AsyncSession, viewer: Viewer, meeting_ids: Collection[UUID]
     ) -> frozenset[UUID]:
@@ -186,6 +194,13 @@ class EvalTasks:
                 assignee=Assignee(), source=TaskSource.MANUAL, source_meeting_id=None,
             )
         }  # fmt: skip
+
+    async def recent(
+        self, session: AsyncSession, viewer: Viewer, limit: int
+    ) -> tuple[TaskFacts, ...]:
+        """The eval page opens the subject by id, not from a picker."""
+        del session, viewer, limit
+        return ()
 
     async def boards(self, session: AsyncSession, user_id: UUID) -> Sequence[BoardFacts]:
         """The staged board, the person's only one."""

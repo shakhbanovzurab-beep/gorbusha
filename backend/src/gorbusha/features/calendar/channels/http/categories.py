@@ -49,11 +49,9 @@ def build_categories_router(
     access = require_calendar(transactions, ports)
 
     @router.get("")
-    async def list_categories(
-        who: Annotated[CalendarAccess, Depends(access)]
-    ) -> list[CategoryOut]:
+    async def list_categories(who: Annotated[CalendarAccess, Depends(access)]) -> list[CategoryOut]:
         """The account's categories, in their order."""
-        return [ _out(item) for item in await categories.list(who.home, who.account_id) ]
+        return [_out(item) for item in await categories.list(who.home, who.account_id)]
 
     @router.post("", status_code=201)
     async def create_category(
@@ -70,9 +68,7 @@ def build_categories_router(
     ) -> CategoryOut:
         """Rename or recolour a category."""
         return _out(
-            await categories.update(
-                who.home, who.account_id, category_id, body.name, body.color
-            )
+            await categories.update(who.home, who.account_id, category_id, body.name, body.color)
         )
 
     @router.delete("/{category_id}", status_code=204)

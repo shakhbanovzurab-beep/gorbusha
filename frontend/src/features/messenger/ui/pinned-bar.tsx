@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { cn } from "cn";
 import { List, PinOff } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "cn";
 
 import type { Message } from "../domain/types";
 import { previewOf } from "./format";
@@ -48,12 +48,9 @@ export function PinnedBar({
 }) {
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
+  const currentIndex = Math.min(active, Math.max(messages.length - 1, 0));
 
-  useEffect(() => {
-    setActive((current) => Math.min(current, Math.max(messages.length - 1, 0)));
-  }, [messages.length]);
-
-  const current = messages[active] ?? messages[0];
+  const current = messages[currentIndex] ?? messages[0];
   if (!current) return null;
 
   const jump = (message: Message) => {
@@ -62,14 +59,14 @@ export function PinnedBar({
   };
 
   const advance = () => {
-    const next = messages.length > 1 ? (active + 1) % messages.length : active;
+    const next = messages.length > 1 ? (currentIndex + 1) % messages.length : currentIndex;
     setActive(next);
     jump(messages[next] ?? current);
   };
 
   return (
     <div className="flex min-h-14 shrink-0 items-center gap-3 border-b bg-background px-3 py-2 sm:px-4">
-      <PinnedRail count={messages.length} active={active} />
+      <PinnedRail count={messages.length} active={currentIndex} />
       <button
         type="button"
         onClick={advance}
@@ -101,7 +98,7 @@ export function PinnedBar({
                 key={message.id}
                 className={cn(
                   "flex items-center gap-2 rounded-md px-1.5 py-1.5 hover:bg-muted/60",
-                  index === active && "bg-muted/60",
+                  index === currentIndex && "bg-muted/60",
                 )}
               >
                 <button

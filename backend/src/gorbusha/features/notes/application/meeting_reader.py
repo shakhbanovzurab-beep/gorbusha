@@ -129,9 +129,7 @@ class MeetingsReader:
             .order_by(MeetingRecord.started_at.desc(), MeetingRecord.id.desc())
             .limit(limit)
         )
-        return tuple(
-            MeetingChoice(row.id, row.title, row.started_at) for row in rows
-        )
+        return tuple(MeetingChoice(row.id, row.title, row.started_at) for row in rows)
 
     async def transcript(
         self,

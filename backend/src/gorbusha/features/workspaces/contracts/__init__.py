@@ -271,9 +271,7 @@ class AccountReader(Protocol):
         """One account with its kind profile, or None when it does not exist."""
         ...
 
-    async def members(
-        self, session: AsyncSession, org_id: UUID
-    ) -> tuple[AccountMember, ...]:
+    async def members(self, session: AsyncSession, org_id: UUID) -> tuple[AccountMember, ...]:
         """The active people of the account, oldest membership first."""
         ...
 

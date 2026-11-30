@@ -49,7 +49,7 @@ from gorbusha.features.agent.application.turn_commit import (
     abandon_turn,
     commit_turn,
 )
-from gorbusha.features.agent.application.turn_route import leo_route
+from gorbusha.features.agent.application.turn_route import TurnRoute, leo_route
 from gorbusha.features.agent.application.turn_task import (
     RUN_TURN,
     DeterminismTerms,
@@ -58,10 +58,11 @@ from gorbusha.features.agent.application.turn_task import (
 )
 from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS, TEMPERATURE, seed_of
 from gorbusha.features.agent.domain.operator import OPERATOR_LANGUAGE, is_operator
-from gorbusha.features.agent.domain.preferences import Switch, answer_language
+from gorbusha.features.agent.domain.preferences import Preferences, Switch, answer_language
 from gorbusha.features.agent.domain.threads import ThreadRuleError, TurnKind, check_question
 from gorbusha.features.agent.infrastructure.fleet import Admission
 from gorbusha.features.agent.infrastructure.person_records import AgentSettingsRecord
+from gorbusha.features.agent.infrastructure.thread_records import AgentThreadRecord
 from gorbusha.features.billing.contracts import TokenRoute
 from gorbusha.features.identity.contracts import CONSENT_READER, Principal
 
@@ -121,6 +122,44 @@ class TurnPrint(BaseModel):
 def unavailable() -> AppError:
     """Valkey or the queue did not answer: Leo cannot start a run now."""
     return AppError("agent_unavailable", HTTPStatus.SERVICE_UNAVAILABLE)
+
+
+def _determinism(  # noqa: PLR0913 — the turn's route and context
+    *,
+    thread: AgentThreadRecord,
+    question: str,
+    language: str,
+    preferences: Preferences,
+    page: Page,
+    switches: tuple[str, ...],
+    turn_route: TurnRoute | None,
+    attachments: tuple[UUID, ...],
+    controlled: bool,
+) -> DeterminismTerms:
+    """The seed and the model's terms for one turn."""
+    return DeterminismTerms(
+        temperature=(
+            TEMPERATURE
+            if controlled
+            else (None if turn_route is None else turn_route.requested_temperature)
+        ),
+        controlled=controlled,
+        max_tokens=DEFAULT_MAX_TOKENS if turn_route is None else turn_route.max_tokens,
+        seed=seed_of(
+            "leo",
+            thread.id,
+            thread.org_id,
+            question,
+            language,
+            preferences.response_length.value,
+            page.path,
+            page.subject.kind.value if page.subject else None,
+            page.subject.subject_id if page.subject else None,
+            switches,
+            None if turn_route is None else turn_route.model_dump(mode="json"),
+            attachments,
+        ),
+    )
 
 
 class TurnStarter:
@@ -186,29 +225,16 @@ class TurnStarter:
         language = OPERATOR_LANGUAGE if operator else answer_language(preferences, request.locale)
         leo = tuple(s.value for s in Switch if preferences.switched_on(s))
         switches = () if operator else (*leo, *memory)
-        controlled = parts.controlled_determinism
-        determinism = DeterminismTerms(
-            temperature=(
-                TEMPERATURE
-                if controlled
-                else (None if turn_route is None else turn_route.requested_temperature)
-            ),
-            controlled=controlled,
-            max_tokens=DEFAULT_MAX_TOKENS if turn_route is None else turn_route.max_tokens,
-            seed=seed_of(
-                "leo",
-                thread.id,
-                thread.org_id,
-                question,
-                language,
-                preferences.response_length.value,
-                page.path,
-                page.subject.kind.value if page.subject else None,
-                page.subject.subject_id if page.subject else None,
-                switches,
-                None if turn_route is None else turn_route.model_dump(mode="json"),
-                request.attachments,
-            ),
+        determinism = _determinism(
+            thread=thread,
+            question=question,
+            language=language,
+            preferences=preferences,
+            page=page,
+            switches=switches,
+            turn_route=turn_route,
+            attachments=request.attachments,
+            controlled=parts.controlled_determinism,
         )
         terms = TurnPayload(
             home=principal.home, user_id=principal.user_id, org_id=thread.org_id,

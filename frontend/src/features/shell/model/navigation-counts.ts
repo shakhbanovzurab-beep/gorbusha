@@ -32,6 +32,32 @@ const LIVE = {
   refetchOnWindowFocus: true,
 } as const;
 
+function ordersQueryFor(panel: Panel) {
+  return panel === "dashboard" ? listSupplierOrders : listStoreOrders;
+}
+
+function newOrdersOf(orders: { status: string }[] | undefined, supplier: boolean) {
+  if (!orders) return 0;
+  if (supplier) return orders.filter((order) => order.status === "sent").length;
+  return orders.filter((order) => order.status !== "delivered" && order.status !== "cancelled").length;
+}
+
+function readyOf(
+  panel: Panel,
+  sources: {
+    conversations: { isFetched: boolean };
+    mail: { isFetched: boolean };
+    orders: { isFetched: boolean };
+    sales: { isFetched: boolean };
+    support: { isFetched: boolean };
+    complaints: { isFetched: boolean };
+  },
+) {
+  if (panel === "admin") return sources.support.isFetched && sources.complaints.isFetched;
+  const base = sources.conversations.isFetched && sources.mail.isFetched && sources.orders.isFetched;
+  return panel === "store" ? base && sources.sales.isFetched : base;
+}
+
 /**
  * The live counters beside sections that carry a queue: messages, orders, sales, mail and support.
  * A failed source stays silent instead of breaking the sidebar.
@@ -57,7 +83,7 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
   });
   const orders = useQuery({
     queryKey: ["nav", "orders", panel],
-    queryFn: supplier ? listSupplierOrders : listStoreOrders,
+    queryFn: ordersQueryFor(panel),
     enabled: !admin,
     refetchInterval: 1_500,
     ...LIVE,
@@ -86,16 +112,11 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
 
   const unreadMessages = conversations.data?.items.reduce((sum, row) => sum + row.counterpart.unread, 0) ?? 0;
   const unreadMail = mail.data?.find((folder) => folder.role === "inbox")?.unread ?? 0;
-  const newOrders = supplier
-    ? (orders.data?.filter((order) => order.status === "sent").length ?? 0)
-    : (orders.data?.filter((order) => order.status !== "delivered" && order.status !== "cancelled").length ?? 0);
+  const newOrders = newOrdersOf(orders.data, supplier);
   const pendingSales = sales.data?.items.filter((sale) => sale.status === "pending").length ?? 0;
   const openSupport = support.data?.counts.open ?? 0;
   const newComplaints = complaints.data?.counts.new ?? 0;
-
-  let ready = conversations.isFetched && mail.isFetched && orders.isFetched;
-  if (store) ready = ready && sales.isFetched;
-  if (admin) ready = support.isFetched && complaints.isFetched;
+  const ready = readyOf(panel, { conversations, mail, orders, sales, support, complaints });
 
   const counts = useMemo<NavigationCounts>(() => {
     const counts: NavigationCounts = {};

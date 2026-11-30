@@ -138,7 +138,7 @@ def drawn_shape(arguments: ChartArgs) -> str:
     )
     assert len(artifacts) == 1
     packed = artifacts[0].fields["spec"]
-    return json.loads(packed)["shape"]
+    return str(json.loads(packed)["shape"])
 
 
 @pytest.mark.parametrize(
@@ -302,7 +302,7 @@ def test_heatmap_long_form_needs_no_series_and_a_flat_file_parses_into_rows() ->
     )
     assert problem(long_form) is None
     columns, rows, sheet, truncated = table_rows(
-        "month,revenue\nJan,120\nFeb,\"1,5\"\nMar,\n", None, 10, text_truncated=False
+        'month,revenue\nJan,120\nFeb,"1,5"\nMar,\n', None, 10, text_truncated=False
     )
     assert (columns, sheet, truncated) == (["month", "revenue"], None, False)
     assert rows == [
@@ -310,9 +310,7 @@ def test_heatmap_long_form_needs_no_series_and_a_flat_file_parses_into_rows() ->
         {"month": "Feb", "revenue": 1.5},
         {"month": "Mar", "revenue": None},
     ]
-    two = table_rows(
-        "# One\na\tb\n1\t2\n# Two\na\tb\n3\t4\n", "Two", 10, text_truncated=False
-    )
+    two = table_rows("# One\na\tb\n1\t2\n# Two\na\tb\n3\t4\n", "Two", 10, text_truncated=False)
     assert two[1] == [{"a": 3, "b": 4}]
 
 
@@ -323,9 +321,7 @@ async def test_the_data_chart_tool_draws_rows_a_turn_already_has() -> None:
         uuid.uuid4(),
         datetime.now(UTC) + timedelta(minutes=1),
     )
-    result = await tool.run(
-        DataChartArgs(chart=spec(shape="bar"), rows=ROWS), context
-    )
+    result = await tool.run(DataChartArgs(chart=spec(shape="bar"), rows=ROWS), context)
     assert result.output is not None
     assert result.output.chart_error is None
     [artifact] = result.artifacts
@@ -340,9 +336,7 @@ async def test_the_data_chart_tool_names_the_column_it_lacks() -> None:
         uuid.uuid4(),
         datetime.now(UTC) + timedelta(minutes=1),
     )
-    result = await tool.run(
-        DataChartArgs(chart=spec(shape="bar", x="nope"), rows=ROWS), context
-    )
+    result = await tool.run(DataChartArgs(chart=spec(shape="bar", x="nope"), rows=ROWS), context)
     assert result.output is not None
     assert result.output.chart_error == "x_not_in_columns"
     assert result.artifacts == ()

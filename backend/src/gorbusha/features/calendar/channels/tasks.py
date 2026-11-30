@@ -21,9 +21,7 @@ DELIVER_REMINDERS: Final = TaskDeclaration(
     retry=NO_RETRY,
     kind=TaskKind.TICK,
 )
-PERIODIC_JOBS: Final = (
-    PeriodicJob(DELIVER_REMINDERS, every=timedelta(minutes=1)),
-)
+PERIODIC_JOBS: Final = (PeriodicJob(DELIVER_REMINDERS, every=timedelta(minutes=1)),)
 
 
 def task_handlers(reminders: CalendarReminders) -> tuple[TaskHandler[Any], ...]:

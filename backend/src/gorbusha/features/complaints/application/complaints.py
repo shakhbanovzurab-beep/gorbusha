@@ -89,9 +89,7 @@ class Complaints:
         complaint_id = new_id()
         stored = await self._store(home, account_id, complaint_id, draft.files)
         try:
-            async with self._transactions.begin(
-                TenancyScope(home, user_id, account_id)
-            ) as session:
+            async with self._transactions.begin(TenancyScope(home, user_id, account_id)) as session:
                 number = int(
                     str(await session.scalar(select(func.nextval("complaint_number_seq"))))
                 )
@@ -140,13 +138,9 @@ class Complaints:
             )
             attachments = await _attachments_of(session, [row.id for row in rows])
         urls = await self._urls(home, attachments)
-        return tuple(
-            _facts(home, row, attachments.get(row.id, ()), urls) for row in rows
-        )
+        return tuple(_facts(home, row, attachments.get(row.id, ()), urls) for row in rows)
 
-    async def get(
-        self, home: Home, account_id: UUID, complaint_id: UUID
-    ) -> ComplaintDetailFacts:
+    async def get(self, home: Home, account_id: UUID, complaint_id: UUID) -> ComplaintDetailFacts:
         """One complaint of the account with its visible history."""
         async with self._transactions.begin(
             TenancyScope(home, org_id=account_id), read_only=True
@@ -185,9 +179,7 @@ class Complaints:
         async with self._transactions.begin(
             TenancyScope(home, user_id, account_id), read_only=True
         ) as session:
-            target = await self._ports.get(PUBLIC_ACCOUNT_READER).public_account(
-                session, target_id
-            )
+            target = await self._ports.get(PUBLIC_ACCOUNT_READER).public_account(session, target_id)
             if target is None or target.kind.value != target_type.value:
                 raise AppError("complaint_target_not_found", HTTPStatus.NOT_FOUND)
             profile = await self._ports.get(ACCOUNT_PROFILE_READER).profile(session, user_id)

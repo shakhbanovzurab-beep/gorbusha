@@ -93,9 +93,10 @@ class EventFields(Strict):
     recurrence: RecurrenceFields | None = Field(
         default=None, description="How it repeats; null for a single event."
     )
-    linked_type: Literal[
-        "room", "meeting", "task", "order", "supplier", "store", "user", "note", "event"
-    ] | None = Field(default=None, description="What platform object it points at.")
+    linked_type: (
+        Literal["room", "meeting", "task", "order", "supplier", "store", "user", "note", "event"]
+        | None
+    ) = Field(default=None, description="What platform object it points at.")
     linked_id: UUID | None = Field(
         default=None,
         description="That object's id; null for a room, which the save opens.",
@@ -191,9 +192,7 @@ def _data(action: str, fields: EventFields, event_id: UUID | None = None) -> dic
                 "frequency": fields.recurrence.frequency,
                 "interval": fields.recurrence.interval,
                 "until": (
-                    None
-                    if fields.recurrence.until is None
-                    else fields.recurrence.until.isoformat()
+                    None if fields.recurrence.until is None else fields.recurrence.until.isoformat()
                 ),
                 "count": fields.recurrence.count,
             }
@@ -462,7 +461,10 @@ class CalendarTools:
 
             async def effect() -> EventChanged:
                 changed = await self._events.update(
-                    context.scope.home, org, user, event_id,
+                    context.scope.home,
+                    org,
+                    user,
+                    event_id,
                     _draft(fields),
                 )
                 return EventChanged(

@@ -65,14 +65,10 @@ class EventRooms:
             record.id, room_link(self._origin, record.invite_token), RoomState(record.state)
         )
 
-    async def link(
-        self, session: AsyncSession, owner_id: UUID, room_id: UUID
-    ) -> RoomLink:
+    async def link(self, session: AsyncSession, owner_id: UUID, room_id: UUID) -> RoomLink:
         """The owner's room's link and state; `RoomNotFoundError` for any other room."""
         record = await session.scalar(
-            select(RoomRecord).where(
-                RoomRecord.id == room_id, RoomRecord.owner_id == owner_id
-            )
+            select(RoomRecord).where(RoomRecord.id == room_id, RoomRecord.owner_id == owner_id)
         )
         if record is None:
             raise RoomNotFoundError

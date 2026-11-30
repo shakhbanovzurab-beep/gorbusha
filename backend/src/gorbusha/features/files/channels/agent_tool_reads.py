@@ -75,7 +75,9 @@ class FileReads:
         self._transactions = transactions
         self._ports, self._reader, self._documents = services
 
-    def bound(self) -> tuple[
+    def bound(
+        self,
+    ) -> tuple[
         ReadTool[ListFolders, FoundFolders],
         ReadTool[SearchFiles, FoundFiles],
         ReadTool[ReadFile, FileDigest],
@@ -96,9 +98,7 @@ class FileReads:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         query = own_folders(user_id)
         if arguments.query is not None:
-            query = query.where(
-                FileFolderRecord.name.icontains(arguments.query, autoescape=True)
-            )
+            query = query.where(FileFolderRecord.name.icontains(arguments.query, autoescape=True))
         query = query.limit(arguments.limit + 1)
         async with self._transactions.begin(context.scope, read_only=True) as session:
             rows = list(await session.scalars(query))
@@ -213,7 +213,7 @@ class FileReads:
             return None
         try:
             data = await self._bytes(home, viewer, facts.file_id)
-        except (FileUnreadableError, ObjectNotFoundError, StorageUnavailableError):
+        except FileUnreadableError, ObjectNotFoundError, StorageUnavailableError:
             return None
         sniffed = sniff(facts.name, data)
         if sniffed.kind is not DocumentKind.DOCUMENT or sniffed.document is None:
@@ -258,9 +258,7 @@ def table_of(name: str, text: str, *, truncated: bool) -> TableRows | None:
     """The first table of a CSV or workbook, or None for another file or no table."""
     if not name.lower().endswith(TABLE_SUFFIXES):
         return None
-    columns, rows, _, more = table_rows(
-        text, None, TABLE_ROWS, text_truncated=truncated
-    )
+    columns, rows, _, more = table_rows(text, None, TABLE_ROWS, text_truncated=truncated)
     if not columns:
         return None
     return TableRows(columns=columns, rows=rows, truncated=more)
@@ -332,7 +330,11 @@ def _parse(
 
 def _delimiter(line: str) -> str:
     """The separator with the most occurrences on the header line."""
-    scores = {",": line.count(","), ";": line.count(";"), "\t": line.count("\t")}
+    scores = {
+        ",": line.count(","),
+        ";": line.count(";"),
+        "\t": line.count("\t"),
+    }
     return max(scores, key=lambda key: scores[key])
 
 

@@ -150,7 +150,7 @@ async def guide(arguments: GuideArgs, context: ToolContext) -> ToolResult[GuideO
     del context
     try:
         text = _handbook(arguments.topic)
-    except (FileNotFoundError, ModuleNotFoundError):
+    except FileNotFoundError, ModuleNotFoundError:
         return ToolResult.failed(ToolErrorCode.UNAVAILABLE)
     return ToolResult(GuideOut(topic=arguments.topic, text=text))
 
@@ -160,7 +160,6 @@ def _rows(columns: Sequence[str], values: Sequence[Sequence[object]]) -> list[di
         {column: cast(JsonValue, value) for column, value in zip(columns, row, strict=True)}
         for row in values
     ]
-
 
 
 def query_tool(transactions: HomeTransactions) -> ReadTool[QueryArgs, QueryOut]:

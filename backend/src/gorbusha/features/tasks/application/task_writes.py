@@ -235,9 +235,7 @@ class TaskWrites:
             await self.delete_in(session, principal, task_ids, org_id)
         await self.release(principal, org_id)
 
-    async def delete_org(
-        self, principal: Principal, task_ids: Sequence[UUID]
-    ) -> UUID | None:
+    async def delete_org(self, principal: Principal, task_ids: Sequence[UUID]) -> UUID | None:
         """The one workspace the tasks belong to, or None for personal tasks."""
         spaces = await self._scoping.spaces_of(principal, task_ids)
         workspaces = spaces - {None}

@@ -299,9 +299,7 @@ def _account_write_routes(
         portal_role: PortalRoleHeader = None,
     ) -> AccountView:
         """The supplier's head sets the least order the store may place."""
-        return account_view(
-            await team.change_min_order(person, portal_role, body.min_order)
-        )
+        return account_view(await team.change_min_order(person, portal_role, body.min_order))
 
     @router.patch("/account/team/{membership_id}", status_code=204)
     async def change_job_title(

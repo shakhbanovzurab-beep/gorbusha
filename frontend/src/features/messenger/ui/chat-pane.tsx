@@ -42,7 +42,6 @@ export function ChatPane({ chat, chats, onBack }: { chat: Chat; chats: Chat[]; o
   useEffect(() => {
     if (pinnedKey) loadPinned(chat.id);
   }, [chat.id, pinnedKey, loadPinned]);
-  useEffect(() => setFocus(null), [chat.id]);
   const pinnedMessages = chat.pinnedMessages;
   const jumpTo = async (message: Message) => {
     setFocus({ chatId: chat.id, id: message.id, nonce: Date.now() });

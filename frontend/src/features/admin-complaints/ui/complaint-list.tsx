@@ -8,11 +8,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import type { ComplaintFilter, ComplaintPage, ComplaintRow, TargetFilter } from "../domain/complaint";
-import { STATUS_FILTERS, STATUS_LABELS, TARGETS, reasonLabel } from "../domain/labels";
+import { reasonLabel, STATUS_FILTERS, STATUS_LABELS, TARGETS } from "../domain/labels";
 import { ComplaintStatusBadge } from "./status-badge";
 
-const date = (value: string) =>
-  new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+const dateFormatter = new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short" });
+const date = (value: string) => dateFormatter.format(new Date(value));
 
 export function ComplaintList({
   page,
@@ -51,12 +51,18 @@ export function ComplaintList({
           size="sm"
           spacing={1}
           value={status}
-          onValueChange={(value) => { if (value) onStatus(value as ComplaintFilter); }}
+          onValueChange={(value) => {
+            if (value) onStatus(value as ComplaintFilter);
+          }}
           className="flex-wrap"
           aria-label="Статус жалобы"
         >
           {STATUS_FILTERS.map((value) => (
-            <ToggleGroupItem key={value} value={value} className="data-[state=on]:bg-muted data-[state=on]:text-foreground">
+            <ToggleGroupItem
+              key={value}
+              value={value}
+              className="data-[state=on]:bg-muted data-[state=on]:text-foreground"
+            >
               {STATUS_LABELS[value]}
               {page ? <span className="text-muted-foreground tabular-nums">{page.counts[value] ?? 0}</span> : null}
             </ToggleGroupItem>
@@ -88,7 +94,9 @@ export function ComplaintList({
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {loading ? (
           <div className="flex flex-col gap-1">
-            {["a", "b", "c", "d"].map((key) => <Skeleton key={key} className="h-20 rounded-lg" />)}
+            {["a", "b", "c", "d"].map((key) => (
+              <Skeleton key={key} className="h-20 rounded-lg" />
+            ))}
           </div>
         ) : !page || page.items.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
@@ -109,7 +117,9 @@ export function ComplaintList({
                     <span className="font-medium text-sm">{row.reference}</span>
                     <ComplaintStatusBadge status={row.status} />
                   </span>
-                  <span className="truncate text-sm" dir="auto">{row.target_name}</span>
+                  <span className="truncate text-sm" dir="auto">
+                    {row.target_name}
+                  </span>
                   <span className="flex items-center justify-between gap-2 text-muted-foreground text-xs">
                     <span>{reasonLabel(row.reason)}</span>
                     <span>{date(row.created_at)}</span>

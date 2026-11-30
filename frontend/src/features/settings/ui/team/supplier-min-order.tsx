@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useTranslations } from "use-intl";
 
@@ -11,16 +11,9 @@ import { useTeamActions } from "../../model/team";
 import { SettingsGroup } from "../settings-row";
 
 /** Settings › Team › the least order the supplier accepts; the store reads it in the partner card. */
-export function SupplierMinOrder({
-  role,
-  value,
-}: {
-  role: "supplier" | "store" | null;
-  value: number;
-}) {
+export function SupplierMinOrder({ role, value }: { role: "supplier" | "store" | null; value: number }) {
   const t = useTranslations("settingsTeam");
   const [amount, setAmount] = useState(String(value));
-  useEffect(() => setAmount(String(value)), [value]);
   const save = useTeamActions(role).minOrder;
 
   return (

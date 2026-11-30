@@ -47,10 +47,7 @@ def build_reminders_router(
         who: Annotated[CalendarAccess, Depends(access)],
     ) -> list[ReminderOut]:
         """Reminders due now and not yet shown, earliest first."""
-        return [
-            _out(item)
-            for item in await reminders.pending(who.home, who.account_id)
-        ]
+        return [_out(item) for item in await reminders.pending(who.home, who.account_id)]
 
     @router.post("/{delivery_id}/ack", status_code=204)
     async def acknowledge_reminder(

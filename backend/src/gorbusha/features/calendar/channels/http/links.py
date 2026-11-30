@@ -46,9 +46,7 @@ def build_links_router(
         type: Annotated[str, Query(description="room, meeting, task, order…")],
     ) -> LinkOptionsOut:
         """Up to fifty recent choices; an unknown type is 422."""
-        choices = await options.list(
-            who.home, who.viewer, who.account_id, who.account_kind, type
-        )
+        choices = await options.list(who.home, who.viewer, who.account_id, who.account_kind, type)
         return LinkOptionsOut(items=[_out(choice) for choice in choices])
 
     return router

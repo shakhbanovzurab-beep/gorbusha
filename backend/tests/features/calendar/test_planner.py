@@ -59,9 +59,7 @@ async def test_categories_start_with_defaults_and_change(homes: DatabaseAccess) 
     assert await categories.list(Home.RU, store) == defaults
 
     made = await categories.create(Home.RU, store, "Поездки", "#112233")
-    renamed = await categories.update(
-        Home.RU, store, made.id, "Командировки", "#445566"
-    )
+    renamed = await categories.update(Home.RU, store, made.id, "Командировки", "#445566")
     assert (renamed.name, renamed.color) == ("Командировки", "#445566")
     with pytest.raises(AppError, match="calendar_category_exists"):
         await categories.create(Home.RU, store, "Командировки", "#112233")

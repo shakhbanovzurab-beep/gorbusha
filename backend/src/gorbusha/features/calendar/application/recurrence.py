@@ -124,6 +124,4 @@ def _add_months(base: datetime, months: int) -> datetime:
 def _days_in_month(year: int, month: int) -> int:
     if month == 12:
         return 31
-    return (
-        datetime(year, month + 1, 1, tzinfo=UTC) - datetime(year, month, 1, tzinfo=UTC)
-    ).days
+    return (datetime(year, month + 1, 1, tzinfo=UTC) - datetime(year, month, 1, tzinfo=UTC)).days

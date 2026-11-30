@@ -102,10 +102,9 @@ def build_listing(
     terms: ListingTerms = DEFAULT_TERMS,
 ) -> Listing | None:
     """The listing of a product, or None when it has no offers."""
-    best = (
-        preferred_offer(offers, terms.preferred_price_list_id, terms.preferred_place)
-        or best_offer(offers)
-    )
+    best = preferred_offer(
+        offers, terms.preferred_price_list_id, terms.preferred_place
+    ) or best_offer(offers)
     if best is None:
         return None
     key = str(product_id)

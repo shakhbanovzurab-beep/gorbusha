@@ -137,6 +137,12 @@ class TaskPlacementRecord(ModelBase):
         ),
         Index("ix_task_placements_task", "task_id"),
         Index(
+            "uq_task_placements_board_task",
+            "board_id",
+            "task_id",
+            unique=True,
+        ),
+        Index(
             "ix_task_placements_org_board",
             "org_id",
             "board_id",

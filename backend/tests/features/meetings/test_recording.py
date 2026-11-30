@@ -357,7 +357,9 @@ async def test_notes_start_only_the_voices_and_the_video_joins_when_the_owner_as
         upgraded = await session.get_one(RoomRecordingRecord, record.id)
         rows = (await session.scalars(select(RoomRecordingRecord))).all()
     assert (upgraded.video, upgraded.egress_id, upgraded.s3_key) == (
-        True, composite[0], f"u/{owner}/f/{record.id}",
+        True,
+        composite[0],
+        f"u/{owner}/f/{record.id}",
     )
     assert [row.id for row in rows if row.state in {"starting", "active", "ending"}] == [record.id]
 
@@ -386,9 +388,7 @@ async def test_a_voices_only_capture_is_published_without_a_file(
 
     found = FoundRoom(Home.RU, room.id, owner, None)
     await recordings.finish_capture(found)
-    await recordings.on_report(
-        found, EgressReport(channel_egress, "", "EGRESS_COMPLETE", 900, 42)
-    )
+    await recordings.on_report(found, EgressReport(channel_egress, "", "EGRESS_COMPLETE", 900, 42))
 
     async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
         done = await session.get_one(RoomRecordingRecord, record.id)

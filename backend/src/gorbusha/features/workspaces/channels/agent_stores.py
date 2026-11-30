@@ -32,9 +32,7 @@ class Strict(BaseModel):
 class ListStores(Strict):
     """Which stores to find."""
 
-    query: str | None = Field(
-        default=None, max_length=120, description="Words of a store's name."
-    )
+    query: str | None = Field(default=None, max_length=120, description="Words of a store's name.")
     city: str | None = Field(default=None, max_length=120, description="The store's city.")
     status: str | None = Field(
         default=None, description="The account status: active, suspended or another the API uses."
@@ -83,9 +81,7 @@ def stores_tools(
     """The bound store directory."""
     directory = StoreDirectory(transactions, ports)
 
-    async def list_stores(
-        arguments: ListStores, context: ToolContext
-    ) -> ToolResult[StoresOutput]:
+    async def list_stores(arguments: ListStores, context: ToolContext) -> ToolResult[StoresOutput]:
         try:
             status = None if arguments.status is None else AccountStatus(arguments.status)
         except ValueError:

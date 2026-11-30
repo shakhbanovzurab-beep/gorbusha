@@ -173,8 +173,7 @@ async def make_batch(
         made.append(await writes.make(session, principal, leo))
     if checked.board_id is not None:
         placements = tuple(
-            (task_id, draft.column_id)
-            for task_id, draft in zip(made, checked.drafts, strict=True)
+            (task_id, draft.column_id) for task_id, draft in zip(made, checked.drafts, strict=True)
         )
         await _put_on_board(session, principal.user_id, checked.board_id, placements, now)
     return tuple(made)

@@ -145,9 +145,13 @@ def event_out(facts: EventFacts) -> EventOut:
         recurrence=_recurrence(facts.recurrence),
         linked_type=facts.linked_type,
         linked_id=facts.linked_id,
-        link=None if facts.link is None else EventLinkOut(
-            type=facts.link.type, id=facts.link.id,
-            title=facts.link.title, url=facts.link.url,
+        link=None
+        if facts.link is None
+        else EventLinkOut(
+            type=facts.link.type,
+            id=facts.link.id,
+            title=facts.link.title,
+            url=facts.link.url,
         ),
         created_at=facts.created_at,
         updated_at=facts.updated_at,
@@ -168,28 +172,21 @@ def build_calendar_router(
         end: Annotated[datetime, Query(alias="to")],
     ) -> list[EventOut]:
         """Occurrences overlapping [from, to), earliest first."""
-        return [
-            event_out(row)
-            for row in await events.list(who.home, who.account_id, start, end)
-        ]
+        return [event_out(row) for row in await events.list(who.home, who.account_id, start, end)]
 
     @router.get("/events/{event_id}")
     async def get_event(
         who: Annotated[CalendarAccess, Depends(access)], event_id: UUID
     ) -> EventOut:
         """One event with its resolved platform link."""
-        return event_out(
-            await events.get(who.home, who.account_id, who.user_id, event_id)
-        )
+        return event_out(await events.get(who.home, who.account_id, who.user_id, event_id))
 
     @router.post("/events", status_code=201)
     async def create_event(
         who: Annotated[CalendarAccess, Depends(access)], body: EventIn
     ) -> EventOut:
         """Create the event in the account's default calendar."""
-        return event_out(
-            await events.create(who.home, who.account_id, who.user_id, body.draft())
-        )
+        return event_out(await events.create(who.home, who.account_id, who.user_id, body.draft()))
 
     @router.patch("/events/{event_id}")
     async def change_event(
@@ -197,9 +194,7 @@ def build_calendar_router(
     ) -> EventOut:
         """Replace the event's fields."""
         return event_out(
-            await events.update(
-                who.home, who.account_id, who.user_id, event_id, body.draft()
-            )
+            await events.update(who.home, who.account_id, who.user_id, event_id, body.draft())
         )
 
     @router.delete("/events/{event_id}", status_code=204)

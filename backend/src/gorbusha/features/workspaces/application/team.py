@@ -160,16 +160,12 @@ class Team:
             profile = await session.get(SupplierProfile, membership.org_id, with_for_update=True)
             if profile is None:
                 # A supplier made before the profile row existed gets it on the first save.
-                profile = SupplierProfile(
-                    org_id=membership.org_id, min_order=max(0, min_order)
-                )
+                profile = SupplierProfile(org_id=membership.org_id, min_order=max(0, min_order))
                 session.add(profile)
             else:
                 profile.min_order = max(0, min_order)
             await session.flush()
-            account = await self._ports.get(ACCOUNT_READER).account(
-                session, membership.org_id
-            )
+            account = await self._ports.get(ACCOUNT_READER).account(session, membership.org_id)
         if account is None:
             raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
         return account

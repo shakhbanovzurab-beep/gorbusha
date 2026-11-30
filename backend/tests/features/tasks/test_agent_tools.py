@@ -197,6 +197,7 @@ async def test_a_tool_never_returns_a_task_the_person_may_not_read(
 
     await assert_isolated(connection, TASK_RESOURCE, path, columns, PARENTS)
 
+
 async def test_an_account_board_reads_its_workspace_and_column_ids(
     task_bench: TaskBench,
 ) -> None:

@@ -4,7 +4,7 @@ import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
 
-import { catalogRowOf } from "./catalog-api";
+import { catalogRowOf } from "./catalog-mappers";
 
 type MarkupRuleOut = components["schemas"]["MarkupRuleOut"];
 type ApiRuleScope = components["schemas"]["MarkupScope"];

@@ -602,11 +602,7 @@ class WhiteboardWrites:
             return ToolError(ToolErrorCode.NOT_FOUND)
         elements = json.loads(scene.elements)
         found = next(
-            (
-                item
-                for item in elements
-                if isinstance(item, dict) and item.get("id") == element_id
-            ),
+            (item for item in elements if isinstance(item, dict) and item.get("id") == element_id),
             None,
         )
         if found is None:

@@ -26,6 +26,7 @@ from gorbusha.features.notes.contracts import (
     MEETING_READER,
     FindingFacts,
     FindingKind,
+    MeetingChoice,
     MeetingFacts,
     MeetingNotFoundError,
     MeetingStatus,
@@ -78,6 +79,17 @@ class Notes:
             for meeting_id, meeting in self.meetings.items()
             if meeting_id in meeting_ids and meeting.user_id == viewer.user_id
         }
+
+    async def recent(
+        self, session: AsyncSession, viewer: Viewer, limit: int
+    ) -> tuple[MeetingChoice, ...]:
+        """The owner's meetings as a picker lists them."""
+        del session
+        return tuple(
+            MeetingChoice(meeting.meeting_id, meeting.title, meeting.started_at)
+            for meeting in list(self.meetings.values())[:limit]
+            if meeting.user_id == viewer.user_id
+        )
 
     async def transcript(
         self, home: Home, viewer: Viewer, meeting_id: uuid.UUID, cursor: str | None, limit: int

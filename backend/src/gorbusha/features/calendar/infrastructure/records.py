@@ -198,10 +198,7 @@ class Attendee(ModelBase):
     """One invited person and their answer."""
 
     __tablename__ = "calendar_attendees"
-    __table_args__ = (
-        CheckConstraint(f"response IN ({RESPONSES})", name="response_known"),
-        UniqueConstraint("event_id", "user_id", name="uq_calendar_attendees_event_user"),
-    )
+    __table_args__ = (CheckConstraint(f"response IN ({RESPONSES})", name="response_known"),)
 
     event_id: Mapped[UUID] = mapped_column(
         Uuid, ForeignKey("calendar_events.id", ondelete="CASCADE"), primary_key=True
@@ -216,7 +213,7 @@ class ExternalLink(ModelBase):
 
     __tablename__ = "calendar_external_links"
     __table_args__ = (
-        UniqueConstraint("provider", "external_id", name="uq_calendar_external_provider_id"),
+        UniqueConstraint("provider", "external_id", name="uq_calendar_external_links_provider_id"),
     )
 
     event_id: Mapped[UUID] = mapped_column(

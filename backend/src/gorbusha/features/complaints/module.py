@@ -18,12 +18,8 @@ from gorbusha.features.complaints.infrastructure.records import COMPLAINT_MODELS
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The person's complaints and the operator's queue over one store."""
     notifier = ComplaintNotifier(services.email, services.ports)
-    complaints = Complaints(
-        services.transactions, services.ports, services.objects, notifier
-    )
-    admin = AdminComplaints(
-        services.transactions, services.ports, services.objects, notifier
-    )
+    complaints = Complaints(services.transactions, services.ports, services.objects, notifier)
+    admin = AdminComplaints(services.transactions, services.ports, services.objects, notifier)
     yield FeatureParts(
         http_routers=(
             build_tickets_router(complaints, services.transactions, services.ports),
