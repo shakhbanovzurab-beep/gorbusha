@@ -156,7 +156,7 @@ export function CallScreen({ session, media, onRejoin }: CallScreenProps) {
           ) : null
         }
         onLeave={() => session.leave()}
-        onEndForAll={() => void session.endForAll()}
+        onEndForAll={() => session.endForAll()}
       />
     </div>
   );

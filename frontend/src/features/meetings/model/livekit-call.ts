@@ -104,8 +104,14 @@ export class LiveKitCall implements CallSession {
   leave = () => void this.settleBoard().then(() => this.room.disconnect());
 
   endForAll = async () => {
-    await this.settleBoard();
-    await callApi.end(this.roomId());
+    try {
+      await this.settleBoard();
+      await callApi.end(this.roomId());
+    } finally {
+      // The SFU may already be deleting the room; the host still leaves the call locally.
+      await this.room.disconnect();
+      this.update({ status: "ended", end: "ended" });
+    }
   };
 
   // Метка записи приходит всем через метаданные комнаты, когда сервер записи её поставит или снимет.

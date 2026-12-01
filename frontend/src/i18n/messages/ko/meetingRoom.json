@@ -26,7 +26,8 @@
     "nameTitle": "이름이 무엇인가요?",
     "nameLabel": "이름",
     "nameHint": "회의의 다른 참석자에게 이 이름이 표시돼요.",
-    "continue": "계속"
+    "continue": "계속",
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
   },
   "controls": {
     "label": "회의 제어",
@@ -113,7 +114,9 @@
     "more": "다른 나가기 방법",
     "endForAll": "모두에게 종료",
     "confirmTitle": "모두에게 회의를 종료할까요?",
-    "confirmDescription": "모두 나가고 링크는 더 이상 작동하지 않아요."
+    "confirmDescription": "모두 나가고 링크는 더 이상 작동하지 않아요.",
+    "endFailed": "The meeting couldn’t be ended. Try again.",
+    "ending": "Ending…"
   },
   "states": {
     "connecting": "참여하는 중…",

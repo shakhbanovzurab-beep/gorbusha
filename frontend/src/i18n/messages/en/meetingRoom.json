@@ -26,7 +26,8 @@
     "nameTitle": "What’s your name?",
     "nameLabel": "Your name",
     "nameHint": "Others in the meeting see this name.",
-    "continue": "Continue"
+    "continue": "Continue",
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
   },
   "controls": {
     "label": "Meeting controls",
@@ -113,7 +114,9 @@
     "more": "More ways to leave",
     "endForAll": "End for everyone",
     "confirmTitle": "End the meeting for everyone?",
-    "confirmDescription": "Everyone leaves and the link stops working."
+    "confirmDescription": "Everyone leaves and the link stops working.",
+    "endFailed": "The meeting couldn’t be ended. Try again.",
+    "ending": "Ending…"
   },
   "states": {
     "connecting": "Joining…",

@@ -26,7 +26,8 @@
     "nameTitle": "आपका नाम क्या है?",
     "nameLabel": "आपका नाम",
     "nameHint": "मीटिंग में दूसरे लोग यह नाम देखेंगे।",
-    "continue": "जारी रखें"
+    "continue": "जारी रखें",
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
   },
   "controls": {
     "label": "मीटिंग के नियंत्रण",
@@ -113,7 +114,9 @@
     "more": "छोड़ने के और तरीके",
     "endForAll": "सभी के लिए खत्म करें",
     "confirmTitle": "सभी के लिए मीटिंग खत्म करें?",
-    "confirmDescription": "सभी लोग निकल जाएंगे और लिंक काम करना बंद कर देगा।"
+    "confirmDescription": "सभी लोग निकल जाएंगे और लिंक काम करना बंद कर देगा।",
+    "endFailed": "The meeting couldn’t be ended. Try again.",
+    "ending": "Ending…"
   },
   "states": {
     "connecting": "जुड़ रहे हैं…",

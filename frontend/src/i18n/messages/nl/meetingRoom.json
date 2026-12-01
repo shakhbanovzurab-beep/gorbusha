@@ -26,7 +26,8 @@
     "nameTitle": "Hoe heet je?",
     "nameLabel": "Je naam",
     "nameHint": "Andere deelnemers zien deze naam.",
-    "continue": "Doorgaan"
+    "continue": "Doorgaan",
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
   },
   "controls": {
     "label": "Bediening van de vergadering",
@@ -113,7 +114,9 @@
     "more": "Meer manieren om te verlaten",
     "endForAll": "Beëindigen voor iedereen",
     "confirmTitle": "Vergadering beëindigen voor iedereen?",
-    "confirmDescription": "Iedereen verlaat de vergadering en de link werkt niet meer."
+    "confirmDescription": "Iedereen verlaat de vergadering en de link werkt niet meer.",
+    "endFailed": "The meeting couldn’t be ended. Try again.",
+    "ending": "Ending…"
   },
   "states": {
     "connecting": "Deelnemen…",

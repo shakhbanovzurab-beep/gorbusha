@@ -26,7 +26,8 @@
     "nameTitle": "Siapa nama Anda?",
     "nameLabel": "Nama Anda",
     "nameHint": "Peserta lain akan melihat nama ini.",
-    "continue": "Lanjutkan"
+    "continue": "Lanjutkan",
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
   },
   "controls": {
     "label": "Kontrol rapat",
@@ -113,7 +114,9 @@
     "more": "Cara lain untuk keluar",
     "endForAll": "Akhiri untuk semua",
     "confirmTitle": "Akhiri rapat untuk semua?",
-    "confirmDescription": "Semua orang keluar dan tautan tidak berfungsi lagi."
+    "confirmDescription": "Semua orang keluar dan tautan tidak berfungsi lagi.",
+    "endFailed": "The meeting couldn’t be ended. Try again.",
+    "ending": "Ending…"
   },
   "states": {
     "connecting": "Bergabung…",

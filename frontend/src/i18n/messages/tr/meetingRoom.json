@@ -26,7 +26,8 @@
     "nameTitle": "Adınız nedir?",
     "nameLabel": "Adınız",
     "nameHint": "Toplantıdaki diğer kişiler bu adı görür.",
-    "continue": "Devam"
+    "continue": "Devam",
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
   },
   "controls": {
     "label": "Toplantı denetimleri",
@@ -113,7 +114,9 @@
     "more": "Ayrılmanın diğer yolları",
     "endForAll": "Herkes için bitir",
     "confirmTitle": "Toplantı herkes için bitirilsin mi?",
-    "confirmDescription": "Herkes ayrılır ve bağlantı çalışmaz hale gelir."
+    "confirmDescription": "Herkes ayrılır ve bağlantı çalışmaz hale gelir.",
+    "endFailed": "The meeting couldn’t be ended. Try again.",
+    "ending": "Ending…"
   },
   "states": {
     "connecting": "Katılınıyor…",

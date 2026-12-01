@@ -26,7 +26,8 @@
     "nameTitle": "你叫什麼名字？",
     "nameLabel": "你的名字",
     "nameHint": "會議中的其他人會看到這個名字。",
-    "continue": "繼續"
+    "continue": "繼續",
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
   },
   "controls": {
     "label": "會議控制項",
@@ -113,7 +114,9 @@
     "more": "其他離開方式",
     "endForAll": "為所有人結束",
     "confirmTitle": "要為所有人結束會議嗎？",
-    "confirmDescription": "所有人都會離開，連結也會失效。"
+    "confirmDescription": "所有人都會離開，連結也會失效。",
+    "endFailed": "The meeting couldn’t be ended. Try again.",
+    "ending": "Ending…"
   },
   "states": {
     "connecting": "正在加入…",

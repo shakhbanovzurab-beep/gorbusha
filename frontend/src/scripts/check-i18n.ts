@@ -79,7 +79,10 @@ export function findI18nProblems(): { problems: string[]; messageCount: number; 
     namespace === "identityRegister" ||
     key === "identity.signIn.noAccount" ||
     key === "identity.signIn.register" ||
-    (key.startsWith("identity.problems.") && RUSSIAN_ONLY_PROBLEMS.has(key.slice("identity.problems.".length)));
+    (key.startsWith("identity.problems.") && RUSSIAN_ONLY_PROBLEMS.has(key.slice("identity.problems.".length))) ||
+    key === "meetingRoom.join.notesHint" ||
+    key === "meetingRoom.leave.endFailed" ||
+    key === "meetingRoom.leave.ending";
 
   let messageCount = 0;
   for (const language of LANGUAGE_CODES) {

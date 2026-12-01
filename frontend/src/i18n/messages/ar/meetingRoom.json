@@ -26,7 +26,8 @@
     "nameTitle": "ما اسمك؟",
     "nameLabel": "اسمك",
     "nameHint": "سيرى الآخرون في الاجتماع هذا الاسم.",
-    "continue": "متابعة"
+    "continue": "متابعة",
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
   },
   "controls": {
     "label": "عناصر التحكم في الاجتماع",
@@ -113,7 +114,9 @@
     "more": "طرق أخرى للمغادرة",
     "endForAll": "إنهاء للجميع",
     "confirmTitle": "إنهاء الاجتماع للجميع؟",
-    "confirmDescription": "سيغادر الجميع ويتوقف الرابط عن العمل."
+    "confirmDescription": "سيغادر الجميع ويتوقف الرابط عن العمل.",
+    "endFailed": "The meeting couldn’t be ended. Try again.",
+    "ending": "Ending…"
   },
   "states": {
     "connecting": "جارٍ الانضمام…",

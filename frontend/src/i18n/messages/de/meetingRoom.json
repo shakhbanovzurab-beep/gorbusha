@@ -26,7 +26,8 @@
     "nameTitle": "Wie heißt du?",
     "nameLabel": "Dein Name",
     "nameHint": "Diesen Namen sehen die anderen im Meeting.",
-    "continue": "Weiter"
+    "continue": "Weiter",
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
   },
   "controls": {
     "label": "Meeting-Steuerung",
@@ -113,7 +114,9 @@
     "more": "Weitere Optionen zum Verlassen",
     "endForAll": "Für alle beenden",
     "confirmTitle": "Meeting für alle beenden?",
-    "confirmDescription": "Alle verlassen das Meeting und der Link funktioniert nicht mehr."
+    "confirmDescription": "Alle verlassen das Meeting und der Link funktioniert nicht mehr.",
+    "endFailed": "The meeting couldn’t be ended. Try again.",
+    "ending": "Ending…"
   },
   "states": {
     "connecting": "Beitreten…",

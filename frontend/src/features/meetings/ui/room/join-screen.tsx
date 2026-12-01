@@ -59,6 +59,11 @@ function JoinPanel({ flow, named, onNamed, onName, onEnter }: JoinPanelProps) {
         </h1>
       </div>
       <CallMarks marks={{ notes: room.notes_on, recording: room.recording }} />
+      {room.notes_on ? (
+        <p className="rounded-2xl border border-border bg-background/50 px-4 py-3 text-muted-foreground text-sm leading-relaxed">
+          {t("join.notesHint")}
+        </p>
+      ) : null}
       <Button
         size="lg"
         className="h-12 w-full rounded-full text-sm"
@@ -99,14 +104,16 @@ export function JoinScreen({ flow, media, onName, onEnter }: JoinScreenProps) {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-4 pb-10 sm:px-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(360px,0.8fr)] lg:gap-12">
-        <SelfPreview media={media} />
-        <section
-          aria-labelledby="join-title"
-          className="rounded-[2rem] border border-border bg-card/80 p-6 shadow-sm backdrop-blur sm:p-8"
-        >
-          <JoinPanel flow={flow} named={named} onNamed={setNamed} onName={onName} onEnter={onEnter} />
-        </section>
+      <main className="relative z-10 flex flex-1 items-center px-4 pb-10 sm:px-8">
+        <div className="mx-auto grid w-full max-w-6xl items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(360px,0.8fr)] lg:items-stretch lg:gap-12">
+          <SelfPreview media={media} />
+          <section
+            aria-labelledby="join-title"
+            className="flex flex-col rounded-[2rem] border border-border bg-card/80 p-6 shadow-sm backdrop-blur sm:p-8 lg:h-full"
+          >
+            <JoinPanel flow={flow} named={named} onNamed={setNamed} onName={onName} onEnter={onEnter} />
+          </section>
+        </div>
       </main>
 
       <footer className="relative z-10 border-border border-t px-4 py-4 font-medium text-[10px] text-muted-foreground uppercase tracking-[0.22em] sm:px-8">

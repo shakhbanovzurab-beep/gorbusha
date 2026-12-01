@@ -26,7 +26,8 @@
     "nameTitle": "Bạn tên là gì?",
     "nameLabel": "Tên của bạn",
     "nameHint": "Những người khác trong cuộc họp sẽ thấy tên này.",
-    "continue": "Tiếp tục"
+    "continue": "Tiếp tục",
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
   },
   "controls": {
     "label": "Điều khiển cuộc họp",
@@ -113,7 +114,9 @@
     "more": "Cách rời khác",
     "endForAll": "Kết thúc cho mọi người",
     "confirmTitle": "Kết thúc cuộc họp cho mọi người?",
-    "confirmDescription": "Mọi người sẽ rời đi và liên kết không còn hoạt động."
+    "confirmDescription": "Mọi người sẽ rời đi và liên kết không còn hoạt động.",
+    "endFailed": "The meeting couldn’t be ended. Try again.",
+    "ending": "Ending…"
   },
   "states": {
     "connecting": "Đang tham gia…",

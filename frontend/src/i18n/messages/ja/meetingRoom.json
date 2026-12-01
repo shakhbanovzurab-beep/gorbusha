@@ -26,7 +26,8 @@
     "nameTitle": "お名前は？",
     "nameLabel": "名前",
     "nameHint": "この名前がほかの参加者に表示されます。",
-    "continue": "続ける"
+    "continue": "続ける",
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
   },
   "controls": {
     "label": "会議の操作",
@@ -113,7 +114,9 @@
     "more": "その他の退出方法",
     "endForAll": "全員の会議を終了",
     "confirmTitle": "全員の会議を終了しますか？",
-    "confirmDescription": "全員が退出し、リンクは使えなくなります。"
+    "confirmDescription": "全員が退出し、リンクは使えなくなります。",
+    "endFailed": "The meeting couldn’t be ended. Try again.",
+    "ending": "Ending…"
   },
   "states": {
     "connecting": "参加しています…",
