@@ -1,7 +1,6 @@
 {
   "country": "国",
   "countryPlaceholder": "国を選択",
-  "countryHint": "データの保存場所が決まります。後から変更するには、アカウントの移行が必要です。",
   "consents": {
     "personalData": "<terms>利用規約</terms>と<privacy>プライバシーポリシー</privacy>を承諾し、個人データの処理に同意します",
     "crossBorder": "Gorbusha が EU で処理できるよう、個人データの国外移転に同意します",

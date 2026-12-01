@@ -1,7 +1,6 @@
 {
   "country": "Quốc gia",
   "countryPlaceholder": "Chọn quốc gia",
-  "countryHint": "Quyết định nơi lưu dữ liệu của bạn. Sau này bạn không thể đổi nếu không chuyển tài khoản.",
   "consents": {
     "personalData": "Tôi chấp nhận <terms>Điều khoản sử dụng</terms> và <privacy>Chính sách quyền riêng tư</privacy>, đồng thời đồng ý cho xử lý dữ liệu cá nhân của tôi",
     "crossBorder": "Tôi đồng ý chuyển dữ liệu cá nhân của mình ra nước ngoài để Gorbusha có thể xử lý tại EU",

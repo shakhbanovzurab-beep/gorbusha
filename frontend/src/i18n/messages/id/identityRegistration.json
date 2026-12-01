@@ -1,7 +1,6 @@
 {
   "country": "Negara",
   "countryPlaceholder": "Pilih negara Anda",
-  "countryHint": "Menentukan tempat data Anda disimpan. Anda tidak dapat mengubahnya nanti tanpa memindahkan akun.",
   "consents": {
     "personalData": "Saya menerima <terms>Ketentuan Penggunaan</terms> dan <privacy>Kebijakan Privasi</privacy> serta menyetujui pemrosesan data pribadi saya",
     "crossBorder": "Saya menyetujui transfer data pribadi saya ke luar negeri agar Gorbusha dapat memprosesnya di UE",

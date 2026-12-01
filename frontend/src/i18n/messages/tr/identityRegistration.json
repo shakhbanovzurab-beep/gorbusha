@@ -1,7 +1,6 @@
 {
   "country": "Ülke",
   "countryPlaceholder": "Ülkenizi seçin",
-  "countryHint": "Verilerinizin nerede saklanacağını belirler. Hesabınızı taşımadan daha sonra değiştiremezsiniz.",
   "consents": {
     "personalData": "<terms>Kullanım Koşullarını</terms> ve <privacy>Gizlilik Politikasını</privacy> kabul ediyor, kişisel verilerimin işlenmesine onay veriyorum",
     "crossBorder": "Gorbusha verilerimi AB’de işleyebilsin diye kişisel verilerimin yurt dışına aktarılmasına onay veriyorum",

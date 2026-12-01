@@ -1,7 +1,6 @@
 {
   "country": "國家",
   "countryPlaceholder": "選擇你的國家",
-  "countryHint": "決定你的資料儲存位置。之後除非搬移帳號，否則無法變更。",
   "consents": {
     "personalData": "我接受<terms>使用條款</terms>和<privacy>隱私權政策</privacy>，並同意處理我的個人資料",
     "crossBorder": "我同意跨境傳輸我的個人資料，讓 Gorbusha 能在歐盟處理",

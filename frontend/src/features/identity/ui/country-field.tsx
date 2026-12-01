@@ -34,7 +34,6 @@ export function CountryField({
         className="w-full"
         required
         value={value ?? ""}
-        aria-describedby={`${id}-hint`}
         onChange={(event) => {
           if (isCountryCode(event.target.value)) onChange(event.target.value);
         }}
@@ -48,9 +47,6 @@ export function CountryField({
           </NativeSelectOption>
         ))}
       </NativeSelect>
-      <p id={`${id}-hint`} className="text-muted-foreground text-xs">
-        {t("countryHint")}
-      </p>
     </div>
   );
 }

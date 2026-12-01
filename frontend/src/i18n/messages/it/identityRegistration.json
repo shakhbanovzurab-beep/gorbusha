@@ -1,7 +1,6 @@
 {
   "country": "Paese",
   "countryPlaceholder": "Scegli il tuo paese",
-  "countryHint": "Determina dove vengono conservati i tuoi dati. In seguito non potrai cambiarlo senza trasferire il tuo account.",
   "consents": {
     "personalData": "Accetto i <terms>Termini di utilizzo</terms> e l’<privacy>Informativa sulla privacy</privacy> e acconsento al trattamento dei miei dati personali",
     "crossBorder": "Acconsento al trasferimento transfrontaliero dei miei dati personali affinché Gorbusha possa trattarli nell’UE",
