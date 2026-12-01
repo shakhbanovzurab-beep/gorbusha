@@ -313,7 +313,7 @@ export function RegisterScreen() {
                             className={cn(
                               "group relative flex min-h-[11rem] flex-col rounded-[1.6rem] border p-5 text-start transition-all duration-300 focus-visible:outline-2 focus-visible:outline-foreground focus-visible:outline-offset-2",
                               selected
-                                ? "border-foreground bg-foreground text-background shadow-[0_24px_50px_-28px_var(--foreground)]"
+                                ? "border-foreground bg-foreground text-background"
                                 : "border-border bg-card/60 hover:-translate-y-1 hover:border-foreground/35 hover:bg-card",
                             )}
                           >
@@ -686,11 +686,8 @@ function BrandPanel({ stepNumber, t }: { stepNumber: number; t: Translate }) {
           className="text-[clamp(4.5rem,7vw,8rem)] uppercase leading-[0.82] tracking-[-0.01em]"
           style={{ fontFamily: "var(--font-wordmark)" }}
         >
-          <span className="-me-12 flex items-center gap-[0.14em]">
-            {t("brand.headline")}
-            <span aria-hidden="true" className="h-[0.13em] flex-1 bg-background" />
-          </span>
-          <span className="block text-transparent" style={{ WebkitTextStroke: "2px var(--background)" }}>
+          <span className="block">{t("brand.headline")}</span>
+          <span className="mt-[0.08em] block text-transparent" style={{ WebkitTextStroke: "2px var(--background)" }}>
             {t("brand.headlineAccent")}
           </span>
         </h2>
