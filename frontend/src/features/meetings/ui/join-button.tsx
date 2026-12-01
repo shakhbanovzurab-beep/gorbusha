@@ -15,9 +15,8 @@ export function JoinButton({
   ...props
 }: { meeting: Meeting } & Omit<ComponentProps<typeof Button>, "asChild" | "children">) {
   const t = useTranslations("meetings");
-  const meetBase = usePathname().startsWith("/store") ? "/store/meet" : "/app/meet";
-  if (!meeting.joinUrl) return null;
-  const href = meeting.joinUrl.startsWith("/meet/") ? roomPathOf(meeting.joinUrl, meetBase) : meeting.joinUrl;
+  const href = meeting.joinUrl ? roomHrefOf(meeting.joinUrl, usePathname().startsWith("/store")) : null;
+  if (!href) return null;
   if (href.startsWith("/app/meet/") || href.startsWith("/store/meet/"))
     return (
       <Button asChild {...props}>
@@ -36,4 +35,12 @@ export function JoinButton({
       </a>
     </Button>
   );
+}
+
+/** A room link keeps the panel it was opened from: `/meet/…` and `/app/meet/…` become the store's own path. */
+function roomHrefOf(joinUrl: string, store: boolean): string {
+  const base = store ? "/store/meet" : "/app/meet";
+  if (joinUrl.startsWith("/meet/")) return roomPathOf(joinUrl, base);
+  if (store && joinUrl.startsWith("/app/meet/")) return `${base}/${joinUrl.slice("/app/meet/".length)}`;
+  return joinUrl;
 }
