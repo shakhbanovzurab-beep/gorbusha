@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Link, usePathname } from "@/lib/navigation";
 
 import type { Meeting } from "../domain/meeting";
-import { roomPathOf } from "../model/start-meeting";
+import { roomHrefOf } from "../model/start-meeting";
 
 /** Своя комната Gorbusha открывается в кабинете; Google Meet, Zoom и Teams — в новой вкладке. */
 export function JoinButton({
@@ -38,7 +38,7 @@ export function JoinButton({
 }
 
 /** A room link keeps the panel it was opened from: `/meet/…` and `/app/meet/…` become the store's own path. */
-function roomHrefOf(joinUrl: string, store: boolean): string {
+function _roomHrefOf(joinUrl: string, store: boolean): string {
   const base = store ? "/store/meet" : "/app/meet";
   if (joinUrl.startsWith("/meet/")) return roomPathOf(joinUrl, base);
   if (store && joinUrl.startsWith("/app/meet/")) return `${base}/${joinUrl.slice("/app/meet/".length)}`;
