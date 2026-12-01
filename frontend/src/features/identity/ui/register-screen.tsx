@@ -646,8 +646,8 @@ export function RegisterScreen() {
                   <ShieldCheck className="size-3.5" aria-hidden="true" />
                   {t("footer.secure")}
                 </span>
-                <span>
-                  {t("login")}{" "}
+                <span className="inline-flex flex-wrap items-center gap-x-2">
+                  <span>{t("login")}</span>
                   <Link href="/app/login" className="font-medium text-foreground underline-offset-4 hover:underline">
                     {t("loginAction")}
                   </Link>
