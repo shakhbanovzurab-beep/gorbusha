@@ -1,5 +1,5 @@
 #!/bin/sh
-# Запуск Alertmanager Shosai: конфигурация и шаблон рендерятся в /tmp/alertmanager, секреты с хоста
+# Запуск Alertmanager Gorbusha: конфигурация и шаблон рендерятся в /tmp/alertmanager, секреты с хоста
 # копируются туда же (корень контейнера только на чтение). Каталог /run/shosai-alertmanager с хоста:
 #   telegram-bot-token, telegram-chat-id — бот и чат мониторинга (F5-D4); нет — доставка выключена;
 #   heartbeat-url — адрес внешнего heartbeat (F5-D2); нет — Watchdog никуда не пингует.

@@ -1,8 +1,8 @@
 {
   "messagesRead": "{count, plural, =0 {Nenhuma mensagem lida} one {# mensagem lida} many {# mensagens lidas} other {# mensagens lidas}}",
   "coverage": {
-    "telegram": "O Telegram só passa ao Shosai as mensagens escritas depois que o bot entrou em {date}, então este resumo cobre {range}.",
-    "slack": "O Shosai tem as mensagens deste canal desde {date}, quando ele foi conectado.",
+    "telegram": "O Telegram só passa ao Gorbusha as mensagens escritas depois que o bot entrou em {date}, então este resumo cobre {range}.",
+    "slack": "O Gorbusha tem as mensagens deste canal desde {date}, quando ele foi conectado.",
     "truncated": "O período teve mais de {limit, number} mensagens; as últimas {limit, number} foram lidas."
   },
   "sections": {

@@ -19,7 +19,7 @@
   "connected": "Connected",
   "options": "Options for {name}, connected",
   "disconnect": "Disconnect",
-  "chooseFiles": "Choose files for Shosai",
+  "chooseFiles": "Choose files for Gorbusha",
   "reconnect": "Reconnect",
   "needsReconnect": "Reconnect to keep using it.",
   "reconnectBy": "Reconnect by {date}",
@@ -27,7 +27,7 @@
     "refresh_refused": "Access expired. Reconnect to keep using it.",
     "grant_revoked": "Access was removed in your account. Reconnect to keep using it.",
     "scope_missing": "Some permissions are missing. Reconnect and allow them all.",
-    "admin_consent_required": "An admin at your company needs to approve Shosai first.",
+    "admin_consent_required": "An admin at your company needs to approve Gorbusha first.",
     "imap_disabled": "Turn on IMAP in your mail settings, then reconnect.",
     "provider_subscription_required": "Your mail service lets other apps in only with a paid subscription.",
     "credentials_rejected": "The password or key is no longer accepted. Enter a new one."
@@ -42,12 +42,12 @@
   },
   "empty": {
     "title": "No apps to connect yet",
-    "body": "Apps appear here once a part of Shosai can use them."
+    "body": "Apps appear here once a part of Gorbusha can use them."
   },
   "disconnectDialog": {
     "title": "Disconnect {name}?",
-    "body": "Leo and everything in Shosai that uses {name} stop using it at once.",
-    "remains": "Your account may still list Shosai’s access: other apps of the same account use it, or the service can’t withdraw it. You can remove it in the account’s security settings."
+    "body": "Leo and everything in Gorbusha that uses {name} stop using it at once.",
+    "remains": "Your account may still list Gorbusha’s access: other apps of the same account use it, or the service can’t withdraw it. You can remove it in the account’s security settings."
   },
   "credentials": {
     "title": "Connect {name}",
@@ -59,7 +59,7 @@
     "hint": {
       "password": "Create an app password in your account’s security settings and enter it here. Your main password isn’t needed.",
       "api_key": "Copy an API key from the app’s settings. It’s checked before it’s saved.",
-      "webhook": "Paste the hook URL from the app. Shosai sends events to it."
+      "webhook": "Paste the hook URL from the app. Gorbusha sends events to it."
     }
   },
   "toasts": {
@@ -68,7 +68,7 @@
     "connectFailed": "Couldn’t connect {name}",
     "disconnected": "{name} disconnected",
     "disconnectFailed": "Couldn’t disconnect {name}",
-    "filesChosen": "Shosai can now read the files you chose",
+    "filesChosen": "Gorbusha can now read the files you chose",
     "pickerFailed": "Couldn’t open Google’s file picker"
   },
   "callback": {
@@ -90,7 +90,7 @@
   "flowErrors": {
     "authorization_expired": "The sign-in took too long or was already used. Try connecting again.",
     "scope_missing": "Some permissions weren’t granted. Try again and allow them all.",
-    "admin_consent_required": "An admin at your company needs to approve Shosai first.",
+    "admin_consent_required": "An admin at your company needs to approve Gorbusha first.",
     "provider_unavailable": "The service didn’t respond. Try again in a few minutes.",
     "not_offered": "This app can’t be connected right now.",
     "imap_disabled": "Turn on IMAP in your mail settings, then try again.",

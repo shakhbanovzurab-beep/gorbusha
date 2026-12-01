@@ -1,8 +1,8 @@
 {
   "messagesRead": "{count, plural, =0 {Chưa đọc tin nhắn nào} other {Đã đọc # tin nhắn}}",
   "coverage": {
-    "telegram": "Telegram chỉ cho Shosai các tin nhắn viết sau khi bot tham gia vào {date}, nên bản tóm tắt này bao gồm {range}.",
-    "slack": "Shosai có tin nhắn của kênh này từ {date}, khi kênh được kết nối.",
+    "telegram": "Telegram chỉ cho Gorbusha các tin nhắn viết sau khi bot tham gia vào {date}, nên bản tóm tắt này bao gồm {range}.",
+    "slack": "Gorbusha có tin nhắn của kênh này từ {date}, khi kênh được kết nối.",
     "truncated": "Khoảng thời gian này có hơn {limit, number} tin nhắn; đã đọc {limit, number} tin nhắn mới nhất."
   },
   "sections": {

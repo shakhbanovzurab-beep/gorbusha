@@ -12,7 +12,7 @@ import { useWorkspace } from "@/features/workspace/model/use-workspace";
 import { CHAT_MODES, type ChatMode, type ChatSettings } from "../../domain/contract";
 
 /*
- * Поля, общие для Telegram и Slack: куда идут задачи, что читает Leo, согласие с тем, что Shosai хранит
+ * Поля, общие для Telegram и Slack: куда идут задачи, что читает Leo, согласие с тем, что Gorbusha хранит
  * сообщения (ADR 0062). Текст уведомления следует выбранному режиму, дому данных и сроку хранения.
  */
 

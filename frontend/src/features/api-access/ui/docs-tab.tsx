@@ -10,9 +10,9 @@ import { CodeBlock } from "./code-block";
 import { EndpointDetail } from "./endpoint-detail";
 
 const SIGNATURE = `POST /webhooks/orders HTTP/1.1
-X-Shosai-Event: order.created
-X-Shosai-Delivery: dlv_8f3a
-X-Shosai-Signature: t=1732180000,v1=5c2a…  // HMAC-SHA256(secret, "t.body")`;
+X-Gorbusha-Event: order.created
+X-Gorbusha-Delivery: dlv_8f3a
+X-Gorbusha-Signature: t=1732180000,v1=5c2a…  // HMAC-SHA256(secret, "t.body")`;
 
 function EndpointNav({
   endpoints,

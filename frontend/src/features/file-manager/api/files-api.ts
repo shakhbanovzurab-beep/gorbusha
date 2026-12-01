@@ -32,7 +32,7 @@ export const filesApi = {
   remove: (id: string): Promise<void> => dataOf(apiClient.DELETE("/v1/files/{file_id}", file(id))),
   copy: (id: string): Promise<FileItem> => dataOf(apiClient.POST("/v1/files/{file_id}/copy", file(id))),
   reindex: (id: string): Promise<FileItem> => dataOf(apiClient.POST("/v1/files/{file_id}/reindex", file(id))),
-  /** A 15-minute link on Shosai's address; the edge streams the bytes. */
+  /** A 15-minute link on Gorbusha's address; the edge streams the bytes. */
   download: (id: string): Promise<DownloadLink> => dataOf(apiClient.GET("/v1/files/{file_id}/download", file(id))),
   /** Used bytes and Leo's bytes against the plan, and the dates over the limits (FL-D2, FL-D10). */
   storage: (): Promise<StorageStanding> => dataOf(apiClient.GET("/v1/files/storage")),

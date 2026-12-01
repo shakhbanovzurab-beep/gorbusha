@@ -1,4 +1,4 @@
-# Staging Shosai на shosai.tech (F4, docs/plan/packages/F4-delivery-staging.md).
+# Staging Gorbusha на shosai.tech (F4, docs/plan/packages/F4-delivery-staging.md).
 #
 # Одна плоскость на машине разработки (F4-D1): edge, роли бэкенда, Valkey (F4-D2), кэш, Qdrant
 # и PgBouncer каждого дома перед управляемым PostgreSQL Timeweb (F4-D3), видеозвонки LiveKit

@@ -1,6 +1,6 @@
 # Продление сертификата edge staging (F4-D7); запускается таймером shosai-certificate.timer.
 [Unit]
-Description=Renew the TLS certificate of the Shosai staging edge
+Description=Renew the TLS certificate of the Gorbusha staging edge
 After=docker.service
 Requires=docker.service
 

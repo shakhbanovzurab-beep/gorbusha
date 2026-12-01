@@ -1,13 +1,13 @@
 /**
  * Понятное название устройства из строки клиента, которую сервер хранит как подпись сессии: «Chrome · macOS»,
- * «Shosai · Windows». Названия браузеров и систем — собственные имена, они не переводятся. Неузнанная строка —
+ * «Gorbusha · Windows». Названия браузеров и систем — собственные имена, они не переводятся. Неузнанная строка —
  * null, и интерфейс пишет общее «Браузер» или «Приложение для компьютера».
  */
 
 // Порядок важен: Edge, Opera и Яндекс.Браузер называют себя ещё и Chrome, Chrome — ещё и Safari.
 const BROWSERS: readonly (readonly [RegExp, string])[] = [
-  [/\bShosai\//, "Shosai"],
-  [/\bWhisperer\//, "Shosai"],
+  [/\bGorbusha\//, "Gorbusha"],
+  [/\bWhisperer\//, "Gorbusha"],
   [/\bEdg(e|A|iOS)?\//, "Edge"],
   [/\bOPR\/|\bOpera\b/, "Opera"],
   [/\bYaBrowser\//, "Yandex Browser"],

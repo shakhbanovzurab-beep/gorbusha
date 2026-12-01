@@ -52,7 +52,7 @@ describe("a digest item and its task", () => {
 });
 
 describe("a digest's coverage", () => {
-  it("notes a period that starts before Shosai had the chat's messages, and a cut one", () => {
+  it("notes a period that starts before Gorbusha had the chat's messages, and a cut one", () => {
     const late = digest({ coverage: { history_from: "2026-10-18T00:00:00Z", messages_read: 40, truncated: true } });
     expect(coverageNotes(late)).toEqual([{ kind: "history", from: "2026-10-18T00:00:00Z" }, { kind: "truncated" }]);
     expect(coveredFrom(late)).toBe("2026-10-18T00:00:00Z");

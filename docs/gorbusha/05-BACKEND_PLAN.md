@@ -72,7 +72,7 @@ test and the schema test. A red CI on `main` is fixed before any other work.
 
 ```
 backend/src/gorbusha/
-  core/…                          # reused from Shosai
+  core/…                          # reused from Gorbusha
   features/
     identity/ accounts/ catalog/ orders/ sales/ messaging/ api_access/ analytics/
     files/ tasks/ meetings/ notes/ calendar/ mail/ support/ billing/ agent/ studio/ alerting/
@@ -152,7 +152,7 @@ identity; the existing retained slices keep working under the new tenancy.
    `readable(resource, viewer)` = the row's account equals `viewer.account_id`, plus the viewer's own personal
    rows; `manageable` uses the same boundary; `set_access` refuses per-resource sharing. `Viewer` carries the
    account and permissions and `require(permission)` is the route dependency. Keep the `ShareableResource`
-   declaration shape so slices do not change their read predicates. The retained Shosai slices keep
+   declaration shape so slices do not change their read predicates. The retained Gorbusha slices keep
    `ACCESS_POLICY` until G8 removes workspace sharing; both policies co-exist as the documented bridge. The
    RLS wrappers `app_account_id()`/`app_member_account_ids()` name the transaction account for G0.2b. Isolation
    tests: a member of two accounts reads only the current one; a foreign account cannot change a row.
@@ -412,7 +412,7 @@ vectors, retry/backoff, log retention, bot validation, contract snapshot.
 
 ### G8 — Retained collaboration adaptation
 
-**Goal:** the existing Shosai collaboration slices work under Gorbusha accounts and the reduced product surface.
+**Goal:** the existing Gorbusha collaboration slices work under Gorbusha accounts and the reduced product surface.
 
 **Depends on:** G0. Runs in parallel with G1–G7.
 
@@ -447,7 +447,7 @@ vectors, retry/backoff, log retention, bot validation, contract snapshot.
 9. **Connectors.** Keep the OAuth core for mail/calendar/Jira; expose only used apps; no Settings › Connectors
    screen unless GB-D11 re-enables it. Acceptance: a mail/calendar grant works; disconnect revokes.
 
-**Acceptance:** all retained screens work on the account tenancy; excluded Shosai features are deleted;
+**Acceptance:** all retained screens work on the account tenancy; excluded Gorbusha features are deleted;
 gates 100.
 
 ### G9 — Frontend adaptation release
@@ -547,7 +547,7 @@ data to the initial state. Never run tests against `DATABASE_URL`.
 | Frontend changes are underestimated | Medium | High | G9 checklist; one PR per slice; no mock left; React Doctor gate |
 | API access becomes a public contract too early | Medium | Medium | Version `/v1/open`, contract tests, additive changes, staging |
 | Data rename/migration error | Medium | High | Backup, copy rehearsal, expand-only, downgrade, schema test |
-| LiveKit/meeting load | Low | Medium | Reuse Shosai meetings; cap participants; load test only if meetings grow |
+| LiveKit/meeting load | Low | Medium | Reuse Gorbusha meetings; cap participants; load test only if meetings grow |
 | Operator is a single point | Medium | Medium | Runbooks, alerts, two edge nodes, PITR, on-call |
 
 ## 9. Open decisions to confirm before implementation

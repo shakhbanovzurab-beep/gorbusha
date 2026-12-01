@@ -9,7 +9,7 @@
   "digest_not_found": "This digest is no longer available.",
   "project_not_found": "That project isn’t in this workspace any more.",
   "not_workspace_admin": "Only owners and admins of the workspace can change its chats.",
-  "data_notice_required": "Accept how Shosai stores the chat’s messages first.",
+  "data_notice_required": "Accept how Gorbusha stores the chat’s messages first.",
   "connections_full": "This workspace already has the most chats it can have.",
   "rejoin_unsupported": "Leo can join only a public Slack channel by itself.",
   "token_expired": "Slack access ended. Reconnect Slack first.",

@@ -71,8 +71,8 @@
   },
   "disconnect": {
     "title": "Scollegare «{chat}»?",
-    "body": "{count, plural, one {Shosai elimina il # messaggio conservato da questa chat dal {since}, e Leo esce dalla chat. Le attività nate da qui restano, con il link al messaggio.} many {Shosai elimina i # messaggi conservati da questa chat dal {since}, e Leo esce dalla chat. Le attività nate da qui restano, con il link al messaggio.} other {Shosai elimina i # messaggi conservati da questa chat dal {since}, e Leo esce dalla chat. Le attività nate da qui restano, con il link al messaggio.}}",
-    "bodyEmpty": "Leo esce dalla chat. Shosai non ne ha ancora conservato nessun messaggio.",
+    "body": "{count, plural, one {Gorbusha elimina il # messaggio conservato da questa chat dal {since}, e Leo esce dalla chat. Le attività nate da qui restano, con il link al messaggio.} many {Gorbusha elimina i # messaggi conservati da questa chat dal {since}, e Leo esce dalla chat. Le attività nate da qui restano, con il link al messaggio.} other {Gorbusha elimina i # messaggi conservati da questa chat dal {since}, e Leo esce dalla chat. Le attività nate da qui restano, con il link al messaggio.}}",
+    "bodyEmpty": "Leo esce dalla chat. Gorbusha non ne ha ancora conservato nessun messaggio.",
     "confirm": "Scollega",
     "done": "«{chat}» è scollegata"
   },
@@ -81,8 +81,8 @@
     "channels": "{count, plural, =0 {Nessun canale collegato} one {# canale collegato} many {# canali collegati} other {# canali collegati}}",
     "disconnect": "Scollega",
     "title": "Scollegare lo spazio di lavoro Slack «{team}»?",
-    "body": "I suoi canali vengono scollegati e Shosai elimina i messaggi conservati da essi: {channels}.",
-    "bodyEmpty": "Shosai dimentica questo spazio di lavoro Slack. Nessuno dei suoi canali è collegato.",
+    "body": "I suoi canali vengono scollegati e Gorbusha elimina i messaggi conservati da essi: {channels}.",
+    "bodyEmpty": "Gorbusha dimentica questo spazio di lavoro Slack. Nessuno dei suoi canali è collegato.",
     "done": "Lo spazio di lavoro Slack «{team}» è scollegato"
   },
   "hint": {

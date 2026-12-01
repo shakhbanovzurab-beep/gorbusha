@@ -71,8 +71,8 @@
   },
   "disconnect": {
     "title": "Déconnecter « {chat} » ?",
-    "body": "{count, plural, one {Shosai efface le # message conservé de cette conversation depuis le {since}, et Leo quitte la conversation. Les tâches qui en viennent restent, avec leur lien vers le message.} many {Shosai efface les # messages conservés de cette conversation depuis le {since}, et Leo quitte la conversation. Les tâches qui en viennent restent, avec leur lien vers le message.} other {Shosai efface les # messages conservés de cette conversation depuis le {since}, et Leo quitte la conversation. Les tâches qui en viennent restent, avec leur lien vers le message.}}",
-    "bodyEmpty": "Leo quitte la conversation. Shosai n’en a encore conservé aucun message.",
+    "body": "{count, plural, one {Gorbusha efface le # message conservé de cette conversation depuis le {since}, et Leo quitte la conversation. Les tâches qui en viennent restent, avec leur lien vers le message.} many {Gorbusha efface les # messages conservés de cette conversation depuis le {since}, et Leo quitte la conversation. Les tâches qui en viennent restent, avec leur lien vers le message.} other {Gorbusha efface les # messages conservés de cette conversation depuis le {since}, et Leo quitte la conversation. Les tâches qui en viennent restent, avec leur lien vers le message.}}",
+    "bodyEmpty": "Leo quitte la conversation. Gorbusha n’en a encore conservé aucun message.",
     "confirm": "Déconnecter",
     "done": "« {chat} » est déconnectée"
   },
@@ -81,8 +81,8 @@
     "channels": "{count, plural, =0 {Aucun canal connecté} one {# canal connecté} many {# canaux connectés} other {# canaux connectés}}",
     "disconnect": "Déconnecter",
     "title": "Déconnecter l’espace Slack « {team} » ?",
-    "body": "Ses canaux sont déconnectés, et Shosai efface les messages conservés de ces canaux : {channels}.",
-    "bodyEmpty": "Shosai oublie cet espace Slack. Aucun de ses canaux n’est connecté.",
+    "body": "Ses canaux sont déconnectés, et Gorbusha efface les messages conservés de ces canaux : {channels}.",
+    "bodyEmpty": "Gorbusha oublie cet espace Slack. Aucun de ses canaux n’est connecté.",
     "done": "L’espace Slack « {team} » est déconnecté"
   },
   "hint": {

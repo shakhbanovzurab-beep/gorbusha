@@ -118,7 +118,7 @@
       "openAgain": "Apri di nuovo",
       "linkedAs": "Collegato come <account></account>",
       "expired": "Il link è scaduto.",
-      "refused": "Questo account Telegram è collegato a un altro account Shosai. Scollegalo prima da lì.",
+      "refused": "Questo account Telegram è collegato a un altro account Gorbusha. Scollegalo prima da lì.",
       "startFailed": "Impossibile avviare il collegamento di Telegram",
       "unlinkTitle": "Scollegare Telegram?",
       "unlinkBody": "Leo non risponderà più ai tuoi messaggi da Telegram."
@@ -134,7 +134,7 @@
       "unlinkTitle": "Scollegare Slack in «{space}»?",
       "unlinkBody": "Leo non risponderà più ai tuoi messaggi da Slack in «{space}».",
       "notMeTitle": "Non è il tuo account Slack?",
-      "notMeBody": "Shosai non suggerirà più <account></account> in <space></space>, e Leo non risponderà ai suoi messaggi.",
+      "notMeBody": "Gorbusha non suggerirà più <account></account> in <space></space>, e Leo non risponderà ai suoi messaggi.",
       "notMeConfirm": "Non sono io"
     }
   }

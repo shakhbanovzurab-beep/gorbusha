@@ -89,7 +89,7 @@ export async function reindexFile(file: FileItem, words: FileActionWords) {
   }
 }
 
-/** Saves the file through a 15-minute link on Shosai's address; the edge streams its bytes (FL-D9). */
+/** Saves the file through a 15-minute link on Gorbusha's address; the edge streams its bytes (FL-D9). */
 export async function downloadFile(file: FileItem, words: FileActionWords) {
   try {
     const { url } = await filesApi.download(file.id);

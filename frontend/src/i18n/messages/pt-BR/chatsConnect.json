@@ -18,7 +18,7 @@
       "mentions": "Só mensagens para o Leo",
       "all": "Toda mensagem, para resumos"
     },
-    "notice": "{mode, select, all {Shosai guarda toda mensagem deste chat} other {Shosai guarda as mensagens dirigidas ao Leo}} {home, select, ru {na Rússia} other {na UE}} por {days, plural, one {# dia} many {# dias} other {# dias}}, incluindo as de pessoas que não usam o Shosai. Todos no chat veem que o Leo está lá.",
+    "notice": "{mode, select, all {Gorbusha guarda toda mensagem deste chat} other {Gorbusha guarda as mensagens dirigidas ao Leo}} {home, select, ru {na Rússia} other {na UE}} por {days, plural, one {# dia} many {# dias} other {# dias}}, incluindo as de pessoas que não usam o Gorbusha. Todos no chat veem que o Leo está lá.",
     "noticeRequired": "Aceite isto para conectar o chat.",
     "noticeRequiredChange": "Aceite para salvar a alteração."
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo vê as mensagens que mencionam @{bot} ou que respondem a ele. Resumos não estão disponíveis.",
     "allHint": "Leo guarda toda mensagem para poder fazer resumos. Você vai tornar o Leo administrador do grupo.",
     "adminExplained": "O Telegram envia toda mensagem de um grupo só para os administradores. Você pode desligar todas as permissões de administrador do Leo: ele continua recebendo as mensagens.",
-    "history": "O Telegram passa para o Shosai só as mensagens escritas depois que o Leo entra no grupo.",
+    "history": "O Telegram passa para o Gorbusha só as mensagens escritas depois que o Leo entra no grupo.",
     "getCode": "Obter o código",
     "gettingCode": "Obtendo o código…"
   },
@@ -69,8 +69,8 @@
       "connected": "O Slack está conectado",
       "denied": "O Slack não foi conectado",
       "error": "Não foi possível conectar o Slack",
-      "back": "Voltar para o Shosai",
-      "errorHint": "Volte ao Shosai e conecte o Slack de novo."
+      "back": "Voltar para o Gorbusha",
+      "errorHint": "Volte ao Gorbusha e conecte o Slack de novo."
     },
     "channelsConnected": "{count, plural, =0 {Nenhum canal conectado ainda} one {# canal conectado} many {# canais conectados} other {# canais conectados}}",
     "loadError": "Não foi possível carregar seus espaços de trabalho do Slack",
@@ -92,7 +92,7 @@
     "bindingFor": "Para onde vão as tarefas de #{channel}",
     "mentionsHint": "O Leo vê as mensagens que mencionam @{app} ou que respondem a ele. Resumos não estão disponíveis.",
     "allHint": "O Leo guarda toda mensagem do canal para poder fazer resumos.",
-    "history": "O Shosai tem as mensagens de um canal a partir do momento em que você o conecta.",
+    "history": "O Gorbusha tem as mensagens de um canal a partir do momento em que você o conecta.",
     "connect": "{count, plural, one {Conectar # canal} many {Conectar # canais} other {Conectar # canais}}",
     "connected": "{count, plural, one {# canal conectado} many {# canais conectados} other {# canais conectados}}",
     "alreadyConnected": "Já conectados: {channels}.",

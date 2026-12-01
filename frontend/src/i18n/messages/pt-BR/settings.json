@@ -118,7 +118,7 @@
       "openAgain": "Abrir de novo",
       "linkedAs": "Vinculado como <account></account>",
       "expired": "O link expirou.",
-      "refused": "Esta conta do Telegram está vinculada a outra conta do Shosai. Desvincule-a lá primeiro.",
+      "refused": "Esta conta do Telegram está vinculada a outra conta do Gorbusha. Desvincule-a lá primeiro.",
       "startFailed": "Não foi possível começar a vincular o Telegram",
       "unlinkTitle": "Desvincular o Telegram?",
       "unlinkBody": "O Leo vai deixar de atender às suas mensagens do Telegram."
@@ -134,7 +134,7 @@
       "unlinkTitle": "Desvincular o Slack em “{space}”?",
       "unlinkBody": "O Leo vai deixar de atender às suas mensagens do Slack em “{space}”.",
       "notMeTitle": "Não é sua conta do Slack?",
-      "notMeBody": "O Shosai não vai mais sugerir <account></account> em <space></space>, e o Leo não vai atender às mensagens dela.",
+      "notMeBody": "O Gorbusha não vai mais sugerir <account></account> em <space></space>, e o Leo não vai atender às mensagens dela.",
       "notMeConfirm": "Não sou eu"
     }
   }

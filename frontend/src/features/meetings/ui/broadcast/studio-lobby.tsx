@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { useTranslations } from "use-intl";
 
-import { ShosaiMark } from "@/components/shosai-mark";
+import { GorbushaMark } from "@/components/gorbusha-mark";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -21,7 +21,7 @@ export function StudioLobby({ ticket, media, onEnter }: StudioLobbyProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="flex items-center px-4 py-3 sm:px-6">
-        <ShosaiMark className="h-6" />
+        <GorbushaMark className="h-6" />
       </header>
       <main className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-8 px-4 pb-12 sm:px-6 lg:grid-cols-[3fr_2fr]">
         <SelfPreview media={media} />
@@ -59,7 +59,7 @@ export function BroadcastArrival({ naming, onName }: { naming: boolean; onName: 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="flex items-center px-4 py-3 sm:px-6">
-        <ShosaiMark className="h-6" />
+        <GorbushaMark className="h-6" />
       </header>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-5 px-4 pb-12">
         {naming ? (

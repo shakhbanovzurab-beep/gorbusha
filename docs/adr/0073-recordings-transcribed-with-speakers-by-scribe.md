@@ -58,7 +58,7 @@ The pilot of 2026-10-27 compared the two paths on FLEURS. It used 16 languages o
   - The same revision deletes the pyannote price rows and seeds Scribe's price.
 - Transcription costs about eight times whisper's price per hour. Below about 110–125 hours a month that is cheaper than whisper + pyannote, above it 21–39 % dearer. Desktop recordings use the same path, so their volume decides it.
 - In a recording over 90 minutes, a voice silent in the two minutes around a cut may get a second number after it. The owner of a desktop recording is kept by the "me" lines.
-- Live meetings (OpenAI Realtime or phrase by phrase through OpenRouter) and Shosai's video calls (one participant per track, ADR 0072) do not diarize and are unchanged.
+- Live meetings (OpenAI Realtime or phrase by phrase through OpenRouter) and Gorbusha's video calls (one participant per track, ADR 0072) do not diarize and are unchanged.
 
 ## Revisit when
 

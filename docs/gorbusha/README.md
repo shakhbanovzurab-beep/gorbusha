@@ -3,7 +3,7 @@
 - **Status:** analysis and plan. No backend implementation has started. Decisions marked **open** in
   [06-DECISIONS.md](06-DECISIONS.md) need the owner's confirmation before the package that depends on them.
 - **Scope:** the implemented Gorbusha web client in `frontend/` is the source of functional requirements. The
-  Shosai backend in `backend/`, its design in `docs/design/` and its plans in `docs/plan/` are a reference and a
+  Gorbusha backend in `backend/`, its design in `docs/design/` and its plans in `docs/plan/` are a reference and a
   source of reusable infrastructure, not a specification to copy.
 - **Rules that still apply:** `.claude/CLAUDE.md` (production by default, feature-first vertical slices, Clean
   Architecture inside a slice, explicit contracts between slices, tests with the code, the three check levels,
@@ -15,7 +15,7 @@
 | Document | What it answers |
 |---|---|
 | [01-FUNCTIONAL_MAP.md](01-FUNCTIONAL_MAP.md) | What the Gorbusha frontend actually does: routes, screens, user scenarios, data, API calls, business rules, gaps and missing functions. |
-| [02-SHOSAI_RECONCILIATION.md](02-SHOSAI_RECONCILIATION.md) | What is reused from Shosai as is, what is adapted, what is excluded and what is new. Slice by slice and capability by capability. |
+| [02-SHOSAI_RECONCILIATION.md](02-SHOSAI_RECONCILIATION.md) | What is reused from Gorbusha as is, what is adapted, what is excluded and what is new. Slice by slice and capability by capability. |
 | [03-ARCHITECTURE.md](03-ARCHITECTURE.md) | The target Gorbusha architecture: product scope, actors, tenancy, slices, contracts, data model, interfaces, flows, async work, capacity, security and deployment. |
 | [04-API_CONTRACTS.md](04-API_CONTRACTS.md) | The HTTP, WebSocket, open-API and webhook contracts of the target backend. |
 | [05-BACKEND_PLAN.md](05-BACKEND_PLAN.md) | The production implementation plan: packages, steps, dependencies, acceptance criteria, tests, gates, risks and rollout. |
@@ -40,7 +40,7 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   `AccountAccessPolicy`: `readable` admits the viewer's account rows plus their own personal rows, `manageable`
   uses the same boundary, and `set_access` refuses sharing. `Viewer` now carries `account_id` and
   `permissions`; the `require(permission)` route dependency resolves the panel's account and refuses a job
-  title without the right. The retained Shosai slices keep `ACCESS_POLICY` with its workspace shares and
+  title without the right. The retained Gorbusha slices keep `ACCESS_POLICY` with its workspace shares and
   levels until G8, as the documented bridge; both policies read the same `ShareableResource` declaration. The
   account-named RLS wrappers `app_account_id()`/`app_member_account_ids()` mirror the workspace functions so
   the physical rename can move the policies without touching slices.
@@ -178,16 +178,16 @@ keys, scoped open endpoints, signed webhooks and a Telegram bot.
 - One modular monolith, one image, four process roles (`api`, `ws`, `workers`, `scheduler`), feature-first
   vertical slices under `backend/src/gorbusha/features/`, Clean Architecture inside each slice, explicit
   `contracts` between slices.
-- The Shosai `core/` is kept: settings, home-aware PostgreSQL sessions, Valkey, cache, S3, outbox, TaskIQ,
+- The Gorbusha `core/` is kept: settings, home-aware PostgreSQL sessions, Valkey, cache, S3, outbox, TaskIQ,
   idempotency, pagination, error envelope, access policy, RLS, observability, email, crypto, agent tools.
 - The tenancy model changes from *person + workspace + per-resource grants* to *person + account membership +
   role permissions*. A supplier or a store is an **account** with a team; all account data is visible to its
   members according to their job title, and there is no per-item sharing.
 - The marketplace is four new slices: `accounts`, `catalog`, `orders`, `sales`; `messaging` and `api_access`
   are two more. `analytics` is a read-model slice for the three dashboards. `support`, `calendar` and `mail`
-  are new slices that close gaps Shosai planned but did not build.
+  are new slices that close gaps Gorbusha planned but did not build.
 - The retained collaboration slices — `files`, `tasks`, `meetings`, `notes`, `agent`, `billing`, `identity`,
-  `connectors`, `studio` — are adapted to account scope and to the smaller product surface; the rest of Shosai
+  `connectors`, `studio` — are adapted to account scope and to the smaller product surface; the rest of Gorbusha
   is excluded.
 - The first production milestone is the marketplace loop: import → catalogue → market → draft → order →
   delivery. Collaboration and Leo follow on the already existing infrastructure. API access is a separate

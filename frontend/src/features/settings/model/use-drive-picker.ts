@@ -21,7 +21,7 @@ const setupOnce = () => {
   return setup;
 };
 
-/** Google's Picker for the connected Drive: the files and folders chosen become open to Shosai. */
+/** Google's Picker for the connected Drive: the files and folders chosen become open to Gorbusha. */
 export function useDrivePicker() {
   const t = useTranslations("settingsConnectors");
 

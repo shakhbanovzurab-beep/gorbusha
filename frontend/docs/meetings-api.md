@@ -1,6 +1,6 @@
 # Meetings API
 
-Shosai's own video calls on LiveKit ([ADR 0072](../../docs/adr/0072-meetings-slice.md)), on the backend's `meetings`
+Gorbusha's own video calls on LiveKit ([ADR 0072](../../docs/adr/0072-meetings-slice.md)), on the backend's `meetings`
 slice ([plan](../../docs/plan/slices/meetings.md) §3.3). This is the contract the room page, the join page and the
 section's Live are built on; the routes arrive step by step (A4–A8, A11b, A12b) and their types then come from the
 backend's OpenAPI (`src/lib/api/generated/schema.d.ts`). Errors use the backend's envelope (ADR 0008); the codes

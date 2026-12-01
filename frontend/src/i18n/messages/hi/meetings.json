@@ -33,9 +33,9 @@
   "openRecording": "खोलें",
   "opensInNewTab": "(नए टैब में खुलता है)",
   "source": {
-    "shosai": "Shosai रूम",
+    "shosai": "Gorbusha रूम",
     "in_person": "आमने-सामने",
-    "recording": "Shosai में रिकॉर्ड की गई",
+    "recording": "Gorbusha में रिकॉर्ड की गई",
     "upload": "अपलोड की गई रिकॉर्डिंग"
   },
   "participants": "प्रतिभागी: {names}",

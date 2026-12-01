@@ -8,14 +8,14 @@ const BARS = ["first", "second", "third", "fourth", "fifth"] as const;
 const RESTING = { transform: "scaleY(0.12)" } as const;
 
 /**
- * Свёрнутый Shosai поверх встречи: сфера Leo, как в кабинете, и эквалайзер, который слушает речь. По наведению
+ * Свёрнутый Gorbusha поверх встречи: сфера Leo, как в кабинете, и эквалайзер, который слушает речь. По наведению
  * раскрывается панель Leo с репликами встречи и его ответом.
  */
 export function PosterPill({ voices, answer, ask }: { voices: PosterVoices; answer: string; ask: string }) {
   const { bars, host } = useVoiceBars(BARS.length);
   return (
     <div className="group/pill relative my-[1.6cqi] self-center">
-      {/* Пока звучит фраза, пилюля мягко светится: Shosai слушает. */}
+      {/* Пока звучит фраза, пилюля мягко светится: Gorbusha слушает. */}
       <div
         ref={host}
         className="flex h-19 w-8.5 flex-col items-center justify-center gap-1.5 rounded-full border bg-card/40 shadow-lg backdrop-blur-md transition-shadow duration-500 data-[speaking=true]:shadow-[0_0_28px] data-[speaking=true]:shadow-white/15"

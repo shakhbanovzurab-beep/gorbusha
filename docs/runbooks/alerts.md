@@ -1,6 +1,6 @@
 # Alerts runbook
 
-Every alert Shosai sends to the monitoring chat links here ([target architecture](../design/ARCHITECTURE.md) §16.6). The message names the alert, its labels and a Grafana link; this page says what the alert means, where to look first and what usually fixes it. Classes ([F5 plan](../plan/packages/F5-observability.md), F5-D4):
+Every alert Gorbusha sends to the monitoring chat links here ([target architecture](../design/ARCHITECTURE.md) §16.6). The message names the alert, its labels and a Grafana link; this page says what the alert means, where to look first and what usually fixes it. Classes ([F5 plan](../plan/packages/F5-observability.md), F5-D4):
 
 - 🔴 **«Срочно»** (`page`) — people are affected now or an invariant is broken: an SLO's error budget is burning fast, or a monitor that must stay at zero is not. Act now. «✅ Всё снова в порядке» announces the end.
 - 🟡 **«Нужно разобраться, не срочно»** (`ticket`) — a cause worth fixing in working hours. Silent, repeated daily while it lasts.
@@ -131,7 +131,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 <a id="unrecorded-payment"></a>
 ### UnrecordedPayment — inv-4
 
-**Means.** Reconciliation found a payment the acquirer reports as paid, and acknowledged by Shosai, with no committed transaction row (billing, from step 8). The person paid; what they paid for may not have been granted, and the money is not in the books.
+**Means.** Reconciliation found a payment the acquirer reports as paid, and acknowledged by Gorbusha, with no committed transaction row (billing, from step 8). The person paid; what they paid for may not have been granted, and the money is not in the books.
 
 **Look.** `shosai_billing_unrecorded_payments_total` by `home`; the reconciliation log line names the acquirer and its order id, never the person's data. Find the order in the acquirer's dashboard.
 
@@ -221,16 +221,16 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 <a id="connector-client-misconfigured"></a>
 ### ConnectorClientMisconfigured — ADR 0075
 
-**Means.** A provider's token endpoint refused Shosai's own OAuth application (`invalid_client`): its client id or secret is wrong, expired or revoked. Every grant of that application stops at its next refresh; no grant is marked broken, since the person cannot fix it.
+**Means.** A provider's token endpoint refused Gorbusha's own OAuth application (`invalid_client`): its client id or secret is wrong, expired or revoked. Every grant of that application stops at its next refresh; no grant is marked broken, since the person cannot fix it.
 
-**Look.** `shosai_connectors_client_misconfigured_total` by `client` (the application's key, e.g. `microsoft`); the log line «Провайдер отверг приложение Shosai». Check the application's secret in the provider's console — an Entra client secret expires after at most 24 months.
+**Look.** `shosai_connectors_client_misconfigured_total` by `client` (the application's key, e.g. `microsoft`); the log line «Провайдер отверг приложение Gorbusha». Check the application's secret in the provider's console — an Entra client secret expires after at most 24 months.
 
 **Fix.** Issue a new secret, set `CONNECTORS_<KEY>_CLIENT_SECRET` and release. The page ends 15 minutes after the last increase.
 
 <a id="connector-quota-near"></a>
 ### ConnectorQuotaNear — ADR 0075
 
-**Means.** A provider answered that Shosai's OAuth application has used at least 80% of its quota (the IETF `RateLimit` headers it sends past that mark). For Atlassian this is the app's 65 000 points an hour across every customer: once spent, Jira and Confluence refuse every connection until the hour turns.
+**Means.** A provider answered that Gorbusha's OAuth application has used at least 80% of its quota (the IETF `RateLimit` headers it sends past that mark). For Atlassian this is the app's 65 000 points an hour across every customer: once spent, Jira and Confluence refuse every connection until the hour turns.
 
 **Look.** `shosai_connectors_provider_quota_near_total` by `provider`; `shosai_connectors_provider_requests_total` by `operation` for the consumer that spends most (tasks' Jira sync, knowledge's Confluence sync); `outcome="busy"` for refusals that already started.
 
@@ -407,7 +407,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 <a id="livekit-webhooks-rejected"></a>
 ### LiveKitWebhooksRejected
 
-**Means.** More than 1% of LiveKit's webhooks in 15 minutes (and at least three) failed signature verification. Calls do not open and close in Shosai, or someone posts forged events to `/v1/livekit/webhook`.
+**Means.** More than 1% of LiveKit's webhooks in 15 minutes (and at least three) failed signature verification. Calls do not open and close in Gorbusha, or someone posts forged events to `/v1/livekit/webhook`.
 
 **Look.** The `api` logs for «Вебхук LiveKit отклонён» and its `reason` (`body_hash_mismatch`, or the verifier's error); whether LiveKit's `webhook.api_key` in `secrets/livekit.yaml` matches `LIVEKIT_API_KEY` in `.env.staging`.
 
@@ -471,7 +471,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** Connecting to the Russian home's database takes more than 250 ms for 15 minutes; Russian users' requests slow down with it (§20).
 
-**Fix.** Usually the network between the EU plane and Russia; nothing to change in Shosai. Long-lasting → the revisit trigger of §19 (compute next to the Russian home).
+**Fix.** Usually the network between the EU plane and Russia; nothing to change in Gorbusha. Long-lasting → the revisit trigger of §19 (compute next to the Russian home).
 
 <a id="edge-server-errors"></a>
 ### EdgeServerErrors

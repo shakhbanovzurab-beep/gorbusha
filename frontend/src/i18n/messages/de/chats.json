@@ -71,8 +71,8 @@
   },
   "disconnect": {
     "title": "„{chat}“ trennen?",
-    "body": "{count, plural, one {Shosai löscht die # Nachricht, die seit {since} aus diesem Chat gespeichert wurde, und Leo verlässt den Chat. Aufgaben daraus bleiben, mit dem Link zur Nachricht.} other {Shosai löscht die # Nachrichten, die seit {since} aus diesem Chat gespeichert wurden, und Leo verlässt den Chat. Aufgaben daraus bleiben, mit dem Link zur Nachricht.}}",
-    "bodyEmpty": "Leo verlässt den Chat. Shosai hat noch keine Nachrichten daraus gespeichert.",
+    "body": "{count, plural, one {Gorbusha löscht die # Nachricht, die seit {since} aus diesem Chat gespeichert wurde, und Leo verlässt den Chat. Aufgaben daraus bleiben, mit dem Link zur Nachricht.} other {Gorbusha löscht die # Nachrichten, die seit {since} aus diesem Chat gespeichert wurden, und Leo verlässt den Chat. Aufgaben daraus bleiben, mit dem Link zur Nachricht.}}",
+    "bodyEmpty": "Leo verlässt den Chat. Gorbusha hat noch keine Nachrichten daraus gespeichert.",
     "confirm": "Trennen",
     "done": "„{chat}“ ist getrennt"
   },
@@ -81,8 +81,8 @@
     "channels": "{count, plural, =0 {Keine Kanäle verbunden} one {# Kanal verbunden} other {# Kanäle verbunden}}",
     "disconnect": "Trennen",
     "title": "Slack-Workspace „{team}“ trennen?",
-    "body": "Seine Kanäle werden getrennt, und Shosai löscht die daraus gespeicherten Nachrichten: {channels}.",
-    "bodyEmpty": "Shosai vergisst diesen Slack-Workspace. Keiner seiner Kanäle ist verbunden.",
+    "body": "Seine Kanäle werden getrennt, und Gorbusha löscht die daraus gespeicherten Nachrichten: {channels}.",
+    "bodyEmpty": "Gorbusha vergisst diesen Slack-Workspace. Keiner seiner Kanäle ist verbunden.",
     "done": "Slack-Workspace „{team}“ ist getrennt"
   },
   "hint": {

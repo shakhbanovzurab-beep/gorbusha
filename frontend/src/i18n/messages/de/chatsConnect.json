@@ -18,7 +18,7 @@
       "mentions": "Nur Nachrichten an Leo",
       "all": "Jede Nachricht, für Zusammenfassungen"
     },
-    "notice": "{mode, select, all {Shosai speichert jede Nachricht dieses Chats} other {Shosai speichert die Nachrichten an Leo}} {home, select, ru {in Russland} other {in der EU}} für {days, plural, one {# Tag} other {# Tage}}, auch Nachrichten von Personen, die Shosai nicht nutzen. Alle im Chat sehen, dass Leo dabei ist.",
+    "notice": "{mode, select, all {Gorbusha speichert jede Nachricht dieses Chats} other {Gorbusha speichert die Nachrichten an Leo}} {home, select, ru {in Russland} other {in der EU}} für {days, plural, one {# Tag} other {# Tage}}, auch Nachrichten von Personen, die Gorbusha nicht nutzen. Alle im Chat sehen, dass Leo dabei ist.",
     "noticeRequired": "Stimme dem zu, um den Chat zu verbinden.",
     "noticeRequiredChange": "Stimme dem zu, um die Änderung zu speichern."
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo sieht Nachrichten, die @{bot} erwähnen oder auf ihn antworten. Zusammenfassungen gibt es nicht.",
     "allHint": "Leo behält jede Nachricht und kann so Zusammenfassungen machen. Du machst Leo zum Admin der Gruppe.",
     "adminExplained": "Telegram schickt jede Nachricht einer Gruppe nur an ihre Admins. Du kannst alle Admin-Rechte von Leo ausschalten – er bekommt die Nachrichten trotzdem.",
-    "history": "Telegram gibt Shosai nur Nachrichten, die geschrieben werden, nachdem Leo der Gruppe beigetreten ist.",
+    "history": "Telegram gibt Gorbusha nur Nachrichten, die geschrieben werden, nachdem Leo der Gruppe beigetreten ist.",
     "getCode": "Code holen",
     "gettingCode": "Code wird geholt…"
   },
@@ -69,8 +69,8 @@
       "connected": "Slack ist verbunden",
       "denied": "Slack wurde nicht verbunden",
       "error": "Slack konnte nicht verbunden werden",
-      "back": "Zurück zu Shosai",
-      "errorHint": "Geh zurück zu Shosai und verbinde Slack erneut."
+      "back": "Zurück zu Gorbusha",
+      "errorHint": "Geh zurück zu Gorbusha und verbinde Slack erneut."
     },
     "channelsConnected": "{count, plural, =0 {Noch keine Kanäle verbunden} one {# Kanal verbunden} other {# Kanäle verbunden}}",
     "loadError": "Deine Slack-Workspaces konnten nicht geladen werden",
@@ -92,7 +92,7 @@
     "bindingFor": "Wohin Aufgaben aus #{channel} gehen",
     "mentionsHint": "Leo sieht Nachrichten, die @{app} erwähnen oder auf ihn antworten. Zusammenfassungen gibt es nicht.",
     "allHint": "Leo behält jede Nachricht des Kanals und kann so Zusammenfassungen machen.",
-    "history": "Shosai hat die Nachrichten eines Kanals ab dem Moment, in dem du ihn verbindest.",
+    "history": "Gorbusha hat die Nachrichten eines Kanals ab dem Moment, in dem du ihn verbindest.",
     "connect": "{count, plural, one {# Kanal verbinden} other {# Kanäle verbinden}}",
     "connected": "{count, plural, one {# Kanal verbunden} other {# Kanäle verbunden}}",
     "alreadyConnected": "Schon verbunden: {channels}.",

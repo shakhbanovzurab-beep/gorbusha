@@ -13,7 +13,7 @@ import { type OwnedRoom, roomApi } from "../api/room-api";
 import type { Meeting } from "../domain/meeting";
 import { roomPathOf } from "./start-meeting";
 
-/** Свои комнаты Shosai отвечают (meetings A10): «Новая встреча» и идущие звонки. */
+/** Свои комнаты Gorbusha отвечают (meetings A10): «Новая встреча» и идущие звонки. */
 export const ROOMS_SERVED = isServed("meetings");
 /**
  * Calendar events with rooms are not wired into this section yet: no scheduled meetings,

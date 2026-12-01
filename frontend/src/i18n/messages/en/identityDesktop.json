@@ -1,13 +1,13 @@
 {
   "metaTitle": "Connect the desktop app",
   "title": "Connect the desktop app",
-  "description": "The Shosai app on your computer asks to sign in as {email}.",
+  "description": "The Gorbusha app on your computer asks to sign in as {email}.",
   "submit": "Connect",
   "cancel": "Not now",
   "opening": "Opening the app…",
   "doneTitle": "The app is connected",
-  "done": "Go back to the Shosai app. You can close this tab.",
+  "done": "Go back to the Gorbusha app. You can close this tab.",
   "openAgain": "Open the app again",
   "invalidTitle": "This link is incomplete",
-  "invalid": "Start the connection from the Shosai app again."
+  "invalid": "Start the connection from the Gorbusha app again."
 }

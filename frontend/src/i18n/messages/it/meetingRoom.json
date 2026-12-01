@@ -22,7 +22,6 @@
   "join": {
     "loading": "Preparazione della riunione…",
     "ready": "Pronto a partecipare?",
-    "notesHint": "Leo scrive note per il proprietario della riunione. Tutti i partecipanti lo vedono.",
     "enter": "Partecipa ora",
     "nameTitle": "Come ti chiami?",
     "nameLabel": "Il tuo nome",

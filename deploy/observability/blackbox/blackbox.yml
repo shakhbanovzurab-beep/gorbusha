@@ -1,4 +1,4 @@
-# Модули blackbox exporter Shosai (target architecture §16.6; план F5 §3.7).
+# Модули blackbox exporter Gorbusha (target architecture §16.6; план F5 §3.7).
 #
 # https_health — /v1/health через edge с действующим сертификатом: проба заодно публикует срок
 # сертификата (probe_ssl_earliest_cert_expiry), по которому тикет приходит за 21 и за 7 дней.

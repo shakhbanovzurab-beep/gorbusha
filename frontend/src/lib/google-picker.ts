@@ -1,8 +1,8 @@
 /*
- * Google Picker: человек сам выбирает в окне Google файлы и папки Диска, к которым получит доступ проект Shosai
+ * Google Picker: человек сам выбирает в окне Google файлы и папки Диска, к которым получит доступ проект Gorbusha
  * (`drive.file`). Скрипты Google (`api.js` Picker и клиент Google Identity Services) грузятся только по требованию —
  * `preloadGooglePicker` зовут, когда человек тянется к выбору, `pickDriveFiles` — по нажатию. Токен браузер берёт
- * у Google сам и никуда не отправляет: серверу Shosai достаточно того, что выбранное открыто проекту.
+ * у Google сам и никуда не отправляет: серверу Gorbusha достаточно того, что выбранное открыто проекту.
  */
 
 const PICKER_SCRIPT = "https://apis.google.com/js/api.js";

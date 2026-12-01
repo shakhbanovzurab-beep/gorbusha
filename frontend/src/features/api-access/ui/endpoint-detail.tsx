@@ -19,7 +19,7 @@ const curl = (endpoint: ApiEndpointDoc) => {
   const body = endpoint.requestBody
     ? ` \\\n  -H "Content-Type: application/json" \\\n  -d '${json(endpoint.requestBody)}'`
     : "";
-  return `curl -X ${endpoint.method} "https://api.shosai.tech${endpoint.path}" \\\n  -H "Authorization: Bearer $SHOSAI_API_KEY"${body}`;
+  return `curl -X ${endpoint.method} "https://api.gorbusha.tech${endpoint.path}" \\\n  -H "Authorization: Bearer $GORBUSHA_API_KEY"${body}`;
 };
 
 /** Один маршрут: право, примеры запроса и ответа, curl и пробный вызов. */

@@ -18,7 +18,7 @@
       "mentions": "Yalnızca Leo’ya yazılanlar",
       "all": "Her mesaj, özetler için"
     },
-    "notice": "{mode, select, all {Shosai bu sohbetin her mesajını} other {Shosai Leo’ya yazılan mesajları}} {home, select, ru {Rusya’da} other {AB’de}} {days, plural, one {# gün} other {# gün}} saklar; Shosai kullanmayan kişilerin mesajları da buna dahildir. Sohbetteki herkes Leo’nun orada olduğunu görür.",
+    "notice": "{mode, select, all {Gorbusha bu sohbetin her mesajını} other {Gorbusha Leo’ya yazılan mesajları}} {home, select, ru {Rusya’da} other {AB’de}} {days, plural, one {# gün} other {# gün}} saklar; Gorbusha kullanmayan kişilerin mesajları da buna dahildir. Sohbetteki herkes Leo’nun orada olduğunu görür.",
     "noticeRequired": "Sohbeti bağlamak için bunu kabul edin.",
     "noticeRequiredChange": "Değişikliği kaydetmek için bunu kabul edin."
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo, @{bot} adının geçtiği mesajları ve kendisine verilen yanıtları görür. Özetler kullanılamaz.",
     "allHint": "Leo her mesajı saklar, böylece özet çıkarabilir. Leo’yu grubun yöneticisi yapacaksınız.",
     "adminExplained": "Telegram bir grubun her mesajını yalnızca yöneticilerine gönderir. Leo’nun tüm yönetici izinlerini kapatabilirsiniz: mesajları yine de alır.",
-    "history": "Telegram, Shosai’ye yalnızca Leo gruba katıldıktan sonra yazılan mesajları verir.",
+    "history": "Telegram, Gorbusha’ye yalnızca Leo gruba katıldıktan sonra yazılan mesajları verir.",
     "getCode": "Kodu al",
     "gettingCode": "Kod alınıyor…"
   },
@@ -69,8 +69,8 @@
       "connected": "Slack bağlandı",
       "denied": "Slack bağlanmadı",
       "error": "Slack bağlanamadı",
-      "back": "Shosai’ye dön",
-      "errorHint": "Shosai’ye dönün ve Slack’i yeniden bağlayın."
+      "back": "Gorbusha’ye dön",
+      "errorHint": "Gorbusha’ye dönün ve Slack’i yeniden bağlayın."
     },
     "channelsConnected": "{count, plural, =0 {Henüz bağlı kanal yok} one {# kanal bağlı} other {# kanal bağlı}}",
     "loadError": "Slack çalışma alanlarınız yüklenemedi",
@@ -92,7 +92,7 @@
     "bindingFor": "#{channel} kanalından gelen görevler nereye gider",
     "mentionsHint": "Leo, @{app} adının geçtiği mesajları ve kendisine verilen yanıtları görür. Özetler kullanılamaz.",
     "allHint": "Leo kanalın her mesajını saklar, böylece özet çıkarabilir.",
-    "history": "Shosai bir kanalın mesajlarını kanalı bağladığınız andan itibaren alır.",
+    "history": "Gorbusha bir kanalın mesajlarını kanalı bağladığınız andan itibaren alır.",
     "connect": "{count, plural, one {# kanalı bağla} other {# kanalı bağla}}",
     "connected": "{count, plural, one {# kanal bağlandı} other {# kanal bağlandı}}",
     "alreadyConnected": "Zaten bağlı: {channels}.",

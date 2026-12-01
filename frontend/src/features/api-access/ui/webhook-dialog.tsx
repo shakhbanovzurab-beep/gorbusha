@@ -73,7 +73,7 @@ function WebhookForm({
       <DialogHeader>
         <DialogTitle>Новый вебхук</DialogTitle>
         <DialogDescription>
-          Платформа отправит POST с JSON и подписью в заголовке X-Shosai-Signature. Ответ 2xx считается доставкой.
+          Платформа отправит POST с JSON и подписью в заголовке X-Gorbusha-Signature. Ответ 2xx считается доставкой.
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-4">

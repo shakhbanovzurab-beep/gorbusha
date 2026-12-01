@@ -1,6 +1,6 @@
 # Staging delivery
 
-How Shosai reaches **https://shosai.tech** (F4, [plan](../../docs/plan/packages/F4-delivery-staging.md)). This directory grows step by step: the images (steps 1–2), the staging host (step 3), the release from CI (step 4), the rollback rehearsal and runbook (step 5).
+How Gorbusha reaches **https://shosai.tech** (F4, [plan](../../docs/plan/packages/F4-delivery-staging.md)). This directory grows step by step: the images (steps 1–2), the staging host (step 3), the release from CI (step 4), the rollback rehearsal and runbook (step 5).
 
 ## Images
 

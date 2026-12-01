@@ -33,9 +33,9 @@
   "openRecording": "Mở",
   "opensInNewTab": "(mở trong thẻ mới)",
   "source": {
-    "shosai": "Phòng Shosai",
+    "shosai": "Phòng Gorbusha",
     "in_person": "Gặp mặt trực tiếp",
-    "recording": "Ghi trong Shosai",
+    "recording": "Ghi trong Gorbusha",
     "upload": "Bản ghi đã tải lên"
   },
   "participants": "Người tham gia: {names}",

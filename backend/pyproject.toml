@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 # Коммерческая лицензия проекта; канонический текст — LICENSE в корне репозитория,
 # копию здесь требует упаковка (PEP 639 не допускает путей вне проекта).
-license = "LicenseRef-Shosai-Commercial"
+license = "LicenseRef-Gorbusha-Commercial"
 license-files = ["LICENSE"]
 # Рантайм-зависимости добавляет шаг плана F1, которому они нужны
 # (docs/plan/packages/F1-backend-foundation.md, раздел 4).

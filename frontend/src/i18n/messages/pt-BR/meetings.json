@@ -33,9 +33,9 @@
   "openRecording": "Abrir",
   "opensInNewTab": "(abre em uma nova aba)",
   "source": {
-    "shosai": "Sala do Shosai",
+    "shosai": "Sala do Gorbusha",
     "in_person": "Presencial",
-    "recording": "Gravada no Shosai",
+    "recording": "Gravada no Gorbusha",
     "upload": "Gravação enviada"
   },
   "participants": "Participantes: {names}",

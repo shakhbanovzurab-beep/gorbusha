@@ -72,7 +72,7 @@
     "social_provider_disabled": "Bu giriş yöntemi şu anda kullanılamıyor.",
     "social_provider_failed": "Hizmet yanıt vermedi. Tekrar deneyin.",
     "social_state_invalid": "Giriş çok uzun sürdü. Yeniden başlayın.",
-    "social_link_requires_sign_in": "Bu e-postanın zaten bir Shosai hesabı var. Önce şifrenizle giriş yapın.",
+    "social_link_requires_sign_in": "Bu e-postanın zaten bir Gorbusha hesabı var. Önce şifrenizle giriş yapın.",
     "social_unavailable": "Hizmetlerle giriş kısa bir süre için kullanılamıyor. E-postanızı kullanın veya daha sonra tekrar deneyin.",
     "code_locked": "Çok fazla yanlış kod girildi. Yeni bir kod isteyin.",
     "sign_in_unavailable": "Giriş kısa bir süre için kullanılamıyor. Birkaç saniye sonra tekrar deneyin.",

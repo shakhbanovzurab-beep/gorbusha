@@ -18,7 +18,7 @@
       "mentions": "Solo i messaggi per Leo",
       "all": "Ogni messaggio, per i riepiloghi"
     },
-    "notice": "{mode, select, all {Shosai conserva ogni messaggio di questa chat} other {Shosai conserva i messaggi rivolti a Leo}} {home, select, ru {in Russia} other {nell’UE}} per {days, plural, one {# giorno} many {# giorni} other {# giorni}}, compresi quelli di persone che non usano Shosai. Tutti nella chat vedono che Leo c’è.",
+    "notice": "{mode, select, all {Gorbusha conserva ogni messaggio di questa chat} other {Gorbusha conserva i messaggi rivolti a Leo}} {home, select, ru {in Russia} other {nell’UE}} per {days, plural, one {# giorno} many {# giorni} other {# giorni}}, compresi quelli di persone che non usano Gorbusha. Tutti nella chat vedono che Leo c’è.",
     "noticeRequired": "Accetta per collegare la chat.",
     "noticeRequiredChange": "Accetta per salvare la modifica."
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo vede i messaggi che menzionano @{bot} o che gli rispondono. I riepiloghi non sono disponibili.",
     "allHint": "Leo conserva ogni messaggio per poter fare i riepiloghi. Renderai Leo amministratore del gruppo.",
     "adminExplained": "Telegram invia ogni messaggio di un gruppo solo ai suoi amministratori. Puoi disattivare tutti i permessi da amministratore di Leo: riceve comunque i messaggi.",
-    "history": "Telegram passa a Shosai solo i messaggi scritti dopo che Leo è entrato nel gruppo.",
+    "history": "Telegram passa a Gorbusha solo i messaggi scritti dopo che Leo è entrato nel gruppo.",
     "getCode": "Ottieni il codice",
     "gettingCode": "Recupero del codice…"
   },
@@ -69,8 +69,8 @@
       "connected": "Slack è collegato",
       "denied": "Slack non è stato collegato",
       "error": "Impossibile collegare Slack",
-      "back": "Torna a Shosai",
-      "errorHint": "Torna su Shosai e collega di nuovo Slack."
+      "back": "Torna a Gorbusha",
+      "errorHint": "Torna su Gorbusha e collega di nuovo Slack."
     },
     "channelsConnected": "{count, plural, =0 {Ancora nessun canale collegato} one {# canale collegato} many {# canali collegati} other {# canali collegati}}",
     "loadError": "Impossibile caricare i tuoi spazi di lavoro Slack",
@@ -92,7 +92,7 @@
     "bindingFor": "Dove vanno le attività di #{channel}",
     "mentionsHint": "Leo vede i messaggi che menzionano @{app} o che gli rispondono. I riepiloghi non sono disponibili.",
     "allHint": "Leo conserva ogni messaggio del canale per poter fare i riepiloghi.",
-    "history": "Shosai ha i messaggi di un canale dal momento in cui lo colleghi.",
+    "history": "Gorbusha ha i messaggi di un canale dal momento in cui lo colleghi.",
     "connect": "{count, plural, one {Collega # canale} many {Collega # canali} other {Collega # canali}}",
     "connected": "{count, plural, one {# canale collegato} many {# canali collegati} other {# canali collegati}}",
     "alreadyConnected": "Già collegati: {channels}.",

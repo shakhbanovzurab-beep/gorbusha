@@ -21,7 +21,7 @@ export type Meeting = {
   start: string;
   end: string;
   source: MeetingSource;
-  /** The call's link; null for a meeting in person. A Shosai room opens the LiveKit Meeting Room. */
+  /** The call's link; null for a meeting in person. A Gorbusha room opens the LiveKit Meeting Room. */
   joinUrl: string | null;
   location: string | null;
   participants: { name: string }[];
@@ -29,7 +29,7 @@ export type Meeting = {
   recap: MeetingRecap | null;
   /** Null for a meeting that has no recording in Notes. */
   recording: MeetingRecording | null;
-  /** Звонок своей комнаты Shosai: идёт, пока не закончится; конца по плану у него нет. */
+  /** Звонок своей комнаты Gorbusha: идёт, пока не закончится; конца по плану у него нет. */
   endless?: boolean;
 };
 

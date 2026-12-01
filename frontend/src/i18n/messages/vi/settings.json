@@ -118,7 +118,7 @@
       "openAgain": "Mở lại",
       "linkedAs": "Đã liên kết với <account></account>",
       "expired": "Liên kết đã hết hạn.",
-      "refused": "Tài khoản Telegram này đã liên kết với một tài khoản Shosai khác. Hãy hủy liên kết ở đó trước.",
+      "refused": "Tài khoản Telegram này đã liên kết với một tài khoản Gorbusha khác. Hãy hủy liên kết ở đó trước.",
       "startFailed": "Không thể bắt đầu liên kết Telegram",
       "unlinkTitle": "Hủy liên kết Telegram?",
       "unlinkBody": "Leo sẽ không xử lý tin nhắn của bạn từ Telegram nữa."
@@ -134,7 +134,7 @@
       "unlinkTitle": "Hủy liên kết Slack trong “{space}”?",
       "unlinkBody": "Leo sẽ không xử lý tin nhắn của bạn từ Slack trong “{space}” nữa.",
       "notMeTitle": "Đây không phải tài khoản Slack của bạn?",
-      "notMeBody": "Shosai sẽ không gợi ý <account></account> trong <space></space> nữa, và Leo sẽ không xử lý tin nhắn từ tài khoản này.",
+      "notMeBody": "Gorbusha sẽ không gợi ý <account></account> trong <space></space> nữa, và Leo sẽ không xử lý tin nhắn từ tài khoản này.",
       "notMeConfirm": "Không phải tôi"
     }
   }

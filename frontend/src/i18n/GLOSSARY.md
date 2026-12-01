@@ -51,7 +51,7 @@ English text contains one, the translation must contain it too). Grammar around 
 - `WhatsApp`
 - `LiveKit`
 - `DeskTime`
-- `Shosai`
+- `Gorbusha`
 - `skills.sh`
 - `SKILL.md`
 - `MCP`

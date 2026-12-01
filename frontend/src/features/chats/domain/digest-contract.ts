@@ -61,7 +61,7 @@ export type TaskProposalsCreate = { item_ids: string[] };
 export const DIGEST_ITEMS_PER_PROPOSAL = 20;
 export const DIGEST_MESSAGES_READ_MAX = 5_000;
 
-/** Период начинается раньше, чем у Shosai есть сообщения чата. */
+/** Период начинается раньше, чем у Gorbusha есть сообщения чата. */
 export const startsBeforeHistory = (digest: Pick<ChatDigest, "period" | "coverage">) =>
   Date.parse(digest.coverage.history_from) > Date.parse(digest.period.from);
 

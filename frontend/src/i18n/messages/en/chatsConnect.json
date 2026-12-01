@@ -18,7 +18,7 @@
       "mentions": "Only messages to Leo",
       "all": "Every message, for digests"
     },
-    "notice": "{mode, select, all {Shosai stores every message of this chat} other {Shosai stores the messages written to Leo}} {home, select, ru {in Russia} other {in the EU}} for {days, plural, one {# day} other {# days}}, including messages of people who don’t use Shosai. Everyone in the chat sees that Leo is there.",
+    "notice": "{mode, select, all {Gorbusha stores every message of this chat} other {Gorbusha stores the messages written to Leo}} {home, select, ru {in Russia} other {in the EU}} for {days, plural, one {# day} other {# days}}, including messages of people who don’t use Gorbusha. Everyone in the chat sees that Leo is there.",
     "noticeRequired": "Accept this to connect the chat.",
     "noticeRequiredChange": "Accept this to save the change."
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo sees messages that mention @{bot} or reply to it. Digests aren’t available.",
     "allHint": "Leo keeps every message, so it can make digests. You’ll make Leo an admin of the group.",
     "adminExplained": "Telegram sends every message of a group only to its admins. You can switch off all of Leo’s admin rights: it still gets the messages.",
-    "history": "Telegram gives Shosai only messages written after Leo joins the group.",
+    "history": "Telegram gives Gorbusha only messages written after Leo joins the group.",
     "getCode": "Get the code",
     "gettingCode": "Getting the code…"
   },
@@ -69,8 +69,8 @@
       "connected": "Slack is connected",
       "denied": "Slack wasn’t connected",
       "error": "Couldn’t connect Slack",
-      "back": "Back to Shosai",
-      "errorHint": "Go back to Shosai and connect Slack again."
+      "back": "Back to Gorbusha",
+      "errorHint": "Go back to Gorbusha and connect Slack again."
     },
     "channelsConnected": "{count, plural, =0 {No channels connected yet} one {# channel connected} other {# channels connected}}",
     "loadError": "Couldn’t load your Slack workspaces",
@@ -92,7 +92,7 @@
     "bindingFor": "Where tasks from #{channel} go",
     "mentionsHint": "Leo sees messages that mention @{app} or reply to it. Digests aren’t available.",
     "allHint": "Leo keeps every message of the channel, so it can make digests.",
-    "history": "Shosai has a channel’s messages from the moment you connect it.",
+    "history": "Gorbusha has a channel’s messages from the moment you connect it.",
     "connect": "{count, plural, one {Connect # channel} other {Connect # channels}}",
     "connected": "{count, plural, one {# channel connected} other {# channels connected}}",
     "alreadyConnected": "Already connected: {channels}.",

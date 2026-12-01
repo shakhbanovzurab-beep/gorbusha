@@ -34,7 +34,7 @@ const scheduled = (now: Date): Draft[] => {
       joinUrl: "https://meet.google.com/whr-leob-eta",
       participants: people("Maya Chen", "Diego Alvarez", "Priya Nair", "Noah Kim", "Arham Khan"),
     }),
-    // Своя комната Shosai идёт сейчас: вход открывает её страницу в кабинете (meetings A9).
+    // Своя комната Gorbusha идёт сейчас: вход открывает её страницу в кабинете (meetings A9).
     draft("m-shosai-standup", "Team standup", {
       start: addMinutes(now, -6),
       minutes: 20,
@@ -100,7 +100,7 @@ export function demoMeetings(now = new Date()): Meeting[] {
   }));
 }
 
-/** Where each recorded meeting in Notes took place; Shosai captured them on the user's device either way. */
+/** Where each recorded meeting in Notes took place; Gorbusha captured them on the user's device either way. */
 export const NOTE_SOURCES: Record<string, MeetingSource> = {
   "customer-interview-northwind": "zoom",
   "weekly-engineering-sync": "google_meet",

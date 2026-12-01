@@ -18,7 +18,7 @@
       "mentions": "只限給 Leo 的訊息",
       "all": "所有訊息（用於摘要）"
     },
-    "notice": "{mode, select, all {Shosai 會把這個對話的所有訊息} other {Shosai 會把給 Leo 的訊息}}存放在{home, select, ru {俄羅斯} other {歐盟}} {days, plural, other {# 天}}，也包括不使用 Shosai 的人的訊息。對話中的每個人都看得到 Leo 在裡面。",
+    "notice": "{mode, select, all {Gorbusha 會把這個對話的所有訊息} other {Gorbusha 會把給 Leo 的訊息}}存放在{home, select, ru {俄羅斯} other {歐盟}} {days, plural, other {# 天}}，也包括不使用 Gorbusha 的人的訊息。對話中的每個人都看得到 Leo 在裡面。",
     "noticeRequired": "請同意此項才能連接對話。",
     "noticeRequiredChange": "請同意才能儲存變更。"
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo 會看到提及 @{bot} 或回覆它的訊息。無法使用摘要。",
     "allHint": "Leo 會保存每則訊息，才能製作摘要。你需要將 Leo 設為群組管理員。",
     "adminExplained": "Telegram 只會把群組的所有訊息傳給管理員。你可以關閉 Leo 的所有管理員權限，它仍然會收到訊息。",
-    "history": "Telegram 只會把 Leo 加入群組後的訊息交給 Shosai。",
+    "history": "Telegram 只會把 Leo 加入群組後的訊息交給 Gorbusha。",
     "getCode": "取得代碼",
     "gettingCode": "正在取得代碼…"
   },
@@ -69,8 +69,8 @@
       "connected": "已連接 Slack",
       "denied": "Slack 未連接",
       "error": "無法連接 Slack",
-      "back": "返回 Shosai",
-      "errorHint": "請回到 Shosai，再連接一次 Slack。"
+      "back": "返回 Gorbusha",
+      "errorHint": "請回到 Gorbusha，再連接一次 Slack。"
     },
     "channelsConnected": "{count, plural, =0 {尚未連接任何頻道} other {已連接 # 個頻道}}",
     "loadError": "無法載入你的 Slack 工作空間",
@@ -92,7 +92,7 @@
     "bindingFor": "#{channel} 的任務去處",
     "mentionsHint": "Leo 會看到提及 @{app} 或回覆它的訊息。無法使用摘要。",
     "allHint": "Leo 會保存頻道的每則訊息，才能製作摘要。",
-    "history": "Shosai 從你連接頻道的那一刻起取得頻道訊息。",
+    "history": "Gorbusha 從你連接頻道的那一刻起取得頻道訊息。",
     "connect": "{count, plural, other {連接 # 個頻道}}",
     "connected": "{count, plural, other {已連接 # 個頻道}}",
     "alreadyConnected": "已連接：{channels}。",

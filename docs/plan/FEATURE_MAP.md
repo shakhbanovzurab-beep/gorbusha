@@ -1,6 +1,6 @@
 # Feature map: draft → v2
 
-> **Superseded as the plan of record on 2026-10-13.** This is the inventory of the draft: a reference for what the draft had, where it lived and what D4 decided about it. The feature slices of Shosai are cut from the product in [SLICE_MAP.md](SLICE_MAP.md) ([ADR 0038](../adr/0038-feature-slices-derived-from-the-product.md)); its §6.1 maps every S01–S17 of this document to the new slices, and its §8.1 keeps FM-1c (the whiteboard) and the broadcasts, drops the room AI panel and subtitles (SM-8), and re-decides FM-3 for meeting-result push, which moves to `connectors` over Nango (SM-11). The IDs S01–S17 below are the old cut and are not used by the plan any more.
+> **Superseded as the plan of record on 2026-10-13.** This is the inventory of the draft: a reference for what the draft had, where it lived and what D4 decided about it. The feature slices of Gorbusha are cut from the product in [SLICE_MAP.md](SLICE_MAP.md) ([ADR 0038](../adr/0038-feature-slices-derived-from-the-product.md)); its §6.1 maps every S01–S17 of this document to the new slices, and its §8.1 keeps FM-1c (the whiteboard) and the broadcasts, drops the room AI panel and subtitles (SM-8), and re-decides FM-3 for meeting-result push, which moves to `connectors` over Nango (SM-11). The IDs S01–S17 below are the old cut and are not used by the plan any more.
 
 Package D4 of the [rewrite plan](REWRITE_PLAN.md). Every capability of the draft has an owner in v2 here. The owner's keep, merge and drop decisions are in [section 7](#7-decisions-keep-merge-drop).
 
@@ -111,7 +111,7 @@ Draft models (`models/`, 4 300 lines, 69 files) follow the owner of each table; 
 | `prompts.py` | 4 under `/v1/prompts` | Legacy prompt library and `execute` | dropped (FM-5) | unused 4 |
 | `me_models.py` | 3 under `/v1/me/models` | User model per role | S09 | web 3 |
 | `me_skills.py` | 7 under `/v1/me/skills` | Skills library (SKILL.md, skills.sh) | S09 | web 6 · unused 1 |
-| `mcp_transport.py` | `POST`, `GET /mcp` | Shosai as an MCP server (JSON-RPC, Streamable HTTP) | S10 | external 2 |
+| `mcp_transport.py` | `POST`, `GET /mcp` | Gorbusha as an MCP server (JSON-RPC, Streamable HTTP) | S10 | external 2 |
 | `mcp_oauth.py` | 12: `/.well-known/oauth-*`, `/v1/mcp/oauth/*` | OAuth 2.1 of the MCP server | S10 | external 10 · unused 2 |
 | `me_mcp.py` | 9 under `/v1/me/mcp` | MCP tokens, exposed resources, client connections | S10 | web 9 |
 | `me_calendar.py` | 9 under `/v1/me/calendar` | Calendar events | S12 | web 7 · unused 2 |

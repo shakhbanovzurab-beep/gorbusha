@@ -18,7 +18,7 @@ import type { StoredCode, StoredConnection } from "./types";
  * списка ниже добавила бота и прислала код; переключатель демо даёт истечение, отказ или вход без прав.
  */
 
-const BOT = "ShosaiLeoBot";
+const BOT = "GorbushaLeoBot";
 const JOIN_AFTER_MS = 3_000;
 const GROUPS = ["Marketing sync", "Ops on call", "Founders"];
 

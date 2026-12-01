@@ -31,7 +31,7 @@ FROM ${PYTHON_IMAGE} AS runtime
 LABEL org.opencontainers.image.source="https://github.com/shakhbanovzurab-beep/shosai" \
       org.opencontainers.image.title="gorbusha-backend" \
       org.opencontainers.image.description="Gorbusha backend: api, ws, workers, scheduler and migrate roles" \
-      org.opencontainers.image.licenses="LicenseRef-Shosai-Commercial"
+      org.opencontainers.image.licenses="LicenseRef-Gorbusha-Commercial"
 # ffmpeg и ffprobe — подпроцессы стадий записей (MT-D10): с пределами времени и памяти через
 # prlimit (util-linux образа), без сети. Пакеты Debian, без рекомендованных, списки apt удалены.
 RUN apt-get update \

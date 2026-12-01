@@ -71,8 +71,8 @@
   },
   "disconnect": {
     "title": "「{chat}」の接続を解除しますか？",
-    "body": "{count, plural, other {{since}からこのチャットで保存した # 件のメッセージを Shosai が消去し、Leo はチャットから退出します。ここから作ったタスクは、メッセージへのリンクとともに残ります。}}",
-    "bodyEmpty": "Leo はチャットから退出します。Shosai はまだこのチャットのメッセージを保存していません。",
+    "body": "{count, plural, other {{since}からこのチャットで保存した # 件のメッセージを Gorbusha が消去し、Leo はチャットから退出します。ここから作ったタスクは、メッセージへのリンクとともに残ります。}}",
+    "bodyEmpty": "Leo はチャットから退出します。Gorbusha はまだこのチャットのメッセージを保存していません。",
     "confirm": "接続を解除",
     "done": "「{chat}」の接続を解除しました"
   },
@@ -81,8 +81,8 @@
     "channels": "{count, plural, =0 {接続済みのチャンネルはありません} other {# 件のチャンネルを接続済み}}",
     "disconnect": "接続を解除",
     "title": "Slack ワークスペース「{team}」の接続を解除しますか？",
-    "body": "チャンネルの接続が解除され、Shosai はそこで保存したメッセージを消去します：{channels}。",
-    "bodyEmpty": "Shosai はこの Slack ワークスペースを忘れます。接続済みのチャンネルはありません。",
+    "body": "チャンネルの接続が解除され、Gorbusha はそこで保存したメッセージを消去します：{channels}。",
+    "bodyEmpty": "Gorbusha はこの Slack ワークスペースを忘れます。接続済みのチャンネルはありません。",
     "done": "Slack ワークスペース「{team}」の接続を解除しました"
   },
   "hint": {

@@ -118,7 +118,7 @@
       "openAgain": "もう一度開く",
       "linkedAs": "<account></account> としてリンクしました",
       "expired": "リンクの有効期限が切れました。",
-      "refused": "この Telegram アカウントは別の Shosai アカウントにリンクされています。先にそちらでリンクを解除してください。",
+      "refused": "この Telegram アカウントは別の Gorbusha アカウントにリンクされています。先にそちらでリンクを解除してください。",
       "startFailed": "Telegram のリンクを開始できませんでした",
       "unlinkTitle": "Telegram のリンクを解除しますか？",
       "unlinkBody": "Telegram からのメッセージに Leo が対応しなくなります。"
@@ -134,7 +134,7 @@
       "unlinkTitle": "「{space}」の Slack のリンクを解除しますか？",
       "unlinkBody": "「{space}」の Slack からのメッセージに Leo が対応しなくなります。",
       "notMeTitle": "自分の Slack アカウントではありませんか？",
-      "notMeBody": "Shosai は <space></space> の <account></account> を今後提案しません。Leo もそのメッセージに対応しません。",
+      "notMeBody": "Gorbusha は <space></space> の <account></account> を今後提案しません。Leo もそのメッセージに対応しません。",
       "notMeConfirm": "自分ではない"
     }
   }

@@ -71,8 +71,8 @@
   },
   "disconnect": {
     "title": "¿Desconectar «{chat}»?",
-    "body": "{count, plural, one {Shosai borra el # mensaje que guardó de este chat desde el {since}, y Leo sale del chat. Las tareas que salieron de él se quedan, con su enlace al mensaje.} many {Shosai borra los # mensajes que guardó de este chat desde el {since}, y Leo sale del chat. Las tareas que salieron de él se quedan, con su enlace al mensaje.} other {Shosai borra los # mensajes que guardó de este chat desde el {since}, y Leo sale del chat. Las tareas que salieron de él se quedan, con su enlace al mensaje.}}",
-    "bodyEmpty": "Leo sale del chat. Shosai aún no guardó mensajes de él.",
+    "body": "{count, plural, one {Gorbusha borra el # mensaje que guardó de este chat desde el {since}, y Leo sale del chat. Las tareas que salieron de él se quedan, con su enlace al mensaje.} many {Gorbusha borra los # mensajes que guardó de este chat desde el {since}, y Leo sale del chat. Las tareas que salieron de él se quedan, con su enlace al mensaje.} other {Gorbusha borra los # mensajes que guardó de este chat desde el {since}, y Leo sale del chat. Las tareas que salieron de él se quedan, con su enlace al mensaje.}}",
+    "bodyEmpty": "Leo sale del chat. Gorbusha aún no guardó mensajes de él.",
     "confirm": "Desconectar",
     "done": "«{chat}» está desconectado"
   },
@@ -81,8 +81,8 @@
     "channels": "{count, plural, =0 {Ningún canal conectado} one {# canal conectado} many {# canales conectados} other {# canales conectados}}",
     "disconnect": "Desconectar",
     "title": "¿Desconectar el espacio de trabajo de Slack «{team}»?",
-    "body": "Sus canales se desconectan y Shosai borra los mensajes que guardó de ellos: {channels}.",
-    "bodyEmpty": "Shosai olvida este espacio de trabajo de Slack. Ninguno de sus canales está conectado.",
+    "body": "Sus canales se desconectan y Gorbusha borra los mensajes que guardó de ellos: {channels}.",
+    "bodyEmpty": "Gorbusha olvida este espacio de trabajo de Slack. Ninguno de sus canales está conectado.",
     "done": "El espacio de trabajo de Slack «{team}» está desconectado"
   },
   "hint": {

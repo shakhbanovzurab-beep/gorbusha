@@ -17,7 +17,7 @@ ADR 0026 made Leo's judgement calls one layer of versioned policies over Jev, wi
 
 1. **Jev reads personal data under Leo's cross-border consent (DL-D1).** The owner's rule: if Jev's published terms on training, retention and region are not worse than those of Leo's main models through OpenRouter, Jev works under the same consent (nfr-14) and is enabled after its calibration and two weeks of shadow, without a separate legal gate. Compared on 2026-10-26:
    - **Training.** TypeSafe does not train on inputs or outputs, the same as the best of the main models.
-   - **Retention.** Jev's only endpoint is on OpenRouter's zero-data-retention list. Gemini 3.8 Flash is on it only through Vertex, Claude Haiku 5.5 only through Vertex and Bedrock, and Shosai's calls do not require ZDR, so Leo's answers may land on endpoints that keep prompts. Jev is stricter here.
+   - **Retention.** Jev's only endpoint is on OpenRouter's zero-data-retention list. Gemini 3.8 Flash is on it only through Vertex, Claude Haiku 5.5 only through Vertex and Bedrock, and Gorbusha's calls do not require ZDR, so Leo's answers may land on endpoints that keep prompts. Jev is stricter here.
    - **Region.** The same kind of transfer: out of Russia, to endpoints not pinned to the EU.
 
    The verdict is that Jev is not worse. The comparison is kept true by a daily read of the ZDR list (amended in step 3: the read is this slice's task over core's OpenRouter wire, its answer kept in Valkey three days): off the list, or unread for three days, every point runs its rule (`not_zdr`) and an alert opens.

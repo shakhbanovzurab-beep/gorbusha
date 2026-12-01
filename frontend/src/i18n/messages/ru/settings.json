@@ -118,7 +118,7 @@
       "openAgain": "Открыть снова",
       "linkedAs": "Привязан как <account></account>",
       "expired": "Срок ссылки истёк.",
-      "refused": "Этот аккаунт Telegram привязан к другому аккаунту Shosai. Сначала отвяжите его там.",
+      "refused": "Этот аккаунт Telegram привязан к другому аккаунту Gorbusha. Сначала отвяжите его там.",
       "startFailed": "Не удалось начать привязку Telegram",
       "unlinkTitle": "Отвязать Telegram?",
       "unlinkBody": "Leo перестанет выполнять ваши просьбы из Telegram."
@@ -134,7 +134,7 @@
       "unlinkTitle": "Отвязать Slack в «{space}»?",
       "unlinkBody": "Leo перестанет выполнять ваши просьбы из Slack в «{space}».",
       "notMeTitle": "Это не ваш аккаунт Slack?",
-      "notMeBody": "Shosai больше не будет предлагать <account></account> в <space></space>, а Leo не будет выполнять просьбы из его сообщений.",
+      "notMeBody": "Gorbusha больше не будет предлагать <account></account> в <space></space>, а Leo не будет выполнять просьбы из его сообщений.",
       "notMeConfirm": "Это не я"
     }
   }

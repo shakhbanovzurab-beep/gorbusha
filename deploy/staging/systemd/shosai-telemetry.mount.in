@@ -1,7 +1,7 @@
 # Файловая система данных Loki или Tempo на staging (deploy/staging/telemetry-disks.sh подставляет
 # файл-образ и точку монтирования; имя юнита — путь точки монтирования).
 [Unit]
-Description=Shosai telemetry data (size cap)
+Description=Gorbusha telemetry data (size cap)
 Before=docker.service
 
 [Mount]

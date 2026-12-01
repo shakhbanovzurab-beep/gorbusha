@@ -19,7 +19,7 @@
   "connected": "Bağlı",
   "options": "{name} seçenekleri, bağlı",
   "disconnect": "Bağlantıyı kes",
-  "chooseFiles": "Shosai için dosya seç",
+  "chooseFiles": "Gorbusha için dosya seç",
   "reconnect": "Yeniden bağla",
   "needsReconnect": "Kullanmaya devam etmek için yeniden bağlayın.",
   "reconnectBy": "{date} tarihine kadar yeniden bağlayın",
@@ -27,7 +27,7 @@
     "refresh_refused": "Erişimin süresi doldu. Kullanmaya devam etmek için yeniden bağlayın.",
     "grant_revoked": "Erişim hesabınızdan kaldırıldı. Kullanmaya devam etmek için yeniden bağlayın.",
     "scope_missing": "Bazı izinler eksik. Yeniden bağlayın ve hepsine izin verin.",
-    "admin_consent_required": "Önce şirketinizdeki bir yöneticinin Shosai’yi onaylaması gerekiyor.",
+    "admin_consent_required": "Önce şirketinizdeki bir yöneticinin Gorbusha’yi onaylaması gerekiyor.",
     "imap_disabled": "E-posta ayarlarınızda IMAP’i açın, ardından yeniden bağlayın.",
     "provider_subscription_required": "E-posta hizmetiniz diğer uygulamalara yalnızca ücretli bir abonelikle izin veriyor.",
     "credentials_rejected": "Şifre veya anahtar artık kabul edilmiyor. Yenisini girin."
@@ -42,12 +42,12 @@
   },
   "empty": {
     "title": "Henüz bağlanacak uygulama yok",
-    "body": "Shosai’nin bir bölümü bir uygulamayı kullanabildiğinde uygulama burada görünür."
+    "body": "Gorbusha’nin bir bölümü bir uygulamayı kullanabildiğinde uygulama burada görünür."
   },
   "disconnectDialog": {
     "title": "{name} bağlantısı kesilsin mi?",
-    "body": "Leo ve Shosai’de {name} kullanan her şey onu hemen kullanmayı bırakır.",
-    "remains": "Hesabınız Shosai’nin erişimini göstermeye devam edebilir: aynı hesabın diğer uygulamaları bu erişimi kullanıyor veya hizmet onu geri alamıyor. Erişimi hesabın güvenlik ayarlarından kaldırabilirsiniz."
+    "body": "Leo ve Gorbusha’de {name} kullanan her şey onu hemen kullanmayı bırakır.",
+    "remains": "Hesabınız Gorbusha’nin erişimini göstermeye devam edebilir: aynı hesabın diğer uygulamaları bu erişimi kullanıyor veya hizmet onu geri alamıyor. Erişimi hesabın güvenlik ayarlarından kaldırabilirsiniz."
   },
   "credentials": {
     "title": "{name} uygulamasını bağla",
@@ -59,7 +59,7 @@
     "hint": {
       "password": "Hesabınızın güvenlik ayarlarında bir uygulama şifresi oluşturun ve buraya girin. Ana şifreniz gerekmez.",
       "api_key": "Uygulamanın ayarlarından bir API anahtarı kopyalayın. Kaydedilmeden önce kontrol edilir.",
-      "webhook": "Uygulamadaki hook URL’sini yapıştırın. Shosai olayları bu adrese gönderir."
+      "webhook": "Uygulamadaki hook URL’sini yapıştırın. Gorbusha olayları bu adrese gönderir."
     }
   },
   "toasts": {
@@ -68,7 +68,7 @@
     "connectFailed": "{name} bağlanamadı",
     "disconnected": "{name} bağlantısı kesildi",
     "disconnectFailed": "{name} bağlantısı kesilemedi",
-    "filesChosen": "Shosai artık seçtiğiniz dosyaları okuyabilir",
+    "filesChosen": "Gorbusha artık seçtiğiniz dosyaları okuyabilir",
     "pickerFailed": "Google dosya seçici açılamadı"
   },
   "callback": {
@@ -90,7 +90,7 @@
   "flowErrors": {
     "authorization_expired": "Giriş çok uzun sürdü veya zaten kullanıldı. Yeniden bağlamayı deneyin.",
     "scope_missing": "İzinlerin hepsi verilmedi. Tekrar deneyin ve hepsine izin verin.",
-    "admin_consent_required": "Önce şirketinizdeki bir yöneticinin Shosai’yi onaylaması gerekiyor.",
+    "admin_consent_required": "Önce şirketinizdeki bir yöneticinin Gorbusha’yi onaylaması gerekiyor.",
     "provider_unavailable": "Hizmet yanıt vermedi. Birkaç dakika sonra tekrar deneyin.",
     "not_offered": "Bu uygulama şu anda bağlanamıyor.",
     "imap_disabled": "E-posta ayarlarınızda IMAP’i açın, ardından tekrar deneyin.",

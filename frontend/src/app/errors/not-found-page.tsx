@@ -2,7 +2,7 @@ import { CalendarDays, Home, KanbanSquare, LifeBuoy, NotebookPen } from "lucide-
 import { useTranslations } from "use-intl";
 
 import { PageMeta } from "@/app/root/page-meta";
-import { ShosaiMark } from "@/components/shosai-mark";
+import { GorbushaMark } from "@/components/gorbusha-mark";
 import { Button } from "@/components/ui/button";
 import { APP_CONFIG } from "@/config/app-config";
 import { Link } from "@/lib/navigation";
@@ -42,7 +42,7 @@ export function NotFoundPage() {
           prefetch={false}
           className="flex items-center gap-2 rounded-md font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <ShosaiMark className="size-5" />
+          <GorbushaMark className="size-5" />
           {APP_CONFIG.name}
         </Link>
       </header>

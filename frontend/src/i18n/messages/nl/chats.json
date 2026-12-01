@@ -71,8 +71,8 @@
   },
   "disconnect": {
     "title": "‘{chat}’ ontkoppelen?",
-    "body": "{count, plural, one {Shosai wist het # bericht dat sinds {since} uit deze chat bewaard is, en Leo verlaat de chat. Taken eruit blijven, met hun link naar het bericht.} other {Shosai wist de # berichten die sinds {since} uit deze chat bewaard zijn, en Leo verlaat de chat. Taken eruit blijven, met hun link naar het bericht.}}",
-    "bodyEmpty": "Leo verlaat de chat. Shosai heeft er nog geen berichten uit bewaard.",
+    "body": "{count, plural, one {Gorbusha wist het # bericht dat sinds {since} uit deze chat bewaard is, en Leo verlaat de chat. Taken eruit blijven, met hun link naar het bericht.} other {Gorbusha wist de # berichten die sinds {since} uit deze chat bewaard zijn, en Leo verlaat de chat. Taken eruit blijven, met hun link naar het bericht.}}",
+    "bodyEmpty": "Leo verlaat de chat. Gorbusha heeft er nog geen berichten uit bewaard.",
     "confirm": "Ontkoppelen",
     "done": "‘{chat}’ is ontkoppeld"
   },
@@ -81,8 +81,8 @@
     "channels": "{count, plural, =0 {Geen kanalen gekoppeld} one {# kanaal gekoppeld} other {# kanalen gekoppeld}}",
     "disconnect": "Ontkoppelen",
     "title": "Slack-werkruimte ‘{team}’ ontkoppelen?",
-    "body": "De kanalen ervan worden ontkoppeld en Shosai wist de berichten die eruit bewaard zijn: {channels}.",
-    "bodyEmpty": "Shosai vergeet deze Slack-werkruimte. Geen van de kanalen is gekoppeld.",
+    "body": "De kanalen ervan worden ontkoppeld en Gorbusha wist de berichten die eruit bewaard zijn: {channels}.",
+    "bodyEmpty": "Gorbusha vergeet deze Slack-werkruimte. Geen van de kanalen is gekoppeld.",
     "done": "Slack-werkruimte ‘{team}’ is ontkoppeld"
   },
   "hint": {

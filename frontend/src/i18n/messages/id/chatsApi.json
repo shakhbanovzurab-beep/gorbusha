@@ -9,7 +9,7 @@
   "digest_not_found": "Ringkasan ini sudah tidak tersedia.",
   "project_not_found": "Proyek itu sudah tidak ada di ruang kerja ini.",
   "not_workspace_admin": "Hanya pemilik dan admin ruang kerja yang dapat mengubah chatnya.",
-  "data_notice_required": "Setujui dulu cara Shosai menyimpan pesan chat.",
+  "data_notice_required": "Setujui dulu cara Gorbusha menyimpan pesan chat.",
   "connections_full": "Ruang kerja ini sudah punya jumlah chat maksimal.",
   "rejoin_unsupported": "Leo hanya bisa bergabung sendiri ke kanal Slack publik.",
   "token_expired": "Akses Slack berakhir. Hubungkan Slack lagi terlebih dahulu.",

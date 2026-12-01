@@ -3,11 +3,11 @@ import type { SVGProps } from "react";
 import { cn } from "cn";
 
 /**
- * Знак Shosai: две створки сёдзи, передняя отъехала и наехала на заднюю — вход в кабинет.
+ * Знак Gorbusha: две створки сёдзи, передняя отъехала и наехала на заднюю — вход в кабинет.
  * Поля обрезаны до 2 единиц, чтобы знак читался крупно в одном ряду с плиткой пространства.
  * Цвет — `currentColor`. Исходники — `docs/brand/`.
  */
-export function ShosaiMark({ className, ...props }: SVGProps<SVGSVGElement>) {
+export function GorbushaMark({ className, ...props }: SVGProps<SVGSVGElement>) {
   return (
     <svg
       viewBox="4 4 56 56"

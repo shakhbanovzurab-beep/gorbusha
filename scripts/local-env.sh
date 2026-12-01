@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Локальное окружение Shosai (compose.dev.yaml): запуск, остановка, сброс.
+# Локальное окружение Gorbusha (compose.dev.yaml): запуск, остановка, сброс.
 # Подробности и соответствие домов серверам — docs/development.md.
 #
 #   scripts/local-env.sh up            запустить и дождаться готовности всех сервисов

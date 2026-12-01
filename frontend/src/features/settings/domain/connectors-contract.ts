@@ -14,7 +14,7 @@ export type ConnectorCredentials = components["schemas"]["ConnectorCredentialsIn
 export type ConnectorAuth = Connector["auth"];
 export type DrivePickerSetup = components["schemas"]["ConnectorPickerOut"];
 
-/** The app whose files the person chooses for Shosai in Google's Picker. */
+/** The app whose files the person chooses for Gorbusha in Google's Picker. */
 export const PICKER_APP = "google_drive";
 
 export const CONNECTOR_CATEGORIES = ["mail", "calendar", "files", "notes", "communication", "tasks", "crm"] as const;

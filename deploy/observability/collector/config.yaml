@@ -1,4 +1,4 @@
-# OpenTelemetry Collector Shosai: один конвейер логов и трейсов (target architecture §16.1, план F5 §3.2–3.3).
+# OpenTelemetry Collector Gorbusha: один конвейер логов и трейсов (target architecture §16.1, план F5 §3.2–3.3).
 #
 # Логи: строки контейнеров из json-file Docker. Отправляются только контейнеры, чьи строки несут
 # метки Compose (опция журнала `labels`) и чей проект совпадает с SHOSAI_LOG_PROJECTS: на одной машине

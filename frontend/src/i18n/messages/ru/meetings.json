@@ -33,9 +33,9 @@
   "openRecording": "Открыть",
   "opensInNewTab": "(откроется в новой вкладке)",
   "source": {
-    "shosai": "Комната Shosai",
+    "shosai": "Комната Gorbusha",
     "in_person": "Очно",
-    "recording": "Записано в Shosai",
+    "recording": "Записано в Gorbusha",
     "upload": "Загруженная запись"
   },
   "participants": "Участники: {names}",

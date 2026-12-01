@@ -72,7 +72,7 @@
     "social_provider_disabled": "지금은 이 로그인 방법을 사용할 수 없어요.",
     "social_provider_failed": "서비스가 응답하지 않았어요. 다시 시도하세요.",
     "social_state_invalid": "로그인 시간이 너무 오래 걸렸어요. 처음부터 다시 시작하세요.",
-    "social_link_requires_sign_in": "이 이메일로 만든 Shosai 계정이 이미 있어요. 먼저 비밀번호로 로그인하세요.",
+    "social_link_requires_sign_in": "이 이메일로 만든 Gorbusha 계정이 이미 있어요. 먼저 비밀번호로 로그인하세요.",
     "social_unavailable": "지금은 잠시 외부 서비스로 로그인할 수 없어요. 이메일을 사용하거나 나중에 다시 시도하세요.",
     "code_locked": "잘못된 코드를 너무 많이 입력했어요. 새 코드를 요청하세요.",
     "sign_in_unavailable": "지금은 잠시 로그인할 수 없어요. 몇 초 후 다시 시도하세요.",

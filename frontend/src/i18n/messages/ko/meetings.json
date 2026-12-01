@@ -33,9 +33,9 @@
   "openRecording": "열기",
   "opensInNewTab": "(새 탭에서 열림)",
   "source": {
-    "shosai": "Shosai 회의실",
+    "shosai": "Gorbusha 회의실",
     "in_person": "대면",
-    "recording": "Shosai에서 녹음",
+    "recording": "Gorbusha에서 녹음",
     "upload": "업로드한 녹음"
   },
   "participants": "참석자: {names}",

@@ -169,7 +169,7 @@ Two accounts whose emails normalise to the same value block the run (S-2).
 - **No directory entry:** their address is gone, so no HMAC can be computed.
 - **Home:** the home of their financial rows, which is RU under R2.
 
-**R6. Secrets travel with the data; M1 never decrypts** — with one exception: Nango's tokens, which `connectors`' import decrypts in memory with `NANGO_ENCRYPTION_KEY` and re-encrypts under the Fernet ring, since Shosai has no Nango ([ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md), [connectors plan](slices/connectors.md) §6). Ciphertexts, hashes and plaintext link secrets are copied byte for byte. v2 must be configured with the draft's keys, under the same production-secret handling as its own:
+**R6. Secrets travel with the data; M1 never decrypts** — with one exception: Nango's tokens, which `connectors`' import decrypts in memory with `NANGO_ENCRYPTION_KEY` and re-encrypts under the Fernet ring, since Gorbusha has no Nango ([ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md), [connectors plan](slices/connectors.md) §6). Ciphertexts, hashes and plaintext link secrets are copied byte for byte. v2 must be configured with the draft's keys, under the same production-secret handling as its own:
 
 | Secret (setting) | Protects | Without it |
 |---|---|---|
@@ -177,7 +177,7 @@ Two accounts whose emails normalise to the same value block the run (S-2).
 | `fernet_key`, `fernet_keys_previous` | `oauth_accounts.*_enc` (active key only, no ring); `recurring_payment_methods.rebill_id_ciphertext` (active key only); MCP and knowledge-source ciphertexts (ring); CalDAV and meeting-integration ciphertexts (the draft decrypts them with the active key only — v2's ring holds it) | Saved cards cannot be charged; every OAuth, CalDAV, MCP and push integration needs re-consent |
 | `NANGO_ENCRYPTION_KEY` | All tokens in the `nango` schema; cannot be rotated; used only by the import at cutover, after Nango is stopped | Every Nango connection needs re-consent |
 | VAPID key pair | `proactive_push_subscriptions` | Every browser push subscription dies |
-| OAuth app credentials (Google, Microsoft, Jira, Yandex, VK, and the applications registered in Nango: Notion, Slack, Dropbox, GitHub, GitLab, HubSpot, Attio) | Refresh of existing grants: a refresh token works only with the client that received it; the draft's applications stay production's, with Shosai's callback added ([connectors plan](slices/connectors.md) §5.1) | Re-consent |
+| OAuth app credentials (Google, Microsoft, Jira, Yandex, VK, and the applications registered in Nango: Notion, Slack, Dropbox, GitHub, GitLab, HubSpot, Attio) | Refresh of existing grants: a refresh token works only with the client that received it; the draft's applications stay production's, with Gorbusha's callback added ([connectors plan](slices/connectors.md) §5.1) | Re-consent |
 
 Draft access tokens carry no home claim. For their remaining life (≤ 30 minutes), `identity` resolves the home of such a token through the directory, and the next refresh issues a v2 token.
 
@@ -901,7 +901,7 @@ Columns: 1458 in mapped tables — 1255 moved, 40 transformed, 38 derived, 125 d
 
 ### 5.11 `connectors`
 
-Revised on 2026-10-28 by [ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md) and the [connectors plan](slices/connectors.md) (CN-D2, CN-D10, §6): Shosai has no Nango; a connection is an app, a grant a provider account's consent shared by its apps; the targets are `connector_grants`, `connector_grant_secrets` and `connections` in the account's home.
+Revised on 2026-10-28 by [ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md) and the [connectors plan](slices/connectors.md) (CN-D2, CN-D10, §6): Gorbusha has no Nango; a connection is an app, a grant a provider account's consent shared by its apps; the targets are `connector_grants`, `connector_grant_secrets` and `connections` in the account's home.
 
 #### `oauth_accounts` → `connector_grants` + `connector_grant_secrets` + `connections` · **transformed**
 
@@ -1001,7 +1001,7 @@ Amended on 2026-10-27 by the [memory plan](slices/memory.md) ([ADR 0071](../adr/
 
 ### 5.16 `studio`
 
-Amended on 2026-10-27 by the [studio plan](slices/studio.md) ([ADR 0074](../adr/0074-studio-slice.md)); the rows below replace the earlier "moved" targets. The draft's role ids map once, everywhere: `responses` → `live_answers`, `vision` → `screenshots`, `coding` → `code`, `system_design` → `system_design`, `generation` → `notes`; `agent` → agent's `leo_model`; `transcription`, `embedding`, `image` and the platform-only roles (`guardrail`, `global_instructions`, `agent_instructions`, `recap`, `chat`) have no person's row in Shosai.
+Amended on 2026-10-27 by the [studio plan](slices/studio.md) ([ADR 0074](../adr/0074-studio-slice.md)); the rows below replace the earlier "moved" targets. The draft's role ids map once, everywhere: `responses` → `live_answers`, `vision` → `screenshots`, `coding` → `code`, `system_design` → `system_design`, `generation` → `notes`; `agent` → agent's `leo_model`; `transcription`, `embedding`, `image` and the platform-only roles (`guardrail`, `global_instructions`, `agent_instructions`, `recap`, `chat`) have no person's row in Gorbusha.
 
 #### `models_registry` → `models_registry` · **transformed**
 
@@ -1011,7 +1011,7 @@ Amended on 2026-10-27 by the [studio plan](slices/studio.md) ([ADR 0074](../adr/
 
 #### `model_defaults` → no v2 table rows · **dropped**
 
-- Defaults per tariff and role do not exist in Shosai (ST-D3, ST-D4): the operator sets one default and fallback per role on the AI models screen before cutover (M2's runbook); no draft row is carried.
+- Defaults per tariff and role do not exist in Gorbusha (ST-D3, ST-D4): the operator sets one default and fallback per role on the AI models screen before cutover (M2's runbook); no draft row is carried.
 
 #### `model_role_assignments` → `model_role_assignments` · **transformed**
 
@@ -1042,7 +1042,7 @@ Amended on 2026-10-27 by the [studio plan](slices/studio.md) ([ADR 0074](../adr/
 
 #### `user_context_files` → files in the person's Files · **transformed**
 
-- **Owner → home:** via `user_context_id` → `user_contexts.user_id`; no `user_context_files` table in Shosai (ST-D6).
+- **Owner → home:** via `user_context_id` → `user_contexts.user_id`; no `user_context_files` table in Gorbusha (ST-D6).
 - **Rows:** each file becomes a `storage_files` object of the person in their home bucket (ADR 0044), in the folder "About you (Whisperer)", read from the draft's local disk (`storage_path`); `filename`, `mime_type`, `size_bytes` move to the file. `extracted_text` is not carried and nothing of the file is injected into prompts.
 
 ### 5.17 `mcp`
@@ -1379,9 +1379,9 @@ Overdue `scheduled` errands fire right after cutover. Duplicates are prevented b
 
 The `nango` schema in the production database holds the OAuth tokens and integration configurations of all Nango connectors, encrypted with `NANGO_ENCRYPTION_KEY` (AES-256-GCM, an IV and a tag per row). `connector_connections.connection_id` points into it.
 
-*Revised on 2026-10-28 by [ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md): Shosai runs no Nango.*
+*Revised on 2026-10-28 by [ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md): Gorbusha runs no Nango.*
 
-- The schema is **not copied** into v2. At cutover, after the draft is read-only **and Nango is stopped** (Nango refreshes every connection at least once a day and on every credentials read, and Atlassian's rotating tokens die on reuse), `connectors`' import reads `_nango_connections` and `_nango_configs` (each integration's client id) from the draft's copy, decrypts the tokens in memory and writes them as Shosai grants under the Fernet ring; nothing of them touches disk or logs ([connectors plan](slices/connectors.md) §6).
+- The schema is **not copied** into v2. At cutover, after the draft is read-only **and Nango is stopped** (Nango refreshes every connection at least once a day and on every credentials read, and Atlassian's rotating tokens die on reuse), `connectors`' import reads `_nango_connections` and `_nango_configs` (each integration's client id) from the draft's copy, decrypts the tokens in memory and writes them as Gorbusha grants under the Fernet ring; nothing of them touches disk or logs ([connectors plan](slices/connectors.md) §6).
 - The grants keep refreshing because production uses the same OAuth applications that issued them (R6).
 - Nothing of Nango moves between homes: the connections are rows of the RU home (ADR 0004) and move with an account transfer like any other row.
 

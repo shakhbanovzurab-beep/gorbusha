@@ -19,7 +19,7 @@
   "connected": "Conectado",
   "options": "Opções de {name}, conectado",
   "disconnect": "Desconectar",
-  "chooseFiles": "Escolher arquivos para o Shosai",
+  "chooseFiles": "Escolher arquivos para o Gorbusha",
   "reconnect": "Reconectar",
   "needsReconnect": "Reconecte para continuar usando.",
   "reconnectBy": "Reconecte até {date}",
@@ -27,7 +27,7 @@
     "refresh_refused": "O acesso expirou. Reconecte para continuar usando.",
     "grant_revoked": "O acesso foi removido na sua conta. Reconecte para continuar usando.",
     "scope_missing": "Faltam algumas permissões. Reconecte e permita todas.",
-    "admin_consent_required": "Um administrador da sua empresa precisa aprovar o Shosai primeiro.",
+    "admin_consent_required": "Um administrador da sua empresa precisa aprovar o Gorbusha primeiro.",
     "imap_disabled": "Ative o IMAP nas configurações do seu e-mail e reconecte.",
     "provider_subscription_required": "Seu serviço de e-mail só aceita outros apps com uma assinatura paga.",
     "credentials_rejected": "A senha ou a chave não é mais aceita. Digite uma nova."
@@ -42,12 +42,12 @@
   },
   "empty": {
     "title": "Nenhum app para conectar ainda",
-    "body": "Os apps aparecem aqui quando alguma parte do Shosai puder usá-los."
+    "body": "Os apps aparecem aqui quando alguma parte do Gorbusha puder usá-los."
   },
   "disconnectDialog": {
     "title": "Desconectar {name}?",
-    "body": "O Leo e tudo no Shosai que usa {name} param de usá-lo na hora.",
-    "remains": "Sua conta ainda pode mostrar o acesso do Shosai: outros apps da mesma conta o usam, ou o serviço não consegue retirá-lo. Você pode removê-lo nas configurações de segurança da conta."
+    "body": "O Leo e tudo no Gorbusha que usa {name} param de usá-lo na hora.",
+    "remains": "Sua conta ainda pode mostrar o acesso do Gorbusha: outros apps da mesma conta o usam, ou o serviço não consegue retirá-lo. Você pode removê-lo nas configurações de segurança da conta."
   },
   "credentials": {
     "title": "Conectar {name}",
@@ -59,7 +59,7 @@
     "hint": {
       "password": "Crie uma senha de app nas configurações de segurança da sua conta e digite aqui. Sua senha principal não é necessária.",
       "api_key": "Copie uma chave de API nas configurações do app. Ela é verificada antes de ser salva.",
-      "webhook": "Cole a URL do hook do app. O Shosai vai enviar eventos para ela."
+      "webhook": "Cole a URL do hook do app. O Gorbusha vai enviar eventos para ela."
     }
   },
   "toasts": {
@@ -68,7 +68,7 @@
     "connectFailed": "Não foi possível conectar {name}",
     "disconnected": "{name} desconectado",
     "disconnectFailed": "Não foi possível desconectar {name}",
-    "filesChosen": "O Shosai agora pode ler os arquivos escolhidos",
+    "filesChosen": "O Gorbusha agora pode ler os arquivos escolhidos",
     "pickerFailed": "Não foi possível abrir o seletor de arquivos do Google"
   },
   "callback": {
@@ -90,7 +90,7 @@
   "flowErrors": {
     "authorization_expired": "O login demorou demais ou já foi usado. Tente conectar de novo.",
     "scope_missing": "Nem todas as permissões foram concedidas. Tente de novo e permita todas.",
-    "admin_consent_required": "Um administrador da sua empresa precisa aprovar o Shosai primeiro.",
+    "admin_consent_required": "Um administrador da sua empresa precisa aprovar o Gorbusha primeiro.",
     "provider_unavailable": "O serviço não respondeu. Tente de novo em alguns minutos.",
     "not_offered": "Este app não pode ser conectado agora.",
     "imap_disabled": "Ative o IMAP nas configurações do seu e-mail e tente de novo.",

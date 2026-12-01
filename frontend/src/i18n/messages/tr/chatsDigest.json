@@ -1,8 +1,8 @@
 {
   "messagesRead": "{count, plural, =0 {Okunan mesaj yok} one {# mesaj okundu} other {# mesaj okundu}}",
   "coverage": {
-    "telegram": "Telegram, Shosai’ye yalnızca botun {date} tarihinde katılmasından sonra yazılan mesajları verir; bu yüzden bu özet {range} dönemini kapsar.",
-    "slack": "Shosai bu kanalın mesajlarına kanalın bağlandığı {date} tarihinden beri sahip.",
+    "telegram": "Telegram, Gorbusha’ye yalnızca botun {date} tarihinde katılmasından sonra yazılan mesajları verir; bu yüzden bu özet {range} dönemini kapsar.",
+    "slack": "Gorbusha bu kanalın mesajlarına kanalın bağlandığı {date} tarihinden beri sahip.",
     "truncated": "Dönemde {limit, number} mesajdan fazlası vardı; son {limit, number} mesaj okundu."
   },
   "sections": {

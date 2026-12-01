@@ -72,7 +72,7 @@
     "social_provider_disabled": "Esta forma de entrar não está disponível agora.",
     "social_provider_failed": "O serviço não respondeu. Tente novamente.",
     "social_state_invalid": "O acesso demorou demais. Comece de novo.",
-    "social_link_requires_sign_in": "Este e-mail já tem uma conta Shosai. Entre primeiro com sua senha.",
+    "social_link_requires_sign_in": "Este e-mail já tem uma conta Gorbusha. Entre primeiro com sua senha.",
     "social_unavailable": "Entrar com serviços está indisponível por um instante. Use seu e-mail ou tente mais tarde.",
     "code_locked": "Muitos códigos errados. Peça um novo código.",
     "sign_in_unavailable": "O acesso está indisponível por um instante. Tente novamente em alguns segundos.",

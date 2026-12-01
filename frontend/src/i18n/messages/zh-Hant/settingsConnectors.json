@@ -19,7 +19,7 @@
   "connected": "已連接",
   "options": "{name} 的選項，已連接",
   "disconnect": "中斷連接",
-  "chooseFiles": "為 Shosai 選擇檔案",
+  "chooseFiles": "為 Gorbusha 選擇檔案",
   "reconnect": "重新連接",
   "needsReconnect": "請重新連接以繼續使用。",
   "reconnectBy": "請在 {date} 前重新連接",
@@ -27,7 +27,7 @@
     "refresh_refused": "存取權已過期。請重新連接以繼續使用。",
     "grant_revoked": "你的帳號已移除存取權。請重新連接以繼續使用。",
     "scope_missing": "缺少部分權限。請重新連接並全部允許。",
-    "admin_consent_required": "需要先由你公司的管理員核准 Shosai。",
+    "admin_consent_required": "需要先由你公司的管理員核准 Gorbusha。",
     "imap_disabled": "請在郵件設定中開啟 IMAP，然後重新連接。",
     "provider_subscription_required": "你的郵件服務只允許付費訂閱用戶使用其他應用程式。",
     "credentials_rejected": "密碼或金鑰已不再被接受。請輸入新的。"
@@ -42,12 +42,12 @@
   },
   "empty": {
     "title": "還沒有可連接的應用程式",
-    "body": "當 Shosai 的某個部分可以使用應用程式時，它就會顯示在這裡。"
+    "body": "當 Gorbusha 的某個部分可以使用應用程式時，它就會顯示在這裡。"
   },
   "disconnectDialog": {
     "title": "要中斷與 {name} 的連接嗎？",
-    "body": "Leo 和 Shosai 中所有使用 {name} 的功能都會立即停止使用。",
-    "remains": "你的帳號可能仍會顯示 Shosai 的存取權：同一帳號的其他應用程式正在使用，或該服務無法撤銷。你可以在帳號的安全性設定中移除。"
+    "body": "Leo 和 Gorbusha 中所有使用 {name} 的功能都會立即停止使用。",
+    "remains": "你的帳號可能仍會顯示 Gorbusha 的存取權：同一帳號的其他應用程式正在使用，或該服務無法撤銷。你可以在帳號的安全性設定中移除。"
   },
   "credentials": {
     "title": "連接 {name}",
@@ -59,7 +59,7 @@
     "hint": {
       "password": "在帳號的安全性設定中建立應用程式密碼，並在這裡輸入。不需要你的主要密碼。",
       "api_key": "從應用程式的設定中複製 API 金鑰。儲存前會先驗證。",
-      "webhook": "貼上應用程式的 Hook URL。Shosai 會將事件傳送到這個網址。"
+      "webhook": "貼上應用程式的 Hook URL。Gorbusha 會將事件傳送到這個網址。"
     }
   },
   "toasts": {
@@ -68,7 +68,7 @@
     "connectFailed": "無法連接 {name}",
     "disconnected": "已中斷與 {name} 的連接",
     "disconnectFailed": "無法中斷與 {name} 的連接",
-    "filesChosen": "Shosai 現在可以讀取你選擇的檔案",
+    "filesChosen": "Gorbusha 現在可以讀取你選擇的檔案",
     "pickerFailed": "無法開啟 Google 的檔案選擇器"
   },
   "callback": {
@@ -90,7 +90,7 @@
   "flowErrors": {
     "authorization_expired": "登入時間過長，或已經使用過。請再次嘗試連接。",
     "scope_missing": "並未授予所有權限。請再試一次並全部允許。",
-    "admin_consent_required": "需要先由你公司的管理員核准 Shosai。",
+    "admin_consent_required": "需要先由你公司的管理員核准 Gorbusha。",
     "provider_unavailable": "服務沒有回應。請在幾分鐘後再試一次。",
     "not_offered": "目前無法連接這個應用程式。",
     "imap_disabled": "請在郵件設定中開啟 IMAP，然後再試一次。",

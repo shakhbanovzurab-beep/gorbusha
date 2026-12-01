@@ -71,8 +71,8 @@
   },
   "disconnect": {
     "title": "Disconnect “{chat}”?",
-    "body": "{count, plural, one {Shosai erases the # message it kept from this chat since {since}, and Leo leaves the chat. Tasks made from it stay, with their link to the message.} other {Shosai erases the # messages it kept from this chat since {since}, and Leo leaves the chat. Tasks made from it stay, with their link to the message.}}",
-    "bodyEmpty": "Leo leaves the chat. Shosai has kept no messages from it yet.",
+    "body": "{count, plural, one {Gorbusha erases the # message it kept from this chat since {since}, and Leo leaves the chat. Tasks made from it stay, with their link to the message.} other {Gorbusha erases the # messages it kept from this chat since {since}, and Leo leaves the chat. Tasks made from it stay, with their link to the message.}}",
+    "bodyEmpty": "Leo leaves the chat. Gorbusha has kept no messages from it yet.",
     "confirm": "Disconnect",
     "done": "“{chat}” is disconnected"
   },
@@ -81,8 +81,8 @@
     "channels": "{count, plural, =0 {No channels connected} one {# channel connected} other {# channels connected}}",
     "disconnect": "Disconnect",
     "title": "Disconnect the Slack workspace “{team}”?",
-    "body": "Its channels are disconnected, and Shosai erases the messages it kept from them: {channels}.",
-    "bodyEmpty": "Shosai forgets this Slack workspace. None of its channels are connected.",
+    "body": "Its channels are disconnected, and Gorbusha erases the messages it kept from them: {channels}.",
+    "bodyEmpty": "Gorbusha forgets this Slack workspace. None of its channels are connected.",
     "done": "The Slack workspace “{team}” is disconnected"
   },
   "hint": {

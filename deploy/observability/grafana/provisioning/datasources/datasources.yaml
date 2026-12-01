@@ -1,4 +1,4 @@
-# Источники данных Grafana Shosai и связи между сигналами (target architecture §16.1; план F5 §3.5):
+# Источники данных Grafana Gorbusha и связи между сигналами (target architecture §16.1; план F5 §3.5):
 #   панель метрики → трейс через exemplar с trace_id (бэкенд, core/web/http_metrics.py);
 #   строка лога → её трейс через trace_id в структурированных метаданных Loki;
 #   трейс → его строки в Loki по trace_id в пределах времени трейса.

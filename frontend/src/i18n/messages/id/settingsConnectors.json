@@ -19,7 +19,7 @@
   "connected": "Terhubung",
   "options": "Opsi untuk {name}, terhubung",
   "disconnect": "Putuskan koneksi",
-  "chooseFiles": "Pilih file untuk Shosai",
+  "chooseFiles": "Pilih file untuk Gorbusha",
   "reconnect": "Hubungkan ulang",
   "needsReconnect": "Hubungkan ulang untuk terus menggunakannya.",
   "reconnectBy": "Hubungkan ulang sebelum {date}",
@@ -27,7 +27,7 @@
     "refresh_refused": "Akses sudah kedaluwarsa. Hubungkan ulang untuk terus menggunakannya.",
     "grant_revoked": "Akses dihapus di akun Anda. Hubungkan ulang untuk terus menggunakannya.",
     "scope_missing": "Beberapa izin belum diberikan. Hubungkan ulang dan izinkan semuanya.",
-    "admin_consent_required": "Admin di perusahaan Anda perlu menyetujui Shosai terlebih dahulu.",
+    "admin_consent_required": "Admin di perusahaan Anda perlu menyetujui Gorbusha terlebih dahulu.",
     "imap_disabled": "Aktifkan IMAP di pengaturan email Anda, lalu hubungkan ulang.",
     "provider_subscription_required": "Layanan email Anda hanya mengizinkan aplikasi lain dengan langganan berbayar.",
     "credentials_rejected": "Kata sandi atau kunci tidak diterima lagi. Masukkan yang baru."
@@ -42,12 +42,12 @@
   },
   "empty": {
     "title": "Belum ada aplikasi untuk dihubungkan",
-    "body": "Aplikasi muncul di sini setelah ada bagian Shosai yang dapat menggunakannya."
+    "body": "Aplikasi muncul di sini setelah ada bagian Gorbusha yang dapat menggunakannya."
   },
   "disconnectDialog": {
     "title": "Putuskan koneksi {name}?",
-    "body": "Leo dan semua bagian Shosai yang menggunakan {name} langsung berhenti menggunakannya.",
-    "remains": "Akun Anda mungkin masih menampilkan akses Shosai: aplikasi lain dari akun yang sama menggunakannya, atau layanan tidak dapat mencabutnya. Anda bisa menghapusnya di pengaturan keamanan akun."
+    "body": "Leo dan semua bagian Gorbusha yang menggunakan {name} langsung berhenti menggunakannya.",
+    "remains": "Akun Anda mungkin masih menampilkan akses Gorbusha: aplikasi lain dari akun yang sama menggunakannya, atau layanan tidak dapat mencabutnya. Anda bisa menghapusnya di pengaturan keamanan akun."
   },
   "credentials": {
     "title": "Hubungkan {name}",
@@ -59,7 +59,7 @@
     "hint": {
       "password": "Buat kata sandi aplikasi di pengaturan keamanan akun Anda, lalu masukkan di sini. Kata sandi utama Anda tidak diperlukan.",
       "api_key": "Salin kunci API dari pengaturan aplikasi. Kunci diperiksa sebelum disimpan.",
-      "webhook": "Tempel URL hook dari aplikasi. Shosai akan mengirim peristiwa ke sana."
+      "webhook": "Tempel URL hook dari aplikasi. Gorbusha akan mengirim peristiwa ke sana."
     }
   },
   "toasts": {
@@ -68,7 +68,7 @@
     "connectFailed": "Tidak dapat menghubungkan {name}",
     "disconnected": "Koneksi {name} diputuskan",
     "disconnectFailed": "Tidak dapat memutuskan koneksi {name}",
-    "filesChosen": "Shosai kini dapat membaca file yang Anda pilih",
+    "filesChosen": "Gorbusha kini dapat membaca file yang Anda pilih",
     "pickerFailed": "Tidak dapat membuka pemilih file Google"
   },
   "callback": {
@@ -90,7 +90,7 @@
   "flowErrors": {
     "authorization_expired": "Proses masuk terlalu lama atau sudah digunakan. Coba hubungkan lagi.",
     "scope_missing": "Tidak semua izin diberikan. Coba lagi dan izinkan semuanya.",
-    "admin_consent_required": "Admin di perusahaan Anda perlu menyetujui Shosai terlebih dahulu.",
+    "admin_consent_required": "Admin di perusahaan Anda perlu menyetujui Gorbusha terlebih dahulu.",
     "provider_unavailable": "Layanan tidak merespons. Coba lagi dalam beberapa menit.",
     "not_offered": "Aplikasi ini tidak dapat dihubungkan sekarang.",
     "imap_disabled": "Aktifkan IMAP di pengaturan email Anda, lalu coba lagi.",

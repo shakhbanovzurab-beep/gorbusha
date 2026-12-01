@@ -9,7 +9,7 @@
   "digest_not_found": "यह सारांश अब उपलब्ध नहीं है।",
   "project_not_found": "वह प्रोजेक्ट अब इस वर्कस्पेस में नहीं है।",
   "not_workspace_admin": "वर्कस्पेस की चैट सिर्फ़ उसके मालिक और एडमिन बदल सकते हैं।",
-  "data_notice_required": "पहले स्वीकार करें कि Shosai चैट के मैसेज कैसे रखता है।",
+  "data_notice_required": "पहले स्वीकार करें कि Gorbusha चैट के मैसेज कैसे रखता है।",
   "connections_full": "इस वर्कस्पेस में पहले से ही अधिकतम चैट हैं।",
   "rejoin_unsupported": "Leo खुद सिर्फ़ सार्वजनिक Slack चैनल में जुड़ सकता है।",
   "token_expired": "Slack की पहुँच खत्म हो गई। पहले Slack दोबारा कनेक्ट करें।",

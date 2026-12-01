@@ -19,7 +19,7 @@
   "connected": "Gekoppeld",
   "options": "Opties voor {name}, gekoppeld",
   "disconnect": "Ontkoppelen",
-  "chooseFiles": "Bestanden kiezen voor Shosai",
+  "chooseFiles": "Bestanden kiezen voor Gorbusha",
   "reconnect": "Opnieuw koppelen",
   "needsReconnect": "Koppel opnieuw om het te blijven gebruiken.",
   "reconnectBy": "Koppel opnieuw vóór {date}",
@@ -27,7 +27,7 @@
     "refresh_refused": "De toegang is verlopen. Koppel opnieuw om het te blijven gebruiken.",
     "grant_revoked": "De toegang is verwijderd in je account. Koppel opnieuw om het te blijven gebruiken.",
     "scope_missing": "Er ontbreken toestemmingen. Koppel opnieuw en sta ze allemaal toe.",
-    "admin_consent_required": "Een beheerder van je bedrijf moet Shosai eerst goedkeuren.",
+    "admin_consent_required": "Een beheerder van je bedrijf moet Gorbusha eerst goedkeuren.",
     "imap_disabled": "Zet IMAP aan in je e-mailinstellingen en koppel daarna opnieuw.",
     "provider_subscription_required": "Je e-maildienst laat andere apps alleen toe met een betaald abonnement.",
     "credentials_rejected": "Het wachtwoord of de sleutel wordt niet meer geaccepteerd. Voer een nieuwe in."
@@ -42,12 +42,12 @@
   },
   "empty": {
     "title": "Nog geen apps om te koppelen",
-    "body": "Apps verschijnen hier zodra een onderdeel van Shosai ze kan gebruiken."
+    "body": "Apps verschijnen hier zodra een onderdeel van Gorbusha ze kan gebruiken."
   },
   "disconnectDialog": {
     "title": "{name} ontkoppelen?",
-    "body": "Leo en alles in Shosai wat {name} gebruikt, stoppen er meteen mee.",
-    "remains": "Je account kan de toegang van Shosai nog tonen: andere apps van hetzelfde account gebruiken die, of de dienst kan die niet intrekken. Je kunt die verwijderen in de beveiligingsinstellingen van het account."
+    "body": "Leo en alles in Gorbusha wat {name} gebruikt, stoppen er meteen mee.",
+    "remains": "Je account kan de toegang van Gorbusha nog tonen: andere apps van hetzelfde account gebruiken die, of de dienst kan die niet intrekken. Je kunt die verwijderen in de beveiligingsinstellingen van het account."
   },
   "credentials": {
     "title": "{name} koppelen",
@@ -59,7 +59,7 @@
     "hint": {
       "password": "Maak een app-wachtwoord aan in de beveiligingsinstellingen van je account en voer het hier in. Je hoofdwachtwoord is niet nodig.",
       "api_key": "Kopieer een API-sleutel uit de instellingen van de app. Die wordt gecontroleerd voordat hij wordt opgeslagen.",
-      "webhook": "Plak de hook-URL uit de app. Shosai stuurt er gebeurtenissen naartoe."
+      "webhook": "Plak de hook-URL uit de app. Gorbusha stuurt er gebeurtenissen naartoe."
     }
   },
   "toasts": {
@@ -68,7 +68,7 @@
     "connectFailed": "Kan {name} niet koppelen",
     "disconnected": "{name} ontkoppeld",
     "disconnectFailed": "Kan {name} niet ontkoppelen",
-    "filesChosen": "Shosai kan de gekozen bestanden nu lezen",
+    "filesChosen": "Gorbusha kan de gekozen bestanden nu lezen",
     "pickerFailed": "Kan de bestandskiezer van Google niet openen"
   },
   "callback": {
@@ -90,7 +90,7 @@
   "flowErrors": {
     "authorization_expired": "Het inloggen duurde te lang of is al gebruikt. Probeer opnieuw te koppelen.",
     "scope_missing": "Niet alle toestemmingen zijn gegeven. Probeer het opnieuw en sta ze allemaal toe.",
-    "admin_consent_required": "Een beheerder van je bedrijf moet Shosai eerst goedkeuren.",
+    "admin_consent_required": "Een beheerder van je bedrijf moet Gorbusha eerst goedkeuren.",
     "provider_unavailable": "De dienst reageerde niet. Probeer het over een paar minuten opnieuw.",
     "not_offered": "Deze app kan nu niet worden gekoppeld.",
     "imap_disabled": "Zet IMAP aan in je e-mailinstellingen en probeer het daarna opnieuw.",

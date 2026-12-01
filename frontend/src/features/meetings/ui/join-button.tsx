@@ -8,7 +8,7 @@ import { Link } from "@/lib/navigation";
 
 import type { Meeting } from "../domain/meeting";
 
-/** Своя комната Shosai открывается в кабинете; Google Meet, Zoom и Teams — в новой вкладке. */
+/** Своя комната Gorbusha открывается в кабинете; Google Meet, Zoom и Teams — в новой вкладке. */
 export function JoinButton({
   meeting,
   ...props

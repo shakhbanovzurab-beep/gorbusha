@@ -1,4 +1,4 @@
-# Alertmanager Shosai: один бот, один чат (F5-D4; target architecture §16.6).
+# Alertmanager Gorbusha: один бот, один чат (F5-D4; target architecture §16.6).
 #
 #   page    — расход бюджета SLO и мониторы инвариантов: со звуком, с сообщением о снятии, повтор раз в час;
 #   ticket  — причины §16.6: без звука, без сообщения о снятии, повтор раз в сутки;

@@ -71,8 +71,8 @@
   },
   "disconnect": {
     "title": "要中斷連接「{chat}」嗎？",
-    "body": "{count, plural, other {Shosai 會清除自 {since} 起從這個對話保存的 # 則訊息，Leo 也會離開對話。從中建立的任務會保留，並附上訊息連結。}}",
-    "bodyEmpty": "Leo 會離開對話。Shosai 尚未保存這個對話的任何訊息。",
+    "body": "{count, plural, other {Gorbusha 會清除自 {since} 起從這個對話保存的 # 則訊息，Leo 也會離開對話。從中建立的任務會保留，並附上訊息連結。}}",
+    "bodyEmpty": "Leo 會離開對話。Gorbusha 尚未保存這個對話的任何訊息。",
     "confirm": "中斷連接",
     "done": "已中斷連接「{chat}」"
   },
@@ -81,8 +81,8 @@
     "channels": "{count, plural, =0 {沒有已連接的頻道} other {已連接 # 個頻道}}",
     "disconnect": "中斷連接",
     "title": "要中斷連接 Slack 工作空間「{team}」嗎？",
-    "body": "它的頻道會中斷連接，Shosai 也會清除從中保存的訊息：{channels}。",
-    "bodyEmpty": "Shosai 會忘記這個 Slack 工作空間。它沒有已連接的頻道。",
+    "body": "它的頻道會中斷連接，Gorbusha 也會清除從中保存的訊息：{channels}。",
+    "bodyEmpty": "Gorbusha 會忘記這個 Slack 工作空間。它沒有已連接的頻道。",
     "done": "已中斷連接 Slack 工作空間「{team}」"
   },
   "hint": {

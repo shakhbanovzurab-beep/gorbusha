@@ -9,7 +9,7 @@
   "digest_not_found": "이 요약은 더 이상 볼 수 없어요.",
   "project_not_found": "그 프로젝트는 더 이상 이 워크스페이스에 없어요.",
   "not_workspace_admin": "워크스페이스의 채팅은 소유자와 관리자만 바꿀 수 있어요.",
-  "data_notice_required": "먼저 Shosai가 채팅 메시지를 보관하는 방식에 동의하세요.",
+  "data_notice_required": "먼저 Gorbusha가 채팅 메시지를 보관하는 방식에 동의하세요.",
   "connections_full": "이 워크스페이스는 연결할 수 있는 채팅 수가 이미 최대예요.",
   "rejoin_unsupported": "Leo가 스스로 들어갈 수 있는 건 공개 Slack 채널뿐이에요.",
   "token_expired": "Slack 접근 권한이 만료됐어요. 먼저 Slack을 다시 연결하세요.",

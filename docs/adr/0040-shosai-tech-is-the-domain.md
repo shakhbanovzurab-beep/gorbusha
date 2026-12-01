@@ -1,6 +1,6 @@
-# ADR 0040 — shosai.tech is Shosai's domain
+# ADR 0040 — shosai.tech is Gorbusha's domain
 
-- **Status:** accepted by the owner on 2026-10-13. Revisits [ADR 0037](0037-rebrand-whisperer-to-shosai.md) ("The owner acquires a Shosai domain").
+- **Status:** accepted by the owner on 2026-10-13. Revisits [ADR 0037](0037-rebrand-whisperer-to-shosai.md) ("The owner acquires a Gorbusha domain").
 - **Packages:** F4, F5, M2, `site`, every slice verified on the test domain.
 - **Context documents:** [ADR 0037](0037-rebrand-whisperer-to-shosai.md); [ADR 0021](0021-public-site-on-nextjs-cabinet-on-vite.md); [contracts/README.md](../../contracts/README.md); [SEO strategy](../seo/STRATEGY.md).
 
@@ -12,7 +12,7 @@
 
 ## Decision
 
-1. **shosai.tech is Shosai's domain.** Site, cabinet (`/app`, `/admin`), API (`/v1`) and WebSocket gateway (`/v1/ws`) are served there. Every document, prompt and test names `shosai.tech`; `one.whisperer.one` is not used.
+1. **shosai.tech is Gorbusha's domain.** Site, cabinet (`/app`, `/admin`), API (`/v1`) and WebSocket gateway (`/v1/ws`) are served there. Every document, prompt and test names `shosai.tech`; `one.whisperer.one` is not used.
 2. **Today shosai.tech is the test environment** (staging): its own databases, storage and secrets, the full production gate (F1 audit OD-7), not indexable. When production exists, production takes `shosai.tech` and the test environment moves to a subdomain; that move is decided with F4's production step.
 3. **`whisperer.one` stays the draft's production server** and is not touched by v2 work. At cutover (M2) its API and WebSocket paths are pointed at v2, so the shipped native clients keep working without an update (nfr-12); it serves nothing else for v2.
 

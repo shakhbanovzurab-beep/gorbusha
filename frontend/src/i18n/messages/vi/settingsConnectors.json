@@ -19,7 +19,7 @@
   "connected": "Đã kết nối",
   "options": "Tùy chọn cho {name}, đã kết nối",
   "disconnect": "Ngắt kết nối",
-  "chooseFiles": "Chọn tệp cho Shosai",
+  "chooseFiles": "Chọn tệp cho Gorbusha",
   "reconnect": "Kết nối lại",
   "needsReconnect": "Hãy kết nối lại để tiếp tục sử dụng.",
   "reconnectBy": "Hãy kết nối lại trước {date}",
@@ -27,7 +27,7 @@
     "refresh_refused": "Quyền truy cập đã hết hạn. Hãy kết nối lại để tiếp tục sử dụng.",
     "grant_revoked": "Quyền truy cập đã bị gỡ trong tài khoản của bạn. Hãy kết nối lại để tiếp tục sử dụng.",
     "scope_missing": "Còn thiếu một số quyền. Hãy kết nối lại và cho phép tất cả.",
-    "admin_consent_required": "Quản trị viên của công ty bạn cần phê duyệt Shosai trước.",
+    "admin_consent_required": "Quản trị viên của công ty bạn cần phê duyệt Gorbusha trước.",
     "imap_disabled": "Hãy bật IMAP trong cài đặt thư, rồi kết nối lại.",
     "provider_subscription_required": "Dịch vụ thư của bạn chỉ cho phép ứng dụng khác khi có gói đăng ký trả phí.",
     "credentials_rejected": "Mật khẩu hoặc khóa không còn được chấp nhận. Hãy nhập cái mới."
@@ -42,12 +42,12 @@
   },
   "empty": {
     "title": "Chưa có ứng dụng nào để kết nối",
-    "body": "Ứng dụng sẽ xuất hiện ở đây khi một phần của Shosai có thể dùng chúng."
+    "body": "Ứng dụng sẽ xuất hiện ở đây khi một phần của Gorbusha có thể dùng chúng."
   },
   "disconnectDialog": {
     "title": "Ngắt kết nối {name}?",
-    "body": "Leo và mọi thứ trong Shosai dùng {name} sẽ ngừng dùng ngay lập tức.",
-    "remains": "Tài khoản của bạn có thể vẫn hiển thị quyền truy cập của Shosai: các ứng dụng khác của cùng tài khoản đang dùng nó, hoặc dịch vụ không thể thu hồi. Bạn có thể gỡ quyền này trong cài đặt bảo mật của tài khoản."
+    "body": "Leo và mọi thứ trong Gorbusha dùng {name} sẽ ngừng dùng ngay lập tức.",
+    "remains": "Tài khoản của bạn có thể vẫn hiển thị quyền truy cập của Gorbusha: các ứng dụng khác của cùng tài khoản đang dùng nó, hoặc dịch vụ không thể thu hồi. Bạn có thể gỡ quyền này trong cài đặt bảo mật của tài khoản."
   },
   "credentials": {
     "title": "Kết nối {name}",
@@ -59,7 +59,7 @@
     "hint": {
       "password": "Tạo mật khẩu ứng dụng trong cài đặt bảo mật của tài khoản rồi nhập vào đây. Không cần mật khẩu chính của bạn.",
       "api_key": "Sao chép khóa API từ cài đặt của ứng dụng. Khóa được kiểm tra trước khi lưu.",
-      "webhook": "Dán URL hook từ ứng dụng. Shosai sẽ gửi sự kiện đến đó."
+      "webhook": "Dán URL hook từ ứng dụng. Gorbusha sẽ gửi sự kiện đến đó."
     }
   },
   "toasts": {
@@ -68,7 +68,7 @@
     "connectFailed": "Không thể kết nối {name}",
     "disconnected": "Đã ngắt kết nối {name}",
     "disconnectFailed": "Không thể ngắt kết nối {name}",
-    "filesChosen": "Shosai giờ có thể đọc các tệp bạn đã chọn",
+    "filesChosen": "Gorbusha giờ có thể đọc các tệp bạn đã chọn",
     "pickerFailed": "Không thể mở trình chọn tệp của Google"
   },
   "callback": {
@@ -90,7 +90,7 @@
   "flowErrors": {
     "authorization_expired": "Quá trình đăng nhập quá lâu hoặc đã được dùng. Hãy thử kết nối lại.",
     "scope_missing": "Chưa cấp đủ quyền. Hãy thử lại và cho phép tất cả.",
-    "admin_consent_required": "Quản trị viên của công ty bạn cần phê duyệt Shosai trước.",
+    "admin_consent_required": "Quản trị viên của công ty bạn cần phê duyệt Gorbusha trước.",
     "provider_unavailable": "Dịch vụ không phản hồi. Hãy thử lại sau vài phút.",
     "not_offered": "Hiện không thể kết nối ứng dụng này.",
     "imap_disabled": "Hãy bật IMAP trong cài đặt thư, rồi thử lại.",

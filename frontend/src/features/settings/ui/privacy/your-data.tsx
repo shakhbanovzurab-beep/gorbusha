@@ -12,7 +12,7 @@ import { apiErrorDescription } from "@/lib/api/error-description";
 
 import { SettingsGroup, SettingsRow } from "../settings-row";
 
-/** Privacy › Your data: архив всего, что Shosai хранит о человеке; собирается в фоне и приходит письмом. */
+/** Privacy › Your data: архив всего, что Gorbusha хранит о человеке; собирается в фоне и приходит письмом. */
 export function YourData() {
   const t = useTranslations("settingsPrivacy");
   const format = useFormatter();

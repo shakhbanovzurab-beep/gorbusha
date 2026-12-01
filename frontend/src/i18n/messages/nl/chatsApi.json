@@ -9,7 +9,7 @@
   "digest_not_found": "Deze samenvatting is niet meer beschikbaar.",
   "project_not_found": "Dat project staat niet meer in deze werkruimte.",
   "not_workspace_admin": "Alleen eigenaren en beheerders van de werkruimte kunnen de chats wijzigen.",
-  "data_notice_required": "Ga eerst akkoord met hoe Shosai de berichten van de chat bewaart.",
+  "data_notice_required": "Ga eerst akkoord met hoe Gorbusha de berichten van de chat bewaart.",
   "connections_full": "Deze werkruimte heeft al het maximale aantal chats.",
   "rejoin_unsupported": "Leo kan alleen zelf een openbaar Slack-kanaal in.",
   "token_expired": "De toegang tot Slack is verlopen. Koppel Slack eerst opnieuw.",

@@ -6,7 +6,7 @@
 
 ## Context
 
-The slice map named the slice that keeps recorded meetings — their transcript, Leo's write-up, the findings, the person's own notes, folders and the share link — `meetings`, and the slice of Shosai's own video calls `rooms`. To mirror the backend, its §4.3 asked the cabinet's `notes` feature (the Notes section, `/app/notes`) to become `meetings` and the cabinet's `meetings` feature (the Meetings section, `/app/meetings`) to become a page of it. That rename was derived by an agent from the mirror rule; the owner never asked for it.
+The slice map named the slice that keeps recorded meetings — their transcript, Leo's write-up, the findings, the person's own notes, folders and the share link — `meetings`, and the slice of Gorbusha's own video calls `rooms`. To mirror the backend, its §4.3 asked the cabinet's `notes` feature (the Notes section, `/app/notes`) to become `meetings` and the cabinet's `meetings` feature (the Meetings section, `/app/meetings`) to become a page of it. That rename was derived by an agent from the mirror rule; the owner never asked for it.
 
 The owner decided the other way round: the cabinet is the reference. Notes is where a person finds what was said and decided; Meetings is where a person holds a meeting — a new video call — or schedules one in the calendar.
 
@@ -31,7 +31,7 @@ The owner decided the other way round: the cabinet is the reference. Notes is wh
 
 3. **What does not change.** The word "meeting" inside the slice (a note is a meeting's), the tables and SQL functions (`sessions`, `meeting_*`, `transcript_segments`, `meetings_shared_meeting`), the shareable resource kind `meeting` and the grants filed under it, the native routes (`/v1/sessions`, `/v1/me/sessions*`, `/v1/me/runs/{id}`), the share page (`/v1/shared/{token}`, `/s/{token}`), the queue `meeting`, Leo's provenance label `meeting:speech`, identity's audit actions `meetings_listed` and `meeting_restored`, billing's `billing.meeting_minutes`, the draft's contract baseline under `contracts/draft/` and the parity fixtures.
 4. **Names kept in data move with the code.** One migration in every home renames the four event types in `outbox_messages`, the two consumers' marks in `processed_events`, the four periodic jobs in `schedule_runs`, the effect scopes in `effect_keys`, and the owner in identity's `account_deletions.erased_owners` and `home_transfers.copied_owners`, so nothing is delivered, run or erased twice; its downgrade renames them back. `provider_costs` is append-only money history and keeps the names it was written with; a cost report reads both prefixes for the rows written before.
-5. **The slice `rooms` becomes `meetings`** and owns the cabinet's Meetings section: "New meeting" starts a Shosai video call, "Schedule in calendar" hands over to calendar, live meetings and joining; its recent recordings come from `notes`. "Upload a recording" is only in Notes: the Meetings menu loses it in the first frontend step of the `meetings` slice.
+5. **The slice `rooms` becomes `meetings`** and owns the cabinet's Meetings section: "New meeting" starts a Gorbusha video call, "Schedule in calendar" hands over to calendar, live meetings and joining; its recent recordings come from `notes`. "Upload a recording" is only in Notes: the Meetings menu loses it in the first frontend step of the `meetings` slice.
 
 ## Alternatives considered
 

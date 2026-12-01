@@ -164,7 +164,7 @@ The host has no firewall, neither its own nor in the provider's panel: whatever 
 | UDP 3478 | LiveKit: TURN over UDP |
 | UDP 30000–30099 | LiveKit: TURN relay ports |
 | TCP 22 | `sshd`: the owner's and the release key's access |
-| TCP 10050 | `zabbix_agentd`, the provider's monitoring agent (found 2026-10-27, not Shosai's) |
+| TCP 10050 | `zabbix_agentd`, the provider's monitoring agent (found 2026-10-27, not Gorbusha's) |
 | UDP 68, UDP 546 | `systemd-networkd`'s DHCP clients (IPv4 and IPv6): the host's own address leases, not services |
 
 LiveKit's media ports are published on IPv4 only: LiveKit advertises the host's IPv4 (`node_ip`), and `shosai.tech` has no AAAA record. LiveKit's API and metrics (7880, 6789), egress (8080, 9090), every Redis, Valkey, Qdrant, PgBouncer and the observability stack listen only on the plane's network or on loopback.

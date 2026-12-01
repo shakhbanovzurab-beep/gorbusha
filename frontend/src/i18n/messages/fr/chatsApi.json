@@ -9,7 +9,7 @@
   "digest_not_found": "Cette synthèse n’est plus disponible.",
   "project_not_found": "Ce projet n’est plus dans cet espace de travail.",
   "not_workspace_admin": "Seuls les propriétaires et les administrateurs de l’espace de travail peuvent modifier ses conversations.",
-  "data_notice_required": "Acceptez d’abord la façon dont Shosai conserve les messages de la conversation.",
+  "data_notice_required": "Acceptez d’abord la façon dont Gorbusha conserve les messages de la conversation.",
   "connections_full": "Cet espace de travail a déjà le maximum de conversations possible.",
   "rejoin_unsupported": "Leo ne peut rejoindre seul qu’un canal Slack public.",
   "token_expired": "L’accès à Slack a pris fin. Reconnectez d’abord Slack.",

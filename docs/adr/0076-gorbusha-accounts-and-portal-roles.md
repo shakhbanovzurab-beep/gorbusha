@@ -2,11 +2,11 @@
 
 - **Status:** proposed; needs the owner's confirmation (GB-D2, GB-D9 in [06-DECISIONS.md](../gorbusha/06-DECISIONS.md)).
 - **Packages:** `accounts`, `identity`, `files`, `tasks`, `meetings`, `notes`, `calendar`, `mail`, `support`, `billing`, `agent`, `admin`.
-- **Context documents:** [Gorbusha functional map](../gorbusha/01-FUNCTIONAL_MAP.md); [Shosai reconciliation](../gorbusha/02-SHOSAI_RECONCILIATION.md); [target architecture](../gorbusha/03-ARCHITECTURE.md) §3, §6–§7; [ADR 0039](0039-one-account-per-person-with-workspaces.md), [ADR 0053](0053-workspaces-access-rls-invitations-and-deletion.md) (superseded for Gorbusha).
+- **Context documents:** [Gorbusha functional map](../gorbusha/01-FUNCTIONAL_MAP.md); [Gorbusha reconciliation](../gorbusha/02-SHOSAI_RECONCILIATION.md); [target architecture](../gorbusha/03-ARCHITECTURE.md) §3, §6–§7; [ADR 0039](0039-one-account-per-person-with-workspaces.md), [ADR 0053](0053-workspaces-access-rls-invitations-and-deletion.md) (superseded for Gorbusha).
 
 ## Context
 
-Shosai's tenancy is a person with Personal and several workspaces, roles `owner|admin|member|guest`, per-resource
+Gorbusha's tenancy is a person with Personal and several workspaces, roles `owner|admin|member|guest`, per-resource
 access levels and `resource_grants`. The Gorbusha frontend has none of that surface:
 
 - a person enters a **portal** (`/app` for a supplier, `/store` for a store, `/admin` for an operator);
@@ -44,7 +44,7 @@ operator as a separate role.
 
 - `organizations` becomes `accounts`; `org_id` becomes `account_id`; `projects`, `teams`, `team_members`,
   `resource_grants` and workspace shares are dropped.
-- Every retained Shosai slice changes its scope: files, tasks, meetings, notes, calendar, mail, support,
+- Every retained Gorbusha slice changes its scope: files, tasks, meetings, notes, calendar, mail, support,
   billing and agent read/write in the active account.
 - The access-policy shape stays so slices keep their predicates; the implementation is account-based and
   cheaper than the grant model.
@@ -64,6 +64,6 @@ operator as a separate role.
 
 - A person needs to belong to accounts of another home → legal review, directory and profile copy.
 - The product adds a workspace-like collaboration space or per-record sharing → a new tenancy level, not a
-  silent reuse of Shosai's.
+  silent reuse of Gorbusha's.
 - Self-service onboarding is approved → add registration, verification, plan selection and moderation to the
   same account model.

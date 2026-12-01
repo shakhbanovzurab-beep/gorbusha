@@ -18,7 +18,7 @@
       "mentions": "Hanya pesan untuk Leo",
       "all": "Setiap pesan, untuk ringkasan"
     },
-    "notice": "{mode, select, all {Shosai menyimpan setiap pesan chat ini} other {Shosai menyimpan pesan yang ditujukan kepada Leo}} {home, select, ru {di Rusia} other {di UE}} selama {days, plural, other {# hari}}, termasuk pesan dari orang yang tidak memakai Shosai. Semua orang di chat melihat bahwa Leo ada di sana.",
+    "notice": "{mode, select, all {Gorbusha menyimpan setiap pesan chat ini} other {Gorbusha menyimpan pesan yang ditujukan kepada Leo}} {home, select, ru {di Rusia} other {di UE}} selama {days, plural, other {# hari}}, termasuk pesan dari orang yang tidak memakai Gorbusha. Semua orang di chat melihat bahwa Leo ada di sana.",
     "noticeRequired": "Setujui ini untuk menghubungkan chat.",
     "noticeRequiredChange": "Setujui ini untuk menyimpan perubahan."
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo melihat pesan yang menyebut @{bot} atau membalasnya. Ringkasan tidak tersedia.",
     "allHint": "Leo menyimpan setiap pesan agar bisa membuat ringkasan. Anda akan menjadikan Leo admin grup.",
     "adminExplained": "Telegram mengirim setiap pesan grup hanya kepada admin. Anda dapat mematikan semua hak admin Leo: Leo tetap menerima pesannya.",
-    "history": "Telegram hanya meneruskan ke Shosai pesan yang ditulis setelah Leo bergabung ke grup.",
+    "history": "Telegram hanya meneruskan ke Gorbusha pesan yang ditulis setelah Leo bergabung ke grup.",
     "getCode": "Dapatkan kode",
     "gettingCode": "Mendapatkan kode…"
   },
@@ -69,8 +69,8 @@
       "connected": "Slack terhubung",
       "denied": "Slack tidak terhubung",
       "error": "Slack tidak dapat dihubungkan",
-      "back": "Kembali ke Shosai",
-      "errorHint": "Kembali ke Shosai dan hubungkan Slack lagi."
+      "back": "Kembali ke Gorbusha",
+      "errorHint": "Kembali ke Gorbusha dan hubungkan Slack lagi."
     },
     "channelsConnected": "{count, plural, =0 {Belum ada kanal terhubung} other {# kanal terhubung}}",
     "loadError": "Ruang kerja Slack Anda tidak dapat dimuat",
@@ -92,7 +92,7 @@
     "bindingFor": "Ke mana tugas dari #{channel} masuk",
     "mentionsHint": "Leo melihat pesan yang menyebut @{app} atau membalasnya. Ringkasan tidak tersedia.",
     "allHint": "Leo menyimpan setiap pesan kanal agar bisa membuat ringkasan.",
-    "history": "Shosai punya pesan sebuah kanal sejak Anda menghubungkannya.",
+    "history": "Gorbusha punya pesan sebuah kanal sejak Anda menghubungkannya.",
     "connect": "{count, plural, other {Hubungkan # kanal}}",
     "connected": "{count, plural, other {# kanal terhubung}}",
     "alreadyConnected": "Sudah terhubung: {channels}.",

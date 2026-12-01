@@ -6,8 +6,8 @@
 
 ## Context
 
-- Step 8a gave operators roles held by their Shosai accounts (owner, support, finance, platform, releases, read-only), a CLI to grant the first owner, and an EU audit log keyed by the operator's account.
-- The owner decided that Shosai has exactly one operator, the admin, and that the admin signs in at a separate address with a login and password kept in the environment — not with a person's account.
+- Step 8a gave operators roles held by their Gorbusha accounts (owner, support, finance, platform, releases, read-only), a CLI to grant the first owner, and an EU audit log keyed by the operator's account.
+- The owner decided that Gorbusha has exactly one operator, the admin, and that the admin signs in at a separate address with a login and password kept in the environment — not with a person's account.
 - Banning (closing an account for good, its address never registrable again) is not wanted: block and unblock are enough.
 
 ## Decision

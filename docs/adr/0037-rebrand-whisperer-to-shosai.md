@@ -1,4 +1,4 @@
-# ADR 0037 — The product is renamed from Whisperer to Shosai
+# ADR 0037 — The product is renamed from Whisperer to Gorbusha
 
 - **Status:** accepted by the owner on 2026-10-09.
 - **Packages:** every package; F4 and M2 for the domain.
@@ -6,14 +6,14 @@
 
 ## Context
 
-- ADR 0022 recorded a rebrand with a tentative name. The owner made it official: the product is **Shosai** (書斎, Japanese for a study or a home library — a room for reading, writing and quiet work).
+- ADR 0022 recorded a rebrand with a tentative name. The owner made it official: the product is **Gorbusha** (書斎, Japanese for a study or a home library — a room for reading, writing and quiet work).
 - v2 is not deployed anywhere yet (F4 is open), so its internal names (packages, databases, keys, metrics) can change now at no migration cost. After the first deployment the same change would need a data migration.
 - Shipped native clients keep working without an update (nfr-12). They depend on the domain, the WebSocket subprotocol names and their own identifiers, all of which carry the old name.
 - The repository moved from `whisperer-v2` to `shosai` on GitHub and on disk (`/root/shosai`).
 
 ## Decision
 
-1. **Brand.** Every name a person reads is Shosai: UI text in all 16 locales, documentation, the license, OpenAPI metadata, model-facing text. The name is written in Latin script in every language (i18n glossary).
+1. **Brand.** Every name a person reads is Gorbusha: UI text in all 16 locales, documentation, the license, OpenAPI metadata, model-facing text. The name is written in Latin script in every language (i18n glossary).
 2. **Internal identifiers are renamed** in the same change:
 
    | Was | Now |
@@ -38,7 +38,7 @@
 
 - Local environments are recreated: the Compose project `shosai-local` has its own volumes, and the init script creates the new databases and roles. The volumes of `whisperer-v2-local` are left untouched and can be removed once nothing needs them (`docker volume ls --filter label=com.docker.compose.project=whisperer-v2-local`).
 - A local `.env` copied from the old `.env.example` must be updated to the new database, role and bucket names.
-- The brand and the canonical domain differ until a Shosai domain exists. SEO entity work (fact registry, `sameAs`, structured data) states the brand as Shosai and the official URL as `whisperer.one`.
+- The brand and the canonical domain differ until a Gorbusha domain exists. SEO entity work (fact registry, `sameAs`, structured data) states the brand as Gorbusha and the official URL as `whisperer.one`.
 - Native clients are unaffected.
 
 ## Revisited
@@ -47,5 +47,5 @@
 
 ## Revisit when
 
-- The owner acquires a Shosai domain: moving the canonical domain needs a release of every native client with the new host and pins first, then redirects, then the SEO migration.
+- The owner acquires a Gorbusha domain: moving the canonical domain needs a release of every native client with the new host and pins first, then redirects, then the SEO migration.
 - A native client release can drop the old subprotocol names: then v2 accepts both names first, and the old ones are removed after the old clients are gone.

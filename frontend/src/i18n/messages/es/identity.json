@@ -72,7 +72,7 @@
     "social_provider_disabled": "Este método de inicio de sesión no está disponible ahora.",
     "social_provider_failed": "El servicio no respondió. Inténtalo de nuevo.",
     "social_state_invalid": "El inicio de sesión tardó demasiado. Empieza de nuevo.",
-    "social_link_requires_sign_in": "Este correo ya tiene una cuenta de Shosai. Primero inicia sesión con tu contraseña.",
+    "social_link_requires_sign_in": "Este correo ya tiene una cuenta de Gorbusha. Primero inicia sesión con tu contraseña.",
     "social_unavailable": "El inicio de sesión con servicios no está disponible por un momento. Usa tu correo o inténtalo más tarde.",
     "code_locked": "Demasiados códigos incorrectos. Pide un código nuevo.",
     "sign_in_unavailable": "El inicio de sesión no está disponible por un momento. Inténtalo de nuevo en unos segundos.",

@@ -284,7 +284,7 @@ groups:
           severity: ticket
         annotations:
           summary: 'Сервис отклоняет события сервера звонков'
-          description: 'Больше 1 % вебхуков LiveKit за 15 минут не прошли проверку подписи: звонки не открываются и не закрываются в Shosai, или кто-то шлёт поддельные события.'
+          description: 'Больше 1 % вебхуков LiveKit за 15 минут не прошли проверку подписи: звонки не открываются и не закрываются в Gorbusha, или кто-то шлёт поддельные события.'
           runbook: docs/runbooks/alerts.md#livekit-webhooks-rejected
 
       - alert: RecordingsFailing

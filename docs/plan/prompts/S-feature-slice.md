@@ -14,7 +14,7 @@ The slice plan lists which skills apply to each step; every implementation sessi
 
 ## Goal
 
-Build one capability of Shosai from scratch as a vertical slice, designed from the product — the new web UI in `frontend/`, the philosophy and the target and Leo architectures — and meeting every rule of CLAUDE.md. The draft is a reference to consult, not a behaviour to reproduce (CLAUDE.md "Goal"). Shipped native clients keep working: the native routes and frames the slice owns stay compatible.
+Build one capability of Gorbusha from scratch as a vertical slice, designed from the product — the new web UI in `frontend/`, the philosophy and the target and Leo architectures — and meeting every rule of CLAUDE.md. The draft is a reference to consult, not a behaviour to reproduce (CLAUDE.md "Goal"). Shipped native clients keep working: the native routes and frames the slice owns stay compatible.
 
 ## Session mode
 

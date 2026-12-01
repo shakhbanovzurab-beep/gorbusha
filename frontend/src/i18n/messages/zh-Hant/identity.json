@@ -72,7 +72,7 @@
     "social_provider_disabled": "目前無法使用這個登入方式。",
     "social_provider_failed": "服務沒有回應。請再試一次。",
     "social_state_invalid": "登入時間過長。請重新開始。",
-    "social_link_requires_sign_in": "這個電子郵件已有 Shosai 帳號。請先用密碼登入。",
+    "social_link_requires_sign_in": "這個電子郵件已有 Gorbusha 帳號。請先用密碼登入。",
     "social_unavailable": "暫時無法透過外部服務登入。請使用電子郵件，或稍後再試一次。",
     "code_locked": "輸入錯誤驗證碼的次數過多。請索取新的驗證碼。",
     "sign_in_unavailable": "暫時無法登入。請過幾秒再試一次。",

@@ -1,6 +1,6 @@
 # Дважды в сутки, со случайным сдвигом: certbot продлевает, когда до конца срока меньше 30 дней.
 [Unit]
-Description=Renew the TLS certificate of the Shosai staging edge twice a day
+Description=Renew the TLS certificate of the Gorbusha staging edge twice a day
 
 [Timer]
 OnCalendar=*-*-* 03,15:00:00

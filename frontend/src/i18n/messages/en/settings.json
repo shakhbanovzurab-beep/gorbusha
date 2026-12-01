@@ -118,7 +118,7 @@
       "openAgain": "Open again",
       "linkedAs": "Linked as <account></account>",
       "expired": "The link expired.",
-      "refused": "This Telegram account is linked to another Shosai account. Unlink it there first.",
+      "refused": "This Telegram account is linked to another Gorbusha account. Unlink it there first.",
       "startFailed": "Couldn’t start linking Telegram",
       "unlinkTitle": "Unlink Telegram?",
       "unlinkBody": "Leo will stop acting on your messages from Telegram."
@@ -134,7 +134,7 @@
       "unlinkTitle": "Unlink Slack in {space}?",
       "unlinkBody": "Leo will stop acting on your messages from Slack in {space}.",
       "notMeTitle": "Not your Slack account?",
-      "notMeBody": "Shosai won’t suggest <account></account> in <space></space> again, and Leo won’t act on its messages.",
+      "notMeBody": "Gorbusha won’t suggest <account></account> in <space></space> again, and Leo won’t act on its messages.",
       "notMeConfirm": "It’s not me"
     }
   }

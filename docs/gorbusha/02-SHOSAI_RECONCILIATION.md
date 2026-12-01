@@ -1,15 +1,15 @@
-# Gorbusha ↔ Shosai reconciliation
+# Gorbusha ↔ Gorbusha reconciliation
 
 - **Status:** analysis. Verdicts are **Reuse**, **Adapt**, **Exclude** or **New**.
-- **Basis:** [01-FUNCTIONAL_MAP.md](01-FUNCTIONAL_MAP.md); the Shosai backend slices listed in
-  `backend/src/shosai/composition/features.py`; the Shosai design in `docs/design/ARCHITECTURE.md` and
+- **Basis:** [01-FUNCTIONAL_MAP.md](01-FUNCTIONAL_MAP.md); the Gorbusha backend slices listed in
+  `backend/src/shosai/composition/features.py`; the Gorbusha design in `docs/design/ARCHITECTURE.md` and
   `docs/design/leo/ARCHITECTURE.md`; the plan of record in `docs/plan/SLICE_MAP.md`.
-- **Rule:** reuse infrastructure, not product behaviour. A Shosai feature is kept only if a routed Gorbusha
+- **Rule:** reuse infrastructure, not product behaviour. A Gorbusha feature is kept only if a routed Gorbusha
   screen or a confirmed user scenario needs it.
 
 ## 1. Summary
 
-| Verdict | Shosai slices | Gorbusha target |
+| Verdict | Gorbusha slices | Gorbusha target |
 |---|---|---|
 | **Reuse** | `identity` (auth/session/profile/export/deletion), `core/*`, `files`, `notes` (recordings), `tasks`, `meetings`, `connectors` (as infrastructure), `agent` (Leo core), `alerting`, `studio` (models only), `billing` (payments engine) | Same slices, account-scoped where needed, with Gorbusha tool/route surfaces |
 | **Adapt** | `workspaces` → `accounts`; `billing` plans/entitlements; `tasks` boards; `files` quotas; `meetings` base paths/room scope; `notes` route; `agent` context/tools; `studio` prompts; `admin-users`; `admin-dashboard`; `upgrade` | Renamed/reshaped slices, one tenancy model, Gorbusha plan catalogue |
@@ -88,7 +88,7 @@ account by the portal role (`supplier`/`store`) and, when a person has several a
 
 ### 3.3 `catalog` — New
 
-No Shosai slice owns this. Build from the frontend:
+No Gorbusha slice owns this. Build from the frontend:
 - upstream vendors, price lists, import runs, parser strategies for `price|preorder|stock`;
 - canonical products and offers; category classifier; price history;
 - markup rules/overrides; sale price calculation; market listings;
@@ -100,7 +100,7 @@ Reuses: `files` for uploads/objects, `core/tasks` for parse jobs, `core/events` 
 
 ### 3.4 `orders` — New
 
-No Shosai slice owns marketplace purchase orders.
+No Gorbusha slice owns marketplace purchase orders.
 - one canonical order store, draft and split, order events, reservations, number sequence;
 - supplier and store projections with different labels and allowed transitions;
 - open API order creation/status and webhooks;
@@ -111,25 +111,25 @@ Reuses: `core/idempotency` for open API create, `core/events` for `order.*`, `ac
 
 ### 3.5 `sales` — New
 
-No Shosai slice owns the store's consumer sales.
+No Gorbusha slice owns the store's consumer sales.
 - sale + items, channels, statuses, cost/margin, bot username, manager;
 - ingestion through the open API and Telegram bot; idempotency by external id;
 - read model for the sales screen and store dashboard.
 
 ### 3.6 `messaging` — New
 
-Shosai has `chats` (team chats via Telegram/Slack), which is a different product. Gorbusha needs 1:1
+Gorbusha has `chats` (team chats via Telegram/Slack), which is a different product. Gorbusha needs 1:1
 account conversations and support chat.
 - conversations, messages, attachments, reactions, pins, blocks, read state, presence, WebSocket;
 - one slice for supplier and store panels; support conversations link to `support`;
 - message attachments use `files`; user blocking is account-level.
 
-**Not carried:** Shosai `chats` (workspace team chats, Slack/Telegram ingestion, Leo digests), `mcp`,
+**Not carried:** Gorbusha `chats` (workspace team chats, Slack/Telegram ingestion, Leo digests), `mcp`,
 `proactive` delivery.
 
 ### 3.7 `api_access` — New
 
-Shosai has no external API key product. Build:
+Gorbusha has no external API key product. Build:
 - keys, hashes, prefixes, scopes, rate limits, expiry, revoke/delete;
 - request logs, webhooks and deliveries, Telegram bot, playground;
 - open API handlers and per-account scope enforcement;
@@ -138,7 +138,7 @@ Shosai has no external API key product. Build:
 
 ### 3.8 `analytics` — New read model
 
-Shosai's composition rule says a screen calls its owners. The Gorbusha dashboards need cross-slice
+Gorbusha's composition rule says a screen calls its owners. The Gorbusha dashboards need cross-slice
 aggregates that would otherwise be request waterfalls or unbounded scans. Build a read-model slice:
 - daily account metrics (orders, revenue, purchases, average order, margin, catalogue freshness, out-of-stock);
 - ecosystem metrics (stores/suppliers, both order perspectives, catalogue, attention);
@@ -150,15 +150,15 @@ The slice exposes one endpoint per dashboard; it does not become a general query
 
 ### 3.9 `calendar` — New
 
-Shosai planned `calendar` but did not build it. Gorbusha routes the calendar in both panels. Build:
+Gorbusha planned `calendar` but did not build it. Gorbusha routes the calendar in both panels. Build:
 - account calendars and events, recurrence, attendees, conference links, focus blocks;
 - meeting links for `meetings`;
 - optional external sync over `connectors` (Google/Microsoft/CalDAV) only if a provider is configured; the
   Gorbusha settings do not expose connectors, so local calendars are the baseline.
 
-### 3.10 `mail` — New (Shosai planned, not built)
+### 3.10 `mail` — New (Gorbusha planned, not built)
 
-Shosai's `mail` was fetch-through over connectors. Gorbusha routes a mailbox in both panels.
+Gorbusha's `mail` was fetch-through over connectors. Gorbusha routes a mailbox in both panels.
 - mailbox accounts, folders, messages, threads, labels, flags, attachments, drafts, reply/send;
 - provider access through `connectors` (Gmail, Outlook, Yandex/Mail.ru over IMAP/SMTP) or a platform mailbox;
 - Leo insights (triage, summary, next step, reply-by, draft) are an optional additive layer.
@@ -166,7 +166,7 @@ Shosai's `mail` was fetch-through over connectors. Gorbusha routes a mailbox in 
 **Open:** provider scope and whether Gorbusha owns a mailbox or only connects the account's existing one
 (GB-D11). The UI has no connect flow, so this must be decided before implementation.
 
-### 3.11 `support` — New (Shosai planned, not built)
+### 3.11 `support` — New (Gorbusha planned, not built)
 
 - one ticket store; user view (tickets/thread/attachments/rating) and operator view (conversations, status,
   assignee, priority, internal notes, canned replies);
@@ -219,7 +219,7 @@ storage may remain internal if the agent needs it; no admin surface.
 - **notes:** recordings for the supplier's meetings; restore the route or remove the link. No notes library
   screen in Gorbusha, so the backend may expose only what the meetings screen and the meeting page need.
 
-### 3.16 Excluded Shosai slices and why
+### 3.16 Excluded Gorbusha slices and why
 
 | Slice | Reason |
 |---|---|
@@ -240,7 +240,7 @@ storage may remain internal if the agent needs it; no admin surface.
 
 ## 4. Capability-level mapping
 
-| Gorbusha capability | Shosai capability | Verdict | Note |
+| Gorbusha capability | Gorbusha capability | Verdict | Note |
 |---|---|---|---|
 | Email/password sign-in, sessions, profile | identity | Reuse | Add portal roles. |
 | Multi-role person (supplier+store) | one person + workspaces | Adapt | Memberships in accounts, not workspaces. |
@@ -270,9 +270,9 @@ storage may remain internal if the agent needs it; no admin surface.
 | Admin AI models/LiveKit | studio/meetings | Reuse | Existing API. |
 | Admin support | planned, not built | New | Operator view. |
 
-## 5. Infrastructure kept from Shosai
+## 5. Infrastructure kept from Gorbusha
 
-These are not product features and must not be removed while removing Shosai capabilities:
+These are not product features and must not be removed while removing Gorbusha capabilities:
 
 - **Process model:** one modular monolith, one image, `api`/`ws`/`workers`/`scheduler` roles.
 - **Code layout:** `core/`, `features/<slice>/`, `composition/`, `entrypoints/`; `module.py` per slice;
@@ -294,13 +294,13 @@ These are not product features and must not be removed while removing Shosai cap
 
 ## 6. What must not be copied
 
-- The Shosai feature set "because it exists": knowledge, hubs, proactive, team chats, memory UI, studio,
+- The Gorbusha feature set "because it exists": knowledge, hubs, proactive, team chats, memory UI, studio,
   releases, telemetry, public site.
 - The workspace/access-level model as a product model. Keep the policy infrastructure, use account-level
   access.
-- The Shosai plan catalogue and entitlements.
-- The Shosai admin analytics/CRM demo data.
-- The Shosai demo/mock contracts as if they were production contracts. The frontend mocks are samples; the
+- The Gorbusha plan catalogue and entitlements.
+- The Gorbusha admin analytics/CRM demo data.
+- The Gorbusha demo/mock contracts as if they were production contracts. The frontend mocks are samples; the
   target contracts are designed in [04-API_CONTRACTS.md](04-API_CONTRACTS.md).
-- Shosai naming where it confuses Gorbusha (`workspace`, `org_id`, `meeting` for a recording). Rename in the
+- Gorbusha naming where it confuses Gorbusha (`workspace`, `org_id`, `meeting` for a recording). Rename in the
   target model and document the mapping.

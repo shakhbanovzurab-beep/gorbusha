@@ -72,7 +72,7 @@
     "social_provider_disabled": "Questo metodo di accesso non è disponibile al momento.",
     "social_provider_failed": "Il servizio non ha risposto. Riprova.",
     "social_state_invalid": "L’accesso ha richiesto troppo tempo. Ricomincia.",
-    "social_link_requires_sign_in": "Questa email ha già un account Shosai. Accedi prima con la tua password.",
+    "social_link_requires_sign_in": "Questa email ha già un account Gorbusha. Accedi prima con la tua password.",
     "social_unavailable": "L’accesso tramite servizi è momentaneamente non disponibile. Usa la tua email o riprova più tardi.",
     "code_locked": "Troppi codici errati. Chiedi un nuovo codice.",
     "sign_in_unavailable": "L’accesso è momentaneamente non disponibile. Riprova tra qualche secondo.",

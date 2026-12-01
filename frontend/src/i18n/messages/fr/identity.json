@@ -72,7 +72,7 @@
     "social_provider_disabled": "Ce mode de connexion n’est pas disponible pour l’instant.",
     "social_provider_failed": "Le service n’a pas répondu. Réessayez.",
     "social_state_invalid": "La connexion a pris trop de temps. Recommencez.",
-    "social_link_requires_sign_in": "Cet e-mail a déjà un compte Shosai. Connectez-vous d’abord avec votre mot de passe.",
+    "social_link_requires_sign_in": "Cet e-mail a déjà un compte Gorbusha. Connectez-vous d’abord avec votre mot de passe.",
     "social_unavailable": "La connexion via des services est brièvement indisponible. Utilisez votre e-mail ou réessayez plus tard.",
     "code_locked": "Trop de codes incorrects. Demandez un nouveau code.",
     "sign_in_unavailable": "La connexion est brièvement indisponible. Réessayez dans quelques secondes.",

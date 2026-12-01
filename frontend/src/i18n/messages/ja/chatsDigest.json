@@ -1,8 +1,8 @@
 {
   "messagesRead": "{count, plural, =0 {読んだメッセージはありません} other {# 件のメッセージを読みました}}",
   "coverage": {
-    "telegram": "Telegram が Shosai に渡すのは、{date} にボットが参加した後のメッセージだけです。そのため、このダイジェストの対象は {range} です。",
-    "slack": "Shosai にあるこのチャンネルのメッセージは、接続した {date} 以降のものです。",
+    "telegram": "Telegram が Gorbusha に渡すのは、{date} にボットが参加した後のメッセージだけです。そのため、このダイジェストの対象は {range} です。",
+    "slack": "Gorbusha にあるこのチャンネルのメッセージは、接続した {date} 以降のものです。",
     "truncated": "期間中のメッセージが {limit, number} 件を超えたため、最新の {limit, number} 件を読みました。"
   },
   "sections": {

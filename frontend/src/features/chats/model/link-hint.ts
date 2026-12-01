@@ -27,7 +27,7 @@ export function linkHintFor(
   installations: readonly SlackInstallation[],
 ): LinkHint | null {
   if (!mayHint(links)) return null;
-  // Пространство Slack → работающий канал его установки в этом пространстве Shosai.
+  // Пространство Slack → работающий канал его установки в этом пространстве Gorbusha.
   const installationOf = new Map(installations.map((item) => [item.id, item.team.id]));
   const workingChannel = new Map<string, ChatConnection>();
   for (const chat of chats) {

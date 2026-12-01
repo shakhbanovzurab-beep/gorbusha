@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 
 import { useTranslations } from "use-intl";
 
-import { ShosaiMark } from "@/components/shosai-mark";
-import { ShosaiName } from "@/components/shosai-name";
+import { GorbushaMark } from "@/components/gorbusha-mark";
+import { GorbushaName } from "@/components/gorbusha-name";
 import { useSidebar } from "@/components/ui/sidebar";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar-menu";
 import { Link } from "@/lib/navigation";
@@ -27,7 +27,7 @@ type SidebarBrandProps = {
  * на целые пиксели.
  */
 export function SidebarBrandName() {
-  return <ShosaiName capHeight={14} name="Gorbusha" />;
+  return <GorbushaName capHeight={14} name="Gorbusha" />;
 }
 
 /**
@@ -49,7 +49,7 @@ export function SidebarBrand({ homeUrl, switcher, mark }: SidebarBrandProps) {
             className="group/brand justify-center group-data-[collapsible=icon]:p-0!"
           >
             <span className="flex group-hover/brand:hidden group-focus-visible/brand:hidden">
-              {mark ?? <ShosaiMark className="size-6!" />}
+              {mark ?? <GorbushaMark className="size-6!" />}
             </span>
             <SidebarToggleIcon
               direction="open"
@@ -67,7 +67,7 @@ export function SidebarBrand({ homeUrl, switcher, mark }: SidebarBrandProps) {
         {switcher ?? (
           <SidebarMenuButton asChild className="min-w-0 flex-1">
             <Link prefetch={false} href={homeUrl}>
-              <ShosaiMark className="size-6!" />
+              <GorbushaMark className="size-6!" />
               <SidebarBrandName />
             </Link>
           </SidebarMenuButton>

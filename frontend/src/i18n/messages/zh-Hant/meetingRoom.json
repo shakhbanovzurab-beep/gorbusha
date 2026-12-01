@@ -22,7 +22,6 @@
   "join": {
     "loading": "正在準備會議…",
     "ready": "準備好加入了嗎？",
-    "notesHint": "Leo 會為會議擁有者做筆記。會議中的所有人都會看到這項提示。",
     "enter": "立即加入",
     "nameTitle": "你叫什麼名字？",
     "nameLabel": "你的名字",

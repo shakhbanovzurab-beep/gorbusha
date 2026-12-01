@@ -18,7 +18,7 @@
       "mentions": "Seulement les messages pour Leo",
       "all": "Chaque message, pour les synthèses"
     },
-    "notice": "{mode, select, all {Shosai conserve chaque message de cette conversation} other {Shosai conserve les messages adressés à Leo}} {home, select, ru {en Russie} other {dans l’UE}} pendant {days, plural, one {# jour} many {# jours} other {# jours}}, y compris ceux des personnes qui n’utilisent pas Shosai. Tout le monde dans la conversation voit que Leo y est.",
+    "notice": "{mode, select, all {Gorbusha conserve chaque message de cette conversation} other {Gorbusha conserve les messages adressés à Leo}} {home, select, ru {en Russie} other {dans l’UE}} pendant {days, plural, one {# jour} many {# jours} other {# jours}}, y compris ceux des personnes qui n’utilisent pas Gorbusha. Tout le monde dans la conversation voit que Leo y est.",
     "noticeRequired": "Acceptez ceci pour connecter la conversation.",
     "noticeRequiredChange": "Acceptez ceci pour enregistrer la modification."
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo voit les messages qui mentionnent @{bot} ou qui lui répondent. Les synthèses ne sont pas disponibles.",
     "allHint": "Leo conserve chaque message pour pouvoir faire des synthèses. Vous ferez de Leo un administrateur du groupe.",
     "adminExplained": "Telegram n’envoie tous les messages d’un groupe qu’à ses administrateurs. Vous pouvez désactiver tous les droits d’administrateur de Leo : il reçoit quand même les messages.",
-    "history": "Telegram ne transmet à Shosai que les messages écrits après l’arrivée de Leo dans le groupe.",
+    "history": "Telegram ne transmet à Gorbusha que les messages écrits après l’arrivée de Leo dans le groupe.",
     "getCode": "Obtenir le code",
     "gettingCode": "Obtention du code…"
   },
@@ -69,8 +69,8 @@
       "connected": "Slack est connecté",
       "denied": "Slack n’a pas été connecté",
       "error": "Impossible de connecter Slack",
-      "back": "Revenir à Shosai",
-      "errorHint": "Revenez dans Shosai et connectez Slack à nouveau."
+      "back": "Revenir à Gorbusha",
+      "errorHint": "Revenez dans Gorbusha et connectez Slack à nouveau."
     },
     "channelsConnected": "{count, plural, =0 {Aucun canal connecté pour l’instant} one {# canal connecté} many {# canaux connectés} other {# canaux connectés}}",
     "loadError": "Impossible de charger vos espaces Slack",
@@ -92,7 +92,7 @@
     "bindingFor": "Où vont les tâches de #{channel}",
     "mentionsHint": "Leo voit les messages qui mentionnent @{app} ou qui lui répondent. Les synthèses ne sont pas disponibles.",
     "allHint": "Leo conserve chaque message du canal pour pouvoir faire des synthèses.",
-    "history": "Shosai a les messages d’un canal à partir du moment où vous le connectez.",
+    "history": "Gorbusha a les messages d’un canal à partir du moment où vous le connectez.",
     "connect": "{count, plural, one {Connecter # canal} many {Connecter # canaux} other {Connecter # canaux}}",
     "connected": "{count, plural, one {# canal connecté} many {# canaux connectés} other {# canaux connectés}}",
     "alreadyConnected": "Déjà connectés : {channels}.",

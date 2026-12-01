@@ -118,7 +118,7 @@
       "openAgain": "再次開啟",
       "linkedAs": "已連結為 <account></account>",
       "expired": "連結已過期。",
-      "refused": "這個 Telegram 帳號已連結到另一個 Shosai 帳號。請先在那裡取消連結。",
+      "refused": "這個 Telegram 帳號已連結到另一個 Gorbusha 帳號。請先在那裡取消連結。",
       "startFailed": "無法開始連結 Telegram",
       "unlinkTitle": "要取消連結 Telegram 嗎？",
       "unlinkBody": "Leo 將不再處理你在 Telegram 傳送的訊息。"
@@ -134,7 +134,7 @@
       "unlinkTitle": "要取消連結「{space}」的 Slack 嗎？",
       "unlinkBody": "Leo 將不再處理你在「{space}」的 Slack 傳送的訊息。",
       "notMeTitle": "這不是你的 Slack 帳號嗎？",
-      "notMeBody": "Shosai 不會再建議 <space></space> 的 <account></account>，Leo 也不會處理這個帳號的訊息。",
+      "notMeBody": "Gorbusha 不會再建議 <space></space> 的 <account></account>，Leo 也不會處理這個帳號的訊息。",
       "notMeConfirm": "不是我"
     }
   }

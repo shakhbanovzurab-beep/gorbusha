@@ -71,8 +71,8 @@
   },
   "disconnect": {
     "title": "“{chat}” bağlantısı kesilsin mi?",
-    "body": "{count, plural, one {Shosai bu sohbetten {since} tarihinden beri sakladığı # mesajı siler ve Leo sohbetten çıkar. Buradan oluşan görevler mesaj bağlantılarıyla birlikte kalır.} other {Shosai bu sohbetten {since} tarihinden beri sakladığı # mesajı siler ve Leo sohbetten çıkar. Buradan oluşan görevler mesaj bağlantılarıyla birlikte kalır.}}",
-    "bodyEmpty": "Leo sohbetten çıkar. Shosai henüz bu sohbetten mesaj saklamadı.",
+    "body": "{count, plural, one {Gorbusha bu sohbetten {since} tarihinden beri sakladığı # mesajı siler ve Leo sohbetten çıkar. Buradan oluşan görevler mesaj bağlantılarıyla birlikte kalır.} other {Gorbusha bu sohbetten {since} tarihinden beri sakladığı # mesajı siler ve Leo sohbetten çıkar. Buradan oluşan görevler mesaj bağlantılarıyla birlikte kalır.}}",
+    "bodyEmpty": "Leo sohbetten çıkar. Gorbusha henüz bu sohbetten mesaj saklamadı.",
     "confirm": "Bağlantıyı kes",
     "done": "“{chat}” bağlantısı kesildi"
   },
@@ -81,8 +81,8 @@
     "channels": "{count, plural, =0 {Bağlı kanal yok} one {# kanal bağlı} other {# kanal bağlı}}",
     "disconnect": "Bağlantıyı kes",
     "title": "“{team}” Slack çalışma alanının bağlantısı kesilsin mi?",
-    "body": "Kanallarının bağlantısı kesilir ve Shosai bunlardan sakladığı mesajları siler: {channels}.",
-    "bodyEmpty": "Shosai bu Slack çalışma alanını unutur. Kanallarından hiçbiri bağlı değil.",
+    "body": "Kanallarının bağlantısı kesilir ve Gorbusha bunlardan sakladığı mesajları siler: {channels}.",
+    "bodyEmpty": "Gorbusha bu Slack çalışma alanını unutur. Kanallarından hiçbiri bağlı değil.",
     "done": "“{team}” Slack çalışma alanının bağlantısı kesildi"
   },
   "hint": {

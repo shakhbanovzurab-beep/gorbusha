@@ -1,8 +1,8 @@
 {
   "messagesRead": "{count, plural, =0 {कोई मैसेज नहीं पढ़ा गया} one {# मैसेज पढ़ा गया} other {# मैसेज पढ़े गए}}",
   "coverage": {
-    "telegram": "Telegram, Shosai को सिर्फ़ वे मैसेज देता है जो {date} को बॉट के जुड़ने के बाद लिखे गए, इसलिए यह सारांश {range} का है।",
-    "slack": "Shosai के पास इस चैनल के मैसेज {date} से हैं, जब इसे कनेक्ट किया गया था।",
+    "telegram": "Telegram, Gorbusha को सिर्फ़ वे मैसेज देता है जो {date} को बॉट के जुड़ने के बाद लिखे गए, इसलिए यह सारांश {range} का है।",
+    "slack": "Gorbusha के पास इस चैनल के मैसेज {date} से हैं, जब इसे कनेक्ट किया गया था।",
     "truncated": "इस अवधि में {limit, number} से ज़्यादा मैसेज थे; आखिरी {limit, number} पढ़े गए।"
   },
   "sections": {

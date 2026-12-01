@@ -1,7 +1,7 @@
 # Gorbusha frontend: functional audit
 
 - **Status:** complete for the working tree of 2026-11-22. The frontend is the source of functional
-  requirements; this document records what it does, not what Shosai used to do.
+  requirements; this document records what it does, not what Gorbusha used to do.
 - **Method:** every route table, page module, feature slice, `domain/`, `model/`, `api/` and `mocks/` layer of
   `frontend/` was read; the generated OpenAPI types were compared with the calls the client makes; the
   repository's own architecture rules were checked by `npm run doctor -- --score` (result: **100**).
@@ -405,7 +405,7 @@ Canonical statuses and projections:
 
 - Plans are a server-owned catalogue; the upgrade page shows the active plans, the current plan, a comparison
   and a seat note. Store accounts have a plan name in the store model (`Старт|Рост|Бизнес|Про`); the plan
-  catalogue displayed by the upgrade page is the Shosai Individual/Team/Enterprise set. **These two
+  catalogue displayed by the upgrade page is the Gorbusha Individual/Team/Enterprise set. **These two
   enumerations must be unified** (GB-D8).
 - Entitlements enforced today by the frontend: file storage GB, knowledge base MB (page not routed), meeting
   minutes per month, room participants. API access limits are per key, not plan-gated in the UI.
@@ -487,7 +487,7 @@ These are findings, not requests to change the frontend silently. Each has a dec
 | G15 | API keys are visible to any team member who opens Settings › API. | A buyer could issue a full-access key. | Gate API access by `team`/head permission (GB-D6). |
 | G16 | No notification surface for order status, support replies, webhook failures or low stock. | Users must poll screens; failures stay invisible. | Outbox events now; in-app/email/Telegram notifications as a later package (GB-D10). |
 | G17 | Store calendar and meetings use static demo data; the store has no notes/recordings. | Store users see meetings that do not exist. | Calendar slice with store scope; meetings store scope; no notes for stores unless defined (GB-D7). |
-| G18 | File manager carries Shosai plan/Leo/workspace concepts (knowledge quota, workspace sharing) that Gorbusha does not expose. | Dead quotas and dead share paths. | Keep storage quota and "use with Leo"; drop knowledge/workspace sharing (GB-D7). |
+| G18 | File manager carries Gorbusha plan/Leo/workspace concepts (knowledge quota, workspace sharing) that Gorbusha does not expose. | Dead quotas and dead share paths. | Keep storage quota and "use with Leo"; drop knowledge/workspace sharing (GB-D7). |
 | G19 | `commerce` and `store-orders` implement two order models with different statuses. | Two sources of truth, incompatible transitions. | One `orders` slice with canonical statuses and two projections (GB-D4). |
 | G20 | `messenger` and `store-messenger` duplicate the chat store and types. | Two implementations, no real-time. | One `messaging` slice; one API-backed `features/messenger` with the messaging socket (GB-D4). **Done in G4.** |
 

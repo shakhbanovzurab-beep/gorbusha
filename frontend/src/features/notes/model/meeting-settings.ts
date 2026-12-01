@@ -13,7 +13,7 @@ import { meetingSettingsApi } from "../api/meeting-settings-api";
 
 export const keepingResource = createPollingResource(meetingSettingsApi.keepsMeetings);
 
-/** Хранит ли Shosai встречи человека. */
+/** Хранит ли Gorbusha встречи человека. */
 export const useKeepsMeetings = () => usePollingResource(keepingResource);
 export const retryKeepsMeetings = () => keepingResource.refresh();
 

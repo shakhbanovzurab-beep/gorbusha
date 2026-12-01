@@ -15,16 +15,16 @@ ADR 0062 decided that a team's Telegram and Slack chats connect to a workspace a
 
 ## Decision
 
-1. **CF-D1 — "Every message" through the bot as an administrator.** Shosai's bot keeps privacy mode on. "Only messages to Leo" is the bot as an ordinary member; "Every message, for digests" is the group making the bot an administrator. The connect screen explains this and that every administrator right of the bot can be switched off, since it still receives the messages. Until Telegram reports the promotion the chat shows "rights missing" with "Make Leo an admin". ADR 0062 point 5 is amended.
+1. **CF-D1 — "Every message" through the bot as an administrator.** Gorbusha's bot keeps privacy mode on. "Only messages to Leo" is the bot as an ordinary member; "Every message, for digests" is the group making the bot an administrator. The connect screen explains this and that every administrator right of the bot can be switched off, since it still receives the messages. Until Telegram reports the promotion the chat shows "rights missing" with "Make Leo an admin". ADR 0062 point 5 is amended.
 2. **CF-D2 — Addressing Leo in Telegram.** The screens say "Mention @<bot> or reply to Leo's message"; the `chats` slice confirms on a live bot that a mention arrives in privacy mode, and otherwise the wording becomes "Start with /leo@<bot> or reply to Leo's message".
-3. **CF-D3 — History.** Shosai keeps a chat's messages from its connection on, in Slack as in Telegram; reading a Slack channel's past is a later decision once Shosai is in the Slack Marketplace.
-4. **CF-D4 — Slack matches are confirmed.** A Slack member whose Slack email equals their Shosai account's gets a proposed link that the person confirms once in Settings › Account ("Is this you?"); until then Leo answers them as not linked.
+3. **CF-D3 — History.** Gorbusha keeps a chat's messages from its connection on, in Slack as in Telegram; reading a Slack channel's past is a later decision once Gorbusha is in the Slack Marketplace.
+4. **CF-D4 — Slack matches are confirmed.** A Slack member whose Slack email equals their Gorbusha account's gets a proposed link that the person confirms once in Settings › Account ("Is this you?"); until then Leo answers them as not linked.
 5. **CF-D5 — "Make a task" without a model round.** A digest item becomes an approval card directly: chats plans one `tasks.create` through the Action Gateway in the digest's thread; several items make one card.
 6. **CF-D6 — Fixed replies for strangers.** Leo's replies to a sender who is not linked or not a member, and in a chat no workspace connected, are fixed messages the server sends without a model, worded by i18n in the sender's messenger language; the replies inside a run (task created, need clarification, no rights) are model-written under the English templates of chats §1.5.
 7. **CF-D7 — The chat source on the card face is text.** The face shows the messenger's mark and the chat's name; the link to the message is in the card panel.
 8. **CF-D8 — Retention.** A workspace setting of 30, 90 or 365 days, 90 by default, changed by admins; a shorter period erases older messages after a confirmation.
 9. **CF-D9 — The hint for an unlinked member is the person's, for good** (changed by the owner from "per browser"). Once the person closes it, it does not come back in any workspace or on any device: the dismissal is a setting of the account, kept by `identity` with the messenger links.
-10. **CF-D10 — Links per messenger account space.** One Telegram account per Shosai account and one Shosai account per Telegram account; Slack accounts one per Slack workspace.
+10. **CF-D10 — Links per messenger account space.** One Telegram account per Gorbusha account and one Gorbusha account per Telegram account; Slack accounts one per Slack workspace.
 11. **CF-D11 — The digest as Leo's artifact.** A new artifact kind `chat_digest` in Leo's stream, `{kind, ref: digest_id, alt, workspace_id, chat_id}`; the digest is kept by `chats` for 30 days and erased with the chat; the cabinet reads it by the chats route. Recorded as a requirement of the agent plan (AG-R1).
 12. **The contract** of [chats §1](../plan/slices/chats.md), tasks TK-D13 and identity step 18 is approved as written with these decisions; a change needs the owner.
 
@@ -37,6 +37,6 @@ ADR 0062 decided that a team's Telegram and Slack chats connect to a workspace a
 
 ## Revisit when
 
-- Shosai is approved for the Slack Marketplace → reading a channel's past at connection (CF-D3).
+- Gorbusha is approved for the Slack Marketplace → reading a channel's past at connection (CF-D3).
 - The live check shows mentions do not reach a bot in privacy mode → the wording of CF-D2 changes, nothing else.
-- People whose Slack email differs from their Shosai one ask to use Leo from Slack → a "Sign in with Slack" link.
+- People whose Slack email differs from their Gorbusha one ask to use Leo from Slack → a "Sign in with Slack" link.

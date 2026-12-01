@@ -72,7 +72,7 @@
     "social_provider_disabled": "このログイン方法は現在ご利用いただけません。",
     "social_provider_failed": "サービスから応答がありませんでした。もう一度お試しください。",
     "social_state_invalid": "ログインに時間がかかりすぎました。最初からやり直してください。",
-    "social_link_requires_sign_in": "このメールアドレスにはすでに Shosai のアカウントがあります。先にパスワードでログインしてください。",
+    "social_link_requires_sign_in": "このメールアドレスにはすでに Gorbusha のアカウントがあります。先にパスワードでログインしてください。",
     "social_unavailable": "現在、外部サービスでのログインを一時的にご利用いただけません。メールアドレスを使うか、後でもう一度お試しください。",
     "code_locked": "誤ったコードの入力が多すぎます。新しいコードをリクエストしてください。",
     "sign_in_unavailable": "現在、一時的にログインできません。数秒後にもう一度お試しください。",

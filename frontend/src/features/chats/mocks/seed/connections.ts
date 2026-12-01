@@ -127,7 +127,7 @@ function settings(home: ChatSettings["home"]): ChatSettings {
     retention_days: 90,
     home,
     messengers: [
-      { messenger: "telegram", bot_username: "ShosaiLeoBot" },
+      { messenger: "telegram", bot_username: "GorbushaLeoBot" },
       { messenger: "slack", app_name: "Leo" },
     ],
     limits: { connections: 50 },

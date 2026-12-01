@@ -78,7 +78,7 @@ function ConnectorRow({ connector }: { connector: Connector }) {
   );
 }
 
-/** The apps Leo and the rest of Shosai can use, connected once through the provider's consent or a given secret. */
+/** The apps Leo and the rest of Gorbusha can use, connected once through the provider's consent or a given secret. */
 export function ConnectorsSection() {
   const t = useTranslations("settingsConnectors");
   const state = usePollingResource(connectorsResource);

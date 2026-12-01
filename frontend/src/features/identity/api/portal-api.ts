@@ -22,7 +22,7 @@ export function signInWithPassword(email: string, password: string): Promise<Tok
 }
 
 /**
- * Роль текущего человека. Отдельный маршрут экосистемы: у Shosai роль оператора не несёт смысла поставщика
+ * Роль текущего человека. Отдельный маршрут экосистемы: у Gorbusha роль оператора не несёт смысла поставщика
  * или магазина, поэтому кабинет спрашивает её явно.
  */
 export function readPortalAccess(token: string): Promise<PortalAccess> {

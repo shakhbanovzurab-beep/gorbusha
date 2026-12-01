@@ -19,7 +19,7 @@
   "connected": "연결됨",
   "options": "{name} 옵션, 연결됨",
   "disconnect": "연결 해제",
-  "chooseFiles": "Shosai용 파일 선택",
+  "chooseFiles": "Gorbusha용 파일 선택",
   "reconnect": "다시 연결",
   "needsReconnect": "계속 사용하려면 다시 연결해 주세요.",
   "reconnectBy": "{date}까지 다시 연결해 주세요",
@@ -27,7 +27,7 @@
     "refresh_refused": "액세스가 만료됐어요. 계속 사용하려면 다시 연결해 주세요.",
     "grant_revoked": "계정에서 액세스가 삭제됐어요. 계속 사용하려면 다시 연결해 주세요.",
     "scope_missing": "일부 권한이 없어요. 다시 연결하고 모두 허용해 주세요.",
-    "admin_consent_required": "회사 관리자가 먼저 Shosai를 승인해야 해요.",
+    "admin_consent_required": "회사 관리자가 먼저 Gorbusha를 승인해야 해요.",
     "imap_disabled": "메일 설정에서 IMAP을 켠 다음 다시 연결해 주세요.",
     "provider_subscription_required": "사용 중인 메일 서비스는 유료 구독이 있어야 다른 앱을 허용해요.",
     "credentials_rejected": "비밀번호나 키가 더 이상 허용되지 않아요. 새로 입력해 주세요."
@@ -42,12 +42,12 @@
   },
   "empty": {
     "title": "아직 연결할 앱이 없어요",
-    "body": "Shosai의 기능에서 앱을 사용할 수 있게 되면 여기에 표시돼요."
+    "body": "Gorbusha의 기능에서 앱을 사용할 수 있게 되면 여기에 표시돼요."
   },
   "disconnectDialog": {
     "title": "{name} 연결을 해제할까요?",
-    "body": "Leo와 {name}을(를) 사용하는 Shosai의 모든 기능이 즉시 사용을 멈춰요.",
-    "remains": "계정에 Shosai의 액세스가 계속 표시될 수 있어요. 같은 계정의 다른 앱이 사용 중이거나 서비스에서 철회할 수 없기 때문이에요. 계정의 보안 설정에서 삭제할 수 있어요."
+    "body": "Leo와 {name}을(를) 사용하는 Gorbusha의 모든 기능이 즉시 사용을 멈춰요.",
+    "remains": "계정에 Gorbusha의 액세스가 계속 표시될 수 있어요. 같은 계정의 다른 앱이 사용 중이거나 서비스에서 철회할 수 없기 때문이에요. 계정의 보안 설정에서 삭제할 수 있어요."
   },
   "credentials": {
     "title": "{name} 연결",
@@ -59,7 +59,7 @@
     "hint": {
       "password": "계정 보안 설정에서 앱 비밀번호를 만들고 여기에 입력해 주세요. 기본 비밀번호는 필요하지 않아요.",
       "api_key": "앱 설정에서 API 키를 복사해 주세요. 저장하기 전에 확인해요.",
-      "webhook": "앱의 후크 URL을 붙여 넣어 주세요. Shosai가 이벤트를 보내요."
+      "webhook": "앱의 후크 URL을 붙여 넣어 주세요. Gorbusha가 이벤트를 보내요."
     }
   },
   "toasts": {
@@ -68,7 +68,7 @@
     "connectFailed": "{name}을(를) 연결하지 못했어요",
     "disconnected": "{name} 연결을 해제했어요",
     "disconnectFailed": "{name} 연결을 해제하지 못했어요",
-    "filesChosen": "이제 Shosai가 선택한 파일을 읽을 수 있어요",
+    "filesChosen": "이제 Gorbusha가 선택한 파일을 읽을 수 있어요",
     "pickerFailed": "Google 파일 선택기를 열지 못했어요"
   },
   "callback": {
@@ -90,7 +90,7 @@
   "flowErrors": {
     "authorization_expired": "로그인 시간이 너무 오래 걸렸거나 이미 사용됐어요. 다시 연결해 보세요.",
     "scope_missing": "모든 권한이 허용되지 않았어요. 다시 시도하고 모두 허용해 주세요.",
-    "admin_consent_required": "회사 관리자가 먼저 Shosai를 승인해야 해요.",
+    "admin_consent_required": "회사 관리자가 먼저 Gorbusha를 승인해야 해요.",
     "provider_unavailable": "서비스가 응답하지 않았어요. 몇 분 후에 다시 시도해 주세요.",
     "not_offered": "지금은 이 앱을 연결할 수 없어요.",
     "imap_disabled": "메일 설정에서 IMAP을 켠 다음 다시 시도해 주세요.",

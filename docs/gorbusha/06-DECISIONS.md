@@ -9,18 +9,18 @@
 
 | ID | Fact | Evidence |
 |---|---|---|
-| E1 | The frontend is the functional source; Shosai is a reference, not a specification. | User instruction; `.claude/CLAUDE.md` |
+| E1 | The frontend is the functional source; Gorbusha is a reference, not a specification. | User instruction; `.claude/CLAUDE.md` |
 | E2 | Feature-first vertical slices + Clean Architecture inside each slice + explicit contracts are mandatory. | `.claude/CLAUDE.md`; `backend/README.md` |
-| E3 | The backend keeps the Shosai `core/` infrastructure (home-aware DB, Valkey, S3, outbox, TaskIQ, idempotency, pagination, error envelope, access policy, RLS, observability). | `02-SHOSAI_RECONCILIATION.md` §5 |
+| E3 | The backend keeps the Gorbusha `core/` infrastructure (home-aware DB, Valkey, S3, outbox, TaskIQ, idempotency, pagination, error envelope, access policy, RLS, observability). | `02-SHOSAI_RECONCILIATION.md` §5 |
 | E4 | Supplier and store are two company accounts, not two workspaces of a person; the frontend guards by portal role. | `features/identity/domain/portal-role.ts`, `/app` and `/store` routes |
 | E5 | The supplier imports upstream vendor price lists and sells to stores; the store buys from platform suppliers. | `features/prices`, `features/store-catalog`, `features/store-orders` |
 | E6 | The store market must not expose purchase prices or markup. | Domain separation; `MarketRow` target |
 | E7 | A draft may contain several suppliers and splits into one order per supplier. | `features/store-orders/model/store.ts` `splitDraft` |
-| E8 | Messaging is 1:1 account conversations, not Shosai team chats. | `features/messenger` (one API-backed store since G4) |
+| E8 | Messaging is 1:1 account conversations, not Gorbusha team chats. | `features/messenger` (one API-backed store since G4) |
 | E9 | API access is account-scoped and external; it is a public contract. | `features/api-access`, `frontend/docs/api-access-api.md` |
 | E10 | The supplier dashboard's employee/department/direction revenue has no source of truth in the frontend. | `features/products/model/revenue-demo.ts`; no creation flow |
 | E11 | The admin dashboard's two order flows are the same orders seen from two sides. | `features/admin-dashboard/model/ecosystem.ts`, both demo datasets |
-| E12 | No routed screen needs Shosai workspaces/hubs/knowledge/memory/proactive/mcp/releases/telemetry. | `app/routes/*`; `01-FUNCTIONAL_MAP.md` §2.2 |
+| E12 | No routed screen needs Gorbusha workspaces/hubs/knowledge/memory/proactive/mcp/releases/telemetry. | `app/routes/*`; `01-FUNCTIONAL_MAP.md` §2.2 |
 
 ## GB-D1 — Package and product identity
 
@@ -52,7 +52,7 @@ identifiers stay `shosai` for G0 and are renamed at cutover. No API/URL change.
 
 **Status:** proposed, **blocker** for G0.
 
-**Question:** keep Shosai's person + workspace + per-resource grants, or adopt person + account memberships
+**Question:** keep Gorbusha's person + workspace + per-resource grants, or adopt person + account memberships
 with job-title permissions?
 
 **Recommendation:** **account tenancy**:
@@ -61,7 +61,7 @@ with job-title permissions?
   permissions (`cabinet|prices|orders|billing|team`).
 - All account resources are visible to members with the relevant permission; there is **no per-resource
   sharing**, no access levels, no `resource_grants`, no projects/teams.
-- Keep the Shosai access-policy *shape* (`readable`, `filter_readable`, `require(permission)`) so slices keep
+- Keep the Gorbusha access-policy *shape* (`readable`, `filter_readable`, `require(permission)`) so slices keep
   their read predicates; the implementation is account-based.
 - Rename `organizations` → `accounts`, `org_id` → `account_id`, drop the workspace tables.
 
@@ -184,14 +184,14 @@ sales screen becomes truthful. Retail sales are only possible through the API/CR
 - Key/webhook/Telegram management requires the `team` permission (recommended: head only). A buyer/analyst must
   not issue a full-access key.
 - Keys are high-entropy, hashed, prefix-listed, shown once; rate limits 60/300/600/3000 per minute; logs 90 days.
-- Webhook headers are `X-Gorbusha-Event`, `X-Gorbusha-Delivery`, `X-Gorbusha-Signature` (not `X-Shosai-*`);
+- Webhook headers are `X-Gorbusha-Event`, `X-Gorbusha-Delivery`, `X-Gorbusha-Signature` (not `X-Gorbusha-*`);
   signature `HMAC-SHA256(secret, "<t>.<body>")`; SSRF guard; three attempts.
 - The account in `/v1/api-access/{account}` is a check, resolved from the session; never a grant.
 
-**Why:** the current UI exposes keys to any member and the docs use the Shosai name. Renaming now avoids a
+**Why:** the current UI exposes keys to any member and the docs use the Gorbusha name. Renaming now avoids a
 public rename later. Limiting key management protects the account.
 
-**Alternatives:** any member can manage keys (risk); keep `X-Shosai-*` (brand mismatch, no consumers yet);
+**Alternatives:** any member can manage keys (risk); keep `X-Gorbusha-*` (brand mismatch, no consumers yet);
 unlimited scopes (violates least privilege).
 
 **Consequences:** API contract and frontend docs change; permission-aware API settings; logs retention and
@@ -212,7 +212,7 @@ partitioning.
 `errands`, `mcp`, `chats`, `releases`, `telemetry`, `capture`, `memory` UI, `decisions` product surface,
 `site`.
 - Notes: restore `/app/notes/:id` (and the library if the owner wants) or remove the meeting links; keep the
-  recordings backend for the meetings screen. Recommendation: restore the detail route, not the full Shosai
+  recordings backend for the meetings screen. Recommendation: restore the detail route, not the full Gorbusha
   library.
 - Kanban: account boards; Jira only if the owner confirms it; otherwise remove the Jira dialog.
 - Meetings: keep the web room features the frontend shows (chat, reactions, hands, recording, board,
@@ -246,9 +246,9 @@ screens: `file_manager_gb`, `meeting_minutes_per_month`, `room_participants`; ad
 catalogue; the store profile's plan id is the billing plan id.
 
 **Why:** the current store plan enum cannot be looked up in the billing catalogue, and the upgrade page shows
-Shosai plans. One catalogue removes the contradiction.
+Gorbusha plans. One catalogue removes the contradiction.
 
-**Alternatives:** keep Shosai plans (wrong names/limits); keep two catalogues (the store plan is decorative,
+**Alternatives:** keep Gorbusha plans (wrong names/limits); keep two catalogues (the store plan is decorative,
 the upgrade page sells something else); no plans (no monetization).
 
 **Consequences:** billing migration/seed; entitlement checks in catalog/files/meetings/API; the frontend store
@@ -357,13 +357,13 @@ excluded.
 
 **Status:** proposed, **blocker** for G0 topology.
 
-**Question:** keep Shosai's RU/EU homes and EU compute plane, or simplify to one home/country?
+**Question:** keep Gorbusha's RU/EU homes and EU compute plane, or simplify to one home/country?
 
 **Recommendation:** keep the home-aware infrastructure (RU and EU PostgreSQL, a bucket per home, the EU compute
 plane), because:
 - the frontend exposes `Me.home` and cross-border consent;
 - suppliers may be non-Russian and stores may be in the EU;
-- the retained Shosai core already implements home routing, RLS and transfers; removing it is a large,
+- the retained Gorbusha core already implements home routing, RLS and transfers; removing it is a large,
   risky simplification;
 - AI providers are not reachable from Russia, so the compute plane stays in the EU.
 

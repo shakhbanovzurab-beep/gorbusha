@@ -57,7 +57,7 @@ File Manager is the only place the account's files are stored. Nothing else keep
   the reservation comes back at once. Retrying a row whose bytes are already in the bucket only registers it again;
   a registration answering `upload_not_claimable`, `upload_not_found` or `upload_closed` sends the bytes anew. Done
   rows leave after a few seconds; toasts speak only when no panel is on screen.
-- **Download (FL-D9).** `url` is a 15-minute link on Shosai's own address (`/dl/{home}/…`) with the file's name and
+- **Download (FL-D9).** `url` is a 15-minute link on Gorbusha's own address (`/dl/{home}/…`) with the file's name and
   pinned type, so a plain `<a download>` saves it; the edge streams the bytes with `nosniff` and a sandbox, and
   active content (HTML, SVG, scripts) always downloads. A file shared with the person downloads too.
 - **Storage (FL-D2).** An upload or a copy over `file_manager_gb` answers 413 `storage_limit` with

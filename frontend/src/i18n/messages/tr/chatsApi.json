@@ -9,7 +9,7 @@
   "digest_not_found": "Bu özet artık kullanılamıyor.",
   "project_not_found": "O proje artık bu çalışma alanında değil.",
   "not_workspace_admin": "Çalışma alanının sohbetlerini yalnızca sahipleri ve yöneticileri değiştirebilir.",
-  "data_notice_required": "Önce Shosai’nin sohbet mesajlarını nasıl sakladığını kabul edin.",
+  "data_notice_required": "Önce Gorbusha’nin sohbet mesajlarını nasıl sakladığını kabul edin.",
   "connections_full": "Bu çalışma alanı olabilecek en fazla sohbete zaten sahip.",
   "rejoin_unsupported": "Leo kendi başına yalnızca herkese açık bir Slack kanalına katılabilir.",
   "token_expired": "Slack erişimi sona erdi. Önce Slack’i tekrar bağlayın.",

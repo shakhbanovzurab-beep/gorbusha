@@ -3,10 +3,10 @@
 > **Gorbusha (2026-11-22).** The product is being reworked into **Gorbusha**, a B2B electronics marketplace.
 > The plan of record for its backend is [docs/gorbusha/05-BACKEND_PLAN.md](../gorbusha/05-BACKEND_PLAN.md),
 > with the audit, reconciliation and target architecture beside it in [docs/gorbusha/](../gorbusha/README.md).
-> This Shosai plan remains a reference for the infrastructure and lessons it describes; it is no longer the
+> This Gorbusha plan remains a reference for the infrastructure and lessons it describes; it is no longer the
 > product specification.
 
-How Shosai is built in `/root/shosai`, with the draft (`/root/whisperer`) as a reference. The rules are in [.claude/CLAUDE.md](../../.claude/CLAUDE.md) ("Rewrite from the draft" and everything else) and the architecture in [docs/design/ARCHITECTURE.md](../design/ARCHITECTURE.md). This plan does not repeat them; it orders the work.
+How Gorbusha is built in `/root/shosai`, with the draft (`/root/whisperer`) as a reference. The rules are in [.claude/CLAUDE.md](../../.claude/CLAUDE.md) ("Rewrite from the draft" and everything else) and the architecture in [docs/design/ARCHITECTURE.md](../design/ARCHITECTURE.md). This plan does not repeat them; it orders the work.
 
 - **Status of every work package:** [STATUS.md](STATUS.md).
 - **The feature slices, their scope, data, routes, dependencies and build order:** [SLICE_MAP.md](SLICE_MAP.md) ([ADR 0038](../adr/0038-feature-slices-derived-from-the-product.md)).
@@ -94,12 +94,12 @@ Each slice is a vertical piece of one business capability, built from scratch: b
 | `proactive` | Leo's initiative: signals, suggestions, the Today feed, push | 3 |
 | `errands` | Delayed Leo actions and reminders | 3 |
 | `mail` | Leo reads the inbox, says what needs the user and drafts replies | 3 |
-| `studio` | How Shosai's AI behaves: models, prompts, personal context | 3 |
-| `mcp` | Shosai as an MCP server; external MCP servers for Leo | 3 |
+| `studio` | How Gorbusha's AI behaves: models, prompts, personal context | 3 |
+| `mcp` | Gorbusha as an MCP server; external MCP servers for Leo | 3 |
 | `support` | Tickets and newsletters between operators and users | 4 |
 | `releases` | Desktop builds, staged rollout, downloads | 4 |
 | `telemetry` | Client errors as issues; product events; the satisfaction survey | 4 |
-| `meetings` | Shosai video meetings with per-speaker transcription, broadcasts and the room whiteboard; the cabinet's Meetings section (named `rooms` until ADR 0057) | 4 |
+| `meetings` | Gorbusha video meetings with per-speaker transcription, broadcasts and the room whiteboard; the cabinet's Meetings section (named `rooms` until ADR 0057) | 4 |
 | `site` | The public site in `site/` on Next.js ([ADR 0021](../adr/0021-public-site-on-nextjs-cabinet-on-vite.md)) and the public pages of shared links, SEO per [docs/seo/STRATEGY.md](../seo/STRATEGY.md) | any time after F6 |
 
 The home screen, the Meetings overview, the Settings dialog and the admin dashboard are composition screens: each widget calls its owner's API; no backend slice aggregates them.
@@ -122,7 +122,7 @@ F1 F2 ── F4 ── F5                 (steps 1–5 of F4 and 1–6 of F5 nee
 all slices + D3 ── M1 ── M2
 ```
 
-The waves, from [SLICE_MAP.md](SLICE_MAP.md) §5 — each gives the user a working Shosai one step larger:
+The waves, from [SLICE_MAP.md](SLICE_MAP.md) §5 — each gives the user a working Gorbusha one step larger:
 
 | Wave | Goal for the user | Slices, in default order | Exit |
 |---|---|---|---|

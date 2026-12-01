@@ -2,7 +2,7 @@
 
 Gorbusha has no per-resource sharing. A row with an account opens to every member of that
 account while the route's permission check admits them; a personal row opens to its owner
-alone. The retained Shosai slices keep their workspace policy until G8 removes sharing;
+alone. The retained Gorbusha slices keep their workspace policy until G8 removes sharing;
 new slices bind `ACCOUNT_ACCESS` and use this predicate.
 """
 

@@ -71,8 +71,8 @@
   },
   "disconnect": {
     "title": "Putuskan koneksi “{chat}”?",
-    "body": "{count, plural, other {Shosai menghapus # pesan yang disimpan dari chat ini sejak {since}, dan Leo keluar dari chat. Tugas yang dibuat darinya tetap ada, dengan tautan ke pesannya.}}",
-    "bodyEmpty": "Leo keluar dari chat. Shosai belum menyimpan pesan apa pun dari chat ini.",
+    "body": "{count, plural, other {Gorbusha menghapus # pesan yang disimpan dari chat ini sejak {since}, dan Leo keluar dari chat. Tugas yang dibuat darinya tetap ada, dengan tautan ke pesannya.}}",
+    "bodyEmpty": "Leo keluar dari chat. Gorbusha belum menyimpan pesan apa pun dari chat ini.",
     "confirm": "Putuskan koneksi",
     "done": "Koneksi “{chat}” diputuskan"
   },
@@ -81,8 +81,8 @@
     "channels": "{count, plural, =0 {Tidak ada kanal terhubung} other {# kanal terhubung}}",
     "disconnect": "Putuskan koneksi",
     "title": "Putuskan koneksi ruang kerja Slack “{team}”?",
-    "body": "Kanal-kanalnya diputus dan Shosai menghapus pesan yang disimpan darinya: {channels}.",
-    "bodyEmpty": "Shosai melupakan ruang kerja Slack ini. Tidak ada kanalnya yang terhubung.",
+    "body": "Kanal-kanalnya diputus dan Gorbusha menghapus pesan yang disimpan darinya: {channels}.",
+    "bodyEmpty": "Gorbusha melupakan ruang kerja Slack ini. Tidak ada kanalnya yang terhubung.",
     "done": "Koneksi ruang kerja Slack “{team}” diputuskan"
   },
   "hint": {

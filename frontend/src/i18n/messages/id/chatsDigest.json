@@ -1,8 +1,8 @@
 {
   "messagesRead": "{count, plural, =0 {Tidak ada pesan yang dibaca} other {# pesan dibaca}}",
   "coverage": {
-    "telegram": "Telegram hanya meneruskan ke Shosai pesan yang ditulis setelah bot bergabung pada {date}, jadi ringkasan ini mencakup {range}.",
-    "slack": "Shosai memiliki pesan saluran ini sejak {date}, saat saluran dihubungkan.",
+    "telegram": "Telegram hanya meneruskan ke Gorbusha pesan yang ditulis setelah bot bergabung pada {date}, jadi ringkasan ini mencakup {range}.",
+    "slack": "Gorbusha memiliki pesan saluran ini sejak {date}, saat saluran dihubungkan.",
     "truncated": "Periode ini memiliki lebih dari {limit, number} pesan; {limit, number} pesan terakhir telah dibaca."
   },
   "sections": {

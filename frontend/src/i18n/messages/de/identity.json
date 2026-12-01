@@ -72,7 +72,7 @@
     "social_provider_disabled": "Diese Anmeldemethode ist gerade nicht verfügbar.",
     "social_provider_failed": "Der Dienst hat nicht geantwortet. Versuche es erneut.",
     "social_state_invalid": "Die Anmeldung hat zu lange gedauert. Starte neu.",
-    "social_link_requires_sign_in": "Für diese E-Mail-Adresse gibt es bereits ein Shosai-Konto. Melde dich zuerst mit deinem Passwort an.",
+    "social_link_requires_sign_in": "Für diese E-Mail-Adresse gibt es bereits ein Gorbusha-Konto. Melde dich zuerst mit deinem Passwort an.",
     "social_unavailable": "Die Anmeldung über Dienste ist kurz nicht verfügbar. Nutze deine E-Mail-Adresse oder versuche es später erneut.",
     "code_locked": "Zu viele falsche Codes. Fordere einen neuen Code an.",
     "sign_in_unavailable": "Die Anmeldung ist kurz nicht verfügbar. Versuche es in ein paar Sekunden erneut.",

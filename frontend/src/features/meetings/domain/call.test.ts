@@ -17,7 +17,7 @@ const person = (identity: string, extra: Partial<CallPerson> = {}): CallPerson =
 });
 
 describe("principalOf", () => {
-  it("reads the person or guest behind a session and skips identities Shosai did not mint", () => {
+  it("reads the person or guest behind a session and skips identities Gorbusha did not mint", () => {
     expect(principalOf("guest-0a1b2c3d4e5f__1a2b3c4d")).toBe("guest-0a1b2c3d4e5f");
     expect(principalOf("EG_recorder")).toBeNull();
     expect(principalOf("guest-0a1b2c3d4e5f__zz")).toBeNull();

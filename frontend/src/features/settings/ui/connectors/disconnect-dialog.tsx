@@ -17,8 +17,8 @@ import type { Connector } from "../../domain/connectors-contract";
 import { disconnectConnector } from "../../model/connector-actions";
 
 /**
- * Asks before an app is disconnected: everything in Shosai that uses it stops at once, and — while other apps
- * share the account's access or the provider can't withdraw it — the provider still lists Shosai's access.
+ * Asks before an app is disconnected: everything in Gorbusha that uses it stops at once, and — while other apps
+ * share the account's access or the provider can't withdraw it — the provider still lists Gorbusha's access.
  */
 export function DisconnectDialog({ connector, onClose }: { connector: Connector | null; onClose: () => void }) {
   const t = useTranslations("settingsConnectors");

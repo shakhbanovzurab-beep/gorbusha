@@ -118,7 +118,7 @@
       "openAgain": "फिर से खोलें",
       "linkedAs": "<account></account> के रूप में लिंक है",
       "expired": "लिंक की समय-सीमा खत्म हो गई।",
-      "refused": "यह Telegram खाता किसी दूसरे Shosai खाते से लिंक है। पहले उसे वहां से अनलिंक करें।",
+      "refused": "यह Telegram खाता किसी दूसरे Gorbusha खाते से लिंक है। पहले उसे वहां से अनलिंक करें।",
       "startFailed": "Telegram लिंक करना शुरू नहीं किया जा सका",
       "unlinkTitle": "Telegram अनलिंक करें?",
       "unlinkBody": "Leo, Telegram से आए आपके मैसेज पर काम करना बंद कर देगा।"
@@ -134,7 +134,7 @@
       "unlinkTitle": "“{space}” में Slack अनलिंक करें?",
       "unlinkBody": "Leo, “{space}” में Slack से आए आपके मैसेज पर काम करना बंद कर देगा।",
       "notMeTitle": "क्या यह आपका Slack खाता नहीं है?",
-      "notMeBody": "Shosai अब <space></space> में <account></account> का सुझाव नहीं देगा, और Leo उसके मैसेज पर काम नहीं करेगा।",
+      "notMeBody": "Gorbusha अब <space></space> में <account></account> का सुझाव नहीं देगा, और Leo उसके मैसेज पर काम नहीं करेगा।",
       "notMeConfirm": "यह मैं नहीं हूं"
     }
   }

@@ -1,4 +1,4 @@
-/* Звонок комнаты Shosai, каким его видит кабинет: люди по сессиям LiveKit, сцена из видео и руки (MR-D6, MR-D12). */
+/* Звонок комнаты Gorbusha, каким его видит кабинет: люди по сессиям LiveKit, сцена из видео и руки (MR-D6, MR-D12). */
 
 /** Сколько видео показывает сцена: говорящий, недавние говорящие и закреплённые (meetings §1.3). */
 export const MAX_VIDEO_TILES = 6;
@@ -24,7 +24,7 @@ export type CallPerson = {
   hand: string | null;
 };
 
-/** Принципал сессии: id человека или `guest-…`; null для identity, которую выдал не Shosai. */
+/** Принципал сессии: id человека или `guest-…`; null для identity, которую выдал не Gorbusha. */
 export function principalOf(identity: string): string | null {
   const at = identity.lastIndexOf(SESSION_SEPARATOR);
   if (at <= 0) return null;

@@ -9,7 +9,7 @@
   "digest_not_found": "このダイジェストはもう利用できません。",
   "project_not_found": "そのプロジェクトはもうこのワークスペースにありません。",
   "not_workspace_admin": "ワークスペースのチャットを変更できるのは、オーナーと管理者だけです。",
-  "data_notice_required": "まず、Shosai がチャットのメッセージをどう保存するかに同意してください。",
+  "data_notice_required": "まず、Gorbusha がチャットのメッセージをどう保存するかに同意してください。",
   "connections_full": "このワークスペースは接続できるチャットの上限に達しています。",
   "rejoin_unsupported": "Leo が自分で参加できるのは、公開の Slack チャンネルだけです。",
   "token_expired": "Slack へのアクセスが切れました。先に Slack を接続し直してください。",

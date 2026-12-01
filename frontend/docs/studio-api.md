@@ -33,7 +33,7 @@ transcription are the platform's choice and have no role (ST-D2); Leo's own mode
   only the person's rows.
 - **Context** — the person's words about themselves, stored trimmed, and the roles that take them;
   `{"content": "", "updated_at": null, "roles": "all"}` before the first save. An answer in a role takes the words
-  after Shosai's instructions and before the role's prompt when `roles` is `"all"` — also any role added later — or
+  after Gorbusha's instructions and before the role's prompt when `roles` is `"all"` — also any role added later — or
   names the role; Leo in chat always takes them. `notes` is a role like the others: the switch says colleagues read
   the notes. The editor autosaves `content` with `PUT /v1/studio/context`, which keeps `roles`; the six switches of
   "How it's sent" save `PUT /v1/studio/context/roles` at once and return the choice to what it was if refused
@@ -54,7 +54,7 @@ transcription are the platform's choice and have no role (ST-D2); Leo's own mode
   frontier ones only on a plan with frontier models. Each has a `tier`; frontier models draw on the weekly frontier
   allowance in Settings › Usage. `roles` holds the five roles; a role never set reads as its defaults (no model,
   temperature 0.7, 4 096 output tokens, 8 192 for notes, reasoning off). `model_id: null` is the role's default,
-  chosen by Shosai. A role takes only a model on the plan (`model_not_on_plan`) that reads what the role needs —
+  chosen by Gorbusha. A role takes only a model on the plan (`model_not_on_plan`) that reads what the role needs —
   a screenshot's model reads pictures (`model_cant_do_role` with `model` and `role`); `max_tokens` lies in
   256…min(the model's limit, 32 768) (`max_tokens_range` with `min` and `max`); reasoning is stored off for a model
   that cannot reason, and a temperature is ignored by one that takes none. A saved model the plan no longer offers

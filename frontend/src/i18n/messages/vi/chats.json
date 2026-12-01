@@ -71,8 +71,8 @@
   },
   "disconnect": {
     "title": "Ngắt kết nối “{chat}”?",
-    "body": "{count, plural, other {Shosai xóa # tin nhắn đã lưu từ cuộc trò chuyện này kể từ {since}, và Leo rời cuộc trò chuyện. Công việc tạo từ đây vẫn còn, kèm liên kết tới tin nhắn.}}",
-    "bodyEmpty": "Leo rời cuộc trò chuyện. Shosai chưa lưu tin nhắn nào từ đây.",
+    "body": "{count, plural, other {Gorbusha xóa # tin nhắn đã lưu từ cuộc trò chuyện này kể từ {since}, và Leo rời cuộc trò chuyện. Công việc tạo từ đây vẫn còn, kèm liên kết tới tin nhắn.}}",
+    "bodyEmpty": "Leo rời cuộc trò chuyện. Gorbusha chưa lưu tin nhắn nào từ đây.",
     "confirm": "Ngắt kết nối",
     "done": "Đã ngắt kết nối “{chat}”"
   },
@@ -81,8 +81,8 @@
     "channels": "{count, plural, =0 {Chưa có kênh nào được kết nối} other {Đã kết nối # kênh}}",
     "disconnect": "Ngắt kết nối",
     "title": "Ngắt kết nối không gian làm việc Slack “{team}”?",
-    "body": "Các kênh của nó bị ngắt kết nối và Shosai xóa tin nhắn đã lưu từ các kênh đó: {channels}.",
-    "bodyEmpty": "Shosai quên không gian làm việc Slack này. Không có kênh nào của nó được kết nối.",
+    "body": "Các kênh của nó bị ngắt kết nối và Gorbusha xóa tin nhắn đã lưu từ các kênh đó: {channels}.",
+    "bodyEmpty": "Gorbusha quên không gian làm việc Slack này. Không có kênh nào của nó được kết nối.",
     "done": "Đã ngắt kết nối không gian làm việc Slack “{team}”"
   },
   "hint": {

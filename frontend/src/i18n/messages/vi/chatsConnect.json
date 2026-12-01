@@ -18,7 +18,7 @@
       "mentions": "Chỉ tin nhắn gửi Leo",
       "all": "Mọi tin nhắn, để tóm tắt"
     },
-    "notice": "{mode, select, all {Shosai lưu mọi tin nhắn của cuộc trò chuyện này} other {Shosai lưu các tin nhắn gửi Leo}} {home, select, ru {tại Nga} other {tại EU}} trong {days, plural, other {# ngày}}, kể cả tin nhắn của những người không dùng Shosai. Mọi người trong cuộc trò chuyện đều thấy Leo ở đó.",
+    "notice": "{mode, select, all {Gorbusha lưu mọi tin nhắn của cuộc trò chuyện này} other {Gorbusha lưu các tin nhắn gửi Leo}} {home, select, ru {tại Nga} other {tại EU}} trong {days, plural, other {# ngày}}, kể cả tin nhắn của những người không dùng Gorbusha. Mọi người trong cuộc trò chuyện đều thấy Leo ở đó.",
     "noticeRequired": "Hãy đồng ý điều này để kết nối cuộc trò chuyện.",
     "noticeRequiredChange": "Hãy đồng ý để lưu thay đổi."
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo thấy các tin nhắn nhắc đến @{bot} hoặc trả lời nó. Không có bản tóm tắt.",
     "allHint": "Leo lưu mọi tin nhắn để có thể tóm tắt. Bạn sẽ đặt Leo làm quản trị viên của nhóm.",
     "adminExplained": "Telegram chỉ gửi mọi tin nhắn của nhóm cho quản trị viên. Bạn có thể tắt hết quyền quản trị viên của Leo: nó vẫn nhận tin nhắn.",
-    "history": "Telegram chỉ đưa cho Shosai các tin nhắn được viết sau khi Leo vào nhóm.",
+    "history": "Telegram chỉ đưa cho Gorbusha các tin nhắn được viết sau khi Leo vào nhóm.",
     "getCode": "Lấy mã",
     "gettingCode": "Đang lấy mã…"
   },
@@ -69,8 +69,8 @@
       "connected": "Đã kết nối Slack",
       "denied": "Slack chưa được kết nối",
       "error": "Không kết nối được Slack",
-      "back": "Quay lại Shosai",
-      "errorHint": "Hãy quay lại Shosai và kết nối Slack lần nữa."
+      "back": "Quay lại Gorbusha",
+      "errorHint": "Hãy quay lại Gorbusha và kết nối Slack lần nữa."
     },
     "channelsConnected": "{count, plural, =0 {Chưa có kênh nào được kết nối} other {Đã kết nối # kênh}}",
     "loadError": "Không tải được các không gian làm việc Slack của bạn",
@@ -92,7 +92,7 @@
     "bindingFor": "Công việc từ #{channel} đi đâu",
     "mentionsHint": "Leo thấy các tin nhắn nhắc đến @{app} hoặc trả lời nó. Không có bản tóm tắt.",
     "allHint": "Leo lưu mọi tin nhắn của kênh để có thể tóm tắt.",
-    "history": "Shosai có tin nhắn của một kênh từ lúc bạn kết nối kênh đó.",
+    "history": "Gorbusha có tin nhắn của một kênh từ lúc bạn kết nối kênh đó.",
     "connect": "{count, plural, other {Kết nối # kênh}}",
     "connected": "{count, plural, other {Đã kết nối # kênh}}",
     "alreadyConnected": "Đã kết nối từ trước: {channels}.",

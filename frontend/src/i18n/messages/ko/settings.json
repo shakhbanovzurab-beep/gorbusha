@@ -118,7 +118,7 @@
       "openAgain": "다시 열기",
       "linkedAs": "<account></account> 계정으로 연동했어요",
       "expired": "링크가 만료됐어요.",
-      "refused": "이 Telegram 계정은 다른 Shosai 계정에 연동되어 있어요. 먼저 그곳에서 연동을 해제해 주세요.",
+      "refused": "이 Telegram 계정은 다른 Gorbusha 계정에 연동되어 있어요. 먼저 그곳에서 연동을 해제해 주세요.",
       "startFailed": "Telegram 연동을 시작하지 못했어요.",
       "unlinkTitle": "Telegram 연동을 해제할까요?",
       "unlinkBody": "Leo가 Telegram에서 보낸 메시지에 더 이상 응하지 않아요."
@@ -134,7 +134,7 @@
       "unlinkTitle": "“{space}”의 Slack 연동을 해제할까요?",
       "unlinkBody": "Leo가 “{space}”의 Slack에서 보낸 메시지에 더 이상 응하지 않아요.",
       "notMeTitle": "내 Slack 계정이 아닌가요?",
-      "notMeBody": "Shosai는 <space></space>의 <account></account> 계정을 다시 추천하지 않고, Leo도 이 계정의 메시지에 응하지 않아요.",
+      "notMeBody": "Gorbusha는 <space></space>의 <account></account> 계정을 다시 추천하지 않고, Leo도 이 계정의 메시지에 응하지 않아요.",
       "notMeConfirm": "내가 아님"
     }
   }

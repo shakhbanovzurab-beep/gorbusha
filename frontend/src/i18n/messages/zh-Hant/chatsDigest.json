@@ -1,8 +1,8 @@
 {
   "messagesRead": "{count, plural, =0 {沒有讀取任何訊息} other {已讀取 # 則訊息}}",
   "coverage": {
-    "telegram": "Telegram 只會提供 Shosai 在機器人於 {date} 加入後寫下的訊息，因此這份摘要涵蓋 {range}。",
-    "slack": "Shosai 擁有這個頻道自 {date} 連接以來的訊息。",
+    "telegram": "Telegram 只會提供 Gorbusha 在機器人於 {date} 加入後寫下的訊息，因此這份摘要涵蓋 {range}。",
+    "slack": "Gorbusha 擁有這個頻道自 {date} 連接以來的訊息。",
     "truncated": "這段期間的訊息超過 {limit, number} 則，已讀取最新的 {limit, number} 則。"
   },
   "sections": {

@@ -4,7 +4,7 @@ Follow the common protocol in `docs/plan/prompts/README.md`. **Planning only: no
 
 ## Why
 
-The slices S01–S17 in `docs/plan/REWRITE_PLAN.md` §3 and `docs/plan/STATUS.md` were cut from the draft's modules (`docs/plan/FEATURE_MAP.md`, D4). The owner has since decided that Shosai is built from scratch (CLAUDE.md "Goal"): the product is the new cabinet in `frontend/`, shaped by the philosophy (CLAUDE.md "Philosophy"), the target architecture and the Leo architecture. The draft is a reference only. The slices must be derived again from the product, not from the draft.
+The slices S01–S17 in `docs/plan/REWRITE_PLAN.md` §3 and `docs/plan/STATUS.md` were cut from the draft's modules (`docs/plan/FEATURE_MAP.md`, D4). The owner has since decided that Gorbusha is built from scratch (CLAUDE.md "Goal"): the product is the new cabinet in `frontend/`, shaped by the philosophy (CLAUDE.md "Philosophy"), the target architecture and the Leo architecture. The draft is a reference only. The slices must be derived again from the product, not from the draft.
 
 ## Load first
 
@@ -22,8 +22,8 @@ The four frontend skills (CLAUDE.md "Mandatory skills") before reading `frontend
 
 1. **Capability inventory.** Walk every screen and state of the cabinet and list what it needs from the backend: capabilities, data, calls, realtime, background work, Leo's part. Mark what each capability does for the user in the philosophy's terms (remember, track, connect, watch, organise, coordinate), and flag anything that adds load instead of removing it.
 2. **Native and external contracts.** Map each native route and frame and each external callback to the capability that will own it.
-3. **The cut.** Group capabilities into slices by business capability (CLAUDE.md "Architecture"): each slice owns its data, contracts and screens, and integrates with others only through contracts, events and shared context. Leo's tools live in the slices that own the data (ADR 0029). Name each slice for what it does in Shosai, not for a draft module.
-4. **Order.** Dependencies between slices and a build order that gives the user a working Shosai as early as possible: the smallest set of slices that makes the cabinet usable end to end first, then the rest by value.
+3. **The cut.** Group capabilities into slices by business capability (CLAUDE.md "Architecture"): each slice owns its data, contracts and screens, and integrates with others only through contracts, events and shared context. Leo's tools live in the slices that own the data (ADR 0029). Name each slice for what it does in Gorbusha, not for a draft module.
+4. **Order.** Dependencies between slices and a build order that gives the user a working Gorbusha as early as possible: the smallest set of slices that makes the cabinet usable end to end first, then the rest by value.
 5. **Compare** with the current S01–S17: what merges, splits, disappears or is new, and what the platform package F6 must provide for the new cut.
 
 ## Output

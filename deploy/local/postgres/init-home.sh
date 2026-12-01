@@ -98,7 +98,7 @@ SQL
 }
 
 create_roles
-create_database "${HOME_DATABASE}" "Shosai ${home_description} (local)"
+create_database "${HOME_DATABASE}" "Gorbusha ${home_description} (local)"
 for (( slot = 1; slot <= SHOSAI_TEST_DATABASE_COUNT; slot++ )); do
   create_database "${TEST_DATABASE_PREFIX}${slot}" \
     "Prepared test database ${slot} of the ${home_label} (local)"

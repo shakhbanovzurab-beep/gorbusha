@@ -18,7 +18,7 @@
       "mentions": "Alleen berichten aan Leo",
       "all": "Elk bericht, voor samenvattingen"
     },
-    "notice": "{mode, select, all {Shosai bewaart elk bericht van deze chat} other {Shosai bewaart de berichten aan Leo}} {home, select, ru {in Rusland} other {in de EU}} gedurende {days, plural, one {# dag} other {# dagen}}, ook berichten van mensen die Shosai niet gebruiken. Iedereen in de chat ziet dat Leo erbij is.",
+    "notice": "{mode, select, all {Gorbusha bewaart elk bericht van deze chat} other {Gorbusha bewaart de berichten aan Leo}} {home, select, ru {in Rusland} other {in de EU}} gedurende {days, plural, one {# dag} other {# dagen}}, ook berichten van mensen die Gorbusha niet gebruiken. Iedereen in de chat ziet dat Leo erbij is.",
     "noticeRequired": "Ga hiermee akkoord om de chat te koppelen.",
     "noticeRequiredChange": "Ga akkoord om de wijziging op te slaan."
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo ziet berichten die @{bot} noemen of op hem reageren. Samenvattingen zijn niet beschikbaar.",
     "allHint": "Leo bewaart elk bericht en kan zo samenvattingen maken. Je maakt Leo beheerder van de groep.",
     "adminExplained": "Telegram stuurt elk bericht van een groep alleen naar de beheerders. Je kunt alle beheerdersrechten van Leo uitzetten: hij krijgt de berichten toch.",
-    "history": "Telegram geeft Shosai alleen berichten die zijn geschreven nadat Leo de groep in kwam.",
+    "history": "Telegram geeft Gorbusha alleen berichten die zijn geschreven nadat Leo de groep in kwam.",
     "getCode": "Code ophalen",
     "gettingCode": "Code ophalen…"
   },
@@ -69,8 +69,8 @@
       "connected": "Slack is gekoppeld",
       "denied": "Slack is niet gekoppeld",
       "error": "Slack kon niet worden gekoppeld",
-      "back": "Terug naar Shosai",
-      "errorHint": "Ga terug naar Shosai en koppel Slack opnieuw."
+      "back": "Terug naar Gorbusha",
+      "errorHint": "Ga terug naar Gorbusha en koppel Slack opnieuw."
     },
     "channelsConnected": "{count, plural, =0 {Nog geen kanalen gekoppeld} one {# kanaal gekoppeld} other {# kanalen gekoppeld}}",
     "loadError": "Je Slack-werkruimtes konden niet worden geladen",
@@ -92,7 +92,7 @@
     "bindingFor": "Waar taken uit #{channel} heen gaan",
     "mentionsHint": "Leo ziet berichten die @{app} noemen of op hem reageren. Samenvattingen zijn niet beschikbaar.",
     "allHint": "Leo bewaart elk bericht van het kanaal en kan zo samenvattingen maken.",
-    "history": "Shosai heeft de berichten van een kanaal vanaf het moment dat je het koppelt.",
+    "history": "Gorbusha heeft de berichten van een kanaal vanaf het moment dat je het koppelt.",
     "connect": "{count, plural, one {# kanaal koppelen} other {# kanalen koppelen}}",
     "connected": "{count, plural, one {# kanaal gekoppeld} other {# kanalen gekoppeld}}",
     "alreadyConnected": "Al gekoppeld: {channels}.",

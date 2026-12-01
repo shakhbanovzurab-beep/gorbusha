@@ -72,7 +72,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Scan
-        # .claude/ holds third-party agent skills, not Shosai code.
+        # .claude/ holds third-party agent skills, not Gorbusha code.
         run: semgrep scan --config p/default --error --metrics=off --exclude .claude
 
   contracts:

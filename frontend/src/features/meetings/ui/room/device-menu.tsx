@@ -12,7 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { DeviceChoice, LocalMedia } from "../../model/local-media";
 
 /** Выбор микрофона и камеры; браузер называет устройства только после разрешения. */
-export function DeviceMenu({ media }: { media: LocalMedia }) {
+export function DeviceMenu({ media, className }: { media: LocalMedia; className?: string }) {
   const t = useTranslations("meetingRoom");
   const id = useId();
   const lists: [keyof DeviceChoice, MediaDeviceInfo[]][] = [
@@ -22,7 +22,13 @@ export function DeviceMenu({ media }: { media: LocalMedia }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="icon" disabled={media.access !== "ready"} aria-label={t("devices.open")}>
+        <Button
+          variant="outline"
+          size="icon"
+          className={className}
+          disabled={media.access !== "ready"}
+          aria-label={t("devices.open")}
+        >
           <Settings2 aria-hidden="true" />
         </Button>
       </PopoverTrigger>

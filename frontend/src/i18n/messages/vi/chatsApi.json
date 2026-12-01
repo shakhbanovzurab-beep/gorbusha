@@ -9,7 +9,7 @@
   "digest_not_found": "Bản tóm tắt này không còn nữa.",
   "project_not_found": "Dự án đó không còn trong không gian làm việc này.",
   "not_workspace_admin": "Chỉ chủ sở hữu và quản trị viên của không gian làm việc mới thay đổi được các cuộc trò chuyện.",
-  "data_notice_required": "Trước hết, hãy đồng ý với cách Shosai lưu tin nhắn của cuộc trò chuyện.",
+  "data_notice_required": "Trước hết, hãy đồng ý với cách Gorbusha lưu tin nhắn của cuộc trò chuyện.",
   "connections_full": "Không gian làm việc này đã có số cuộc trò chuyện tối đa.",
   "rejoin_unsupported": "Leo chỉ tự vào được kênh Slack công khai.",
   "token_expired": "Quyền truy cập Slack đã hết. Hãy kết nối lại Slack trước.",

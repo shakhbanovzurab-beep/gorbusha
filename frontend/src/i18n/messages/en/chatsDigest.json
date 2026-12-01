@@ -1,8 +1,8 @@
 {
   "messagesRead": "{count, plural, =0 {No messages read} one {# message read} other {# messages read}}",
   "coverage": {
-    "telegram": "Telegram gives Shosai only messages written after the bot joined on {date}, so this covers {range}.",
-    "slack": "Shosai has this channel’s messages from {date}, when it was connected.",
+    "telegram": "Telegram gives Gorbusha only messages written after the bot joined on {date}, so this covers {range}.",
+    "slack": "Gorbusha has this channel’s messages from {date}, when it was connected.",
     "truncated": "The period had more than {limit, number} messages; the latest {limit, number} were read."
   },
   "sections": {

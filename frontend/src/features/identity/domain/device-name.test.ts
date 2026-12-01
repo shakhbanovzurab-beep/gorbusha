@@ -27,8 +27,8 @@ describe("deviceName", () => {
   });
 
   it("knows the desktop app, under its old name too", () => {
-    expect(deviceName("Shosai/1.5.0 (macOS 15.1)")).toBe("Shosai · macOS");
-    expect(deviceName("Whisperer/1.4.5 (Windows 11)")).toBe("Shosai · Windows");
+    expect(deviceName("Gorbusha/1.5.0 (macOS 15.1)")).toBe("Gorbusha · macOS");
+    expect(deviceName("Whisperer/1.4.5 (Windows 11)")).toBe("Gorbusha · Windows");
   });
 
   it("gives up on what it does not know", () => {

@@ -22,7 +22,6 @@
   "join": {
     "loading": "Toplantı hazırlanıyor…",
     "ready": "Katılmaya hazır mısınız?",
-    "notesHint": "Leo toplantının sahibi için not yazıyor. Toplantıdaki herkes bunu görür.",
     "enter": "Şimdi katıl",
     "nameTitle": "Adınız nedir?",
     "nameLabel": "Adınız",

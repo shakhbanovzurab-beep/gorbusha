@@ -118,7 +118,7 @@
       "openAgain": "Abrir de nuevo",
       "linkedAs": "Asociada como <account></account>",
       "expired": "El enlace caducó.",
-      "refused": "Esta cuenta de Telegram está asociada a otra cuenta de Shosai. Desasóciala allí primero.",
+      "refused": "Esta cuenta de Telegram está asociada a otra cuenta de Gorbusha. Desasóciala allí primero.",
       "startFailed": "No se pudo empezar a asociar Telegram",
       "unlinkTitle": "¿Desasociar Telegram?",
       "unlinkBody": "Leo dejará de atender tus mensajes de Telegram."
@@ -134,7 +134,7 @@
       "unlinkTitle": "¿Desasociar Slack en «{space}»?",
       "unlinkBody": "Leo dejará de atender tus mensajes de Slack en «{space}».",
       "notMeTitle": "¿No es tu cuenta de Slack?",
-      "notMeBody": "Shosai no volverá a sugerir <account></account> en <space></space>, y Leo no atenderá sus mensajes.",
+      "notMeBody": "Gorbusha no volverá a sugerir <account></account> en <space></space>, y Leo no atenderá sus mensajes.",
       "notMeConfirm": "No soy yo"
     }
   }

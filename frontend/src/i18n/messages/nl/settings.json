@@ -118,7 +118,7 @@
       "openAgain": "Opnieuw openen",
       "linkedAs": "Gekoppeld als <account></account>",
       "expired": "De link is verlopen.",
-      "refused": "Dit Telegram-account is gekoppeld aan een ander Shosai-account. Ontkoppel het daar eerst.",
+      "refused": "Dit Telegram-account is gekoppeld aan een ander Gorbusha-account. Ontkoppel het daar eerst.",
       "startFailed": "Kan het koppelen van Telegram niet starten",
       "unlinkTitle": "Telegram ontkoppelen?",
       "unlinkBody": "Leo reageert dan niet meer op je berichten uit Telegram."
@@ -134,7 +134,7 @@
       "unlinkTitle": "Slack in ‘{space}’ ontkoppelen?",
       "unlinkBody": "Leo reageert dan niet meer op je berichten uit Slack in ‘{space}’.",
       "notMeTitle": "Niet jouw Slack-account?",
-      "notMeBody": "Shosai stelt <account></account> in <space></space> niet meer voor, en Leo reageert niet op de berichten ervan.",
+      "notMeBody": "Gorbusha stelt <account></account> in <space></space> niet meer voor, en Leo reageert niet op de berichten ervan.",
       "notMeConfirm": "Dat ben ik niet"
     }
   }

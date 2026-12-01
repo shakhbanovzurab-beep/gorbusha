@@ -1,8 +1,8 @@
 {
   "messagesRead": "{count, plural, =0 {읽은 메시지가 없어요} other {메시지 #개를 읽었어요}}",
   "coverage": {
-    "telegram": "Telegram은 {date}에 봇이 참여한 후에 쓴 메시지만 Shosai에 보내 줘요. 그래서 이 요약은 {range} 기간을 다뤄요.",
-    "slack": "Shosai에는 이 채널이 연결된 {date}부터의 메시지가 있어요.",
+    "telegram": "Telegram은 {date}에 봇이 참여한 후에 쓴 메시지만 Gorbusha에 보내 줘요. 그래서 이 요약은 {range} 기간을 다뤄요.",
+    "slack": "Gorbusha에는 이 채널이 연결된 {date}부터의 메시지가 있어요.",
     "truncated": "기간 중 메시지가 {limit, number}개를 넘어서 최근 {limit, number}개를 읽었어요."
   },
   "sections": {

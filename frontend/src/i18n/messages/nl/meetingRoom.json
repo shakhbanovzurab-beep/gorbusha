@@ -22,7 +22,6 @@
   "join": {
     "loading": "Vergadering wordt voorbereid…",
     "ready": "Klaar om deel te nemen?",
-    "notesHint": "Leo schrijft notities voor de eigenaar van de vergadering. Iedereen in de vergadering ziet dit.",
     "enter": "Nu deelnemen",
     "nameTitle": "Hoe heet je?",
     "nameLabel": "Je naam",

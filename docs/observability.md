@@ -159,7 +159,7 @@ shosai observability debug --user <id> --off
 On staging: `sudo -u deploy docker compose exec api shosai observability debug …` in `/srv/shosai`.
 
 - Every process reads the switches from Valkey every 15 s and logs «Отладочные журналы включены» and «… выключены».
-- While a switch is on, Shosai's own loggers write DEBUG lines and only the lines of that user or company pass; the libraries' loggers stay at INFO, since their debug lines carry SQL parameters and headers. A line written after the switch ended does not pass, even before the next read.
+- While a switch is on, Gorbusha's own loggers write DEBUG lines and only the lines of that user or company pass; the libraries' loggers stay at INFO, since their debug lines carry SQL parameters and headers. A line written after the switch ended does not pass, even before the next read.
 - In Grafana: Explore → Loki, `{level="debug"} | user_id="<id>"`.
 - The platform writes DEBUG lines for each committed transaction (home, mode, duration), each task queued, each event written and each paid model call (provider, model, tokens, cost).
 

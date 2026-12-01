@@ -8,7 +8,7 @@
 
 The API access screen is a full product: keys with scopes, a request log, signed webhooks, a Telegram bot and a
 playground. It currently runs against a sample API in `features/api-access/mocks/`. The documented contract
-uses the old product name in its webhook headers (`X-Shosai-*`), lets any member open the section, and has no
+uses the old product name in its webhook headers (`X-Gorbusha-*`), lets any member open the section, and has no
 sales scope. There are no external consumers yet.
 
 ## Decision
@@ -28,7 +28,7 @@ sales scope. There are no external consumers yet.
    writes, the same error envelope, and a minimal external projection (no cost, markup or internal ids).
 7. **Webhooks** are signed with `HMAC-SHA256(secret, "<t>.<body>")` and the headers `X-Gorbusha-Event`,
    `X-Gorbusha-Delivery`, `X-Gorbusha-Signature`; three attempts with backoff; delivery history; HTTPS only;
-   SSRF guard. The old `X-Shosai-*` names are not kept because there are no external consumers.
+   SSRF guard. The old `X-Gorbusha-*` names are not kept because there are no external consumers.
 8. **Request logs** are recorded per call (key, method, path, status, duration, error, request id, IP),
    partitioned and retained 90 days; they survive key deletion for audit.
 9. **The Telegram bot** is a channel over the same API: an encrypted token, a chat id, events, webhook or
@@ -47,7 +47,7 @@ sales scope. There are no external consumers yet.
 ## Alternatives Considered
 
 - **Any member can manage keys.** A buyer could issue a full-access key; rejected.
-- **Keep `X-Shosai-*`.** Brand mismatch; no consumers to protect; rejected.
+- **Keep `X-Gorbusha-*`.** Brand mismatch; no consumers to protect; rejected.
 - **Unscoped keys.** Violates least privilege; rejected.
 - **Unlimited rate limits.** A single key can starve the platform; rejected.
 - **Webhook delivery from the API process.** Blocks requests and loses retries under load; a worker is required.

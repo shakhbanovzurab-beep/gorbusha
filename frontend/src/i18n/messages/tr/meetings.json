@@ -33,9 +33,9 @@
   "openRecording": "Aç",
   "opensInNewTab": "(yeni sekmede açılır)",
   "source": {
-    "shosai": "Shosai odası",
+    "shosai": "Gorbusha odası",
     "in_person": "Yüz yüze",
-    "recording": "Shosai’de kaydedildi",
+    "recording": "Gorbusha’de kaydedildi",
     "upload": "Yüklenen kayıt"
   },
   "participants": "Katılımcılar: {names}",

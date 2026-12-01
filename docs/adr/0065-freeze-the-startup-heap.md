@@ -6,7 +6,7 @@
 
 ## Context
 
-A board read of 1 200 cards answered in about 170 ms, yet its p95 was 743 ms: every ninth request or so paused for 600–800 ms. With the cyclic garbage collector switched off the pauses vanished. A Shosai process imports every slice and builds its apps before it serves — about 375 000 objects that live as long as the process. Measured on that heap, one full pass of CPython 3.14's cyclic collector takes 288 ms, and it walks those objects on every pass, pausing whatever request runs then. Large responses allocate enough to trigger such passes regularly, so every role's tail latency carried the cost of its own startup.
+A board read of 1 200 cards answered in about 170 ms, yet its p95 was 743 ms: every ninth request or so paused for 600–800 ms. With the cyclic garbage collector switched off the pauses vanished. A Gorbusha process imports every slice and builds its apps before it serves — about 375 000 objects that live as long as the process. Measured on that heap, one full pass of CPython 3.14's cyclic collector takes 288 ms, and it walks those objects on every pass, pausing whatever request runs then. Large responses allocate enough to trigger such passes regularly, so every role's tail latency carried the cost of its own startup.
 
 ## Decision
 

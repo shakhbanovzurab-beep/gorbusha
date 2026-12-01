@@ -1,4 +1,4 @@
-# Shosai — Target Architecture
+# Gorbusha — Target Architecture
 
 - **Status:** target state, fixed by the owner on 2026-09-30; web applications amended on 2026-10-07 ([ADR 0021](../adr/0021-public-site-on-nextjs-cabinet-on-vite.md)); Leo amended on 2026-10-08 ([Leo architecture](leo/ARCHITECTURE.md), ADR 0023–0033); domains and workspaces amended on 2026-10-13 by the slice map ([ADR 0038](../adr/0038-feature-slices-derived-from-the-product.md), [ADR 0039](../adr/0039-one-account-per-person-with-workspaces.md)); identity amended on 2026-10-14 ([ADR 0045](../adr/0045-identity-sessions-registration-and-deletion.md), [ADR 0046](../adr/0046-platform-languages-follow-the-cabinet.md)); workspaces amended on 2026-10-17 ([ADR 0053](../adr/0053-workspaces-access-rls-invitations-and-deletion.md)); billing amended on 2026-10-17 ([ADR 0054](../adr/0054-billing-plans-payments-trials-and-refunds.md)); meetings amended on 2026-10-19 ([notes plan](../plan/slices/notes.md) MT-D1, MT-D2, MT-D5 and the transcript's partition key; recorded in ADR 0056 by the plan's step 1); Leo's Decision Layer amended on 2026-10-26 ([ADR 0069](../adr/0069-decision-layer-slice.md): Jev under Leo's cross-border consent, decision records and outcomes). Normative: where this document and an implementation disagree, the implementation is wrong or this document is updated first.
 - **Diagram:** [architecture.html](architecture.html).
@@ -26,7 +26,7 @@
 | fr-13 | Access inside a workspace: meeting, note, folder, file and knowledge item visible to the owner, selected members or teams, or the whole workspace; search and Leo see only what the user may see | core |
 | fr-14 | Workspace administration: seats, members and roles, default access level, meeting retention, audit log, export and deletion of company data | core |
 | fr-15 | Company billing per seat, monthly or yearly: invoice and closing documents for Russian legal entities; card or invoice for foreign companies | core |
-| fr-16 | Server-side transcription of Shosai video rooms per participant track; the speaker is known without diarization | core |
+| fr-16 | Server-side transcription of Gorbusha video rooms per participant track; the speaker is known without diarization | core |
 | fr-17 | Enterprise sign-in (SAML, OIDC) and SCIM provisioning | next step |
 
 ## 2. Non-functional targets
@@ -144,28 +144,28 @@
 - **Two web applications** beside it ([ADR 0021](../adr/0021-public-site-on-nextjs-cabinet-on-vite.md)): the cabinet in `frontend/` (Vite SPA, static files served by the edge) and the public site in `site/` (Next.js, its own image and process). Both follow the same feature-first layout; neither owns an API — the backend is FastAPI only.
 - **Feature First** (vertical slices): `core/`, `features/<domain>/`, `composition/`, `entrypoints/`. A feature owns its data, application services, channels (HTTP, WS, tasks, consumers) and its README.
 - A feature depends on another only through its `contracts`. Boundaries are enforced by import-linter contracts in CI.
-- Domains this design places responsibilities on. Each is one feature slice, named for what it does in Shosai; its scope, owned data, routes, dependencies and Leo tools are in the [slice map](../plan/SLICE_MAP.md) §4 ([ADR 0038](../adr/0038-feature-slices-derived-from-the-product.md)):
+- Domains this design places responsibilities on. Each is one feature slice, named for what it does in Gorbusha; its scope, owned data, routes, dependencies and Leo tools are in the [slice map](../plan/SLICE_MAP.md) §4 ([ADR 0038](../adr/0038-feature-slices-derived-from-the-product.md)):
   - `identity` — accounts, sessions, directory, home routing, operator accounts, the export and deletion registry;
   - `workspaces` — workspaces (a company's shared space), memberships, teams, roles, seats, projects, share records, access policy, audit;
   - `billing` — plans, entitlements, usage meters, subscriptions, acquirers, seats, company invoices;
   - `files` — files and folders, uploads, storage quota: the one path for bytes;
   - `notes` — recorded meetings: sessions, transcript storage, post-meeting pipeline, notes, share links (named `meetings` until ADR 0057);
   - `capture` — live capture, in-meeting answers, voice translation, Leo's voice mode (the WS gateway role, [ADR 0070](../adr/0070-leo-voice-on-gemini-live.md));
-  - `meetings` — Shosai video meetings: LiveKit rooms, recording, track ingest, broadcasts, room whiteboard; the cabinet's Meetings section (named `rooms` until ADR 0057);
+  - `meetings` — Gorbusha video meetings: LiveKit rooms, recording, track ingest, broadcasts, room whiteboard; the cabinet's Meetings section (named `rooms` until ADR 0057);
   - `knowledge` — sources, indexing, search;
   - `commitments` — people, decisions, promises and open topics across meetings;
   - `hubs` — personal containers per client or piece of work that watch what is unresolved;
   - `tasks` — the one task store: boards, action items, workspace tasks, Jira;
   - `calendar` — calendars and events, two-way sync;
   - `mail` — mailboxes over connectors, Leo's triage and drafts;
-  - `connectors` — the registry of connected services and their grants, on Shosai's own OAuth core ([ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md));
+  - `connectors` — the registry of connected services and their grants, on Gorbusha's own OAuth core ([ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md));
   - `agent` — Leo;
   - `errands` — delayed Leo actions;
   - `decisions` — Leo's Decision Layer: versioned policies over Jev, also used by other domains;
   - `memory` — Leo's long-term memory and personalization;
   - `proactive` — Leo's initiative: signals, suggestions, delivery, Web Push;
   - `studio` — model catalogue, defaults and role assignments, platform and user prompts, personal context;
-  - `mcp` — Shosai as an MCP server; external MCP servers for Leo;
+  - `mcp` — Gorbusha as an MCP server; external MCP servers for Leo;
   - `support` — tickets and newsletters between operators and users;
   - `releases` — desktop builds, staged rollout, downloads;
   - `telemetry` — client errors, product events, satisfaction survey;
@@ -194,7 +194,7 @@
 - **Derived copies in the EU — accepted exception to nfr-4:** meeting resume state, the run state of Leo's active and paused runs (Valkey), task payloads, vector index points of Russian users and companies. Retention ≤ 24 h in Redis; index points live as long as their source.
 - **Cross-border AI:**
   - personal user — consent in the product;
-  - workspace of a company customer — consent in the contract as data operator; Shosai processes on its behalf.
+  - workspace of a company customer — consent in the contract as data operator; Gorbusha processes on its behalf.
 - **Account transfer between homes:** a saga with a step journal (`home_transfers`): freeze writes → export by the table registry → import → verify manifest → switch directory → bump token version → purge source. Each step is idempotent; purge is last. Rows kept by law (accounting records such as `provider_costs`) are append-only and stay in the home that wrote them; reports that need a person's history read both homes.
 
 ## 7. Tenancy and access control
@@ -635,7 +635,7 @@ Each of these counters must stay at zero; any non-zero value pages.
 | Data | Redis | latest stable | Cache, locks, rate limits, ephemeral state |
 | Data | S3-compatible storage | — | Files, recordings, documents |
 | Async work | TaskIQ | latest stable | Background jobs and workers |
-| AI | Leo | — | Shosai's AI agent |
+| AI | Leo | — | Gorbusha's AI agent |
 | AI | LangGraph | latest stable | Agent orchestration, stateful workflows |
 | AI | MCP | latest spec | Tool and external-agent integration |
 | Observability | structlog | latest stable | Structured logging |

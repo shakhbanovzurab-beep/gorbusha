@@ -33,9 +33,9 @@
   "openRecording": "開く",
   "opensInNewTab": "（新しいタブで開きます）",
   "source": {
-    "shosai": "Shosai ルーム",
+    "shosai": "Gorbusha ルーム",
     "in_person": "対面",
-    "recording": "Shosai でレコーディング",
+    "recording": "Gorbusha でレコーディング",
     "upload": "アップロードしたレコーディング"
   },
   "participants": "参加者：{names}",

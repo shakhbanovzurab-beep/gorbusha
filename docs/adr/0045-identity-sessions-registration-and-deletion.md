@@ -6,7 +6,7 @@
 
 ## Context
 
-- Shosai's first slice must sign people in on the web and on the desktop in the home of their country, keep the shipped macOS and Windows 1.4.5 clients signed in across the cutover (R6), and give every other slice an authenticated person.
+- Gorbusha's first slice must sign people in on the web and on the desktop in the home of their country, keep the shipped macOS and Windows 1.4.5 clients signed in across the cutover (R6), and give every other slice an authenticated person.
 - Several choices were open or contradicted by the draft:
   - the captcha provider (the architecture named Yandex SmartCaptcha; the draft uses Cloudflare Turnstile);
   - cross-border consent, which the draft never collected;

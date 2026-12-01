@@ -3,7 +3,7 @@ import { MapPin, Mic, Upload, Users, Video } from "lucide-react";
 import { siGooglemeet } from "simple-icons";
 import { useFormatter, useTranslations } from "use-intl";
 
-import { ShosaiMark } from "@/components/shosai-mark";
+import { GorbushaMark } from "@/components/gorbusha-mark";
 import { SimpleIcon } from "@/components/simple-icon";
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -29,13 +29,13 @@ function SourceIcon({ source }: { source: MeetingSource }) {
     return <SimpleIcon icon={siGooglemeet} aria-hidden="true" className={cn(className, "fill-current")} />;
   if (source === "zoom") return <Video className={className} aria-hidden="true" />;
   if (source === "teams") return <Users className={className} aria-hidden="true" />;
-  if (source === "shosai") return <ShosaiMark className={className} />;
+  if (source === "shosai") return <GorbushaMark className={className} />;
   if (source === "recording") return <Mic className={className} aria-hidden="true" />;
   if (source === "upload") return <Upload className={className} aria-hidden="true" />;
   return <MapPin className={className} aria-hidden="true" />;
 }
 
-/** Where the meeting happens: the call service, a Shosai room, the room for an in-person meeting, or how it was recorded. */
+/** Where the meeting happens: the call service, a Gorbusha room, the room for an in-person meeting, or how it was recorded. */
 export function MeetingSourceLabel({ meeting }: { meeting: Pick<Meeting, "source" | "location"> }) {
   const t = useTranslations("meetings");
   const { source, location } = meeting;

@@ -18,7 +18,7 @@
       "mentions": "Leo 宛てのメッセージのみ",
       "all": "すべてのメッセージ（ダイジェスト用）"
     },
-    "notice": "{mode, select, all {Shosai はこのチャットのすべてのメッセージを} other {Shosai は Leo 宛てのメッセージを}}{home, select, ru {ロシア} other {EU}}で{days, plural, other {# 日}}間保存します。Shosai を使っていない人のメッセージも含まれます。チャットの全員に Leo がいることが見えます。",
+    "notice": "{mode, select, all {Gorbusha はこのチャットのすべてのメッセージを} other {Gorbusha は Leo 宛てのメッセージを}}{home, select, ru {ロシア} other {EU}}で{days, plural, other {# 日}}間保存します。Gorbusha を使っていない人のメッセージも含まれます。チャットの全員に Leo がいることが見えます。",
     "noticeRequired": "チャットを接続するには同意してください。",
     "noticeRequiredChange": "変更を保存するには、これに同意してください。"
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo は @{bot} がメンションされたメッセージと、Leo への返信を見ます。ダイジェストは使えません。",
     "allHint": "Leo はすべてのメッセージを保存し、ダイジェストを作れます。Leo をグループの管理者にする必要があります。",
     "adminExplained": "Telegram はグループのすべてのメッセージを管理者にだけ送ります。Leo の管理者権限はすべてオフにできます。それでもメッセージは届きます。",
-    "history": "Telegram が Shosai に渡すのは、Leo がグループに参加した後のメッセージだけです。",
+    "history": "Telegram が Gorbusha に渡すのは、Leo がグループに参加した後のメッセージだけです。",
     "getCode": "コードを取得",
     "gettingCode": "コードを取得しています…"
   },
@@ -69,8 +69,8 @@
       "connected": "Slack を接続しました",
       "denied": "Slack は接続されませんでした",
       "error": "Slack を接続できませんでした",
-      "back": "Shosai に戻る",
-      "errorHint": "Shosai に戻って、もう一度 Slack を接続してください。"
+      "back": "Gorbusha に戻る",
+      "errorHint": "Gorbusha に戻って、もう一度 Slack を接続してください。"
     },
     "channelsConnected": "{count, plural, =0 {まだチャンネルは接続されていません} other {# 件のチャンネルを接続済み}}",
     "loadError": "Slack ワークスペースを読み込めませんでした",
@@ -92,7 +92,7 @@
     "bindingFor": "#{channel} のタスクの追加先",
     "mentionsHint": "Leo は @{app} がメンションされたメッセージと、Leo への返信を見ます。ダイジェストは使えません。",
     "allHint": "Leo はチャンネルのすべてのメッセージを保存し、ダイジェストを作れます。",
-    "history": "Shosai がチャンネルのメッセージを受け取るのは、接続した時点からです。",
+    "history": "Gorbusha がチャンネルのメッセージを受け取るのは、接続した時点からです。",
     "connect": "{count, plural, other {# 件のチャンネルを接続}}",
     "connected": "{count, plural, other {# 件のチャンネルを接続しました}}",
     "alreadyConnected": "接続済み：{channels}。",

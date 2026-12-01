@@ -53,7 +53,7 @@ describe("recordings in Meetings", () => {
   });
 });
 
-describe("own Shosai rooms in Meetings", () => {
+describe("own Gorbusha rooms in Meetings", () => {
   it("shows a room with a call as live until the call ends, joined inside the cabinet", () => {
     const meeting = meetingOfRoom({
       id: "r-1",

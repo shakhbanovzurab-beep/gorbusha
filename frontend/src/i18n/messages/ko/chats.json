@@ -71,8 +71,8 @@
   },
   "disconnect": {
     "title": "“{chat}” 연결을 해제할까요?",
-    "body": "{count, plural, other {Shosai가 {since}부터 이 채팅에서 보관한 메시지 #개를 지우고, Leo는 채팅에서 나가요. 이 채팅에서 만든 작업은 메시지 링크와 함께 남아요.}}",
-    "bodyEmpty": "Leo가 채팅에서 나가요. Shosai는 아직 이 채팅의 메시지를 보관하지 않았어요.",
+    "body": "{count, plural, other {Gorbusha가 {since}부터 이 채팅에서 보관한 메시지 #개를 지우고, Leo는 채팅에서 나가요. 이 채팅에서 만든 작업은 메시지 링크와 함께 남아요.}}",
+    "bodyEmpty": "Leo가 채팅에서 나가요. Gorbusha는 아직 이 채팅의 메시지를 보관하지 않았어요.",
     "confirm": "연결 해제",
     "done": "“{chat}” 연결을 해제했어요"
   },
@@ -81,8 +81,8 @@
     "channels": "{count, plural, =0 {연결된 채널 없음} other {채널 #개 연결됨}}",
     "disconnect": "연결 해제",
     "title": "Slack 워크스페이스 “{team}” 연결을 해제할까요?",
-    "body": "채널 연결이 해제되고 Shosai는 그곳에서 보관한 메시지를 지워요: {channels}.",
-    "bodyEmpty": "Shosai가 이 Slack 워크스페이스를 잊어요. 연결된 채널은 없어요.",
+    "body": "채널 연결이 해제되고 Gorbusha는 그곳에서 보관한 메시지를 지워요: {channels}.",
+    "bodyEmpty": "Gorbusha가 이 Slack 워크스페이스를 잊어요. 연결된 채널은 없어요.",
     "done": "Slack 워크스페이스 “{team}” 연결을 해제했어요"
   },
   "hint": {

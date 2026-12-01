@@ -1,4 +1,4 @@
-# ADR 0072 — The meetings slice: Shosai's own calls on LiveKit, notes by participant, chat and board with the meeting
+# ADR 0072 — The meetings slice: Gorbusha's own calls on LiveKit, notes by participant, chat and board with the meeting
 
 - **Status:** accepted by the owner on 2026-10-27 ([meetings plan](../plan/slices/meetings.md) §2).
   - MR-D1, MR-D8 and MR-D10's data source: as proposed.
@@ -21,7 +21,7 @@
 
 ## Context
 
-fr-10 and fr-16 make Shosai's own video calls core. The architecture placed LiveKit in the plane, with per-participant track egress to the WS gateway, 16 participants per room, and a whole-room recording as the fallback. The slice map kept broadcasts and the whiteboard (SM-8 as changed by the owner).
+fr-10 and fr-16 make Gorbusha's own video calls core. The architecture placed LiveKit in the plane, with per-participant track egress to the WS gateway, 16 participants per room, and a whole-room recording as the fallback. The slice map kept broadcasts and the whiteboard (SM-8 as changed by the owner).
 
 The new cabinet has the Meetings section and the admin's LiveKit screen on mocks. It has no room page, no join page and no broadcast or board screen. No native client calls this area; only the join links already sent and LiveKit's webhook are external contracts.
 

@@ -18,7 +18,7 @@
       "mentions": "Leo에게 보낸 메시지만",
       "all": "모든 메시지(요약용)"
     },
-    "notice": "{mode, select, all {Shosai는 이 채팅의 모든 메시지를} other {Shosai는 Leo에게 보낸 메시지를}} {home, select, ru {러시아} other {EU}}에 {days, plural, other {#일}} 동안 보관해요. Shosai를 쓰지 않는 사람의 메시지도 포함돼요. 채팅에 있는 모두가 Leo가 있다는 걸 볼 수 있어요.",
+    "notice": "{mode, select, all {Gorbusha는 이 채팅의 모든 메시지를} other {Gorbusha는 Leo에게 보낸 메시지를}} {home, select, ru {러시아} other {EU}}에 {days, plural, other {#일}} 동안 보관해요. Gorbusha를 쓰지 않는 사람의 메시지도 포함돼요. 채팅에 있는 모두가 Leo가 있다는 걸 볼 수 있어요.",
     "noticeRequired": "채팅을 연결하려면 동의해 주세요.",
     "noticeRequiredChange": "변경 사항을 저장하려면 동의해 주세요."
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo는 @{bot}을 언급하거나 Leo에게 답한 메시지를 봐요. 요약은 쓸 수 없어요.",
     "allHint": "Leo가 모든 메시지를 보관해서 요약을 만들 수 있어요. Leo를 그룹 관리자로 지정하게 돼요.",
     "adminExplained": "Telegram은 그룹의 모든 메시지를 관리자에게만 보내요. Leo의 관리자 권한은 모두 꺼도 돼요. 그래도 메시지를 받아요.",
-    "history": "Telegram은 Leo가 그룹에 들어온 뒤에 쓴 메시지만 Shosai에 넘겨요.",
+    "history": "Telegram은 Leo가 그룹에 들어온 뒤에 쓴 메시지만 Gorbusha에 넘겨요.",
     "getCode": "코드 받기",
     "gettingCode": "코드를 받는 중…"
   },
@@ -69,8 +69,8 @@
       "connected": "Slack을 연결했어요",
       "denied": "Slack이 연결되지 않았어요",
       "error": "Slack을 연결하지 못했어요",
-      "back": "Shosai로 돌아가기",
-      "errorHint": "Shosai로 돌아가서 Slack을 다시 연결해 주세요."
+      "back": "Gorbusha로 돌아가기",
+      "errorHint": "Gorbusha로 돌아가서 Slack을 다시 연결해 주세요."
     },
     "channelsConnected": "{count, plural, =0 {아직 연결된 채널 없음} other {채널 #개 연결됨}}",
     "loadError": "Slack 워크스페이스를 불러오지 못했어요",
@@ -92,7 +92,7 @@
     "bindingFor": "#{channel}의 작업이 가는 곳",
     "mentionsHint": "Leo는 @{app}을 언급하거나 Leo에게 답한 메시지를 봐요. 요약은 쓸 수 없어요.",
     "allHint": "Leo가 채널의 모든 메시지를 보관해서 요약을 만들 수 있어요.",
-    "history": "Shosai는 채널을 연결한 순간부터 그 채널의 메시지를 받아요.",
+    "history": "Gorbusha는 채널을 연결한 순간부터 그 채널의 메시지를 받아요.",
     "connect": "{count, plural, other {채널 #개 연결}}",
     "connected": "{count, plural, other {채널 #개를 연결했어요}}",
     "alreadyConnected": "이미 연결됨: {channels}.",

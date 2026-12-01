@@ -1,4 +1,5 @@
-import { Circle, Sparkles } from "lucide-react";
+import { Circle } from "lucide-react";
+import { ThinkingOrb } from "thinking-orbs";
 import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -13,8 +14,8 @@ export function CallMarks({ marks }: { marks: Marks }) {
     <ul aria-label={t("marks.label")} className="flex flex-wrap items-center gap-2">
       {marks.notes ? (
         <li>
-          <Badge variant="secondary">
-            <Sparkles aria-hidden="true" />
+          <Badge variant="secondary" className="h-7 gap-1.5 px-2.5">
+            <ThinkingOrb state="breathing" size={20} aria-hidden="true" />
             {t("marks.notes")}
           </Badge>
         </li>

@@ -9,7 +9,7 @@
   "digest_not_found": "這份摘要已無法使用。",
   "project_not_found": "那個專案已不在這個工作空間中。",
   "not_workspace_admin": "只有工作空間的擁有者和管理員可以變更它的對話。",
-  "data_notice_required": "請先同意 Shosai 保存對話訊息的方式。",
+  "data_notice_required": "請先同意 Gorbusha 保存對話訊息的方式。",
   "connections_full": "這個工作空間的對話數量已達上限。",
   "rejoin_unsupported": "Leo 只能自行加入公開的 Slack 頻道。",
   "token_expired": "Slack 的存取權已結束。請先重新連接 Slack。",

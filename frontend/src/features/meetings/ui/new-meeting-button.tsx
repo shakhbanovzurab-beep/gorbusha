@@ -21,7 +21,7 @@ import { startMeeting } from "../model/start-meeting";
 import { NewBroadcastDialog } from "./broadcast/new-broadcast-dialog";
 
 /**
- * «Начать сейчас» открывает комнату Shosai и входит в неё; встречу на потом планирует «Календарь». Загрузка записи
+ * «Начать сейчас» открывает комнату Gorbusha и входит в неё; встречу на потом планирует «Календарь». Загрузка записи
  * живёт в «Заметках» (meetings A9).
  */
 export function NewMeetingButton({

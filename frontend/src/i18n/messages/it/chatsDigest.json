@@ -1,8 +1,8 @@
 {
   "messagesRead": "{count, plural, =0 {Nessun messaggio letto} one {# messaggio letto} many {# di messaggi letti} other {# messaggi letti}}",
   "coverage": {
-    "telegram": "Telegram dà a Shosai solo i messaggi scritti dopo l’ingresso del bot il {date}, quindi questo riepilogo copre {range}.",
-    "slack": "Shosai ha i messaggi di questo canale dal {date}, quando è stato collegato.",
+    "telegram": "Telegram dà a Gorbusha solo i messaggi scritti dopo l’ingresso del bot il {date}, quindi questo riepilogo copre {range}.",
+    "slack": "Gorbusha ha i messaggi di questo canale dal {date}, quando è stato collegato.",
     "truncated": "Nel periodo c’erano più di {limit, number} messaggi; sono stati letti gli ultimi {limit, number}."
   },
   "sections": {

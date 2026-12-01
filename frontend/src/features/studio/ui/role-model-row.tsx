@@ -36,7 +36,7 @@ function Labelled({ label, htmlFor, className, children }: LabelledProps) {
 
 type RoleModelRowProps = { role: RoleDefinition; settings: RoleModelSettings; models: ModelInfo[] };
 
-// Пункт «По умолчанию» в списке моделей: модель роли выбирает Shosai, на сервер уходит null.
+// Пункт «По умолчанию» в списке моделей: модель роли выбирает Gorbusha, на сервер уходит null.
 const DEFAULT_CHOICE = "default";
 
 /** One role: which model fills it, and the temperature, output limit and reasoning it runs with. */
@@ -47,7 +47,7 @@ export function RoleModelRow({ role, settings, models }: RoleModelRowProps) {
   const options = models.filter((m) => m.capabilities.includes(role.requires));
   const model = options.find((m) => m.id === settings.model_id);
   const unavailable = settings.model_id !== null && model === undefined;
-  // Переключатель действует, когда отвечающая модель рассуждает; модель по умолчанию выбирает Shosai.
+  // Переключатель действует, когда отвечающая модель рассуждает; модель по умолчанию выбирает Gorbusha.
   const reasoningApplies = model === undefined || model.supports_reasoning;
   // Only edits in progress live here; otherwise the saved settings are shown.
   const [draggedTemperature, setDraggedTemperature] = useState<number | null>(null);

@@ -282,7 +282,7 @@ rejects sends with 403 `conversation_blocked`; a support conversation is created
 
 ## 8. Files
 
-Existing Shosai routes, account-scoped. The shapes stay compatible where the frontend uses them.
+Existing Gorbusha routes, account-scoped. The shapes stay compatible where the frontend uses them.
 
 | Method | Path | Body / query | Response |
 |---|---|---|---|
@@ -300,7 +300,7 @@ Existing Shosai routes, account-scoped. The shapes stay compatible where the fro
 | POST | `/v1/me/uploads/{id}/complete` | `{parts}` | `{file_id}` |
 | DELETE | `/v1/me/uploads/{id}` | — | 204 |
 
-**Changes from Shosai:** `account_id` is implicit; workspace sharing and knowledge quota are removed;
+**Changes from Gorbusha:** `account_id` is implicit; workspace sharing and knowledge quota are removed;
 `purpose` is added (`price_list`, `message_attachment`, `support_attachment`, `mail_attachment`,
 `task_attachment`, `avatar`, `meeting_recording`, `export`).
 

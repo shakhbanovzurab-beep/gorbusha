@@ -33,9 +33,9 @@ export type ChatConnection = {
   state: "working" | "needs_attention";
   /** Есть ровно тогда, когда `state` = needs_attention. */
   problem: ChatProblem | null;
-  /** Последнее сообщение, которое Shosai получил из чата. */
+  /** Последнее сообщение, которое Gorbusha получил из чата. */
   last_activity_at: string | null;
-  /** С какого момента у Shosai есть сообщения чата: вход бота или подключение Slack (CF-D3). */
+  /** С какого момента у Gorbusha есть сообщения чата: вход бота или подключение Slack (CF-D3). */
   history_from: string;
   /** Что сотрёт отключение. */
   stored: { messages: number; oldest_at: string | null };

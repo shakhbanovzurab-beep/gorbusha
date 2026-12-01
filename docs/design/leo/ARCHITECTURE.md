@@ -1,7 +1,7 @@
 # Leo — agent architecture
 
 - **Status:** accepted by the owner on 2026-10-08, with ADR 0023–0033. The amendments of [§16](#16-proposed-amendments-to-the-target-architecture) are applied to the [target architecture](../ARCHITECTURE.md). Amended on 2026-10-13 by the [slice map](../../plan/SLICE_MAP.md): the `models` slice is absorbed by `studio` ([ADR 0038](../../adr/0038-feature-slices-derived-from-the-product.md)); Leo is one per person across Personal and every workspace ([ADR 0039](../../adr/0039-one-account-per-person-with-workspaces.md)); package ids S01–S17 are replaced by slice names. Amended on 2026-10-23 by the [`agent` slice plan](../../plan/slices/agent.md) ([ADR 0068](../../adr/0068-leo-agent-slice.md)): sources from tools (§13.2), LangGraph's boundary (§3.3), rules before Jev (§6.3), parts built with their first consumer (§8.2, §8.4, §13.2), feedback and donated evaluation cases (§11.4), the cabinet's renderer (§17 Q-2), and turns run by worker processes of a dedicated `agent` queue, the API only streaming them (§3.1, §11.1, §12). Amended on 2026-10-26 by agent step 11c (agent-derived): donated cases are replayed on the host by `shosai agent eval cases replay`, every read audited (§11.4). Amended on 2026-10-26 by the [`decisions` slice plan](../../plan/slices/decisions.md) ([ADR 0069](../../adr/0069-decision-layer-slice.md)): Jev under Leo's cross-border consent while its endpoint stays zero-retention (§6.1, §17 Q-3), the first scope of three points (§6.3), a human reference set (§6.4), records and outcomes (§6.5, §10, §13.1). Amended on 2026-10-27 by the [`memory` slice plan](../../plan/slices/memory.md) ([ADR 0071](../../adr/0071-leo-memory-slice.md)): candidates until `memory.admit` earns auto-save on the person's answers (§6.3, §7.2), per-turn admission and recollections by event (§7.2, §13.1), exact search per person (§7.2), facts that follow their source (§7.2, §10), segment 4's keyed boundary and the trust of a confirmed fact (§7.3, §7.4), the routes (§13.2), no personalization table (§3.3, §7.1).
-- **Scope:** Leo, the proactive AI agent at the centre of the workspace (brand Shosai). The slices `agent`, `decisions`, `memory`, `proactive` and `errands`, and the agent-facing parts of `capture` (voice), `mcp`, `connectors` and `studio` (models and prompts).
+- **Scope:** Leo, the proactive AI agent at the centre of the workspace (brand Gorbusha). The slices `agent`, `decisions`, `memory`, `proactive` and `errands`, and the agent-facing parts of `capture` (voice), `mcp`, `connectors` and `studio` (models and prompts).
 - **Inputs:** [AUDIT.md](AUDIT.md) (the draft's Leo); target architecture §1–§22; the new cabinet design in `frontend/src/features/leo`; the D1 contract (`contracts/draft/`); [Jev](#6-decision-layer-and-jev) public documentation as of 2026-10-08.
 - **Diagram:** [architecture.html](architecture.html) — components and layers, the turn and approval path, the proactive pipeline.
 - **Decisions:** [ADR 0023](../../adr/0023-leo-agent-core-layers.md) – [ADR 0032](../../adr/0032-leo-stream-protocol-v2.md), index in [§14](#14-architecture-decision-records).
@@ -163,7 +163,7 @@ Feature-first, as the target architecture §5 and CLAUDE.md require. Leo is a se
   - `infrastructure/` holds the LangGraph graph, the Valkey checkpointer and event log, and repositories.
   - `channels/` holds HTTP/SSE, tasks and subscriptions.
 
-  LangGraph is infrastructure: no domain rule depends on it ([ADR 0023](../../adr/0023-leo-agent-core-layers.md)). **Its boundary** ([ADR 0068](../../adr/0068-leo-agent-slice.md) AG-D14): LangGraph is the frame of a turn — the loop model ⇄ tools, the pause for approval and its resume, the state passed between nodes. Its ready-made savers, prebuilt agents, `ToolNode`, model clients and memory or store are not used; rights, the Action Gateway, sources, taint, model calls through the provider port, storage and deletion are Shosai's own, the saver over LangGraph's public interface included. A saver that outgrows one file or needs LangGraph's internals is a separate decision for the owner.
+  LangGraph is infrastructure: no domain rule depends on it ([ADR 0023](../../adr/0023-leo-agent-core-layers.md)). **Its boundary** ([ADR 0068](../../adr/0068-leo-agent-slice.md) AG-D14): LangGraph is the frame of a turn — the loop model ⇄ tools, the pause for approval and its resume, the state passed between nodes. Its ready-made savers, prebuilt agents, `ToolNode`, model clients and memory or store are not used; rights, the Action Gateway, sources, taint, model calls through the provider port, storage and deletion are Gorbusha's own, the saver over LangGraph's public interface included. A saver that outgrows one file or needs LangGraph's internals is a separate decision for the owner.
 - **import-linter.** The existing contracts already enforce slice independence. One new rule: `agent.domain`, `decisions.domain` and `memory.domain` import neither `langgraph` nor provider SDKs.
 
 ---
@@ -1001,7 +1001,7 @@ The full contract — turn body, refusals, page shapes — is in the [agent plan
 - `/v1/proactive/feed*`: `unused`, FM-5.
 - The old memory, personalization and proactive settings routes: replaced by `/v1/agent/*`.
 
-### 13.3 Cabinet (Shosai)
+### 13.3 Cabinet (Gorbusha)
 
 The new design already has the Leo panel:
 

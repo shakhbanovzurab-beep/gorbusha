@@ -1,8 +1,8 @@
 {
   "messagesRead": "{count, plural, =0 {لم تُقرأ أي رسالة} zero {لم تُقرأ أي رسالة} one {تمت قراءة رسالة واحدة} two {تمت قراءة رسالتين} few {تمت قراءة # رسائل} many {تمت قراءة # رسالة} other {تمت قراءة # رسالة}}",
   "coverage": {
-    "telegram": "لا يتيح Telegram لـ Shosai سوى الرسائل المكتوبة بعد انضمام البوت في {date}، لذلك يغطي هذا الملخص {range}.",
-    "slack": "لدى Shosai رسائل هذه القناة منذ {date}، تاريخ ربطها.",
+    "telegram": "لا يتيح Telegram لـ Gorbusha سوى الرسائل المكتوبة بعد انضمام البوت في {date}، لذلك يغطي هذا الملخص {range}.",
+    "slack": "لدى Gorbusha رسائل هذه القناة منذ {date}، تاريخ ربطها.",
     "truncated": "كان في الفترة أكثر من {limit, number} رسالة، وتمت قراءة آخر {limit, number} رسالة."
   },
   "sections": {

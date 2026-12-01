@@ -3,7 +3,7 @@
 A supplier or a store is an account with a team. A membership carries a job title; the
 title decides the permissions of the person in that account. Ownership is a separate
 flag: the head is normally the owner, but ownership can be transferred without changing
-the job title. The workspace role of the retained Shosai slices is derived here until
+the job title. The workspace role of the retained Gorbusha slices is derived here until
 G0.3 replaces the access policy.
 """
 

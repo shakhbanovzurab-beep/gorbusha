@@ -19,7 +19,7 @@
   "connected": "接続済み",
   "options": "{name} のオプション（接続済み）",
   "disconnect": "接続を解除",
-  "chooseFiles": "Shosai 用のファイルを選択",
+  "chooseFiles": "Gorbusha 用のファイルを選択",
   "reconnect": "再接続",
   "needsReconnect": "引き続き使うには再接続してください。",
   "reconnectBy": "{date} までに再接続してください",
@@ -27,7 +27,7 @@
     "refresh_refused": "アクセスの有効期限が切れました。引き続き使うには再接続してください。",
     "grant_revoked": "アカウントでアクセスが削除されました。引き続き使うには再接続してください。",
     "scope_missing": "一部の権限がありません。再接続してすべて許可してください。",
-    "admin_consent_required": "先に会社の管理者が Shosai を承認する必要があります。",
+    "admin_consent_required": "先に会社の管理者が Gorbusha を承認する必要があります。",
     "imap_disabled": "メールの設定で IMAP をオンにしてから、再接続してください。",
     "provider_subscription_required": "このメールサービスでは、有料のサブスクリプションがないと他のアプリを使えません。",
     "credentials_rejected": "パスワードまたはキーが受け付けられなくなりました。新しいものを入力してください。"
@@ -42,12 +42,12 @@
   },
   "empty": {
     "title": "接続できるアプリはまだありません",
-    "body": "Shosai のいずれかの機能でアプリを使えるようになると、ここに表示されます。"
+    "body": "Gorbusha のいずれかの機能でアプリを使えるようになると、ここに表示されます。"
   },
   "disconnectDialog": {
     "title": "{name} の接続を解除しますか？",
-    "body": "Leo と、{name} を使う Shosai のすべての機能が、すぐに使用を停止します。",
-    "remains": "アカウントには引き続き Shosai のアクセスが表示される場合があります。同じアカウントの他のアプリが使っているか、サービス側で取り消せないためです。アカウントのセキュリティ設定で削除できます。"
+    "body": "Leo と、{name} を使う Gorbusha のすべての機能が、すぐに使用を停止します。",
+    "remains": "アカウントには引き続き Gorbusha のアクセスが表示される場合があります。同じアカウントの他のアプリが使っているか、サービス側で取り消せないためです。アカウントのセキュリティ設定で削除できます。"
   },
   "credentials": {
     "title": "{name} を接続",
@@ -59,7 +59,7 @@
     "hint": {
       "password": "アカウントのセキュリティ設定でアプリ パスワードを作成し、ここに入力してください。メインのパスワードは不要です。",
       "api_key": "アプリの設定から API キーをコピーしてください。保存する前に確認されます。",
-      "webhook": "アプリのフック URL を貼り付けてください。Shosai がイベントを送信します。"
+      "webhook": "アプリのフック URL を貼り付けてください。Gorbusha がイベントを送信します。"
     }
   },
   "toasts": {
@@ -68,7 +68,7 @@
     "connectFailed": "{name} を接続できませんでした",
     "disconnected": "{name} の接続を解除しました",
     "disconnectFailed": "{name} の接続を解除できませんでした",
-    "filesChosen": "選択したファイルを Shosai が読めるようになりました",
+    "filesChosen": "選択したファイルを Gorbusha が読めるようになりました",
     "pickerFailed": "Google のファイル選択を開けませんでした"
   },
   "callback": {
@@ -90,7 +90,7 @@
   "flowErrors": {
     "authorization_expired": "ログインに時間がかかりすぎたか、すでに使用されています。もう一度接続してください。",
     "scope_missing": "すべての権限が許可されませんでした。もう一度試して、すべて許可してください。",
-    "admin_consent_required": "先に会社の管理者が Shosai を承認する必要があります。",
+    "admin_consent_required": "先に会社の管理者が Gorbusha を承認する必要があります。",
     "provider_unavailable": "サービスから応答がありませんでした。数分後にもう一度お試しください。",
     "not_offered": "このアプリは現在接続できません。",
     "imap_disabled": "メールの設定で IMAP をオンにしてから、もう一度お試しください。",

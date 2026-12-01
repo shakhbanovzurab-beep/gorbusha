@@ -18,7 +18,7 @@
       "mentions": "सिर्फ़ Leo के लिए मैसेज",
       "all": "हर मैसेज, सारांश के लिए"
     },
-    "notice": "{mode, select, all {Shosai इस चैट का हर मैसेज} other {Shosai Leo के लिए लिखे मैसेज}} {home, select, ru {रूस में} other {EU में}} {days, plural, one {# दिन} other {# दिन}} तक रखता है, उन लोगों के मैसेज भी जो Shosai इस्तेमाल नहीं करते। चैट में हर कोई देखता है कि Leo वहाँ है।",
+    "notice": "{mode, select, all {Gorbusha इस चैट का हर मैसेज} other {Gorbusha Leo के लिए लिखे मैसेज}} {home, select, ru {रूस में} other {EU में}} {days, plural, one {# दिन} other {# दिन}} तक रखता है, उन लोगों के मैसेज भी जो Gorbusha इस्तेमाल नहीं करते। चैट में हर कोई देखता है कि Leo वहाँ है।",
     "noticeRequired": "चैट कनेक्ट करने के लिए इसे स्वीकार करें।",
     "noticeRequiredChange": "बदलाव सेव करने के लिए इसे स्वीकार करें।"
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "Leo वे मैसेज देखता है जिनमें @{bot} का ज़िक्र हो या जो उसे जवाब दें। सारांश उपलब्ध नहीं हैं।",
     "allHint": "Leo हर मैसेज रखता है ताकि सारांश बना सके। आप Leo को ग्रुप का एडमिन बनाएंगे।",
     "adminExplained": "Telegram किसी ग्रुप का हर मैसेज सिर्फ़ उसके एडमिन को भेजता है। आप Leo के सभी एडमिन अधिकार बंद कर सकते हैं: उसे मैसेज फिर भी मिलते रहेंगे।",
-    "history": "Telegram Shosai को सिर्फ़ वे मैसेज देता है जो Leo के ग्रुप में आने के बाद लिखे गए।",
+    "history": "Telegram Gorbusha को सिर्फ़ वे मैसेज देता है जो Leo के ग्रुप में आने के बाद लिखे गए।",
     "getCode": "कोड पाएँ",
     "gettingCode": "कोड मिल रहा है…"
   },
@@ -69,8 +69,8 @@
       "connected": "Slack कनेक्ट हो गया",
       "denied": "Slack कनेक्ट नहीं हुआ",
       "error": "Slack कनेक्ट नहीं हो सका",
-      "back": "Shosai पर वापस जाएं",
-      "errorHint": "Shosai पर वापस जाएं और Slack फिर से कनेक्ट करें।"
+      "back": "Gorbusha पर वापस जाएं",
+      "errorHint": "Gorbusha पर वापस जाएं और Slack फिर से कनेक्ट करें।"
     },
     "channelsConnected": "{count, plural, =0 {अभी कोई चैनल कनेक्ट नहीं} one {# चैनल कनेक्ट है} other {# चैनल कनेक्ट हैं}}",
     "loadError": "आपके Slack वर्कस्पेस लोड नहीं हो सके",
@@ -92,7 +92,7 @@
     "bindingFor": "#{channel} के टास्क कहाँ जाएं",
     "mentionsHint": "Leo वे मैसेज देखता है जिनमें @{app} का ज़िक्र हो या जो उसे जवाब दें। सारांश उपलब्ध नहीं हैं।",
     "allHint": "Leo चैनल का हर मैसेज रखता है ताकि सारांश बना सके।",
-    "history": "Shosai के पास किसी चैनल के मैसेज उसे कनेक्ट करने के समय से होते हैं।",
+    "history": "Gorbusha के पास किसी चैनल के मैसेज उसे कनेक्ट करने के समय से होते हैं।",
     "connect": "{count, plural, one {# चैनल कनेक्ट करें} other {# चैनल कनेक्ट करें}}",
     "connected": "{count, plural, one {# चैनल कनेक्ट हुआ} other {# चैनल कनेक्ट हुए}}",
     "alreadyConnected": "पहले से कनेक्ट: {channels}।",

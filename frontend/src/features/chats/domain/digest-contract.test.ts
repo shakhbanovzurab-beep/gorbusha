@@ -4,7 +4,7 @@ import { digestItems, startsBeforeHistory } from "./digest-contract";
 import { displayCode } from "./telegram-contract";
 
 describe("digest rules", () => {
-  it("knows when a period starts before Shosai has the chat's messages", () => {
+  it("knows when a period starts before Gorbusha has the chat's messages", () => {
     const period = { from: "2026-10-15T00:00:00Z", to: "2026-10-22T00:00:00Z" };
     const coverage = (history_from: string) => ({ history_from, messages_read: 1, truncated: false });
     expect(startsBeforeHistory({ period, coverage: coverage("2026-10-18T09:00:00Z") })).toBe(true);

@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { Ban, CircleSlash, DoorOpen, PhoneOff, RefreshCw, Users, VideoOff, WifiOff } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import { ShosaiMark } from "@/components/shosai-mark";
+import { GorbushaMark } from "@/components/gorbusha-mark";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { useSession } from "@/features/identity/model/session-store";
@@ -37,7 +37,7 @@ export function RoomState({ icon: Icon, title, description, action }: RoomStateP
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="flex items-center px-4 py-3 sm:px-6">
-        <ShosaiMark className="h-6" />
+        <GorbushaMark className="h-6" />
       </header>
       <main className="flex flex-1 items-center justify-center px-4 pb-12">
         <Empty>

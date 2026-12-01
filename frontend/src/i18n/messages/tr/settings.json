@@ -118,7 +118,7 @@
       "openAgain": "Yeniden aç",
       "linkedAs": "Bağlanan hesap: <account></account>",
       "expired": "Bağlantının süresi doldu.",
-      "refused": "Bu Telegram hesabı başka bir Shosai hesabına bağlı. Önce oradaki bağlantıyı kaldırın.",
+      "refused": "Bu Telegram hesabı başka bir Gorbusha hesabına bağlı. Önce oradaki bağlantıyı kaldırın.",
       "startFailed": "Telegram bağlama işlemi başlatılamadı",
       "unlinkTitle": "Telegram bağlantısı kaldırılsın mı?",
       "unlinkBody": "Leo, Telegram’dan gelen mesajlarınıza artık yanıt vermez."
@@ -134,7 +134,7 @@
       "unlinkTitle": "“{space}” içindeki Slack bağlantısı kaldırılsın mı?",
       "unlinkBody": "Leo, “{space}” içindeki Slack’ten gelen mesajlarınıza artık yanıt vermez.",
       "notMeTitle": "Bu Slack hesabı sizin değil mi?",
-      "notMeBody": "Shosai, <space></space> içindeki <account></account> hesabını bir daha önermez ve Leo bu hesabın mesajlarına yanıt vermez.",
+      "notMeBody": "Gorbusha, <space></space> içindeki <account></account> hesabını bir daha önermez ve Leo bu hesabın mesajlarına yanıt vermez.",
       "notMeConfirm": "Ben değilim"
     }
   }

@@ -118,7 +118,7 @@
       "openAgain": "فتح مرة أخرى",
       "linkedAs": "تم الربط باسم <account></account>",
       "expired": "انتهت صلاحية الرابط.",
-      "refused": "حساب Telegram هذا مرتبط بحساب آخر في Shosai. يرجى إلغاء الربط هناك أولًا.",
+      "refused": "حساب Telegram هذا مرتبط بحساب آخر في Gorbusha. يرجى إلغاء الربط هناك أولًا.",
       "startFailed": "تعذر بدء ربط Telegram",
       "unlinkTitle": "إلغاء ربط Telegram؟",
       "unlinkBody": "سيتوقف Leo عن تنفيذ طلباتك من Telegram."
@@ -134,7 +134,7 @@
       "unlinkTitle": "إلغاء ربط Slack في «{space}»؟",
       "unlinkBody": "سيتوقف Leo عن تنفيذ طلباتك من Slack في «{space}».",
       "notMeTitle": "أليس هذا حسابك في Slack؟",
-      "notMeBody": "لن يقترح Shosai الحساب <account></account> في <space></space> مرة أخرى، ولن ينفذ Leo طلبات رسائله.",
+      "notMeBody": "لن يقترح Gorbusha الحساب <account></account> في <space></space> مرة أخرى، ولن ينفذ Leo طلبات رسائله.",
       "notMeConfirm": "ليس أنا"
     }
   }

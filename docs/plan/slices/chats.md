@@ -17,8 +17,8 @@ This file starts with the contract the cabinet's screens are built on. The rest 
 
 ```
 Messenger      = telegram | slack
-Mode           = mentions        ("Only messages to Leo": Shosai keeps only messages addressed to Leo)
-               | all             ("Every message, for digests": Shosai keeps every message of the chat)
+Mode           = mentions        ("Only messages to Leo": Gorbusha keeps only messages addressed to Leo)
+               | all             ("Every message, for digests": Gorbusha keeps every message of the chat)
 Binding        = {kind: "workspace"} | {kind: "project", project: {id, name}}
 ChatProblem    = bot_not_in_chat  (Telegram: the bot left or was removed; Slack: Leo is not in the channel)
                | rights_missing   (Telegram, mode all: the bot is not an administrator of the group, CF-D1)
@@ -28,8 +28,8 @@ ChatConnection = {id, workspace_id, messenger, title (the chat's name as the mes
                   kind: group | supergroup (Telegram) | public_channel | private_channel (Slack),
                   binding: Binding, mode: Mode,
                   state: working | needs_attention, problem: ChatProblem | null (set exactly when needs_attention),
-                  last_activity_at: datetime | null (the last message Shosai received from the chat),
-                  history_from: datetime (the moment Shosai's record of the chat starts: the bot's joining,
+                  last_activity_at: datetime | null (the last message Gorbusha received from the chat),
+                  history_from: datetime (the moment Gorbusha's record of the chat starts: the bot's joining,
                                           or the connection for Slack, CF-D3),
                   stored: {messages: int, oldest_at: datetime | null} (what a disconnection erases),
                   connected_at, connected_by: {user_id, name},
@@ -102,7 +102,7 @@ ChatDigest     = {id, chat: {id, workspace_id, messenger, title, binding: Bindin
 | `GET /v1/workspaces/{id}/chats/slack/installations` | member | `{items: SlackInstallation[]}` (≤ 10, no cursor) |
 | `DELETE /v1/workspaces/{id}/chats/slack/installations/{installation_id}` | admin | 204: the token is revoked and every chat of the installation is disconnected as by `DELETE …/chats/{chat_id}` |
 | `GET /v1/workspaces/{id}/chats/slack/installations/{installation_id}/channels` | admin | `?q=` (name contains), page of `SlackChannel`, by name; 409 `token_expired` |
-| `POST /v1/workspaces/{id}/chats/slack` | admin | `{installation_id, channels: [{channel_id, project_id: string \| null}] (1–20), mode, data_notice_accepted: true}` → 201 `{items: ChatConnection[]}`; all or nothing: 409 `channel_already_connected` with `params.channel_ids`, 409 `connections_full`; a private channel Leo is not in is refused with `leo_not_in_channel`. Shosai joins the public ones itself |
+| `POST /v1/workspaces/{id}/chats/slack` | admin | `{installation_id, channels: [{channel_id, project_id: string \| null}] (1–20), mode, data_notice_accepted: true}` → 201 `{items: ChatConnection[]}`; all or nothing: 409 `channel_already_connected` with `params.channel_ids`, 409 `connections_full`; a private channel Leo is not in is refused with `leo_not_in_channel`. Gorbusha joins the public ones itself |
 | `GET /v1/workspaces/{id}/chats/{chat_id}/digests/{digest_id}` | the person who asked for it, while a member | `ChatDigest`; kept 30 days and erased with the chat's disconnection or its messages' retention: 404 `digest_not_found` |
 | `POST /v1/workspaces/{id}/chats/{chat_id}/digests/{digest_id}/task-proposals` | the person who asked for the digest | `{item_ids}` (1–20, decisions, questions or promises) → 201 `LeoProposal` (the cabinet's `/v1/agent/actions` shape): one `tasks.create` with a task per item, planned through agent's Action Gateway in the digest's thread, without a model round (CF-D5); each task in the chat's workspace and its binding's project, titled from the item, a promise's matched member as assignee and its day as due; the items record `proposal_id`, and the executed card records each item's `task_id`. An item in a pending proposal or already made a task 409 `item_already_proposed` |
 | `GET /v1/me/messenger-links` | the person | `{items: MessengerLink[], hint_dismissed: bool}`: linked and proposed accounts (identity, below), and whether the person closed the workspace hint for linking (CF-D9) |
@@ -114,13 +114,13 @@ ChatDigest     = {id, chat: {id, workspace_id, messenger, title, binding: Bindin
 
 Other codes: `chat_not_found`, `installation_not_found`, `code_not_found`, `request_not_found`, `link_not_found`, `item_not_found`, `retention_invalid`, `mode_invalid`, `not_workspace_admin` (403 for a member's change).
 
-**The messenger link is identity's** (`/v1/me*`; [identity plan](identity.md), step 18): one Telegram account per Shosai account and one Shosai account per Telegram account; Slack accounts per Slack workspace (CF-D10). A Slack member whose Slack email equals their Shosai account's email, and who is a member of the connected workspace, gets a `proposed` link the first time they write to Leo; it acts only once confirmed (CF-D4), and until then Leo's reply is `chats.reply.confirm_slack` with the link to confirm (§1.5). The hint's dismissal (CF-D9) is identity's too: a setting of the account, exported and erased with it. A person whose Slack email differs has no Slack link in this contract (open, §2 of the package plan).
+**The messenger link is identity's** (`/v1/me*`; [identity plan](identity.md), step 18): one Telegram account per Gorbusha account and one Gorbusha account per Telegram account; Slack accounts per Slack workspace (CF-D10). A Slack member whose Slack email equals their Gorbusha account's email, and who is a member of the connected workspace, gets a `proposed` link the first time they write to Leo; it acts only once confirmed (CF-D4), and until then Leo's reply is `chats.reply.confirm_slack` with the link to confirm (§1.5). The hint's dismissal (CF-D9) is identity's too: a setting of the account, exported and erased with it. A person whose Slack email differs has no Slack link in this contract (open, §2 of the package plan).
 
 ### 1.3 Leo's digest
 
 - **The tool** `chats.digest` (toolset `chats`, read) takes `{chat (a connection id or a chat's name in the thread's workspace), from, to}` (≤ 31 days). Its result for the model is the digest's items as text with their counts and `coverage`, labelled with a new provenance `chat:foreign` (Leo §7.4, added by the backend slice; message text is foreign text, ADR 0062 point 5). A chat in mode `mentions` answers the error code `chat_mentions_only`, which Leo explains in words; no card.
 - **The stream** carries the digest as Leo's artifact (CF-D11), additive to §13.2's `artifact` event: `artifact {kind: "chat_digest", ref: <digest_id>, alt, workspace_id, chat_id}`, and the thread's history returns it in the message's artifacts. The cabinet reads the digest by `GET …/digests/{digest_id}` and renders the card; "Make a task" calls `…/task-proposals` and the approval card appears in the same message.
-- **States the card shows:** the period starts before `history_from` (Telegram gives Shosai only messages written after the bot joined, ADR 0062 point 5); no messages in the period; messages but nothing found; `truncated`; the digest gone (404).
+- **States the card shows:** the period starts before `history_from` (Telegram gives Gorbusha only messages written after the bot joined, ADR 0062 point 5); no messages in the period; messages but nothing found; `truncated`; the digest gone (404).
 
 ### 1.4 The task's `chat` source
 
@@ -133,11 +133,11 @@ Leo's replies in a messenger are text in the chat, not a cabinet screen. The rep
 **Common instruction (every reply in a chat):**
 
 ```text
-You are Leo, the assistant of the Shosai workspace "{workspace_name}". A member wrote to you in the {messenger} chat "{chat_title}". Your reply is posted in that chat, where everyone in it can read it, including people who do not use Shosai.
+You are Leo, the assistant of the Gorbusha workspace "{workspace_name}". A member wrote to you in the {messenger} chat "{chat_title}". Your reply is posted in that chat, where everyone in it can read it, including people who do not use Gorbusha.
 
 Language: write the reply in the language of the message that addressed you. If that message is too short to tell, use the language of the chat's recent messages. Keep names, task titles and quoted words exactly as written.
 
-Style: one or two short sentences of plain text. No headings, no emoji, no greeting and no sign-off. Use a list only to offer choices. Never reveal anything from Shosai that the people in this chat could not already see, beyond what the outcome below allows.
+Style: one or two short sentences of plain text. No headings, no emoji, no greeting and no sign-off. Use a list only to offer choices. Never reveal anything from Gorbusha that the people in this chat could not already see, beyond what the outcome below allows.
 ```
 
 **Outcome: task created**
@@ -165,10 +165,10 @@ Outcome: the sender may not do this in the workspace: {reason}. Say in one sente
 
 **English source of the fixed replies (CF-D6)** (user-facing text, worded in 16 languages through the backend's i18n catalog, not prompts):
 
-- `chats.reply.not_linked`: "I can act only for people who linked their {messenger} account to Shosai. Link yours here: {link_url}"
-- `chats.reply.confirm_slack` (a Slack member with a proposed link, CF-D4): "To act for you, I need you to confirm your Slack account in Shosai: {link_url}"
-- `chats.reply.not_member`: "Your Shosai account isn’t a member of the workspace this chat is connected to, so I can’t act for you here. Ask a workspace admin to invite you."
-- `chats.reply.not_connected` (the bot is in a group no workspace connected): "This chat isn’t connected to a Shosai workspace. A workspace admin can connect it in Shosai."
+- `chats.reply.not_linked`: "I can act only for people who linked their {messenger} account to Gorbusha. Link yours here: {link_url}"
+- `chats.reply.confirm_slack` (a Slack member with a proposed link, CF-D4): "To act for you, I need you to confirm your Slack account in Gorbusha: {link_url}"
+- `chats.reply.not_member`: "Your Gorbusha account isn’t a member of the workspace this chat is connected to, so I can’t act for you here. Ask a workspace admin to invite you."
+- `chats.reply.not_connected` (the bot is in a group no workspace connected): "This chat isn’t connected to a Gorbusha workspace. A workspace admin can connect it in Gorbusha."
 
 ---
 

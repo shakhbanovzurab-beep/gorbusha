@@ -21,7 +21,7 @@ function StepHeading({ number, title, hint }: Omit<StepProps, "children">) {
   );
 }
 
-/** Часть, которую добавляет Shosai: человек видит только её место в порядке. */
+/** Часть, которую добавляет Gorbusha: человек видит только её место в порядке. */
 export function PlacedStep(props: StepProps) {
   return (
     <li className="rounded-lg bg-muted/40 p-3">

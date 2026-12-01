@@ -19,7 +19,7 @@
   "connected": "Collegato",
   "options": "Opzioni per {name}, collegato",
   "disconnect": "Scollega",
-  "chooseFiles": "Scegli file per Shosai",
+  "chooseFiles": "Scegli file per Gorbusha",
   "reconnect": "Ricollega",
   "needsReconnect": "Ricollegala per continuare a usarla.",
   "reconnectBy": "Ricollegala entro il {date}",
@@ -27,7 +27,7 @@
     "refresh_refused": "L’accesso è scaduto. Ricollegala per continuare a usarla.",
     "grant_revoked": "L’accesso è stato rimosso dal tuo account. Ricollegala per continuare a usarla.",
     "scope_missing": "Mancano alcune autorizzazioni. Ricollegala e concedile tutte.",
-    "admin_consent_required": "Un amministratore della tua azienda deve prima approvare Shosai.",
+    "admin_consent_required": "Un amministratore della tua azienda deve prima approvare Gorbusha.",
     "imap_disabled": "Attiva IMAP nelle impostazioni della posta, poi ricollegala.",
     "provider_subscription_required": "Il tuo servizio di posta accetta altre app solo con un abbonamento a pagamento.",
     "credentials_rejected": "La password o la chiave non è più accettata. Inseriscine una nuova."
@@ -42,12 +42,12 @@
   },
   "empty": {
     "title": "Ancora nessuna app da collegare",
-    "body": "Le app compaiono qui quando una parte di Shosai può usarle."
+    "body": "Le app compaiono qui quando una parte di Gorbusha può usarle."
   },
   "disconnectDialog": {
     "title": "Scollegare {name}?",
-    "body": "Leo e tutto ciò che in Shosai usa {name} smettono subito di usarla.",
-    "remains": "Il tuo account potrebbe mostrare ancora l’accesso di Shosai: lo usano altre app dello stesso account, oppure il servizio non può revocarlo. Puoi rimuoverlo nelle impostazioni di sicurezza dell’account."
+    "body": "Leo e tutto ciò che in Gorbusha usa {name} smettono subito di usarla.",
+    "remains": "Il tuo account potrebbe mostrare ancora l’accesso di Gorbusha: lo usano altre app dello stesso account, oppure il servizio non può revocarlo. Puoi rimuoverlo nelle impostazioni di sicurezza dell’account."
   },
   "credentials": {
     "title": "Collega {name}",
@@ -59,7 +59,7 @@
     "hint": {
       "password": "Crea una password per app nelle impostazioni di sicurezza del tuo account e inseriscila qui. La password principale non serve.",
       "api_key": "Copia una chiave API dalle impostazioni dell’app. Viene verificata prima di essere salvata.",
-      "webhook": "Incolla l’URL dell’hook fornito dall’app. Shosai vi invierà gli eventi."
+      "webhook": "Incolla l’URL dell’hook fornito dall’app. Gorbusha vi invierà gli eventi."
     }
   },
   "toasts": {
@@ -68,7 +68,7 @@
     "connectFailed": "Impossibile collegare {name}",
     "disconnected": "{name} scollegato",
     "disconnectFailed": "Impossibile scollegare {name}",
-    "filesChosen": "Ora Shosai può leggere i file scelti",
+    "filesChosen": "Ora Gorbusha può leggere i file scelti",
     "pickerFailed": "Impossibile aprire il selettore di file di Google"
   },
   "callback": {
@@ -90,7 +90,7 @@
   "flowErrors": {
     "authorization_expired": "L’accesso ha richiesto troppo tempo o è già stato usato. Prova a collegarla di nuovo.",
     "scope_missing": "Non sono state concesse tutte le autorizzazioni. Riprova e concedile tutte.",
-    "admin_consent_required": "Un amministratore della tua azienda deve prima approvare Shosai.",
+    "admin_consent_required": "Un amministratore della tua azienda deve prima approvare Gorbusha.",
     "provider_unavailable": "Il servizio non ha risposto. Riprova tra qualche minuto.",
     "not_offered": "Questa app non può essere collegata ora.",
     "imap_disabled": "Attiva IMAP nelle impostazioni della posta, poi riprova.",

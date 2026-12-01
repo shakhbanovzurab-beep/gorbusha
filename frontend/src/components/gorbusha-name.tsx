@@ -10,7 +10,7 @@ const CAP_HEIGHT_EM = 0.7;
  * заглавные Bebas Neue занимают от 0,1em до 0,8em (по hhea- и по win-метрикам): надпись опущена на 0,05em, чтобы их
  * середина совпала с серединой строки. `name` — своё название вместо бренда приложения, например в панели.
  */
-export function ShosaiName({ capHeight, name = APP_CONFIG.name }: { capHeight: number; name?: string }) {
+export function GorbushaName({ capHeight, name = APP_CONFIG.name }: { capHeight: number; name?: string }) {
   return (
     <span
       className="font-(family-name:--font-wordmark) not-supports-[text-box:trim-both_cap_alphabetic]:relative not-supports-[text-box:trim-both_cap_alphabetic]:top-[0.05em] uppercase leading-none tracking-[0.05em] [text-box:trim-both_cap_alphabetic]"

@@ -14,12 +14,12 @@ install -d -m 755 -o root -g root "$shared"
 umask 077
 if [ ! -f "$ca_dir/internal-ca.key" ]; then
   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 \
-    -subj "/O=Shosai staging/CN=Shosai staging internal CA" \
+    -subj "/O=Gorbusha staging/CN=Gorbusha staging internal CA" \
     -keyout "$ca_dir/internal-ca.key" -out "$ca_dir/internal-ca.crt" 2>/dev/null
 fi
 if [ ! -f "$shared/pgbouncer.crt" ] || ! openssl x509 -checkend 2592000 -noout -in "$shared/pgbouncer.crt" >/dev/null; then
   openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
-    -subj "/O=Shosai staging/CN=pgbouncer" \
+    -subj "/O=Gorbusha staging/CN=pgbouncer" \
     -keyout "$ca_dir/pgbouncer.key" -out "$ca_dir/pgbouncer.csr" 2>/dev/null
   printf 'subjectAltName=DNS:pgbouncer-ru,DNS:pgbouncer-eu\nextendedKeyUsage=serverAuth\n' > "$ca_dir/pgbouncer.ext"
   openssl x509 -req -in "$ca_dir/pgbouncer.csr" -CA "$ca_dir/internal-ca.crt" -CAkey "$ca_dir/internal-ca.key" \

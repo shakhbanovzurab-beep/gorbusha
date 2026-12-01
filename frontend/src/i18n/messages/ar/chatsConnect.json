@@ -18,7 +18,7 @@
       "mentions": "الرسائل الموجهة إلى Leo فقط",
       "all": "كل رسالة، للملخصات"
     },
-    "notice": "{mode, select, all {يحفظ Shosai كل رسالة في هذه المحادثة} other {يحفظ Shosai الرسائل الموجهة إلى Leo}} {home, select, ru {في روسيا} other {في الاتحاد الأوروبي}} لمدة {days, plural, zero {# يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}، بما فيها رسائل أشخاص لا يستخدمون Shosai. يرى كل من في المحادثة أن Leo موجود فيها.",
+    "notice": "{mode, select, all {يحفظ Gorbusha كل رسالة في هذه المحادثة} other {يحفظ Gorbusha الرسائل الموجهة إلى Leo}} {home, select, ru {في روسيا} other {في الاتحاد الأوروبي}} لمدة {days, plural, zero {# يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}، بما فيها رسائل أشخاص لا يستخدمون Gorbusha. يرى كل من في المحادثة أن Leo موجود فيها.",
     "noticeRequired": "وافق على هذا لربط المحادثة.",
     "noticeRequiredChange": "يرجى الموافقة لحفظ التغيير."
   },
@@ -26,7 +26,7 @@
     "mentionsHint": "يرى Leo الرسائل التي تذكر ‎@{bot} أو تردّ عليه. الملخصات غير متاحة.",
     "allHint": "يحفظ Leo كل رسالة ليتمكن من إعداد الملخصات. ستجعل Leo مشرفًا في المجموعة.",
     "adminExplained": "يرسل Telegram كل رسائل المجموعة إلى مشرفيها فقط. يمكنك إيقاف كل صلاحيات الإشراف لدى Leo، ويظل يتلقى الرسائل.",
-    "history": "لا يعطي Telegram لـ Shosai إلا الرسائل المكتوبة بعد انضمام Leo إلى المجموعة.",
+    "history": "لا يعطي Telegram لـ Gorbusha إلا الرسائل المكتوبة بعد انضمام Leo إلى المجموعة.",
     "getCode": "الحصول على الرمز",
     "gettingCode": "جارٍ الحصول على الرمز…"
   },
@@ -69,8 +69,8 @@
       "connected": "رُبط Slack",
       "denied": "لم يُربط Slack",
       "error": "تعذّر ربط Slack",
-      "back": "العودة إلى Shosai",
-      "errorHint": "يرجى العودة إلى Shosai وربط Slack مرة أخرى."
+      "back": "العودة إلى Gorbusha",
+      "errorHint": "يرجى العودة إلى Gorbusha وربط Slack مرة أخرى."
     },
     "channelsConnected": "{count, plural, =0 {لا قنوات مربوطة بعد} zero {لا قنوات مربوطة بعد} one {قناة واحدة مربوطة} two {قناتان مربوطتان} few {# قنوات مربوطة} many {# قناة مربوطة} other {# قناة مربوطة}}",
     "loadError": "تعذّر تحميل مساحات عمل Slack الخاصة بك",
@@ -92,7 +92,7 @@
     "bindingFor": "إلى أين تذهب مهام ‎#{channel}",
     "mentionsHint": "يرى Leo الرسائل التي تذكر ‎@{app} أو تردّ عليه. الملخصات غير متاحة.",
     "allHint": "يحفظ Leo كل رسالة في القناة ليتمكن من إعداد الملخصات.",
-    "history": "يحصل Shosai على رسائل القناة منذ لحظة ربطها.",
+    "history": "يحصل Gorbusha على رسائل القناة منذ لحظة ربطها.",
     "connect": "{count, plural, zero {ربط القنوات} one {ربط قناة واحدة} two {ربط قناتين} few {ربط # قنوات} many {ربط # قناة} other {ربط # قناة}}",
     "connected": "{count, plural, zero {لم تُربط قنوات} one {رُبطت قناة واحدة} two {رُبطت قناتان} few {رُبطت # قنوات} many {رُبطت # قناة} other {رُبطت # قناة}}",
     "alreadyConnected": "مربوطة بالفعل: {channels}.",

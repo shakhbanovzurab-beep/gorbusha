@@ -118,7 +118,7 @@
       "openAgain": "Buka lagi",
       "linkedAs": "Ditautkan sebagai <account></account>",
       "expired": "Tautan sudah kedaluwarsa.",
-      "refused": "Akun Telegram ini sudah ditautkan ke akun Shosai lain. Putuskan tautannya di sana terlebih dahulu.",
+      "refused": "Akun Telegram ini sudah ditautkan ke akun Gorbusha lain. Putuskan tautannya di sana terlebih dahulu.",
       "startFailed": "Tidak dapat mulai menautkan Telegram",
       "unlinkTitle": "Putuskan tautan Telegram?",
       "unlinkBody": "Leo tidak akan lagi menindaklanjuti pesan Anda dari Telegram."
@@ -134,7 +134,7 @@
       "unlinkTitle": "Putuskan tautan Slack di “{space}”?",
       "unlinkBody": "Leo tidak akan lagi menindaklanjuti pesan Anda dari Slack di “{space}”.",
       "notMeTitle": "Bukan akun Slack Anda?",
-      "notMeBody": "Shosai tidak akan menyarankan <account></account> di <space></space> lagi, dan Leo tidak akan menindaklanjuti pesannya.",
+      "notMeBody": "Gorbusha tidak akan menyarankan <account></account> di <space></space> lagi, dan Leo tidak akan menindaklanjuti pesannya.",
       "notMeConfirm": "Bukan saya"
     }
   }

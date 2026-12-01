@@ -9,7 +9,7 @@
   "digest_not_found": "لم يعد هذا الملخص متاحًا.",
   "project_not_found": "لم يعد ذلك المشروع في مساحة العمل هذه.",
   "not_workspace_admin": "لا يغيّر محادثات مساحة العمل إلا مالكوها ومشرفوها.",
-  "data_notice_required": "وافق أولًا على طريقة حفظ Shosai لرسائل المحادثة.",
+  "data_notice_required": "وافق أولًا على طريقة حفظ Gorbusha لرسائل المحادثة.",
   "connections_full": "وصلت مساحة العمل هذه إلى أقصى عدد من المحادثات.",
   "rejoin_unsupported": "لا يستطيع Leo الانضمام بنفسه إلا إلى قناة Slack عامة.",
   "token_expired": "انتهى الوصول إلى Slack. اربط Slack مجددًا أولًا.",

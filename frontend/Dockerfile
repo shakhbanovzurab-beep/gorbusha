@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Образ edge Shosai: NGINX со статикой кабинета и конфигурацией edge (target architecture §4.2,
+# Образ edge Gorbusha: NGINX со статикой кабинета и конфигурацией edge (target architecture §4.2,
 # F4 шаг 2). Контекст сборки — корень репозитория: нужны frontend/ и deploy/staging/nginx/.
 #
 #   docker buildx build -f frontend/Dockerfile --secret id=cabinet_env,src=cabinet.env -t shosai-edge .
@@ -32,8 +32,8 @@ RUN mkdir /out \
 FROM ${NGINX_IMAGE} AS edge
 LABEL org.opencontainers.image.source="https://github.com/shakhbanovzurab-beep/shosai" \
       org.opencontainers.image.title="shosai-edge" \
-      org.opencontainers.image.description="Shosai edge: NGINX with the cabinet's static files" \
-      org.opencontainers.image.licenses="LicenseRef-Shosai-Commercial"
+      org.opencontainers.image.description="Gorbusha edge: NGINX with the cabinet's static files" \
+      org.opencontainers.image.licenses="LicenseRef-Gorbusha-Commercial"
 # Свой nginx.conf и шаблоны вместо примера образа; подстановка — в tmpfs /tmp при старте.
 RUN rm -f /etc/nginx/conf.d/default.conf
 COPY --link deploy/staging/nginx/nginx.conf /etc/nginx/nginx.conf

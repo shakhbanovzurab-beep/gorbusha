@@ -33,9 +33,9 @@
   "openRecording": "Openen",
   "opensInNewTab": "(opent in een nieuw tabblad)",
   "source": {
-    "shosai": "Shosai-ruimte",
+    "shosai": "Gorbusha-ruimte",
     "in_person": "Op locatie",
-    "recording": "Opgenomen in Shosai",
+    "recording": "Opgenomen in Gorbusha",
     "upload": "Geüploade opname"
   },
   "participants": "Deelnemers: {names}",

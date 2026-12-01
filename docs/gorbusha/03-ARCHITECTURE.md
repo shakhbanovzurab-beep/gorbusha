@@ -1,7 +1,7 @@
 # Gorbusha — target architecture
 
 - **Status:** target state for the backend. The product requirements come from the implemented frontend
-  ([01-FUNCTIONAL_MAP.md](01-FUNCTIONAL_MAP.md)); the reusable infrastructure comes from Shosai
+  ([01-FUNCTIONAL_MAP.md](01-FUNCTIONAL_MAP.md)); the reusable infrastructure comes from Gorbusha
   ([02-SHOSAI_RECONCILIATION.md](02-SHOSAI_RECONCILIATION.md)). Open points are in
   [06-DECISIONS.md](06-DECISIONS.md).
 - **Normative rule:** where this document and an implementation disagree, the implementation is wrong or this
@@ -107,7 +107,7 @@ read model; the retained collaboration slices sit beside the loop; `api_access` 
 | gr-19 | Public marketplace pages and SEO | out of scope |
 | gr-20 | Desktop/mobile native clients, live capture, voice translation | out of scope |
 
-**Out of scope for this target:** Shosai workspaces/projects/hubs/knowledge/memory UI/proactive/team chats/
+**Out of scope for this target:** Gorbusha workspaces/projects/hubs/knowledge/memory UI/proactive/team chats/
 MCP/releases/telemetry/public site/desktop clients. See [02-SHOSAI_RECONCILIATION.md](02-SHOSAI_RECONCILIATION.md) §3.16.
 
 ## 2. Non-functional targets
@@ -228,14 +228,14 @@ One image, one application, four roles:
 - `workers` — all queues; pool 5 per home;
 - `scheduler` — one process, enqueues only; pool 2.
 
-The `api` role may serve the messaging WS initially, because the WS load is small compared with Shosai's audio
+The `api` role may serve the messaging WS initially, because the WS load is small compared with Gorbusha's audio
 capture. Split it when concurrent sockets exceed 5 000 or when a deploy needs independent restarts.
 
 ## 5. Code layout and slices
 
 ```
 backend/src/gorbusha/
-  core/                 reusable infrastructure (from Shosai)
+  core/                 reusable infrastructure (from Gorbusha)
   features/
     identity/           person, auth, sessions, profile, consents, export/deletion
     accounts/           supplier/store accounts, memberships, invitations, permissions, plans
@@ -276,7 +276,7 @@ Each slice has: **scope**, **owns** (tables), **routes**, **depends on** (contra
 
 ### 5.3 Naming map
 
-| Gorbusha concept | Shosai name | Target |
+| Gorbusha concept | Gorbusha name | Target |
 |---|---|---|
 | person | user | `identity.users` |
 | account | organization/workspace | `accounts.accounts` |
@@ -629,7 +629,7 @@ Every row is derived. A rebuild from source is a supported operation.
 
 ### 7.7 Retained slices
 
-Reuse the Shosai tables with `account_id` instead of `org_id`, and remove the workspace/project/share columns:
+Reuse the Gorbusha tables with `account_id` instead of `org_id`, and remove the workspace/project/share columns:
 `files`, `tasks`, `meetings`, `notes`, `calendar`, `mail`, `support`, `billing`, `agent`, `studio`. The
 migration list is in [05-BACKEND_PLAN.md](05-BACKEND_PLAN.md) §6.
 
@@ -690,7 +690,7 @@ user_id, seq}`, `presence {account_id, online}`, `typing`, `error {code}`, `pong
 
 See [04-API_CONTRACTS.md](04-API_CONTRACTS.md) §6–§8. Headers are `X-Gorbusha-Event`,
 `X-Gorbusha-Delivery`, `X-Gorbusha-Signature`; the signature is `HMAC-SHA256(secret, "<t>.<body>")`. (The
-frontend docs currently say `X-Shosai-*`; the target renames them because there are no external consumers yet.)
+frontend docs currently say `X-Gorbusha-*`; the target renames them because there are no external consumers yet.)
 
 ### 8.6 File uploads
 
@@ -814,7 +814,7 @@ supports idempotency. Every task tolerates running twice.
 
 | Quantity | Value | Derivation |
 |---|---|---|
-| DAU | 10 000 | Shosai design point reused as the platform target |
+| DAU | 10 000 | Gorbusha design point reused as the platform target |
 | Supplier accounts | 500 | assumption |
 | Store accounts | 3 000 | assumption |
 | Supplier users / store users | 2 000 / 8 000 | assumption |

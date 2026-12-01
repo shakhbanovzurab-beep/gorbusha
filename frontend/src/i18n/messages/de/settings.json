@@ -118,7 +118,7 @@
       "openAgain": "Erneut öffnen",
       "linkedAs": "Verknüpft als <account></account>",
       "expired": "Der Link ist abgelaufen.",
-      "refused": "Dieses Telegram-Konto ist mit einem anderen Shosai-Konto verknüpft. Löse die Verknüpfung zuerst dort.",
+      "refused": "Dieses Telegram-Konto ist mit einem anderen Gorbusha-Konto verknüpft. Löse die Verknüpfung zuerst dort.",
       "startFailed": "Verknüpfung mit Telegram konnte nicht gestartet werden",
       "unlinkTitle": "Verknüpfung mit Telegram lösen?",
       "unlinkBody": "Leo reagiert dann nicht mehr auf deine Nachrichten aus Telegram."
@@ -134,7 +134,7 @@
       "unlinkTitle": "Verknüpfung mit Slack in „{space}“ lösen?",
       "unlinkBody": "Leo reagiert dann nicht mehr auf deine Nachrichten aus Slack in „{space}“.",
       "notMeTitle": "Nicht dein Slack-Konto?",
-      "notMeBody": "Shosai schlägt <account></account> in <space></space> nicht mehr vor, und Leo reagiert nicht auf seine Nachrichten.",
+      "notMeBody": "Gorbusha schlägt <account></account> in <space></space> nicht mehr vor, und Leo reagiert nicht auf seine Nachrichten.",
       "notMeConfirm": "Das bin ich nicht"
     }
   }

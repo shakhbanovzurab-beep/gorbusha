@@ -9,7 +9,7 @@
   "digest_not_found": "Este resumen ya no está disponible.",
   "project_not_found": "Ese proyecto ya no está en este espacio de trabajo.",
   "not_workspace_admin": "Solo los propietarios y administradores del espacio de trabajo pueden cambiar sus chats.",
-  "data_notice_required": "Primero acepta cómo Shosai guarda los mensajes del chat.",
+  "data_notice_required": "Primero acepta cómo Gorbusha guarda los mensajes del chat.",
   "connections_full": "Este espacio de trabajo ya tiene el máximo de chats posible.",
   "rejoin_unsupported": "Leo solo puede entrar por su cuenta a un canal público de Slack.",
   "token_expired": "El acceso a Slack terminó. Primero vuelve a conectar Slack.",

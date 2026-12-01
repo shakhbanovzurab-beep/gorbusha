@@ -36,7 +36,7 @@ export const freePromises = (digest: Pick<ChatDigest, "promises">) =>
 
 export type CoverageNote = { kind: "history"; from: string } | { kind: "truncated" };
 
-/** Оговорки: период начался до того, как у Shosai появились сообщения чата, или прочитаны не все. */
+/** Оговорки: период начался до того, как у Gorbusha появились сообщения чата, или прочитаны не все. */
 export function coverageNotes(digest: Pick<ChatDigest, "period" | "coverage">): CoverageNote[] {
   const notes: CoverageNote[] = [];
   if (startsBeforeHistory(digest)) notes.push({ kind: "history", from: digest.coverage.history_from });
@@ -50,6 +50,6 @@ export function digestContent(digest: ChatDigest): "no_messages" | "nothing_foun
   return digestItems(digest).length === 0 ? "nothing_found" : "items";
 }
 
-/** Начало охваченного периода: не раньше, чем у Shosai есть сообщения. */
+/** Начало охваченного периода: не раньше, чем у Gorbusha есть сообщения. */
 export const coveredFrom = (digest: Pick<ChatDigest, "period" | "coverage">) =>
   startsBeforeHistory(digest) ? digest.coverage.history_from : digest.period.from;
