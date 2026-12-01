@@ -4,7 +4,7 @@ import re
 from enum import StrEnum
 from typing import Final
 
-PHONE_PATTERN: Final = re.compile(r"^\+7\(\d{3}\)\d{3}-\d{2}-\d{2}$")
+PHONE_PATTERN: Final = re.compile(r"^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$")
 NATIONAL_DIGITS: Final = 10
 COUNTRY_CODE: Final = "7"
 
@@ -25,7 +25,7 @@ class PhoneError(ValueError):
 
 
 def normalize_phone(value: str) -> str:
-    """A Russian number in `+7(999)999-99-99` form, from 10 digits, 8… or +7…."""
+    """A Russian number in `+7 (999) 999-99-99` form, from 10 digits, 8… or +7…."""
     digits = re.sub(r"\D", "", value.strip())
     if not digits:
         raise PhoneError(PhoneProblem.REQUIRED)
@@ -37,4 +37,4 @@ def normalize_phone(value: str) -> str:
         raise PhoneError(PhoneProblem.INVALID)
     if len(set(national)) == 1:
         raise PhoneError(PhoneProblem.INVALID)
-    return f"+7({national[:3]}){national[3:6]}-{national[6:8]}-{national[8:]}"
+    return f"+7 ({national[:3]}) {national[3:6]}-{national[6:8]}-{national[8:]}"

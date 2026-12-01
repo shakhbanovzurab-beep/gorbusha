@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { cn } from "cn";
 import { Building2, Check, ChevronLeft, Store } from "lucide-react";
+import { IMaskInput } from "react-imask";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Input, inputClassName } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
@@ -27,7 +28,7 @@ import {
 import { type CountryCode, needsCrossBorderConsent } from "../domain/countries";
 import { isValidEmail } from "../domain/email";
 import { acceptablePassword } from "../domain/password-rules";
-import { formatPhone, isCompletePhone, PHONE_PLACEHOLDER } from "../domain/phone";
+import { isCompletePhone, PHONE_MASK } from "../domain/phone";
 import { portalHomeOf } from "../domain/portal-role";
 import { attempt, type Refusal } from "../model/outcome";
 import { loadPortalAccess } from "../model/portal-session";
@@ -401,18 +402,24 @@ export function RegisterScreen() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="registration-phone">{t("details.phone")}</Label>
-                <Input
+                <IMaskInput
                   id="registration-phone"
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
                   dir="ltr"
                   required
-                  maxLength={18}
+                  mask={PHONE_MASK}
+                  lazy={false}
+                  placeholderChar="_"
                   value={details.phone}
-                  onChange={(event) => setDetails({ ...details, phone: formatPhone(event.target.value) })}
-                  placeholder={PHONE_PLACEHOLDER}
-                  className="h-11"
+                  onAccept={(value, mask) =>
+                    setDetails({
+                      ...details,
+                      phone: mask.unmaskedValue ? value : "",
+                    })
+                  }
+                  className={cn(inputClassName, "h-11")}
                 />
               </div>
               <CountryField
