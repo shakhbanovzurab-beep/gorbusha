@@ -65,7 +65,7 @@
     "seconds": "{seconds}s"
   },
   "payment": {
-    "title": "Gorbusha subscription",
+    "title": "Business subscription",
     "description": "Pay the subscription to activate the company account. Access opens right after the payment.",
     "amount": "₽5,000 a month",
     "hint": "Payment through T-Bank. Test mode: no real money is charged.",
@@ -75,7 +75,9 @@
     "failed": "The payment didn’t go through. Try again.",
     "month": "per month",
     "includes": "Access right after payment",
-    "price": "₽5,000"
+    "price": "₽5,000",
+    "backToLogin": "Sign in to another account",
+    "newCompany": "Register a new company"
   },
   "paid": {
     "title": "Checking the payment",

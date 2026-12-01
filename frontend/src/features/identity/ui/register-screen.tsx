@@ -12,7 +12,7 @@ import { Input, inputClassName } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
-import { Link, useRouter, useSearchParams } from "@/lib/navigation";
+import { useRouter, useSearchParams } from "@/lib/navigation";
 
 import {
   type CompanyLookupAnswer,
@@ -31,7 +31,7 @@ import { isCompletePhone, PHONE_MASK } from "../domain/phone";
 import { portalHomeOf } from "../domain/portal-role";
 import { attempt, type Refusal } from "../model/outcome";
 import { loadPortalAccess } from "../model/portal-session";
-import { accessToken, signedIn } from "../model/session";
+import { accessToken, signedIn, signOut } from "../model/session";
 import { turnstileSiteKey } from "../model/turnstile-host";
 import { Captcha } from "./captcha";
 import { ConsentChecks } from "./consent-checks";
@@ -106,6 +106,7 @@ export function RegisterScreen() {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaRound, setCaptchaRound] = useState(0);
   const [pending, startTransition] = useTransition();
+  const [leaving, startLeaving] = useTransition();
   const resumed = useRef<boolean>(false);
 
   // Each step starts from the same place: the page returns to the top and the content enters from below.
@@ -277,6 +278,19 @@ export function RegisterScreen() {
   const title = titleOf(step, t);
   const description = descriptionOf(step, t);
   const payLabel = paymentLabel(pending, paymentUrl !== null, t);
+  const hasSession = accessToken() !== null;
+
+  const leave = (to: string) =>
+    startLeaving(async () => {
+      if (accessToken() !== null) {
+        try {
+          await signOut();
+        } catch {
+          // signOut clears the local session even when the server call is unreachable.
+        }
+      }
+      router.replace(to);
+    });
 
   return (
     <main className="relative min-h-dvh overflow-x-clip bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
@@ -607,6 +621,7 @@ export function RegisterScreen() {
                       {payLabel}
                       {pending ? null : <ArrowUpRight data-icon="inline-end" className="size-4 rtl:-scale-x-100" />}
                     </Button>
+                    <LeaveActions leaving={leaving} onLeave={leave} />
                   </div>
                 ) : null}
 
@@ -630,6 +645,7 @@ export function RegisterScreen() {
                         {t("paid.description")}
                       </p>
                     )}
+                    <LeaveActions leaving={leaving} onLeave={leave} />
                   </div>
                 ) : null}
               </div>
@@ -639,12 +655,19 @@ export function RegisterScreen() {
                   <ShieldCheck className="size-3.5" aria-hidden="true" />
                   {t("footer.secure")}
                 </span>
-                <span className="inline-flex flex-wrap items-center gap-x-2">
-                  <span>{t("login")}</span>
-                  <Link href="/app/login" className="font-medium text-foreground underline-offset-4 hover:underline">
-                    {t("loginAction")}
-                  </Link>
-                </span>
+                {hasSession ? null : (
+                  <span className="inline-flex flex-wrap items-center gap-x-2">
+                    <span>{t("login")}</span>
+                    <button
+                      type="button"
+                      disabled={leaving}
+                      onClick={() => leave("/app/login")}
+                      className="font-medium text-foreground underline-offset-4 hover:underline disabled:opacity-50"
+                    >
+                      {t("loginAction")}
+                    </button>
+                  </span>
+                )}
               </footer>
             </div>
           </div>
@@ -876,6 +899,33 @@ function CompanyChip({ company, t }: { company: CompanyLookupAnswer; t: Translat
         </p>
       </div>
       <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />
+    </div>
+  );
+}
+
+function LeaveActions({ leaving, onLeave }: { leaving: boolean; onLeave: (to: string) => void }) {
+  const t = useTranslations("identityRegister");
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
+      <button
+        type="button"
+        disabled={leaving}
+        onClick={() => onLeave("/app/login")}
+        className="font-medium text-foreground underline-offset-4 hover:underline disabled:opacity-50"
+      >
+        {t("payment.backToLogin")}
+      </button>
+      <span aria-hidden="true" className="text-border">
+        ·
+      </span>
+      <button
+        type="button"
+        disabled={leaving}
+        onClick={() => onLeave("/app/register")}
+        className="font-medium text-foreground underline-offset-4 hover:underline disabled:opacity-50"
+      >
+        {t("payment.newCompany")}
+      </button>
     </div>
   );
 }
