@@ -20,7 +20,10 @@
     "change": "Change the INN",
     "next": "That’s right, continue",
     "back": "Back",
-    "innInvalid": "Check the INN."
+    "innInvalid": "Check the INN.",
+    "legalEntity": "Legal entity",
+    "entrepreneur": "Sole trader",
+    "card": "Company card"
   },
   "fields": {
     "name": "Short name",
@@ -49,7 +52,8 @@
     "emailInvalid": "Check the email address.",
     "passwordTooShort": "The password needs at least 8 characters.",
     "phoneRequired": "Enter your phone number.",
-    "phoneInvalid": "Check the phone number."
+    "phoneInvalid": "Check the phone number.",
+    "consents": "Consents"
   },
   "code": {
     "title": "Confirm your email",
@@ -57,7 +61,8 @@
     "submit": "Confirm",
     "resend": "Send the code again",
     "resendIn": "Ask for a new code in {time}",
-    "back": "Change the details"
+    "back": "Change the details",
+    "seconds": "{seconds}s"
   },
   "payment": {
     "title": "Gorbusha subscription",
@@ -68,7 +73,10 @@
     "continue": "Continue payment",
     "paying": "Creating the payment…",
     "failed": "The payment didn’t go through. Try again.",
-    "backToLogin": "Sign in to another account"
+    "backToLogin": "Sign in to another account",
+    "month": "per month",
+    "includes": "Access right after payment",
+    "price": "₽5,000"
   },
   "paid": {
     "title": "Checking the payment",
@@ -85,5 +93,22 @@
   },
   "login": "Already have an account?",
   "loginAction": "Sign in",
-  "captcha": "Complete the “I’m not a robot” check."
+  "captcha": "Complete the “I’m not a robot” check.",
+  "brand": {
+    "name": "GORBUSHA",
+    "headline": "YOUR BUSINESS.",
+    "headlineAccent": "ON THE PLATFORM.",
+    "marquee": "Suppliers · Stores · One platform",
+    "established": "Est. 2026"
+  },
+  "steps": {
+    "role": "Role",
+    "company": "Company",
+    "details": "Contacts",
+    "code": "Email",
+    "payment": "Payment"
+  },
+  "footer": {
+    "secure": "Company details are verified by INN"
+  }
 }
