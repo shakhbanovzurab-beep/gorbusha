@@ -73,7 +73,6 @@
     "continue": "Continue payment",
     "paying": "Creating the payment…",
     "failed": "The payment didn’t go through. Try again.",
-    "backToLogin": "Sign in to another account",
     "month": "per month",
     "includes": "Access right after payment",
     "price": "₽5,000"

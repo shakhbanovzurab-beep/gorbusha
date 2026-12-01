@@ -607,13 +607,6 @@ export function RegisterScreen() {
                       {payLabel}
                       {pending ? null : <ArrowUpRight data-icon="inline-end" className="size-4 rtl:-scale-x-100" />}
                     </Button>
-                    <Button
-                      variant="link"
-                      className="mx-auto text-muted-foreground"
-                      onClick={() => router.replace("/app/login")}
-                    >
-                      {t("payment.backToLogin")}
-                    </Button>
                   </div>
                 ) : null}
 
