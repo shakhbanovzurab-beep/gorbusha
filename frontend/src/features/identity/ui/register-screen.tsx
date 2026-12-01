@@ -289,7 +289,9 @@ export function RegisterScreen() {
           // signOut clears the local session even when the server call is unreachable.
         }
       }
-      router.replace(to);
+      // A full navigation resets the registration wizard: the same route with new
+      // search params would otherwise keep the payment step mounted.
+      window.location.assign(to);
     });
 
   return (
