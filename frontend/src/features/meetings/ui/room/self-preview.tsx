@@ -15,7 +15,7 @@ export function SelfPreview({ media }: { media: LocalMedia }) {
   const t = useTranslations("meetingRoom");
   const showVideo = media.access === "ready" && media.camera;
   return (
-    <div className="relative aspect-video overflow-hidden rounded-[2rem] border border-border bg-black lg:aspect-auto lg:h-full">
+    <div className="relative aspect-video overflow-hidden rounded-[2rem] border border-border bg-black lg:aspect-auto lg:h-[26rem]">
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.07)_1px,transparent_1px)] bg-size-[48px_48px] opacity-10"

@@ -44,7 +44,7 @@ function JoinPanel({ flow, named, onNamed, onName, onEnter }: JoinPanelProps) {
     );
   const { room } = flow.joined;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 lg:h-full">
       <div className="flex flex-col gap-3">
         <p className="inline-flex items-center gap-2 font-medium text-[10px] text-muted-foreground uppercase tracking-[0.28em]">
           <span className="size-1.5 rounded-full bg-foreground" />
@@ -66,7 +66,7 @@ function JoinPanel({ flow, named, onNamed, onName, onEnter }: JoinPanelProps) {
       ) : null}
       <Button
         size="lg"
-        className="h-12 w-full rounded-full text-sm"
+        className="mt-auto h-12 w-full rounded-full text-sm"
         disabled={flow.step === "entering"}
         onClick={onEnter}
       >
@@ -109,7 +109,7 @@ export function JoinScreen({ flow, media, onName, onEnter }: JoinScreenProps) {
           <SelfPreview media={media} />
           <section
             aria-labelledby="join-title"
-            className="flex flex-col rounded-[2rem] border border-border bg-card/80 p-6 shadow-sm backdrop-blur sm:p-8 lg:h-full"
+            className="flex flex-col rounded-[2rem] border border-border bg-card/80 p-6 shadow-sm backdrop-blur sm:p-8 lg:h-[26rem]"
           >
             <JoinPanel flow={flow} named={named} onNamed={setNamed} onName={onName} onEnter={onEnter} />
           </section>
