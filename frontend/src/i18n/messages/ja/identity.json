@@ -21,7 +21,9 @@
     "registrationClosed": "登録は終了しました。アクセスは管理者が付与します。",
     "demoTitle": "デモアクセス",
     "demoFill": "入力",
-    "passwordRequired": "パスワードを入力してください。"
+    "passwordRequired": "パスワードを入力してください。",
+    "noAccount": "No account yet?",
+    "register": "Register a company"
   },
   "code": {
     "title": "メールを確認してください",
@@ -76,7 +78,17 @@
     "sign_in_unavailable": "現在、一時的にログインできません。数秒後にもう一度お試しください。",
     "too_many_codes": "このメールアドレスに送信したコードが多すぎます。後でもう一度お試しください。",
     "unknown": "問題が発生しました。しばらくしてからもう一度お試しください。",
-    "requestId": "サポート用のリクエスト ID：{id}"
+    "requestId": "サポート用のリクエスト ID：{id}",
+    "inn_invalid": "Check the INN: 10 digits with a valid checksum.",
+    "company_not_found": "No company with this INN is in the registry.",
+    "company_inactive": "The company is liquidated or suspended, so it can’t register.",
+    "company_not_legal": "This is a sole trader’s INN. Only legal entities can register.",
+    "company_incomplete": "The registry lacks company details. Write to support.",
+    "company_lookup_unavailable": "The INN lookup is briefly unavailable. Try again in a few seconds.",
+    "account_kind_invalid": "Choose a role: supplier or store.",
+    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
+    "account_already_active": "The account is already paid and active.",
+    "payment_not_found": "The invoice wasn’t found. Start the registration again."
   },
   "captcha": {
     "label": "セキュリティ確認",

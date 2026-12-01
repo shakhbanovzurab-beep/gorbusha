@@ -9,7 +9,7 @@ its code mailed in the same transaction; Valkey learns only the route to that ro
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from ipaddress import ip_address
-from typing import Final
+from typing import Final, Protocol
 from uuid import UUID
 
 from gorbusha.core.db.transactions import HomeTransactions
@@ -20,8 +20,16 @@ from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
+from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.application import registration_errors as errors
 from gorbusha.features.identity.application.routing import route_of, route_registration
+from gorbusha.features.identity.domain.company import (
+    CompanyError,
+    CompanyFacts,
+    InvalidInnError,
+    check_company,
+    normalize_inn,
+)
 from gorbusha.features.identity.domain.directory import email_hmac
 from gorbusha.features.identity.domain.emails import (
     InvalidEmailError,
@@ -48,15 +56,28 @@ from gorbusha.features.identity.domain.registration import (
 from gorbusha.features.identity.emails.registration_attempt import REGISTRATION_ATTEMPT_KEY
 from gorbusha.features.identity.emails.registration_code import REGISTRATION_CODE_KEY
 from gorbusha.features.identity.infrastructure.captcha import Captcha
+from gorbusha.features.identity.infrastructure.dadata import (
+    DadataNotFoundError,
+    DadataUnavailableError,
+)
 from gorbusha.features.identity.infrastructure.directory import Directory
 from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
 from gorbusha.features.identity.infrastructure.records import PendingRegistration
 from gorbusha.features.identity.infrastructure.registration_routes import RegistrationRoutes
+from gorbusha.features.workspaces.contracts import AccountKind
 
 # Не больше трёх регистраций одного адреса в час: защита чужого ящика от потока писем.
 PER_ADDRESS: Final = RateLimit("identity.register_address", 3, timedelta(hours=1), 3)
 # Владельцу занятого адреса предупреждение не шлём, если вход в аккаунт закрыт навсегда.
 SILENT_STATES: Final = frozenset({DirectoryState.BANNED})
+
+
+class CompanyLookup(Protocol):
+    """The registry lookup a registration uses to resolve the company behind an INN."""
+
+    async def lookup(self, inn: str) -> CompanyFacts:
+        """The legal entity or its registry refusal."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +103,9 @@ class RegistrationForm:
     email: str
     password: str
     full_name: str
+    account_kind: str
+    inn: str
+    phone: str
     country: str
     language: str
     consents: RegistrationConsents
@@ -110,6 +134,8 @@ class RegistrationServices:
     captcha: Captcha
     limiter: RateLimiter
     directory_key: bytes
+    company: CompanyLookup | None
+    ports: PortDirectory
 
 
 class Registration:
@@ -124,6 +150,12 @@ class Registration:
         if not await services.captcha.passed(form.captcha_token, client.address):
             raise errors.captcha_failed()
         email, home, language = _checked(form)
+        try:
+            company = await lookup_company(services.company, form.inn)
+        except DadataNotFoundError as error:
+            raise errors.invalid("company_not_found") from error
+        except DadataUnavailableError as error:
+            raise errors.company_unavailable() from error
         address_hmac = email_hmac(services.directory_key, email)
         decision = await services.limiter.check(PER_ADDRESS, address_hmac.hex())
         if not decision.allowed:
@@ -147,7 +179,11 @@ class Registration:
                 PendingRegistration(
                     id=registration_id, email=email.value, email_hmac=address_hmac,
                     password_hash=password_hash, full_name=form.full_name.strip(),
-                    country=form.country, language=language,
+                    account_kind=form.account_kind, inn=company.inn,
+                    company_name=company.name, legal_name=company.legal_name,
+                    kpp=company.kpp, ogrn=company.ogrn,
+                    company_address=company.address, company_city=company.city,
+                    company_phone=form.phone.strip(), country=form.country, language=language,
                     timezone=browser_timezone(form.timezone),
                     consent_cross_border=form.consents.cross_border,
                     consent_marketing=form.consents.marketing, consent_ip=client.ip,
@@ -201,6 +237,19 @@ class Registration:
             )  # fmt: skip
 
 
+async def lookup_company(lookup: CompanyLookup | None, inn: str) -> CompanyFacts:
+    if lookup is None:
+        raise errors.company_unavailable()
+    try:
+        company = await lookup.lookup(normalize_inn(inn))
+        check_company(company)
+    except CompanyError as error:
+        raise errors.invalid(error.problem.value) from error
+    except InvalidInnError as error:
+        raise errors.invalid("inn_invalid") from error
+    return company
+
+
 def _checked(form: RegistrationForm) -> tuple[NormalizedEmail, Home, str]:
     try:
         email = normalize_email(form.email)
@@ -211,6 +260,10 @@ def _checked(form: RegistrationForm) -> tuple[NormalizedEmail, Home, str]:
         raise errors.invalid("invalid_country") from error
     if is_disposable(email):
         raise errors.disposable_domain()
+    try:
+        AccountKind(form.account_kind)
+    except ValueError as error:
+        raise errors.invalid("account_kind_invalid") from error
     problem = new_password_problem(form.password)
     if problem is not None:
         raise errors.invalid(problem.value)

@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Annotated, Final
 
-from pydantic import AfterValidator, BeforeValidator, Field, SecretStr
+from pydantic import AfterValidator, BeforeValidator, Field, HttpUrl, SecretStr
 from pydantic_settings import NoDecode
 
 from gorbusha.core.config.gate import GateViolation
@@ -111,6 +111,12 @@ class IdentitySettings(SettingsSection):
     # Перенос аккаунта между домами закрыт, пока юридическая проверка (§22) не пройдена;
     # владелец открывает его, когда юрист ответил.
     identity_transfers_allowed: bool = False
+    # DaData: подсказки по ИНН на регистрации. Ключи только на сервере; без них поиск закрыт.
+    dadata_api_key: SecretStr | None = None
+    dadata_secret_key: SecretStr | None = None
+    dadata_base_url: HttpUrl = HttpUrl(
+        "https://suggestions.dadata.ru/suggestions/api/4_1/rs/findById/party"
+    )
     # Единственный администратор (ADR 0049): логин и bcrypt-хэш пароля; без них админка закрыта.
     identity_admin_username: Annotated[
         str | None, Field(min_length=1, max_length=MAX_ADMIN_USERNAME_LENGTH)
@@ -145,6 +151,8 @@ def identity_secrets_safe(settings: Settings) -> Iterator[GateViolation]:
             "IDENTITY_ADMIN_PASSWORD_HASH",
             "без логина и хэша пароля администратора админка закрыта",
         )
+    if identity.dadata_api_key is None or identity.dadata_secret_key is None:
+        yield GateViolation("DADATA_API_KEY", "без DaData регистрация не проверит ИНН компании")
     if identity.identity_password_hash_rounds < PRODUCTION_HASH_ROUNDS:
         yield GateViolation(
             "IDENTITY_PASSWORD_HASH_ROUNDS",

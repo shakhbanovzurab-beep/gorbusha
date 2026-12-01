@@ -21,7 +21,9 @@
     "registrationClosed": "Sign-up is closed. An administrator grants access.",
     "demoTitle": "Demo access",
     "demoFill": "Use",
-    "passwordRequired": "Enter your password."
+    "passwordRequired": "Enter your password.",
+    "noAccount": "No account yet?",
+    "register": "Register a company"
   },
   "code": {
     "title": "Check your email",
@@ -76,7 +78,17 @@
     "sign_in_unavailable": "Sign-in is briefly unavailable. Try again in a few seconds.",
     "too_many_codes": "Too many codes were sent to this email. Try again later.",
     "unknown": "Something went wrong. Try again in a moment.",
-    "requestId": "Request ID for support: {id}"
+    "requestId": "Request ID for support: {id}",
+    "inn_invalid": "Check the INN: 10 digits with a valid checksum.",
+    "company_not_found": "No company with this INN is in the registry.",
+    "company_inactive": "The company is liquidated or suspended, so it can’t register.",
+    "company_not_legal": "This is a sole trader’s INN. Only legal entities can register.",
+    "company_incomplete": "The registry lacks company details. Write to support.",
+    "company_lookup_unavailable": "The INN lookup is briefly unavailable. Try again in a few seconds.",
+    "account_kind_invalid": "Choose a role: supplier or store.",
+    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
+    "account_already_active": "The account is already paid and active.",
+    "payment_not_found": "The invoice wasn’t found. Start the registration again."
   },
   "captcha": {
     "label": "Security check",

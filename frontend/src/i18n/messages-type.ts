@@ -17,6 +17,7 @@ import type identity from "./messages/en/identity.json";
 import type identityDesktop from "./messages/en/identityDesktop.json";
 import type identityPoster from "./messages/en/identityPoster.json";
 import type identityRecovery from "./messages/en/identityRecovery.json";
+import type identityRegister from "./messages/en/identityRegister.json";
 import type identityRegistration from "./messages/en/identityRegistration.json";
 import type kanban from "./messages/en/kanban.json";
 import type kanbanApi from "./messages/en/kanbanApi.json";
@@ -106,6 +107,7 @@ export type Messages = {
   identityDesktop: typeof identityDesktop;
   identityPoster: typeof identityPoster;
   identityRecovery: typeof identityRecovery;
+  identityRegister: typeof identityRegister;
   identityRegistration: typeof identityRegistration;
   kanban: typeof kanban;
   kanbanApi: typeof kanbanApi;

@@ -21,7 +21,9 @@
     "registrationClosed": "가입은 닫혔습니다. 접근 권한은 관리자가 부여합니다.",
     "demoTitle": "데모 접근",
     "demoFill": "입력",
-    "passwordRequired": "비밀번호를 입력하세요."
+    "passwordRequired": "비밀번호를 입력하세요.",
+    "noAccount": "No account yet?",
+    "register": "Register a company"
   },
   "code": {
     "title": "이메일을 확인하세요",
@@ -76,7 +78,17 @@
     "sign_in_unavailable": "지금은 잠시 로그인할 수 없어요. 몇 초 후 다시 시도하세요.",
     "too_many_codes": "이 이메일로 코드를 너무 많이 보냈어요. 나중에 다시 시도하세요.",
     "unknown": "문제가 생겼어요. 잠시 후 다시 시도하세요.",
-    "requestId": "고객 지원용 요청 ID: {id}"
+    "requestId": "고객 지원용 요청 ID: {id}",
+    "inn_invalid": "Check the INN: 10 digits with a valid checksum.",
+    "company_not_found": "No company with this INN is in the registry.",
+    "company_inactive": "The company is liquidated or suspended, so it can’t register.",
+    "company_not_legal": "This is a sole trader’s INN. Only legal entities can register.",
+    "company_incomplete": "The registry lacks company details. Write to support.",
+    "company_lookup_unavailable": "The INN lookup is briefly unavailable. Try again in a few seconds.",
+    "account_kind_invalid": "Choose a role: supplier or store.",
+    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
+    "account_already_active": "The account is already paid and active.",
+    "payment_not_found": "The invoice wasn’t found. Start the registration again."
   },
   "captcha": {
     "label": "보안 확인",

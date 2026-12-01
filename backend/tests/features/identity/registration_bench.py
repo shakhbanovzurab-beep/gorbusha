@@ -50,6 +50,7 @@ from gorbusha.features.identity.channels.http.passwords import build_password_ro
 from gorbusha.features.identity.channels.http.registration import build_registration_router
 from gorbusha.features.identity.channels.http.sessions import SessionRoutes, build_session_router
 from gorbusha.features.identity.contracts import ADMIN_GATE, AUTHENTICATOR, IDENTITY_EVENTS
+from gorbusha.features.identity.domain.company import CompanyFacts
 from gorbusha.features.identity.domain.social import Provider
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
 from gorbusha.features.identity.infrastructure.captcha import Captcha, CaptchaOff
@@ -61,8 +62,22 @@ from gorbusha.features.identity.infrastructure.registration_routes import Regist
 from gorbusha.features.identity.infrastructure.sign_in_failures import SignInFailures
 from gorbusha.features.identity.infrastructure.social.base import SocialProvider
 from gorbusha.features.identity.infrastructure.token_codec import TokenCodec
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER
+from gorbusha.features.workspaces.application.registration_accounts import (
+    RegistrationAccountsService,
+)
+from gorbusha.features.workspaces.contracts import (
+    ACCOUNT_READER,
+    REGISTRATION_ACCOUNTS,
+    AccountKind,
+    CompanyDetails,
+    CreatedAccount,
+)
+from gorbusha.features.workspaces.contracts.events import (
+    MemberJoined,
+    WorkspaceCreated,
+)
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
+from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.email.bench import mail_bench
 from tests.features.identity.admin_bench import admin_access, admin_routers
 from tests.features.identity.passwordless_bench import (
@@ -81,6 +96,29 @@ SAMPLE_WORDS = "correct horse battery"
 UNUSED_SMTP_PORT = 9
 # Адрес клиента по умолчанию у ASGITransport httpx.
 DEFAULT_CLIENT = ("127.0.0.1", 123)
+# Действующий ИНН ПАО Сбербанк: контрольная сумма сходится.
+SAMPLE_INN = "7707083893"
+
+
+class StubCompanyLookup:
+    """DaData's answer for the sample INN, without the network."""
+
+    async def lookup(self, inn: str) -> CompanyFacts:
+        """The sample legal entity, whatever the INN (the domain checks it first)."""
+        return CompanyFacts(
+            name="ПАО Сбербанк",
+            legal_name="Публичное акционерное общество «Сбербанк России»",
+            inn=inn,
+            kpp="773601001",
+            ogrn="1027700132195",
+            address="г Москва, ул Вавилова, д 19",
+            city="Москва",
+            phone="",
+            email="",
+            contact_name="Греф Герман Оскарович",
+            status="ACTIVE",
+            legal=True,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,6 +132,34 @@ class RegistrationBench:
     codec: TokenCodec
     markers: AccountMarkers
     app: FastAPI
+
+
+class NoopRegistrationAccounts:
+    """A registration without workspaces tables; identity's tests only need the port."""
+
+    async def create(
+        self,
+        session: object,
+        user_id: UUID,
+        account_id: UUID,
+        kind: AccountKind,
+        company: CompanyDetails,
+    ) -> CreatedAccount:
+        del session, user_id, kind, company
+        return CreatedAccount(account_id, "company")
+
+    async def provision(
+        self,
+        home: Home,
+        account: CreatedAccount,
+        user_id: UUID,
+        name: str,
+        kind: AccountKind,
+    ) -> None:
+        del home, account, user_id, name, kind
+
+    async def activate(self, home: Home, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
+        del home, user_id, account_id, plan_id
 
 
 class EuUnreachable:
@@ -120,6 +186,10 @@ class BenchOptions:
     # Метрики и трейсы приложения стенда: тест приватности читает их; по умолчанию — свои, немые.
     telemetry: HttpTelemetry | None = None
     client: tuple[str, int] = DEFAULT_CLIENT
+    # Реестр не настроен или не отвечает: поиск по ИНН отвечает 503.
+    company_unavailable: bool = False
+    # Заводить ли настоящий аккаунт: тестам входа и профиля он не нужен.
+    create_account: bool = False
 
 
 @asynccontextmanager
@@ -143,6 +213,9 @@ async def registration_bench(
     kv_metrics = KeyValueMetrics(registry)
     limiter = RateLimiter(valkey, kv_metrics)
     hasher = PasswordHasher(TEST_ROUNDS, workers=2)
+    outbox = EventOutbox(EventTypes([*IDENTITY_EVENTS, WorkspaceCreated, MemberJoined]))
+    company = None if chosen.company_unavailable else StubCompanyLookup()
+    ports = PortDirectory()
     services = RegistrationServices(
         transactions=transactions,
         directory=Directory(directory_access, RedisCache(cache, CacheMetrics(registry))),
@@ -152,8 +225,9 @@ async def registration_bench(
         captcha=captcha or CaptchaOff(),
         limiter=limiter,
         directory_key=DIRECTORY_KEY,
+        company=company,
+        ports=ports,
     )
-    outbox = EventOutbox(EventTypes(list(IDENTITY_EVENTS)))
     codec = TokenCodec(SIGNING_KEYS)
     sessions = Sessions(
         transactions, services.directory, codec,
@@ -161,12 +235,17 @@ async def registration_bench(
     )  # fmt: skip
     markers = AccountMarkers(valkey)
     admin = await admin_access(valkey, hasher, limiter)
-    ports = PortDirectory()
+    accounts = (
+        RegistrationAccountsService(transactions, outbox, WorkspaceAuditLog(), ports)
+        if chosen.create_account
+        else NoopRegistrationAccounts()
+    )
     ports.install(
         [
             AUTHENTICATOR.bind(TokenAuthenticator(codec, services.directory, markers)),
             ADMIN_GATE.bind(admin),
             ACCOUNT_READER.bind(AccountDirectory()),
+            REGISTRATION_ACCOUNTS.bind(accounts),
         ]
     )
     sign_in = SignIn(
@@ -188,12 +267,20 @@ async def registration_bench(
     routers = [
         build_me_router(profiles, AccountCards(transactions, ports), ports),
         build_registration_router(
-            Registration(services), Verification(services, outbox, sessions), limiter, COOKIES
+            Registration(services),
+            Verification(services, outbox, sessions),
+            limiter,
+            COOKIES,
+            company,
         ),
         build_session_router(
             SessionRoutes(
-                sign_in=sign_in, sessions=sessions, me=NativeMe(transactions, ports, profiles),
-                ports=ports, limiter=limiter, cookies=COOKIES,
+                sign_in=sign_in,
+                sessions=sessions,
+                me=NativeMe(transactions, ports, profiles),
+                ports=ports,
+                limiter=limiter,
+                cookies=COOKIES,
             )
         ),
         build_password_router(passwords, ports, limiter, COOKIES),
@@ -203,17 +290,21 @@ async def registration_bench(
         build_devices_router(Devices(transactions, markers, outbox), ports),
         build_export_router(Exports(transactions, chosen.objects), ports, limiter),
         *admin_routers(
-            transactions, (services.directory, DIRECTORY_KEY), (markers, outbox),
+            transactions,
+            (services.directory, DIRECTORY_KEY),
+            (markers, outbox),
             (admin, limiter, ports),
         ),
         build_deletion_router(
             Deletions(transactions, markers, outbox, mail.port), ports, limiter, COOKIES
         ),
         *passwordless_routers(
-            transactions, valkey, (services.directory, sessions),
+            transactions,
+            valkey,
+            (services.directory, sessions),
             (chosen.providers, captcha or CaptchaOff(), mail.port),
         ),
-    ]  # fmt: skip
+    ]
     app = build_http_app(WebSettings.model_validate({}), telemetry, routers)
     transport = httpx.ASGITransport(app=app, client=chosen.client)
     try:
@@ -246,6 +337,9 @@ def form(email: str, country: str = "RU", password: str | None = None) -> dict[s
         "email": email,
         "password": password or SAMPLE_WORDS,
         "full_name": "Anna Petrova",
+        "account_kind": "supplier",
+        "inn": SAMPLE_INN,
+        "phone": "+7 999 000-00-00",
         "country": country,
         "language": "ru",
         "consents": {"personal_data": True, "cross_border": True, "marketing": False},

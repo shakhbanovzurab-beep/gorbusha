@@ -131,6 +131,10 @@ class PendingRegistration(ModelBase):
         CheckConstraint(
             "timezone IS NULL OR length(timezone) BETWEEN 1 AND 64", name="timezone_length"
         ),
+        CheckConstraint("account_kind IN ('supplier', 'store')", name="account_kind_known"),
+        CheckConstraint("length(inn) = 0 OR length(inn) = 10", name="inn_length"),
+        CheckConstraint("length(company_name) <= 60", name="company_name_length"),
+        CheckConstraint("length(legal_name) <= 200", name="legal_name_length"),
         Index("ix_pending_registrations_expires", "expires_at"),
     )
 
@@ -139,6 +143,15 @@ class PendingRegistration(ModelBase):
     email_hmac: Mapped[bytes] = mapped_column(LargeBinary)
     password_hash: Mapped[str] = mapped_column(Text)
     full_name: Mapped[str] = mapped_column(Text)
+    account_kind: Mapped[str] = mapped_column(Text, server_default="supplier")
+    inn: Mapped[str] = mapped_column(Text, server_default="")
+    company_name: Mapped[str] = mapped_column(Text, server_default="")
+    legal_name: Mapped[str] = mapped_column(Text, server_default="")
+    kpp: Mapped[str] = mapped_column(Text, server_default="")
+    ogrn: Mapped[str] = mapped_column(Text, server_default="")
+    company_address: Mapped[str] = mapped_column(Text, server_default="")
+    company_city: Mapped[str] = mapped_column(Text, server_default="")
+    company_phone: Mapped[str] = mapped_column(Text, server_default="")
     country: Mapped[str] = mapped_column(Text)
     language: Mapped[str] = mapped_column(Text)
     # Пояс браузера, из которого человек зарегистрировался; неизвестный не хранится.

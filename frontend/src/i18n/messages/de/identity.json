@@ -21,7 +21,9 @@
     "registrationClosed": "Die Registrierung ist geschlossen. Zugang vergibt die Administration.",
     "demoTitle": "Demo-Zugänge",
     "demoFill": "Einsetzen",
-    "passwordRequired": "Passwort eingeben."
+    "passwordRequired": "Passwort eingeben.",
+    "noAccount": "No account yet?",
+    "register": "Register a company"
   },
   "code": {
     "title": "Prüfe deine E-Mails",
@@ -76,7 +78,17 @@
     "sign_in_unavailable": "Die Anmeldung ist kurz nicht verfügbar. Versuche es in ein paar Sekunden erneut.",
     "too_many_codes": "An diese E-Mail-Adresse wurden zu viele Codes gesendet. Versuche es später erneut.",
     "unknown": "Etwas ist schiefgelaufen. Versuche es gleich erneut.",
-    "requestId": "Anfrage-ID für den Support: {id}"
+    "requestId": "Anfrage-ID für den Support: {id}",
+    "inn_invalid": "Check the INN: 10 digits with a valid checksum.",
+    "company_not_found": "No company with this INN is in the registry.",
+    "company_inactive": "The company is liquidated or suspended, so it can’t register.",
+    "company_not_legal": "This is a sole trader’s INN. Only legal entities can register.",
+    "company_incomplete": "The registry lacks company details. Write to support.",
+    "company_lookup_unavailable": "The INN lookup is briefly unavailable. Try again in a few seconds.",
+    "account_kind_invalid": "Choose a role: supplier or store.",
+    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
+    "account_already_active": "The account is already paid and active.",
+    "payment_not_found": "The invoice wasn’t found. Start the registration again."
   },
   "captcha": {
     "label": "Sicherheitsprüfung",

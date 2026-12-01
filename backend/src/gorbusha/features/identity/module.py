@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Final
 
+import httpx
 from fastapi import APIRouter
 
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
@@ -53,6 +54,7 @@ from gorbusha.features.identity.export_wiring import export_parts
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
 from gorbusha.features.identity.infrastructure.captcha import open_captcha
 from gorbusha.features.identity.infrastructure.consents import ConsentJournal
+from gorbusha.features.identity.infrastructure.dadata import DadataClient
 from gorbusha.features.identity.infrastructure.deletion_records import DELETION_MODELS
 from gorbusha.features.identity.infrastructure.desktop_codes import DesktopCodes
 from gorbusha.features.identity.infrastructure.directory import Directory
@@ -69,7 +71,7 @@ from gorbusha.features.identity.objectives import IDENTITY_MONITORS, SIGN_IN_OBJ
 from gorbusha.features.identity.settings import IdentitySettings, identity_secrets_safe
 from gorbusha.features.identity.social_wiring import social_routers
 from gorbusha.features.identity.transfer_wiring import transfer_parts
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER, REGISTRATION_ACCOUNTS
 
 # Страница кабинета, на которую ведёт ссылка сброса пароля (SM-7).
 RESET_PAGE: Final = "/app/reset"
@@ -102,6 +104,21 @@ EMAIL_TEMPLATES: Final = (REGISTRATION_CODE, REGISTRATION_ATTEMPT, RESET_LINK_MA
 
 
 @asynccontextmanager
+async def _dadata_client(settings: IdentitySettings) -> AsyncIterator[DadataClient | None]:
+    """Open the registry client when both keys are configured; close it with the process."""
+    if settings.dadata_api_key is None or settings.dadata_secret_key is None:
+        yield None
+        return
+    async with httpx.AsyncClient() as http:
+        yield DadataClient(
+            http,
+            settings.dadata_api_key,
+            settings.dadata_secret_key,
+            str(settings.dadata_base_url),
+        )
+
+
+@asynccontextmanager
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Open the password pool and the captcha; build the routes, the sweeps and the ports."""
     settings = services.settings.features.get(IdentitySettings)
@@ -120,11 +137,13 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         async with (
             open_captcha(settings.identity_turnstile_secret_key) as captcha,
             social_routers(services, settings, directory, sessions, (cookies, captcha)) as social,
+            _dadata_client(settings) as company_lookup,
         ):
             registration_services = RegistrationServices(
                 transactions=services.transactions, directory=directory, routes=routes,
                 hasher=hasher, email=services.email, captcha=captcha,
                 limiter=services.rate_limiter, directory_key=directory_key,
+                company=company_lookup, ports=services.ports,
             )  # fmt: skip
             sign_in = SignIn(
                 SignInServices(
@@ -154,6 +173,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                         Verification(registration_services, services.outbox, sessions),
                         services.rate_limiter,
                         cookies,
+                        company_lookup,
                     ),
                     *_account_routers(
                         services,
@@ -250,5 +270,5 @@ IDENTITY: Final = FeatureModule(
     agent_tools=ACCOUNT_TOOLS,
     objectives=SIGN_IN_OBJECTIVES,
     monitors=IDENTITY_MONITORS,
-    requires=(ACCOUNT_READER,),
+    requires=(ACCOUNT_READER, REGISTRATION_ACCOUNTS),
 )

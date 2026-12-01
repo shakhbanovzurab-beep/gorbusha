@@ -25,6 +25,7 @@ export const NAMESPACES = [
   "identityPoster",
   "identityRecovery",
   "identityRegistration",
+  "identityRegister",
   "kanban",
   "kanbanApi",
   "kanbanBoards",

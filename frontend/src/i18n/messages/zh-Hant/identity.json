@@ -21,7 +21,9 @@
     "registrationClosed": "註冊已關閉。存取權限由管理員授予。",
     "demoTitle": "示範存取",
     "demoFill": "填入",
-    "passwordRequired": "請輸入密碼。"
+    "passwordRequired": "請輸入密碼。",
+    "noAccount": "No account yet?",
+    "register": "Register a company"
   },
   "code": {
     "title": "請查看你的電子郵件",
@@ -76,7 +78,17 @@
     "sign_in_unavailable": "暫時無法登入。請過幾秒再試一次。",
     "too_many_codes": "寄到這個電子郵件的驗證碼過多。請稍後再試。",
     "unknown": "發生錯誤。請稍後再試一次。",
-    "requestId": "提供給支援的請求 ID：{id}"
+    "requestId": "提供給支援的請求 ID：{id}",
+    "inn_invalid": "Check the INN: 10 digits with a valid checksum.",
+    "company_not_found": "No company with this INN is in the registry.",
+    "company_inactive": "The company is liquidated or suspended, so it can’t register.",
+    "company_not_legal": "This is a sole trader’s INN. Only legal entities can register.",
+    "company_incomplete": "The registry lacks company details. Write to support.",
+    "company_lookup_unavailable": "The INN lookup is briefly unavailable. Try again in a few seconds.",
+    "account_kind_invalid": "Choose a role: supplier or store.",
+    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
+    "account_already_active": "The account is already paid and active.",
+    "payment_not_found": "The invoice wasn’t found. Start the registration again."
   },
   "captcha": {
     "label": "安全驗證",

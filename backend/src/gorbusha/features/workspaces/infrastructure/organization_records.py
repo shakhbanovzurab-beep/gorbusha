@@ -62,6 +62,9 @@ class Organization(ModelBase):
         CheckConstraint(f"kind IN ({KINDS})", name="kind_known"),
         CheckConstraint(f"status IN ({STATUSES})", name="status_known"),
         CheckConstraint("length(legal_name) BETWEEN 0 AND 200", name="legal_name_length"),
+        CheckConstraint("length(inn) = 0 OR length(inn) = 10", name="inn_length"),
+        CheckConstraint("length(kpp) = 0 OR length(kpp) = 9", name="kpp_length"),
+        CheckConstraint("length(ogrn) = 0 OR length(ogrn) IN (13, 15)", name="ogrn_length"),
         CheckConstraint("length(city) <= 120", name="city_length"),
         CheckConstraint("length(address) <= 300", name="address_length"),
         CheckConstraint("length(contact_name) <= 120", name="contact_name_length"),
@@ -98,6 +101,9 @@ class Organization(ModelBase):
     kind: Mapped[str] = mapped_column(Text, server_default="supplier")
     status: Mapped[str] = mapped_column(Text, server_default="active")
     legal_name: Mapped[str] = mapped_column(Text, server_default="")
+    inn: Mapped[str] = mapped_column(Text, server_default="")
+    kpp: Mapped[str] = mapped_column(Text, server_default="")
+    ogrn: Mapped[str] = mapped_column(Text, server_default="")
     city: Mapped[str] = mapped_column(Text, server_default="")
     address: Mapped[str] = mapped_column(Text, server_default="")
     contact_name: Mapped[str] = mapped_column(Text, server_default="")

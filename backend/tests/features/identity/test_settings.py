@@ -11,6 +11,8 @@ LONG = "s" * 40
 IDENTITY = {
     "IDENTITY_TOKEN_KEYS": f"k2:{LONG}, d:{'d' * 40}",
     "IDENTITY_DIRECTORY_HMAC_KEY": "h" * 40,
+    "DADATA_API_KEY": "dadata-api-key",
+    "DADATA_SECRET_KEY": "dadata-secret-key",
 }
 
 
@@ -60,6 +62,8 @@ def test_production_refuses_development_keys_cheap_hashing_and_no_admin() -> Non
         IDENTITY_TOKEN_KEYS=f"dev:{LONG}",
         IDENTITY_DIRECTORY_HMAC_KEY="dev-" + "h" * 40,
         IDENTITY_PASSWORD_HASH_ROUNDS="10",
+        DADATA_API_KEY="dadata-api-key",
+        DADATA_SECRET_KEY="dadata-secret-key",
     )
     del environ["IDENTITY_ADMIN_USERNAME"]
 

@@ -21,7 +21,9 @@
     "registrationClosed": "Đăng ký đã đóng. Quản trị viên cấp quyền truy cập.",
     "demoTitle": "Truy cập thử nghiệm",
     "demoFill": "Dùng",
-    "passwordRequired": "Nhập mật khẩu."
+    "passwordRequired": "Nhập mật khẩu.",
+    "noAccount": "No account yet?",
+    "register": "Register a company"
   },
   "code": {
     "title": "Kiểm tra email của bạn",
@@ -76,7 +78,17 @@
     "sign_in_unavailable": "Tạm thời chưa thể đăng nhập. Hãy thử lại sau vài giây.",
     "too_many_codes": "Đã gửi quá nhiều mã đến email này. Hãy thử lại sau.",
     "unknown": "Đã xảy ra sự cố. Hãy thử lại sau giây lát.",
-    "requestId": "Mã yêu cầu để gửi Hỗ trợ: {id}"
+    "requestId": "Mã yêu cầu để gửi Hỗ trợ: {id}",
+    "inn_invalid": "Check the INN: 10 digits with a valid checksum.",
+    "company_not_found": "No company with this INN is in the registry.",
+    "company_inactive": "The company is liquidated or suspended, so it can’t register.",
+    "company_not_legal": "This is a sole trader’s INN. Only legal entities can register.",
+    "company_incomplete": "The registry lacks company details. Write to support.",
+    "company_lookup_unavailable": "The INN lookup is briefly unavailable. Try again in a few seconds.",
+    "account_kind_invalid": "Choose a role: supplier or store.",
+    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
+    "account_already_active": "The account is already paid and active.",
+    "payment_not_found": "The invoice wasn’t found. Start the registration again."
   },
   "captcha": {
     "label": "Kiểm tra bảo mật",

@@ -124,7 +124,15 @@ export function PasswordLoginPanel({ next }: { next: string | null }) {
         </Link>
       </form>
 
-      <p className="mt-4 text-balance text-center text-muted-foreground text-xs">{t("signIn.registrationClosed")}</p>
+      <p className="mt-4 text-balance text-center text-muted-foreground text-sm">
+        {t("signIn.noAccount")}{" "}
+        <Link
+          href="/app/register"
+          className="rounded font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {t("signIn.register")}
+        </Link>
+      </p>
 
       {import.meta.env.DEV ? (
         <details className="mt-4 rounded-lg border bg-muted/30 p-3 text-xs">

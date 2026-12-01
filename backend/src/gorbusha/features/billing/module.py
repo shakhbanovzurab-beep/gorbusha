@@ -8,8 +8,11 @@ usage and sales inquiries; step 7 Leo's plan and usage tools and the inv-4 monit
 Payments join in later steps.
 """
 
+import ssl
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+
+import httpx
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
@@ -22,7 +25,12 @@ from gorbusha.features.billing.application.minutes import MinutesMeter
 from gorbusha.features.billing.application.native_me import BillingMe
 from gorbusha.features.billing.application.people_views import PeopleViews
 from gorbusha.features.billing.application.promo_codes import PromoCodes
+from gorbusha.features.billing.application.registration_payments import (
+    PaymentWiring,
+    RegistrationPayments,
+)
 from gorbusha.features.billing.application.sales import SalesInquiries
+from gorbusha.features.billing.application.subscription_ledger import SubscriptionLedger
 from gorbusha.features.billing.application.tokens import TokenSettlement, TokenStanding
 from gorbusha.features.billing.channels.agent_tools import BILLING_TOOLS, billing_tools
 from gorbusha.features.billing.channels.http.admin_plans import build_admin_plans_router
@@ -30,6 +38,9 @@ from gorbusha.features.billing.channels.http.admin_promo_codes import (
     build_admin_promo_codes_router,
 )
 from gorbusha.features.billing.channels.http.plans import build_plans_router
+from gorbusha.features.billing.channels.http.registration_payments import (
+    build_registration_payments_router,
+)
 from gorbusha.features.billing.channels.http.usage import build_usage_router
 from gorbusha.features.billing.contracts import (
     COMMERCE_FACTS,
@@ -52,6 +63,7 @@ from gorbusha.features.billing.infrastructure.minutes_records import (
     UsageEventRecord,
 )
 from gorbusha.features.billing.infrastructure.payment_metrics import PaymentMetrics
+from gorbusha.features.billing.infrastructure.payment_records import PaymentRecord
 from gorbusha.features.billing.infrastructure.plan_holders import SubscriptionHolders
 from gorbusha.features.billing.infrastructure.plan_records import TariffRecord
 from gorbusha.features.billing.infrastructure.promo_records import (
@@ -63,11 +75,13 @@ from gorbusha.features.billing.infrastructure.subscription_records import (
     SubscriptionRecord,
     SubscriptionSegmentRecord,
 )
+from gorbusha.features.billing.infrastructure.tbank import TbankClient
 from gorbusha.features.billing.infrastructure.token_records import (
     CreditLedgerRecord,
     TokenUsageRecord,
 )
 from gorbusha.features.billing.objectives import BILLING_MONITORS
+from gorbusha.features.billing.settings import BillingSettings, billing_payments_configured
 from gorbusha.features.identity.contracts import ME_CONTRIBUTIONS
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, SEAT_ALLOWANCE
 
@@ -90,32 +104,65 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         services.transactions, (SubscriptionHolders(services.transactions), cache)
     )
     codes = PromoCodes(services.transactions, business=business)
-    yield FeatureParts(
-        http_routers=(
-            build_admin_plans_router(catalogue, services.ports),
-            build_admin_promo_codes_router(codes, services.ports),
-            build_plans_router(views, inquiries, services.ports, services.rate_limiter),
-            build_usage_router(views, services.ports),
-        ),
-        provides=(
-            SEAT_ALLOWANCE.bind(AccountSeats()),
-            ENTITLEMENTS.bind(snapshots),
-            ME_CONTRIBUTIONS.bind(BillingMe(snapshots, meter, business=business)),
-            MINUTES_ALLOWANCE.bind(meter),
-            USAGE_TOMBSTONES.bind(meter),
-            TOKEN_ALLOWANCE.bind(standing),
-            COMMERCE_FACTS.bind(CommerceFactsReader(catalogue, codes)),
-            ACCOUNT_DATA_HANDLERS.bind(BillingAccountData(services.transactions)),
-        ),
-        cost_settlements=(TokenSettlement(snapshots, business),),
-        agent_tools=billing_tools(views, standing),
-    )
+    settings = services.settings.features.get(BillingSettings)
+    ledger = SubscriptionLedger(services.outbox, cache)
+    async with _tbank_client(settings) as provider:
+        payments = RegistrationPayments(
+            PaymentWiring(
+                transactions=services.transactions,
+                ports=services.ports,
+                outbox=services.outbox,
+                ledger=ledger,
+                settings=settings,
+                provider=provider,
+            )
+        )
+        yield FeatureParts(
+            http_routers=(
+                build_admin_plans_router(catalogue, services.ports),
+                build_admin_promo_codes_router(codes, services.ports),
+                build_plans_router(views, inquiries, services.ports, services.rate_limiter),
+                build_usage_router(views, services.ports),
+                build_registration_payments_router(payments, services.ports, services.rate_limiter),
+            ),
+            provides=(
+                SEAT_ALLOWANCE.bind(AccountSeats()),
+                ENTITLEMENTS.bind(snapshots),
+                ME_CONTRIBUTIONS.bind(BillingMe(snapshots, meter, business=business)),
+                MINUTES_ALLOWANCE.bind(meter),
+                USAGE_TOMBSTONES.bind(meter),
+                TOKEN_ALLOWANCE.bind(standing),
+                COMMERCE_FACTS.bind(CommerceFactsReader(catalogue, codes)),
+                ACCOUNT_DATA_HANDLERS.bind(BillingAccountData(services.transactions)),
+            ),
+            cost_settlements=(TokenSettlement(snapshots, business),),
+            agent_tools=billing_tools(views, standing),
+        )
+
+
+@asynccontextmanager
+async def _tbank_client(settings: BillingSettings) -> AsyncIterator[TbankClient | None]:
+    """Open the acquirer client when the terminal is configured; close it with the process."""
+    if settings.billing_tbank_terminal_key is None or settings.billing_tbank_password is None:
+        yield None
+        return
+    # T-Bank подписан Russian Trusted Sub CA: берём системное хранилище образа, а не certifi.
+    context = ssl.create_default_context()
+    async with httpx.AsyncClient(verify=context) as http:
+        yield TbankClient(
+            http,
+            settings.billing_tbank_terminal_key,
+            settings.billing_tbank_password.get_secret_value(),
+            str(settings.billing_tbank_api_url),
+        )
 
 
 BILLING = FeatureModule(
     name="billing",
     build=build,
     requires=(ACCOUNT_READER,),
+    production_checks=(billing_payments_configured,),
+    settings=(BillingSettings,),
     account_data=(ACCOUNT_DATA,),
     monitors=BILLING_MONITORS,
     agent_tools=BILLING_TOOLS,
@@ -130,6 +177,7 @@ BILLING = FeatureModule(
         TokenUsageRecord,
         CreditLedgerRecord,
         SalesInquiryRecord,
+        PaymentRecord,
     ),
     events=(
         PaymentSucceeded,

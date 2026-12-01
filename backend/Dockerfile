@@ -37,6 +37,11 @@ LABEL org.opencontainers.image.source="https://github.com/shakhbanovzurab-beep/s
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
+# Т-Банк (и тестовый, и боевой) подписан Russian Trusted Sub CA Минцифры: без корневого
+# сертификата в хранилище образа Init падает на проверке TLS.
+COPY --link certs/russian_trusted_root_ca.crt certs/russian_trusted_sub_ca.crt \
+    /usr/local/share/ca-certificates/
+RUN update-ca-certificates
 RUN groupadd --system --gid 1001 gorbusha \
     && useradd --system --uid 1001 --gid 1001 --no-create-home --shell /usr/sbin/nologin gorbusha
 COPY --link --from=build --chown=1001:1001 /app/.venv /app/.venv

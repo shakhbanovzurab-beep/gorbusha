@@ -42,6 +42,7 @@ def test_ports_are_single_and_named_for_the_slice() -> None:
     assert {key.name for key in keys} == {
         "workspaces.access_policy",
         "workspaces.account_access",
+        "workspaces.account_moderation",
         "workspaces.account_reader",
         "workspaces.public_account_reader",
         "workspaces.store_directory_reader",
@@ -50,6 +51,7 @@ def test_ports_are_single_and_named_for_the_slice() -> None:
         "workspaces.audit_log",
         "workspaces.seat_allowance",
         "workspaces.knowledge_transfer",
+        "workspaces.registration_accounts",
     }
     assert all(key.cardinality is Cardinality.ONE for key in keys)
 

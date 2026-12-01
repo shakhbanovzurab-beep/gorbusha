@@ -27,6 +27,7 @@ from gorbusha.features.billing.infrastructure.minutes_records import (
     FreePlanDeviceRecord,
     UsageEventRecord,
 )
+from gorbusha.features.billing.infrastructure.payment_records import PaymentRecord
 from gorbusha.features.billing.infrastructure.sales_records import SalesInquiryRecord
 from gorbusha.features.billing.infrastructure.subscription_records import (
     SubscriptionRecord,
@@ -49,7 +50,12 @@ MODELS: Final = (
     SalesInquiryRecord,
 )
 ACCOUNT_DATA: Final = AccountDataSpec(
-    OWNER, tuple(TableCoverage(model.__tablename__, Treatment.ERASE) for model in MODELS)
+    OWNER,
+    (
+        *(TableCoverage(model.__tablename__, Treatment.ERASE) for model in MODELS),
+        # Платёжные строки остаются по закону (402-ФЗ), человек обезличивается.
+        TableCoverage("payment_transactions", Treatment.KEEP_BY_LAW),
+    ),
 )
 TABLES: Final = tuple(model.metadata.tables[model.__tablename__] for model in MODELS)
 DEVICES: Final = FreePlanDeviceRecord.__tablename__
@@ -61,6 +67,8 @@ EXPORTED: Final = tuple(
     else rows
     for rows in ROWS
 )  # fmt: skip
+# Платёжные строки живут в домашнем доме эквайринга (EU), даже когда аккаунт — в другом.
+PAYMENTS: Final = whole_rows(PaymentRecord.metadata.tables[PaymentRecord.__tablename__], key="id")
 
 
 class BillingAccountData:
@@ -75,11 +83,16 @@ class BillingAccountData:
         return OWNER
 
     async def export(self, account: AccountRef) -> AsyncIterator[ExportFile]:
-        """One JSON Lines file per table."""
+        """One JSON Lines file per table; payments come from the acquirer's home."""
         scope = TenancyScope(account.home, account.user_id)
         for rows in EXPORTED:
             lines = person_lines(self._transactions, scope, rows, account.user_id)
             yield ExportFile(f"{rows.table.name}.jsonl", lines)
+        paid_in = TenancyScope(Home.EU, account.user_id)
+        yield ExportFile(
+            f"{PAYMENTS.table.name}.jsonl",
+            person_lines(self._transactions, paid_in, PAYMENTS, account.user_id),
+        )
 
     async def erase(self, account: AccountRef) -> None:
         """Delete the subscription and its queue in the person's home."""

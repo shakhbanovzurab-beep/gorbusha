@@ -58,6 +58,26 @@ export function findI18nProblems(): { problems: string[]; messageCount: number; 
     return rules;
   };
 
+  // Регистрация компании и её ошибки выпускаются только по-русски (решение владельца, 2026-12-01).
+  // Остальные каталоги держат английскую форму ключей для гейта и не проверяются на перевод.
+  const RUSSIAN_ONLY_PROBLEMS = new Set([
+    "inn_invalid",
+    "company_not_found",
+    "company_inactive",
+    "company_not_legal",
+    "company_incomplete",
+    "company_lookup_unavailable",
+    "account_kind_invalid",
+    "payments_unavailable",
+    "account_already_active",
+    "payment_not_found",
+  ]);
+  const russianOnly = (namespace: string, key: string) =>
+    namespace === "identityRegister" ||
+    key === "identity.signIn.noAccount" ||
+    key === "identity.signIn.register" ||
+    (key.startsWith("identity.problems.") && RUSSIAN_ONLY_PROBLEMS.has(key.slice("identity.problems.".length)));
+
   let messageCount = 0;
   for (const language of LANGUAGE_CODES) {
     const catalogs = readLanguage(MESSAGES, language);
@@ -74,6 +94,7 @@ export function findI18nProblems(): { problems: string[]; messageCount: number; 
       for (const [key, message] of catalog.messages) {
         const original = source?.messages.get(key);
         if (original === undefined) continue;
+        if (language !== "ru" && language !== DEFAULT_LANGUAGE && russianOnly(namespace, key)) continue;
         messageCount += 1;
         for (const problem of checkMessage(original, message, rules)) report(`${at(catalog.path)} ${key}`, problem);
       }

@@ -21,7 +21,9 @@
     "registrationClosed": "Registratie is gesloten. Toegang wordt verleend door een beheerder.",
     "demoTitle": "Demo-toegang",
     "demoFill": "Invullen",
-    "passwordRequired": "Voer je wachtwoord in."
+    "passwordRequired": "Voer je wachtwoord in.",
+    "noAccount": "No account yet?",
+    "register": "Register a company"
   },
   "code": {
     "title": "Check je e-mail",
@@ -76,7 +78,17 @@
     "sign_in_unavailable": "Inloggen is even niet mogelijk. Probeer het over een paar seconden opnieuw.",
     "too_many_codes": "Er zijn te veel codes naar dit e-mailadres gestuurd. Probeer het later opnieuw.",
     "unknown": "Er ging iets mis. Probeer het zo opnieuw.",
-    "requestId": "Aanvraag-ID voor Ondersteuning: {id}"
+    "requestId": "Aanvraag-ID voor Ondersteuning: {id}",
+    "inn_invalid": "Check the INN: 10 digits with a valid checksum.",
+    "company_not_found": "No company with this INN is in the registry.",
+    "company_inactive": "The company is liquidated or suspended, so it can’t register.",
+    "company_not_legal": "This is a sole trader’s INN. Only legal entities can register.",
+    "company_incomplete": "The registry lacks company details. Write to support.",
+    "company_lookup_unavailable": "The INN lookup is briefly unavailable. Try again in a few seconds.",
+    "account_kind_invalid": "Choose a role: supplier or store.",
+    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
+    "account_already_active": "The account is already paid and active.",
+    "payment_not_found": "The invoice wasn’t found. Start the registration again."
   },
   "captcha": {
     "label": "Beveiligingscontrole",

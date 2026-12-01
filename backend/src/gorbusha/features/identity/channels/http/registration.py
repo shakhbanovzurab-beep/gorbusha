@@ -10,7 +10,7 @@ from http import HTTPStatus
 from typing import Annotated, Final
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.requests import Request
 from starlette.responses import Response
@@ -19,15 +19,18 @@ from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.web.rate_limit import client_address, rate_limited
 from gorbusha.features.identity.application.registration import (
     ClientFacts,
+    CompanyLookup,
     Registration,
     RegistrationForm,
     RegistrationStarted,
+    lookup_company,
 )
 from gorbusha.features.identity.application.verification import Verification
 from gorbusha.features.identity.channels.http.cookies import CookiePolicy, set_session_cookies
 from gorbusha.features.identity.domain.registration import RegistrationConsents
 from gorbusha.features.identity.domain.sessions import new_csrf_token
 
+COMPANY_LIMIT: Final = RateLimit("identity.register_company", 20, timedelta(minutes=1), 20)
 REGISTER_LIMIT: Final = RateLimit("identity.register", 5, timedelta(minutes=1), 5)
 VERIFY_LIMIT: Final = RateLimit("identity.register_verify", 10, timedelta(minutes=1), 10)
 RESEND_LIMIT: Final = RateLimit("identity.register_resend", 5, timedelta(minutes=1), 5)
@@ -46,13 +49,16 @@ class Consents(BaseModel):
 
 
 class RegistrationRequest(BaseModel):
-    """A new account: the address, a password, the name and where the person lives."""
+    """A new legal-entity account: the role, INN, address, a password and where they live."""
 
     model_config = ConfigDict(extra="forbid")
 
     email: Annotated[str, Field(min_length=3, max_length=254)]
     password: Annotated[str, Field(min_length=1, max_length=256)]
     full_name: Annotated[str, Field(min_length=1, max_length=80, pattern=r"\S")]
+    account_kind: Annotated[str, Field(pattern=r"^(supplier|store)$")]
+    inn: Annotated[str, Field(pattern=r"^[0-9]{10}$")]
+    phone: Annotated[str, Field(max_length=40)] = ""
     country: Annotated[str, Field(pattern=r"^[A-Z]{2}$", description="ISO 3166-1 alpha-2.")]
     language: Annotated[str, Field(min_length=2, max_length=16)]
     consents: Consents
@@ -67,6 +73,20 @@ class RegistrationStartedResponse(BaseModel):
 
     registration_id: UUID
     resend_after_seconds: int
+
+
+class CompanyLookupAnswer(BaseModel):
+    """The registry's public facts for the INN, as the form shows them."""
+
+    name: str
+    legal_name: str
+    inn: str
+    kpp: str
+    ogrn: str
+    address: str
+    city: str
+    contact_name: str
+    status: str
 
 
 class VerifyRequest(BaseModel):
@@ -87,9 +107,12 @@ class ResendRequest(BaseModel):
 
 
 class AccountCreatedResponse(BaseModel):
-    """The account the confirmed registration created, signed in as at sign-in."""
+    """The pending account the confirmed registration created, signed in at sign-in."""
 
     user_id: UUID
+    account_id: UUID
+    account_kind: str
+    payment_required: bool = True
     access_token: str
     expires_in: int
     token_type: str = Field(default="Bearer")
@@ -108,9 +131,26 @@ def build_registration_router(
     verification: Verification,
     limiter: RateLimiter,
     cookies: CookiePolicy,
+    company_lookup: CompanyLookup | None,
 ) -> APIRouter:
     """The three registration routes."""
     router = APIRouter(prefix="/v1/auth/register", tags=["auth"])
+
+    @router.get("/company", dependencies=[Depends(rate_limited(limiter, COMPANY_LIMIT))])
+    async def company(inn: Annotated[str, Query(pattern=r"^[0-9]{10}$")]) -> CompanyLookupAnswer:
+        """Resolve the company behind an INN for the form's autofill."""
+        found = await lookup_company(company_lookup, inn)
+        return CompanyLookupAnswer(
+            name=found.name,
+            legal_name=found.legal_name,
+            inn=found.inn,
+            kpp=found.kpp,
+            ogrn=found.ogrn,
+            address=found.address,
+            city=found.city,
+            contact_name=found.contact_name,
+            status=found.status,
+        )
 
     @router.post(
         "",
@@ -125,6 +165,9 @@ def build_registration_router(
             email=body.email,
             password=body.password,
             full_name=body.full_name,
+            account_kind=body.account_kind,
+            inn=body.inn,
+            phone=body.phone,
             country=body.country,
             language=body.language,
             consents=RegistrationConsents(
@@ -154,6 +197,8 @@ def build_registration_router(
         set_session_cookies(response, cookies, verified.tokens.refresh_token, csrf_token)
         return AccountCreatedResponse(
             user_id=verified.user_id,
+            account_id=verified.account_id,
+            account_kind=verified.account_kind.value,
             access_token=verified.tokens.access_token,
             expires_in=verified.tokens.expires_in,
             csrf_token=csrf_token,

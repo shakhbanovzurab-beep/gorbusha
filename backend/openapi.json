@@ -188,6 +188,50 @@
         }
       }
     },
+    "/v1/auth/register/company": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Company",
+        "description": "Resolve the company behind an INN for the form's autofill.",
+        "operationId": "company_v1_auth_register_company_get",
+        "parameters": [
+          {
+            "name": "inn",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{10}$",
+              "title": "Inn"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyLookupAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/auth/register": {
       "post": {
         "tags": [
@@ -17021,6 +17065,218 @@
         }
       }
     },
+    "/v1/billing/registration/checkout": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Checkout",
+        "description": "Start the subscription invoice for the owner's pending account.",
+        "operationId": "checkout_v1_billing_registration_checkout_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/registration/pending": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Pending",
+        "description": "The owner's pending account, or 404 when every account is paid.",
+        "operationId": "pending_v1_billing_registration_pending_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/registration/payment": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Payment",
+        "description": "The latest invoice of the owner's account.",
+        "operationId": "payment_v1_billing_registration_payment_get",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/tbank/notification": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Notification",
+        "description": "Apply T-Bank's signed notification and answer the plain `OK` it expects.",
+        "operationId": "notification_v1_billing_tbank_notification_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Payload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me/uploads": {
       "post": {
         "tags": [
@@ -33437,6 +33693,20 @@
             "format": "uuid",
             "title": "User Id"
           },
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "account_kind": {
+            "type": "string",
+            "title": "Account Kind"
+          },
+          "payment_required": {
+            "type": "boolean",
+            "title": "Payment Required",
+            "default": true
+          },
           "access_token": {
             "type": "string",
             "title": "Access Token"
@@ -33458,12 +33728,14 @@
         "type": "object",
         "required": [
           "user_id",
+          "account_id",
+          "account_kind",
           "access_token",
           "expires_in",
           "csrf_token"
         ],
         "title": "AccountCreatedResponse",
-        "description": "The account the confirmed registration created, signed in as at sign-in."
+        "description": "The pending account the confirmed registration created, signed in at sign-in."
       },
       "AccountKind": {
         "type": "string",
@@ -37498,6 +37770,41 @@
         "title": "CheckoutBody",
         "description": "The plan to buy and, for a per-seat plan, how many seats."
       },
+      "CheckoutRequest": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_id"
+        ],
+        "title": "CheckoutRequest",
+        "description": "The pending account the person pays for."
+      },
+      "CheckoutResponse": {
+        "properties": {
+          "payment_url": {
+            "type": "string",
+            "title": "Payment Url"
+          },
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payment_url",
+          "order_id"
+        ],
+        "title": "CheckoutResponse",
+        "description": "The provider page to open and the invoice's order id."
+      },
       "ClocksReply": {
         "properties": {
           "stopwatch": {
@@ -37819,6 +38126,60 @@
         ],
         "title": "CommentOut",
         "description": "A comment on a task."
+      },
+      "CompanyLookupAnswer": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "legal_name": {
+            "type": "string",
+            "title": "Legal Name"
+          },
+          "inn": {
+            "type": "string",
+            "title": "Inn"
+          },
+          "kpp": {
+            "type": "string",
+            "title": "Kpp"
+          },
+          "ogrn": {
+            "type": "string",
+            "title": "Ogrn"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "contact_name": {
+            "type": "string",
+            "title": "Contact Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "legal_name",
+          "inn",
+          "kpp",
+          "ogrn",
+          "address",
+          "city",
+          "contact_name",
+          "status"
+        ],
+        "title": "CompanyLookupAnswer",
+        "description": "The registry's public facts for the INN, as the form shows them."
       },
       "ComplaintAttachmentOut": {
         "properties": {
@@ -49976,6 +50337,79 @@
         ],
         "title": "PastSupportConversationOut"
       },
+      "PaymentView": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "payment_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Url"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "payment_url",
+          "amount_minor",
+          "currency"
+        ],
+        "title": "PaymentView",
+        "description": "The latest invoice of the account."
+      },
+      "PendingView": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "payment_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "kind",
+          "status",
+          "payment_url"
+        ],
+        "title": "PendingView",
+        "description": "The pending account a returning person finishes paying for."
+      },
       "PeriodScope": {
         "type": "string",
         "enum": [
@@ -52640,6 +53074,22 @@
             "pattern": "\\S",
             "title": "Full Name"
           },
+          "account_kind": {
+            "type": "string",
+            "pattern": "^(supplier|store)$",
+            "title": "Account Kind"
+          },
+          "inn": {
+            "type": "string",
+            "pattern": "^[0-9]{10}$",
+            "title": "Inn"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Phone",
+            "default": ""
+          },
           "country": {
             "type": "string",
             "pattern": "^[A-Z]{2}$",
@@ -52687,12 +53137,14 @@
           "email",
           "password",
           "full_name",
+          "account_kind",
+          "inn",
           "country",
           "language",
           "consents"
         ],
         "title": "RegistrationRequest",
-        "description": "A new account: the address, a password, the name and where the person lives."
+        "description": "A new legal-entity account: the role, INN, address, a password and where they live."
       },
       "RegistrationStartedResponse": {
         "properties": {

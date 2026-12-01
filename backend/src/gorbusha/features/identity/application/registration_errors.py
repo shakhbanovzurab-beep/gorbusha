@@ -44,6 +44,15 @@ def resend_refused(code: str, retry_after_seconds: int) -> AppError:
     )
 
 
+def company_unavailable() -> AppError:
+    """503: the registry lookup is not configured or did not answer."""
+    return AppError(
+        "company_lookup_unavailable",
+        HTTPStatus.SERVICE_UNAVAILABLE,
+        params={"retry_after_seconds": 5},
+    )
+
+
 def registration_unavailable() -> AppError:
     """503: Valkey, which routes registrations to their home, did not answer."""
     return AppError(

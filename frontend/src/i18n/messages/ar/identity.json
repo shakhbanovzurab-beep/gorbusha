@@ -21,7 +21,9 @@
     "registrationClosed": "التسجيل مغلق. يمنح الوصول المسؤول.",
     "demoTitle": "وصول تجريبي",
     "demoFill": "استخدام",
-    "passwordRequired": "أدخل كلمة المرور."
+    "passwordRequired": "أدخل كلمة المرور.",
+    "noAccount": "No account yet?",
+    "register": "Register a company"
   },
   "code": {
     "title": "تفقّد البريد الإلكتروني",
@@ -76,7 +78,17 @@
     "sign_in_unavailable": "تسجيل الدخول غير متاح مؤقتًا. يُرجى إعادة المحاولة بعد بضع ثوانٍ.",
     "too_many_codes": "أُرسلت رموز كثيرة جدًا إلى هذا البريد الإلكتروني. يُرجى إعادة المحاولة لاحقًا.",
     "unknown": "حدث خطأ ما. يُرجى إعادة المحاولة بعد قليل.",
-    "requestId": "معرّف الطلب للدعم: {id}"
+    "requestId": "معرّف الطلب للدعم: {id}",
+    "inn_invalid": "Check the INN: 10 digits with a valid checksum.",
+    "company_not_found": "No company with this INN is in the registry.",
+    "company_inactive": "The company is liquidated or suspended, so it can’t register.",
+    "company_not_legal": "This is a sole trader’s INN. Only legal entities can register.",
+    "company_incomplete": "The registry lacks company details. Write to support.",
+    "company_lookup_unavailable": "The INN lookup is briefly unavailable. Try again in a few seconds.",
+    "account_kind_invalid": "Choose a role: supplier or store.",
+    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
+    "account_already_active": "The account is already paid and active.",
+    "payment_not_found": "The invoice wasn’t found. Start the registration again."
   },
   "captcha": {
     "label": "التحقق الأمني",

@@ -9,6 +9,7 @@ from redis.asyncio import Redis
 from gorbusha.core.kernel.homes import Home
 from gorbusha.features.identity.domain.registration import MAX_CODE_ATTEMPTS
 from tests.features.identity.registration_bench import (
+    SAMPLE_INN,
     BenchOptions,
     eu_unreachable,
     form,
@@ -52,7 +53,9 @@ async def eu_text(run_slot: RunSlot) -> str:
 async def test_a_russian_registration_creates_one_account_in_its_home_only(
     homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(
+        homes.transactions, valkey, redis_cache, BenchOptions(create_account=True)
+    ) as bench:
         registration_id = await register(bench.http, form(EMAIL))
         [code] = await mailed_codes(run_slot, bench.key_ring, Home.RU)
         verified = await bench.http.post(
@@ -72,8 +75,41 @@ async def test_a_russian_registration_creates_one_account_in_its_home_only(
         {"kind": "personal_data", "granted": True},
     ]
     assert await rows(run_slot, Home.RU, "SELECT id FROM pending_registrations") == []
-    [event] = await rows(run_slot, Home.RU, "SELECT event_type FROM outbox_messages")
-    assert event == {"event_type": "identity.account.registered"}
+    account_id = verified.json()["account_id"]
+    accounts = await rows(
+        run_slot,
+        Home.RU,
+        "SELECT id::text, kind, status, inn, legal_name, city FROM organizations",
+    )
+    assert accounts == [
+        {
+            "id": account_id,
+            "kind": "supplier",
+            "status": "pending",
+            "inn": SAMPLE_INN,
+            "legal_name": "Публичное акционерное общество «Сбербанк России»",
+            "city": "Москва",
+        }
+    ]
+    members = await rows(
+        run_slot,
+        Home.RU,
+        "SELECT org_id::text, user_id::text, role, is_owner FROM memberships",
+    )
+    assert members == [
+        {"org_id": account_id, "user_id": user_id, "role": "owner", "is_owner": True}
+    ]
+    assert await rows(run_slot, Home.RU, "SELECT org_id::text FROM supplier_profiles") == [
+        {"org_id": account_id}
+    ]
+    events = await rows(
+        run_slot, Home.RU, "SELECT event_type FROM outbox_messages ORDER BY event_type"
+    )
+    assert events == [
+        {"event_type": "identity.account.registered"},
+        {"event_type": "workspaces.member.joined"},
+        {"event_type": "workspaces.workspace.created"},
+    ]
     [entry] = await rows(
         run_slot, Home.EU, "SELECT user_id::text, home, state FROM directory_entries"
     )

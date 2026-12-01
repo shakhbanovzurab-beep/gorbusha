@@ -97,7 +97,7 @@ class Lifecycle:
         org_id, membership_id = new_id(), new_id()
         owner = scope.user_id
         async with self._transactions.begin(TenancyScope(scope.home, owner, org_id)) as session:
-            slug = await _claim_slug(session, org_id, name, owner, kind)
+            slug = await claim_slug(session, org_id, name, owner, kind)
             await session.execute(
                 insert(Membership).values(
                     id=membership_id,
@@ -175,7 +175,7 @@ def _org_of(scope: TenancyScope) -> UUID:
     return scope.org_id
 
 
-async def _claim_slug(
+async def claim_slug(
     session: AsyncSession, org_id: UUID, name: str, owner: UUID, kind: AccountKind
 ) -> str:
     """Insert the workspace under the first free slug; the unique index arbitrates."""

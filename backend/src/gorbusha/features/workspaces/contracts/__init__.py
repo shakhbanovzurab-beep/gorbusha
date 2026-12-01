@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.access.shareable import ShareableResource
 from gorbusha.core.events.domain_event import EventCode
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.features.workspaces.domain.access import (
     AccessLevel,
@@ -51,6 +52,7 @@ __all__ = [
     "KNOWLEDGE_TRANSFER",
     "MEMBERSHIP_READER",
     "PUBLIC_ACCOUNT_READER",
+    "REGISTRATION_ACCOUNTS",
     "SEAT_ALLOWANCE",
     "STORE_DIRECTORY_READER",
     "WORKSPACE_READER",
@@ -71,6 +73,8 @@ __all__ = [
     "AuditAction",
     "AuditEntry",
     "AuditLog",
+    "CompanyDetails",
+    "CreatedAccount",
     "Grantee",
     "GranteeKind",
     "KnowledgeTransfer",
@@ -81,6 +85,7 @@ __all__ = [
     "PublicAccount",
     "PublicAccountReader",
     "PublicStore",
+    "RegistrationAccounts",
     "RemovalReason",
     "SeatAllowance",
     "StoreDirectoryReader",
@@ -111,6 +116,63 @@ class StoreFacts:
     """The public profile of a store account."""
 
     profile: str
+
+
+@dataclass(frozen=True, slots=True)
+class CompanyDetails:
+    """The legal entity a registration creates: its names and registry numbers."""
+
+    name: str
+    legal_name: str
+    inn: str
+    kpp: str
+    ogrn: str
+    address: str
+    city: str
+    phone: str
+    email: str
+    contact_name: str
+
+
+@dataclass(frozen=True, slots=True)
+class CreatedAccount:
+    """A pending account made from a registration: its id and public slug."""
+
+    account_id: UUID
+    slug: str
+
+
+REGISTRATION_ACCOUNTS: PortKey[RegistrationAccounts] = PortKey("workspaces.registration_accounts")
+
+
+class RegistrationAccounts(Protocol):
+    """Creates the pending account of a confirmed registration and activates it after payment."""
+
+    async def create(
+        self,
+        session: AsyncSession,
+        user_id: UUID,
+        account_id: UUID,
+        kind: AccountKind,
+        company: CompanyDetails,
+    ) -> CreatedAccount:
+        """Write the account, its owner membership and its kind profile in the caller's transaction."""
+        ...
+
+    async def provision(
+        self,
+        home: Home,
+        account: CreatedAccount,
+        user_id: UUID,
+        name: str,
+        kind: AccountKind,
+    ) -> None:
+        """Give the committed account its mailbox; a mail failure never undoes the account."""
+        ...
+
+    async def activate(self, home: Home, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
+        """Make the paid account active, point it at its plan and resume it."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)

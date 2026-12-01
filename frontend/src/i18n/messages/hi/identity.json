@@ -21,7 +21,9 @@
     "registrationClosed": "पंजीकरण बंद है। पहुँच एडमिन देता है।",
     "demoTitle": "डेमो प्रवेश",
     "demoFill": "भरें",
-    "passwordRequired": "अपना पासवर्ड दर्ज करें।"
+    "passwordRequired": "अपना पासवर्ड दर्ज करें।",
+    "noAccount": "No account yet?",
+    "register": "Register a company"
   },
   "code": {
     "title": "अपना ईमेल देखें",
@@ -76,7 +78,17 @@
     "sign_in_unavailable": "साइन इन कुछ देर के लिए उपलब्ध नहीं है। कुछ सेकंड में फिर से कोशिश करें।",
     "too_many_codes": "इस ईमेल पर बहुत सारे कोड भेजे जा चुके हैं। बाद में फिर से कोशिश करें।",
     "unknown": "कुछ गड़बड़ हो गई। थोड़ी देर में फिर से कोशिश करें।",
-    "requestId": "सहायता के लिए अनुरोध ID: {id}"
+    "requestId": "सहायता के लिए अनुरोध ID: {id}",
+    "inn_invalid": "Check the INN: 10 digits with a valid checksum.",
+    "company_not_found": "No company with this INN is in the registry.",
+    "company_inactive": "The company is liquidated or suspended, so it can’t register.",
+    "company_not_legal": "This is a sole trader’s INN. Only legal entities can register.",
+    "company_incomplete": "The registry lacks company details. Write to support.",
+    "company_lookup_unavailable": "The INN lookup is briefly unavailable. Try again in a few seconds.",
+    "account_kind_invalid": "Choose a role: supplier or store.",
+    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
+    "account_already_active": "The account is already paid and active.",
+    "payment_not_found": "The invoice wasn’t found. Start the registration again."
   },
   "captcha": {
     "label": "सुरक्षा जाँच",

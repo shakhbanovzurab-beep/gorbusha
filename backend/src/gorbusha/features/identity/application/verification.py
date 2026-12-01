@@ -48,6 +48,11 @@ from gorbusha.features.identity.infrastructure.records import (
 from gorbusha.features.identity.infrastructure.registration_routes import (
     RegistrationRoutesUnavailableError,
 )
+from gorbusha.features.workspaces.contracts import (
+    REGISTRATION_ACCOUNTS,
+    AccountKind,
+    CompanyDetails,
+)
 
 log = structlog.stdlib.get_logger(__name__)
 
@@ -57,6 +62,8 @@ class Verified:
     """The account the confirmed registration created, signed in on the confirming client."""
 
     user_id: UUID
+    account_id: UUID
+    account_kind: AccountKind
     home: Home
     tokens: IssuedTokens
 
@@ -82,11 +89,22 @@ class Verification:
         if outcome is ClaimOutcome.TAKEN:
             await self._drop(home, registration_id, address_hmac)
             raise errors.email_registered()
-        async with self._services.transactions.begin(TenancyScope(home, user_id)) as session:
-            user = await self._create_account(session, registration_id, user_id)
+        account_id = new_id()
+        async with self._services.transactions.begin(
+            TenancyScope(home, user_id, account_id)
+        ) as session:
+            user, company, account_kind = await self._create_account(
+                session, registration_id, user_id
+            )
+            account = await self._services.ports.get(REGISTRATION_ACCOUNTS).create(
+                session, user_id, account_id, account_kind, company
+            )
             tokens = await self._sessions.open(session, user, home, ClientKind.WEB, client)
+        await self._services.ports.get(REGISTRATION_ACCOUNTS).provision(
+            home, account, user_id, company.name, account_kind
+        )
         await self._settle(address_hmac, user_id, registration_id)
-        return Verified(user_id, home, tokens)
+        return Verified(user_id, account.account_id, account_kind, home, tokens)
 
     async def _check_code(self, home: Home, registration_id: UUID, code: str) -> UUID:
         refusal: Exception | None = None
@@ -110,7 +128,7 @@ class Verification:
 
     async def _create_account(
         self, session: AsyncSession, registration_id: UUID, user_id: UUID
-    ) -> User:
+    ) -> tuple[User, CompanyDetails, AccountKind]:
         pending = await session.get(PendingRegistration, registration_id, with_for_update=True)
         if pending is None:
             # Параллельное подтверждение уже записало аккаунт и открыло свою сессию.
@@ -128,17 +146,30 @@ class Verification:
             ConsentKind.CROSS_BORDER: pending.consent_cross_border,
             ConsentKind.MARKETING: pending.consent_marketing,
         }
-        for kind, value in granted.items():
+        for consent_kind, value in granted.items():
             session.add(
                 UserConsent(
-                    id=new_id(), user_id=user_id, kind=kind.value, granted=value,
+                    id=new_id(), user_id=user_id, kind=consent_kind.value, granted=value,
                     version=CONSENT_VERSION, source="registration", ip=pending.consent_ip,
                     user_agent=pending.consent_user_agent, recorded_at=pending.created_at,
                 )
             )  # fmt: skip
+        company = CompanyDetails(
+            name=pending.company_name,
+            legal_name=pending.legal_name,
+            inn=pending.inn,
+            kpp=pending.kpp,
+            ogrn=pending.ogrn,
+            address=pending.company_address,
+            city=pending.company_city,
+            phone=pending.company_phone,
+            email=pending.email,
+            contact_name=pending.full_name,
+        )
+        account_kind = AccountKind(pending.account_kind)
         await session.delete(pending)
         await self._outbox.add(session, AccountRegistered(user_id=user_id))
-        return user
+        return user, company, account_kind
 
     async def _settle(self, address_hmac: bytes, user_id: UUID, registration_id: UUID) -> None:
         # Аккаунт уже записан: сбой здесь не отменяет регистрацию, хвост доделает обход.

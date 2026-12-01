@@ -48,6 +48,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/register/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company
+         * @description Resolve the company behind an INN for the form's autofill.
+         */
+        get: operations["company_v1_auth_register_company_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -3536,6 +3556,86 @@ export interface paths {
          * @description Start buying a token pack; until an acquirer is configured the answer says so.
          */
         post: operations["top_up_v1_settings_usage_top_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/registration/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Checkout
+         * @description Start the subscription invoice for the owner's pending account.
+         */
+        post: operations["checkout_v1_billing_registration_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/registration/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pending
+         * @description The owner's pending account, or 404 when every account is paid.
+         */
+        get: operations["pending_v1_billing_registration_pending_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/registration/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payment
+         * @description The latest invoice of the owner's account.
+         */
+        get: operations["payment_v1_billing_registration_payment_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/tbank/notification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Notification
+         * @description Apply T-Bank's signed notification and answer the plain `OK` it expects.
+         */
+        post: operations["notification_v1_billing_tbank_notification_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7251,7 +7351,7 @@ export interface components {
         };
         /**
          * AccountCreatedResponse
-         * @description The account the confirmed registration created, signed in as at sign-in.
+         * @description The pending account the confirmed registration created, signed in at sign-in.
          */
         AccountCreatedResponse: {
             /**
@@ -7259,6 +7359,18 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Kind */
+            account_kind: string;
+            /**
+             * Payment Required
+             * @default true
+             */
+            payment_required: boolean;
             /** Access Token */
             access_token: string;
             /** Expires In */
@@ -8872,6 +8984,27 @@ export interface components {
             seats?: number | null;
         };
         /**
+         * CheckoutRequest
+         * @description The pending account the person pays for.
+         */
+        CheckoutRequest: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+        };
+        /**
+         * CheckoutResponse
+         * @description The provider page to open and the invoice's order id.
+         */
+        CheckoutResponse: {
+            /** Payment Url */
+            payment_url: string;
+            /** Order Id */
+            order_id: string;
+        };
+        /**
          * ClocksReply
          * @description What a clock's action answers: the three time fields and the server's moment.
          */
@@ -8995,6 +9128,30 @@ export interface components {
             created_at: string;
             /** Edited At */
             edited_at: string | null;
+        };
+        /**
+         * CompanyLookupAnswer
+         * @description The registry's public facts for the INN, as the form shows them.
+         */
+        CompanyLookupAnswer: {
+            /** Name */
+            name: string;
+            /** Legal Name */
+            legal_name: string;
+            /** Inn */
+            inn: string;
+            /** Kpp */
+            kpp: string;
+            /** Ogrn */
+            ogrn: string;
+            /** Address */
+            address: string;
+            /** City */
+            city: string;
+            /** Contact Name */
+            contact_name: string;
+            /** Status */
+            status: string;
         };
         /** ComplaintAttachmentOut */
         ComplaintAttachmentOut: {
@@ -13998,6 +14155,37 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * PaymentView
+         * @description The latest invoice of the account.
+         */
+        PaymentView: {
+            /** Status */
+            status: string;
+            /** Payment Url */
+            payment_url: string | null;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+        };
+        /**
+         * PendingView
+         * @description The pending account a returning person finishes paying for.
+         */
+        PendingView: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Payment Url */
+            payment_url: string | null;
+        };
         /** @enum {string} */
         PeriodScope: "month" | "year" | "both";
         /**
@@ -14983,7 +15171,7 @@ export interface components {
         };
         /**
          * RegistrationRequest
-         * @description A new account: the address, a password, the name and where the person lives.
+         * @description A new legal-entity account: the role, INN, address, a password and where they live.
          */
         RegistrationRequest: {
             /** Email */
@@ -14992,6 +15180,15 @@ export interface components {
             password: string;
             /** Full Name */
             full_name: string;
+            /** Account Kind */
+            account_kind: string;
+            /** Inn */
+            inn: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
             /**
              * Country
              * @description ISO 3166-1 alpha-2.
@@ -18678,6 +18875,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    company_v1_auth_register_company_get: {
+        parameters: {
+            query: {
+                inn: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyLookupAnswer"];
+                };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {
@@ -26418,6 +26646,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TopUpAnswer"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    checkout_v1_billing_registration_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutResponse"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pending_v1_billing_registration_pending_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payment_v1_billing_registration_payment_get: {
+        parameters: {
+            query: {
+                account_id: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notification_v1_billing_tbank_notification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

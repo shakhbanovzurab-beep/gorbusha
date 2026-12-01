@@ -35,6 +35,16 @@ export const AUTH_PROBLEMS = [
   "social_state_invalid",
   "social_link_requires_sign_in",
   "social_unavailable",
+  "inn_invalid",
+  "company_not_found",
+  "company_inactive",
+  "company_not_legal",
+  "company_incomplete",
+  "company_lookup_unavailable",
+  "account_kind_invalid",
+  "payments_unavailable",
+  "account_already_active",
+  "payment_not_found",
 ] as const;
 
 export type AuthProblem = (typeof AUTH_PROBLEMS)[number] | "unknown";
