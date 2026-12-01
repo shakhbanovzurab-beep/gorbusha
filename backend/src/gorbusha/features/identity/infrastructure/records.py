@@ -132,7 +132,7 @@ class PendingRegistration(ModelBase):
             "timezone IS NULL OR length(timezone) BETWEEN 1 AND 64", name="timezone_length"
         ),
         CheckConstraint("account_kind IN ('supplier', 'store')", name="account_kind_known"),
-        CheckConstraint("length(inn) = 0 OR length(inn) = 10", name="inn_length"),
+        CheckConstraint("length(inn) IN (0, 10, 12)", name="inn_length"),
         CheckConstraint("length(company_name) <= 60", name="company_name_length"),
         CheckConstraint("length(legal_name) <= 200", name="legal_name_length"),
         Index("ix_pending_registrations_expires", "expires_at"),

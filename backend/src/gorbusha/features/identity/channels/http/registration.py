@@ -57,7 +57,7 @@ class RegistrationRequest(BaseModel):
     password: Annotated[str, Field(min_length=1, max_length=256)]
     full_name: Annotated[str, Field(min_length=1, max_length=80, pattern=r"\S")]
     account_kind: Annotated[str, Field(pattern=r"^(supplier|store)$")]
-    inn: Annotated[str, Field(pattern=r"^[0-9]{10}$")]
+    inn: Annotated[str, Field(pattern=r"^(?:[0-9]{10}|[0-9]{12})$")]
     phone: Annotated[str, Field(max_length=40)] = ""
     country: Annotated[str, Field(pattern=r"^[A-Z]{2}$", description="ISO 3166-1 alpha-2.")]
     language: Annotated[str, Field(min_length=2, max_length=16)]
@@ -137,7 +137,9 @@ def build_registration_router(
     router = APIRouter(prefix="/v1/auth/register", tags=["auth"])
 
     @router.get("/company", dependencies=[Depends(rate_limited(limiter, COMPANY_LIMIT))])
-    async def company(inn: Annotated[str, Query(pattern=r"^[0-9]{10}$")]) -> CompanyLookupAnswer:
+    async def company(
+        inn: Annotated[str, Query(pattern=r"^(?:[0-9]{10}|[0-9]{12})$")],
+    ) -> CompanyLookupAnswer:
         """Resolve the company behind an INN for the form's autofill."""
         found = await lookup_company(company_lookup, inn)
         return CompanyLookupAnswer(

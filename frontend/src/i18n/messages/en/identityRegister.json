@@ -14,9 +14,9 @@
   },
   "company": {
     "title": "Company",
-    "hint": "Enter the legal entity’s INN and the registry facts fill in.",
+    "hint": "Enter the company’s or entrepreneur’s INN and the registry facts fill in.",
     "inn": "INN",
-    "innHint": "10 digits",
+    "innHint": "10 digits for a company or 12 for an entrepreneur",
     "find": "Find the company",
     "searching": "Looking…",
     "found": "Company found",
@@ -31,7 +31,8 @@
     "ogrn": "OGRN",
     "address": "Address",
     "city": "City",
-    "contact": "Director"
+    "contact": "Director",
+    "ogrnip": "OGRNIP"
   },
   "details": {
     "title": "Contacts and password",

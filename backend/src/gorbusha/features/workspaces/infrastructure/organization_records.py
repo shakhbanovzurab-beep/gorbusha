@@ -62,7 +62,7 @@ class Organization(ModelBase):
         CheckConstraint(f"kind IN ({KINDS})", name="kind_known"),
         CheckConstraint(f"status IN ({STATUSES})", name="status_known"),
         CheckConstraint("length(legal_name) BETWEEN 0 AND 200", name="legal_name_length"),
-        CheckConstraint("length(inn) = 0 OR length(inn) = 10", name="inn_length"),
+        CheckConstraint("length(inn) IN (0, 10, 12)", name="inn_length"),
         CheckConstraint("length(kpp) = 0 OR length(kpp) = 9", name="kpp_length"),
         CheckConstraint("length(ogrn) = 0 OR length(ogrn) IN (13, 15)", name="ogrn_length"),
         CheckConstraint("length(city) <= 120", name="city_length"),

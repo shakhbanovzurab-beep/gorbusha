@@ -57,7 +57,7 @@ class DadataClient:
                     "Authorization": f"Token {self._api_key.get_secret_value()}",
                     "X-Secret": self._secret_key.get_secret_value(),
                 },
-                json={"query": inn, "branch_type": "MAIN", "type": "LEGAL"},
+                json={"query": inn, "branch_type": "MAIN"},
                 timeout=TIMEOUT,
             )
         except httpx.HTTPError as error:
@@ -90,7 +90,8 @@ def _facts(data: dict[str, Any]) -> CompanyFacts:
         legal_name=clip(str(name.get("full_with_opf") or name.get("full") or ""), MAX_LEGAL_NAME),
         inn=str(data.get("inn") or ""),
         kpp=str(data.get("kpp") or ""),
-        ogrn=str(data.get("ogrn") or ""),
+        # У ИП вместо ОГРН — ОГРНИП, и КПП нет.
+        ogrn=str(data.get("ogrn") or data.get("ogrnip") or ""),
         address=clip(str(address.get("value") or ""), MAX_ADDRESS),
         city=clip(str(address_data.get("city") or ""), MAX_CITY),
         phone="",

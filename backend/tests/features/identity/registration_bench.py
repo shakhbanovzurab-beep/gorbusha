@@ -104,20 +104,25 @@ class StubCompanyLookup:
     """DaData's answer for the sample INN, without the network."""
 
     async def lookup(self, inn: str) -> CompanyFacts:
-        """The sample legal entity, whatever the INN (the domain checks it first)."""
+        """The sample company for 10 digits, the sample entrepreneur for 12."""
+        individual = len(inn) == 12
         return CompanyFacts(
-            name="ПАО Сбербанк",
-            legal_name="Публичное акционерное общество «Сбербанк России»",
+            name="ИП Иванов И.И." if individual else "ПАО Сбербанк",
+            legal_name=(
+                "Индивидуальный предприниматель Иванов Иван Иванович"
+                if individual
+                else "Публичное акционерное общество «Сбербанк России»"
+            ),
             inn=inn,
-            kpp="773601001",
-            ogrn="1027700132195",
+            kpp="" if individual else "773601001",
+            ogrn="304500116000157" if individual else "1027700132195",
             address="г Москва, ул Вавилова, д 19",
             city="Москва",
             phone="",
             email="",
-            contact_name="Греф Герман Оскарович",
+            contact_name="" if individual else "Греф Герман Оскарович",
             status="ACTIVE",
-            legal=True,
+            legal=not individual,
         )
 
 

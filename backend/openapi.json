@@ -203,7 +203,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9]{10}$",
+              "pattern": "^(?:[0-9]{10}|[0-9]{12})$",
               "title": "Inn"
             }
           }
@@ -53081,7 +53081,7 @@
           },
           "inn": {
             "type": "string",
-            "pattern": "^[0-9]{10}$",
+            "pattern": "^(?:[0-9]{10}|[0-9]{12})$",
             "title": "Inn"
           },
           "phone": {

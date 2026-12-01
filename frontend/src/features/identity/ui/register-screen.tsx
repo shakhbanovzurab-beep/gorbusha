@@ -40,6 +40,7 @@ import { ProblemMessage } from "./problem-message";
 const CODE_LENGTH = 6;
 const CODE_SLOTS = [0, 1, 2, 3, 4, 5] as const;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const INN = /^(?:\d{10}|\d{12})$/;
 const TOTAL_STEPS = 5;
 
 type Kind = "supplier" | "store";
@@ -158,7 +159,7 @@ export function RegisterScreen() {
   const findCompany = () =>
     startTransition(async () => {
       resetRefusal();
-      if (!/^[0-9]{10}$/.test(inn.trim())) {
+      if (!INN.test(inn.trim())) {
         setLocalError(t("company.innHint"));
         return;
       }
@@ -297,10 +298,10 @@ export function RegisterScreen() {
                       inputMode="numeric"
                       autoComplete="off"
                       dir="ltr"
-                      maxLength={10}
+                      maxLength={12}
                       value={inn}
                       onChange={(event) => setInn(event.target.value.replace(/\D/g, ""))}
-                      placeholder="7707083893"
+                      placeholder="7707083893 или 500100732259"
                       aria-describedby="registration-inn-hint"
                       className="h-11"
                     />
@@ -317,7 +318,7 @@ export function RegisterScreen() {
                   <Button
                     size="lg"
                     className="h-11"
-                    disabled={pending || inn.trim().length !== 10}
+                    disabled={pending || !INN.test(inn.trim())}
                     onClick={findCompany}
                   >
                     {pending ? <Spinner data-icon="inline-start" /> : null}
@@ -579,11 +580,12 @@ function paymentLabel(pending: boolean, hasUrl: boolean, t: Translate): string {
 
 function CompanyFacts({ company, compact = false }: { company: CompanyLookupAnswer; compact?: boolean }) {
   const t = useTranslations("identityRegister");
+  const registry = company.inn.length === 12 ? "fields.ogrnip" : "fields.ogrn";
   const rows = [
     ["fields.name", company.name],
     ["fields.legalName", company.legal_name],
     ["fields.kpp", company.kpp],
-    ["fields.ogrn", company.ogrn],
+    [registry, company.ogrn],
     ["fields.address", company.address],
     ["fields.contact", company.contact_name],
   ] as const;

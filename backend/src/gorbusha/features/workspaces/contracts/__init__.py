@@ -156,7 +156,7 @@ class RegistrationAccounts(Protocol):
         kind: AccountKind,
         company: CompanyDetails,
     ) -> CreatedAccount:
-        """Write the account, its owner membership and its kind profile in the caller's transaction."""
+        """Write the account, its owner membership and its kind profile in the caller's session."""
         ...
 
     async def provision(

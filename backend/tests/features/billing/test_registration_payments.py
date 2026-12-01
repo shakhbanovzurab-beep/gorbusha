@@ -148,10 +148,26 @@ class FakeAccounts:
     activated: list[tuple[Home, UUID, UUID, UUID]] = field(default_factory=list)
 
     async def create(
-        self, home: Home, user_id: UUID, kind: AccountKind, company: CompanyDetails
+        self,
+        session: AsyncSession,
+        user_id: UUID,
+        account_id: UUID,
+        kind: AccountKind,
+        company: CompanyDetails,
     ) -> CreatedAccount:
-        del home, user_id, kind, company
+        del session, user_id, account_id, kind, company
         raise AssertionError("the payment never creates an account")
+
+    async def provision(
+        self,
+        home: Home,
+        account: CreatedAccount,
+        user_id: UUID,
+        name: str,
+        kind: AccountKind,
+    ) -> None:
+        del home, account, user_id, name, kind
+        raise AssertionError("the payment never provisions an account")
 
     async def activate(self, home: Home, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
         self.activated.append((home, user_id, account_id, plan_id))

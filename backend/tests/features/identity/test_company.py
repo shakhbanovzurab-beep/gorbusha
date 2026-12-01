@@ -8,6 +8,7 @@ from httpx import AsyncClient, MockTransport, Request, Response
 from pydantic import SecretStr
 from redis.asyncio import Redis
 
+from gorbusha.core.kernel.homes import Home
 from gorbusha.features.identity.domain.company import (
     CompanyError,
     CompanyFacts,
@@ -27,7 +28,9 @@ from tests.features.identity.registration_bench import (
     form,
     registration_bench,
 )
+from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
+from tests.harness.run_slot import RunSlot
 
 URL = "https://suggestions.dadata.ru/suggestions/api/4_1/rs/findById/party"
 
@@ -47,14 +50,23 @@ def answer(payload: dict[str, object], status: int = 200) -> Response:
     return Response(status, json=payload)
 
 
-def test_an_inn_is_ten_digits_with_a_valid_checksum() -> None:
+def test_an_inn_is_ten_or_twelve_digits_with_valid_checksums() -> None:
     assert normalize_inn(" 7707083893 ") == SAMPLE_INN
-    for broken in ("7707083894", "770708389", "77070838931", "77070838a3", ""):
+    assert normalize_inn(" 500100732259 ") == "500100732259"
+    for broken in (
+        "7707083894",
+        "500100732258",
+        "770708389",
+        "77070838931",
+        "77070838a3",
+        "50010073225a",
+        "",
+    ):
         with pytest.raises(InvalidInnError):
             normalize_inn(broken)
 
 
-def test_only_an_active_legal_entity_with_names_is_accepted() -> None:
+def test_an_active_company_or_entrepreneur_with_names_is_accepted() -> None:
     active = CompanyFacts(
         name="ПАО Сбербанк",
         legal_name="ПАО Сбербанк",
@@ -70,13 +82,13 @@ def test_only_an_active_legal_entity_with_names_is_accepted() -> None:
         legal=True,
     )
     check_company(active)
-    for change, problem in (
-        ({"legal": False}, CompanyProblem.NOT_LEGAL),
-        ({"status": "LIQUIDATED"}, CompanyProblem.INACTIVE),
-        ({"name": " "}, CompanyProblem.INCOMPLETE),
+    check_company(replace(active, legal=False, inn="500100732259"))
+    for broken, problem in (
+        (replace(active, status="LIQUIDATED"), CompanyProblem.INACTIVE),
+        (replace(active, name=" "), CompanyProblem.INCOMPLETE),
     ):
         with pytest.raises(CompanyError) as refused:
-            check_company(replace(active, **change))
+            check_company(broken)
         assert refused.value.problem is problem
 
 
@@ -84,6 +96,7 @@ async def test_the_registry_facts_are_clipped_to_the_account_columns() -> None:
     def handler(request: Request) -> Response:
         assert request.headers["Authorization"] == "Token api-key"
         assert request.headers["X-Secret"] == "secret-key"
+        assert request.content == b'{"query":"7707083893","branch_type":"MAIN"}'
         return answer(
             {
                 "suggestions": [
@@ -124,6 +137,39 @@ async def test_the_registry_facts_are_clipped_to_the_account_columns() -> None:
         "ACTIVE",
     )
     assert found.legal is True
+
+
+async def test_an_entrepreneur_keeps_the_ogrnip_and_has_no_kpp() -> None:
+    def handler(request: Request) -> Response:
+        assert request.content == b'{"query":"500100732259","branch_type":"MAIN"}'
+        return answer(
+            {
+                "suggestions": [
+                    {
+                        "data": {
+                            "inn": "500100732259",
+                            "ogrnip": "304500116000157",
+                            "type": "INDIVIDUAL",
+                            "name": {
+                                "short": "ИП Иванов И.И.",
+                                "full": "Индивидуальный предприниматель Иванов Иван Иванович",
+                            },
+                            "address": {"value": "г Москва", "data": {"city": "Москва"}},
+                            "state": {"status": "ACTIVE"},
+                        }
+                    }
+                ]
+            }
+        )
+
+    found = await client_of(handler).lookup("500100732259")
+
+    assert (found.name, found.legal_name, found.legal) == (
+        "ИП Иванов И.И.",
+        "Индивидуальный предприниматель Иванов Иван Иванович",
+        False,
+    )
+    assert (found.kpp, found.ogrn) == ("", "304500116000157")
 
 
 async def test_an_empty_registry_answer_is_not_found() -> None:
@@ -170,6 +216,24 @@ async def test_a_broken_inn_checksum_is_refused_by_the_lookup(
 
     assert refused.status_code == 422
     assert refused.json()["error"]["code"] == "inn_invalid"
+
+
+async def test_a_twelve_digit_inn_starts_an_entrepreneurs_registration(
+    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+) -> None:
+    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+        started = await bench.http.post(
+            "/v1/auth/register", json={**form("ip@example.com"), "inn": "500100732259"}
+        )
+
+    assert started.status_code == 202, started.text
+    rows = await fetch_rows(
+        run_slot.claimed.connections[Home.RU],
+        "SELECT inn, company_name, account_kind FROM pending_registrations",
+    )
+    assert [dict(row) for row in rows] == [
+        {"inn": "500100732259", "company_name": "ИП Иванов И.И.", "account_kind": "supplier"}
+    ]
 
 
 async def test_without_the_registry_the_lookup_answers_503(
