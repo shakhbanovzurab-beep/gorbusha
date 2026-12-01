@@ -12,12 +12,11 @@ import { Spinner } from "@/components/ui/spinner";
 import { Link, useRouter } from "@/lib/navigation";
 
 import { DEMO_LOGINS } from "../domain/demo-logins";
+import { isValidEmail } from "../domain/email";
 import type { Refusal } from "../model/outcome";
 import { signInPortal } from "../model/portal-session";
 import { AuthHeading } from "./auth-heading";
 import { ProblemMessage } from "./problem-message";
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Одна точка входа экосистемы: почта и пароль; роль сервер сообщает после проверки. */
 export function PasswordLoginPanel({ next }: { next: string | null }) {
@@ -35,7 +34,7 @@ export function PasswordLoginPanel({ next }: { next: string | null }) {
     setLocalError(null);
     setRefusal(null);
     const address = email.trim();
-    if (!EMAIL.test(address)) {
+    if (!isValidEmail(address)) {
       setLocalError(t("problems.invalid_email"));
       return;
     }

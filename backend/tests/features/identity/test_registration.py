@@ -1,7 +1,6 @@
 """Registration across homes: one account per address, nothing personal in the EU (step 2)."""
 
 import asyncio
-from uuid import UUID
 
 from psycopg import sql
 from redis.asyncio import Redis
@@ -238,7 +237,7 @@ async def homes_execute(run_slot: RunSlot, statement: str) -> None:
     await run_slot.claimed.connections[Home.RU].execute(statement)
 
 
-async def test_a_taken_address_gets_the_same_answer_and_its_owner_a_warning(
+async def test_a_taken_address_is_refused_and_its_owner_is_warned(
     homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
     async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
@@ -248,14 +247,9 @@ async def test_a_taken_address_gets_the_same_answer_and_its_owner_a_warning(
             "/v1/auth/register/verify", json={"registration_id": str(first), "code": code}
         )
         again = await bench.http.post("/v1/auth/register", json=form(EMAIL, "DE"))
-        decoy = UUID(again.json()["registration_id"])
-        decoy_verify = await bench.http.post(
-            "/v1/auth/register/verify", json={"registration_id": str(decoy), "code": "123456"}
-        )
 
-    assert again.status_code == 202
-    assert set(again.json()) == {"registration_id", "resend_after_seconds"}
-    assert decoy_verify.status_code == 400
+    assert again.status_code == 409
+    assert again.json()["error"]["code"] == "email_registered"
     assert await rows(run_slot, Home.EU, "SELECT id FROM pending_registrations") == []
     warnings = await rows(
         run_slot,
@@ -263,6 +257,28 @@ async def test_a_taken_address_gets_the_same_answer_and_its_owner_a_warning(
         "SELECT recipient FROM email_messages WHERE template = 'identity.registration_attempt'",
     )
     assert warnings == [{"recipient": EMAIL}]
+
+
+async def test_a_registered_inn_cannot_start_another_registration(
+    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+) -> None:
+    async with registration_bench(
+        homes.transactions, valkey, redis_cache, BenchOptions(create_account=True)
+    ) as bench:
+        first = await register(bench.http, form("first-inn@example.com"))
+        [code] = await mailed_codes(run_slot, bench.key_ring, Home.RU)
+        verified = await bench.http.post(
+            "/v1/auth/register/verify",
+            json={"registration_id": str(first), "code": code},
+        )
+        again = await bench.http.post("/v1/auth/register", json=form("second-inn@example.com"))
+        lookup = await bench.http.get("/v1/auth/register/company", params={"inn": SAMPLE_INN})
+
+    assert verified.status_code == 201, verified.text
+    assert again.status_code == 409
+    assert again.json()["error"]["code"] == "inn_registered"
+    assert lookup.status_code == 409
+    assert lookup.json()["error"]["code"] == "inn_registered"
 
 
 async def test_without_the_directory_registration_answers_503(

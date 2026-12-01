@@ -35,6 +35,11 @@ def email_registered() -> AppError:
     return AppError("email_registered", HTTPStatus.CONFLICT)
 
 
+def inn_registered() -> AppError:
+    """409: an account of this INN is already in the platform."""
+    return AppError("inn_registered", HTTPStatus.CONFLICT)
+
+
 def resend_refused(code: str, retry_after_seconds: int) -> AppError:
     """429: no more resends now (`resend_too_soon`) or ever (`too_many_resends`)."""
     return AppError(

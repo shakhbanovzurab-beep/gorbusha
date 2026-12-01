@@ -4,8 +4,8 @@
   "countryHint": "데이터가 저장되는 위치를 정해요. 나중에 계정을 옮기지 않고는 바꿀 수 없어요.",
   "consents": {
     "personalData": "<terms>이용약관</terms>과 <privacy>개인정보 처리방침</privacy>을 수락하고 개인정보 처리에 동의해요",
-    "crossBorder": "Shosai가 EU에서 처리할 수 있도록 개인정보의 국외 이전에 동의해요",
-    "marketing": "가끔 Shosai 소식 받기"
+    "crossBorder": "Gorbusha가 EU에서 처리할 수 있도록 개인정보의 국외 이전에 동의해요",
+    "marketing": "가끔 Gorbusha 소식 받기"
   },
   "strength": {
     "label": "비밀번호 강도: {level}",

@@ -19,11 +19,9 @@ from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.web.rate_limit import client_address, rate_limited
 from gorbusha.features.identity.application.registration import (
     ClientFacts,
-    CompanyLookup,
     Registration,
     RegistrationForm,
     RegistrationStarted,
-    lookup_company,
 )
 from gorbusha.features.identity.application.verification import Verification
 from gorbusha.features.identity.channels.http.cookies import CookiePolicy, set_session_cookies
@@ -131,7 +129,6 @@ def build_registration_router(
     verification: Verification,
     limiter: RateLimiter,
     cookies: CookiePolicy,
-    company_lookup: CompanyLookup | None,
 ) -> APIRouter:
     """The three registration routes."""
     router = APIRouter(prefix="/v1/auth/register", tags=["auth"])
@@ -141,7 +138,7 @@ def build_registration_router(
         inn: Annotated[str, Query(pattern=r"^(?:[0-9]{10}|[0-9]{12})$")],
     ) -> CompanyLookupAnswer:
         """Resolve the company behind an INN for the form's autofill."""
-        found = await lookup_company(company_lookup, inn)
+        found = await registration.company(inn)
         return CompanyLookupAnswer(
             name=found.name,
             legal_name=found.legal_name,

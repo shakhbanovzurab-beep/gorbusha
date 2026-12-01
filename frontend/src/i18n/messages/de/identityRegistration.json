@@ -4,8 +4,8 @@
   "countryHint": "Bestimmt, wo deine Daten gespeichert werden. Später lässt es sich nur ändern, wenn du dein Konto umziehst.",
   "consents": {
     "personalData": "Ich akzeptiere die <terms>Nutzungsbedingungen</terms> und die <privacy>Datenschutzerklärung</privacy> und willige in die Verarbeitung meiner personenbezogenen Daten ein",
-    "crossBorder": "Ich willige in die grenzüberschreitende Übermittlung meiner personenbezogenen Daten ein, damit Shosai sie in der EU verarbeiten kann",
-    "marketing": "Schick mir ab und zu Neuigkeiten über Shosai"
+    "crossBorder": "Ich willige in die grenzüberschreitende Übermittlung meiner personenbezogenen Daten ein, damit Gorbusha sie in der EU verarbeiten kann",
+    "marketing": "Schick mir ab und zu Neuigkeiten über Gorbusha"
   },
   "strength": {
     "label": "Passwortstärke: {level}",

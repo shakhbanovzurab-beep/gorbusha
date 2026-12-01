@@ -169,7 +169,11 @@ async def test_an_entrepreneur_keeps_the_ogrnip_and_has_no_kpp() -> None:
         "Индивидуальный предприниматель Иванов Иван Иванович",
         False,
     )
-    assert (found.kpp, found.ogrn) == ("", "304500116000157")
+    assert (found.kpp, found.ogrn, found.contact_name) == (
+        "",
+        "304500116000157",
+        "Иван Иванов",
+    )
 
 
 async def test_an_empty_registry_answer_is_not_found() -> None:

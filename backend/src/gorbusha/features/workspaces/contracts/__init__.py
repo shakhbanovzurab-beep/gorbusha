@@ -170,6 +170,10 @@ class RegistrationAccounts(Protocol):
         """Give the committed account its mailbox; a mail failure never undoes the account."""
         ...
 
+    async def registered(self, inn: str) -> bool:
+        """Whether an account of either home already holds this INN."""
+        ...
+
     async def activate(self, home: Home, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
         """Make the paid account active, point it at its plan and resume it."""
         ...

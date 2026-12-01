@@ -10,13 +10,13 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Link } from "@/lib/navigation";
 
+import { isValidEmail } from "../domain/email";
 import { LOGIN_PATH } from "../domain/next-path";
 import type { Refusal } from "../model/outcome";
 import { demoResetFor, requestPortalReset } from "../model/portal-session";
 import { AuthHeading } from "./auth-heading";
 import { ProblemMessage } from "./problem-message";
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LINK = "text-center font-medium text-sm underline-offset-4 hover:underline";
 
 /** «Забыли пароль»: письмо со ссылкой; ответ не выдаёт, есть ли такой аккаунт. */
@@ -35,7 +35,7 @@ export function ForgotPasswordPanel() {
     setLocalError(null);
     setRefusal(null);
     const address = email.trim();
-    if (!EMAIL.test(address)) {
+    if (!isValidEmail(address)) {
       setLocalError(problems("problems.invalid_email"));
       return;
     }

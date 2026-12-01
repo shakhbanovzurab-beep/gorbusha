@@ -25,7 +25,9 @@ import {
   verifyRegistration,
 } from "../api/registration-api";
 import { type CountryCode, needsCrossBorderConsent } from "../domain/countries";
+import { isValidEmail } from "../domain/email";
 import { acceptablePassword } from "../domain/password-rules";
+import { formatPhone, isCompletePhone, PHONE_PLACEHOLDER } from "../domain/phone";
 import { portalHomeOf } from "../domain/portal-role";
 import { attempt, type Refusal } from "../model/outcome";
 import { loadPortalAccess } from "../model/portal-session";
@@ -39,7 +41,6 @@ import { ProblemMessage } from "./problem-message";
 
 const CODE_LENGTH = 6;
 const CODE_SLOTS = [0, 1, 2, 3, 4, 5] as const;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INN = /^(?:\d{10}|\d{12})$/;
 const TOTAL_STEPS = 5;
 
@@ -160,7 +161,7 @@ export function RegisterScreen() {
     startTransition(async () => {
       resetRefusal();
       if (!INN.test(inn.trim())) {
-        setLocalError(t("company.innHint"));
+        setLocalError(t("company.innInvalid"));
         return;
       }
       const outcome = await attempt(() => lookupCompany(inn.trim()));
@@ -168,7 +169,11 @@ export function RegisterScreen() {
         setRefusal(outcome);
         return;
       }
-      setCompany(outcome.value);
+      const found = outcome.value;
+      setCompany(found);
+      if (found.inn.length === 12 && found.contact_name.trim().length > 0 && details.fullName.trim().length === 0) {
+        setDetails((current) => ({ ...current, fullName: found.contact_name }));
+      }
     });
 
   const sendCode = () =>
@@ -179,12 +184,20 @@ export function RegisterScreen() {
         setLocalError(t("details.nameRequired"));
         return;
       }
-      if (!EMAIL.test(address)) {
+      if (!isValidEmail(address)) {
         setLocalError(t("details.emailInvalid"));
         return;
       }
       if (!acceptablePassword(details.password)) {
         setLocalError(t("details.passwordTooShort"));
+        return;
+      }
+      if (details.phone.trim().length === 0) {
+        setLocalError(t("details.phoneRequired"));
+        return;
+      }
+      if (!isCompletePhone(details.phone)) {
+        setLocalError(t("details.phoneInvalid"));
         return;
       }
       if (siteKey !== null && captchaToken === null) {
@@ -254,7 +267,7 @@ export function RegisterScreen() {
               {t("step", { step: String(stepNumber), total: String(TOTAL_STEPS) })}
             </p>
             <h1 className="font-semibold text-2xl tracking-tight">{title}</h1>
-            <p className="text-balance text-muted-foreground text-sm">{description}</p>
+            {description ? <p className="text-balance text-muted-foreground text-sm">{description}</p> : null}
           </div>
 
           {step === "role" ? (
@@ -301,13 +314,9 @@ export function RegisterScreen() {
                       maxLength={12}
                       value={inn}
                       onChange={(event) => setInn(event.target.value.replace(/\D/g, ""))}
-                      placeholder="7707083893 или 500100732259"
-                      aria-describedby="registration-inn-hint"
+                      placeholder="500100732259"
                       className="h-11"
                     />
-                    <p id="registration-inn-hint" className="text-muted-foreground text-xs">
-                      {t("company.innHint")}
-                    </p>
                   </div>
                   {localError === null ? null : (
                     <p role="alert" className="text-destructive text-sm">
@@ -315,12 +324,7 @@ export function RegisterScreen() {
                     </p>
                   )}
                   {refusal === null ? null : <ProblemMessage refusal={refusal} />}
-                  <Button
-                    size="lg"
-                    className="h-11"
-                    disabled={pending || !INN.test(inn.trim())}
-                    onClick={findCompany}
-                  >
+                  <Button size="lg" className="h-11" disabled={pending || !INN.test(inn.trim())} onClick={findCompany}>
                     {pending ? <Spinner data-icon="inline-start" /> : null}
                     {pending ? t("company.searching") : t("company.find")}
                   </Button>
@@ -403,9 +407,11 @@ export function RegisterScreen() {
                   inputMode="tel"
                   autoComplete="tel"
                   dir="ltr"
+                  required
+                  maxLength={18}
                   value={details.phone}
-                  onChange={(event) => setDetails({ ...details, phone: event.target.value })}
-                  placeholder={t("details.phonePlaceholder")}
+                  onChange={(event) => setDetails({ ...details, phone: formatPhone(event.target.value) })}
+                  placeholder={PHONE_PLACEHOLDER}
                   className="h-11"
                 />
               </div>
@@ -567,9 +573,9 @@ function descriptionOf(step: Step, email: string, t: Translate): string {
     case "details":
       return t("details.hint");
     case "company":
-      return t("company.hint");
+      return "";
     default:
-      return t("role.hint");
+      return "";
   }
 }
 
@@ -580,14 +586,15 @@ function paymentLabel(pending: boolean, hasUrl: boolean, t: Translate): string {
 
 function CompanyFacts({ company, compact = false }: { company: CompanyLookupAnswer; compact?: boolean }) {
   const t = useTranslations("identityRegister");
-  const registry = company.inn.length === 12 ? "fields.ogrnip" : "fields.ogrn";
+  const individual = company.inn.length === 12;
+  const registry = individual ? "fields.ogrnip" : "fields.ogrn";
   const rows = [
     ["fields.name", company.name],
     ["fields.legalName", company.legal_name],
     ["fields.kpp", company.kpp],
     [registry, company.ogrn],
     ["fields.address", company.address],
-    ["fields.contact", company.contact_name],
+    ...(individual ? [] : [["fields.contact", company.contact_name] as const]),
   ] as const;
   return (
     <dl

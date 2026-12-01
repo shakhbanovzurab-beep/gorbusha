@@ -43,6 +43,7 @@ from gorbusha.features.identity.domain.homes import (
     home_for_country,
 )
 from gorbusha.features.identity.domain.passwords import new_password_problem
+from gorbusha.features.identity.domain.phone import PhoneError, normalize_phone
 from gorbusha.features.identity.domain.profile import browser_timezone
 from gorbusha.features.identity.domain.registration import (
     MAX_RESENDS,
@@ -64,7 +65,7 @@ from gorbusha.features.identity.infrastructure.directory import Directory
 from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
 from gorbusha.features.identity.infrastructure.records import PendingRegistration
 from gorbusha.features.identity.infrastructure.registration_routes import RegistrationRoutes
-from gorbusha.features.workspaces.contracts import AccountKind
+from gorbusha.features.workspaces.contracts import REGISTRATION_ACCOUNTS, AccountKind
 
 # Не больше трёх регистраций одного адреса в час: защита чужого ящика от потока писем.
 PER_ADDRESS: Final = RateLimit("identity.register_address", 3, timedelta(hours=1), 3)
@@ -150,12 +151,8 @@ class Registration:
         if not await services.captcha.passed(form.captcha_token, client.address):
             raise errors.captcha_failed()
         email, home, language = _checked(form)
-        try:
-            company = await lookup_company(services.company, form.inn)
-        except DadataNotFoundError as error:
-            raise errors.invalid("company_not_found") from error
-        except DadataUnavailableError as error:
-            raise errors.company_unavailable() from error
+        phone = _phone(form.phone)
+        company = await self.company(form.inn)
         address_hmac = email_hmac(services.directory_key, email)
         decision = await services.limiter.check(PER_ADDRESS, address_hmac.hex())
         if not decision.allowed:
@@ -163,14 +160,13 @@ class Registration:
                 "too_many_registrations", int(decision.retry_after.total_seconds()) + 1
             )
         holder = await services.directory.find_fresh(address_hmac)
-        # Хеш считается и для занятого адреса: время ответа его не выдаёт.
-        password_hash = await services.hasher.hash(form.password)
-        registration_id = new_id()
         # Адрес стёртого аккаунта свободен: заявка заменит его строку каталога.
         if holder is not None and holder.state is not DirectoryState.DELETED:
             if holder.state not in SILENT_STATES:
                 await self._warn_owner(email.value, holder.home, holder.user_id, language)
-            return RegistrationStarted(registration_id, RESEND_INTERVAL)
+            raise errors.email_registered()
+        password_hash = await services.hasher.hash(form.password)
+        registration_id = new_id()
         code = new_code()
         await route_registration(services.routes, registration_id, address_hmac, home)
         now = datetime.now(UTC)
@@ -183,7 +179,7 @@ class Registration:
                     company_name=company.name, legal_name=company.legal_name,
                     kpp=company.kpp, ogrn=company.ogrn,
                     company_address=company.address, company_city=company.city,
-                    company_phone=form.phone.strip(), country=form.country, language=language,
+                    company_phone=phone, country=form.country, language=language,
                     timezone=browser_timezone(form.timezone),
                     consent_cross_border=form.consents.cross_border,
                     consent_marketing=form.consents.marketing, consent_ip=client.ip,
@@ -225,6 +221,19 @@ class Registration:
         await route_registration(services.routes, registration_id, address_hmac, home)
         return RegistrationStarted(registration_id, RESEND_INTERVAL)
 
+    async def company(self, inn: str) -> CompanyFacts:
+        """The registry's company, refusing one already registered or unavailable."""
+        services = self._services
+        try:
+            company = await lookup_company(services.company, inn)
+        except DadataNotFoundError as error:
+            raise errors.invalid("company_not_found") from error
+        except DadataUnavailableError as error:
+            raise errors.company_unavailable() from error
+        if await services.ports.get(REGISTRATION_ACCOUNTS).registered(company.inn):
+            raise errors.inn_registered()
+        return company
+
     async def _warn_owner(self, address: str, home: Home, user_id: UUID, language: str) -> None:
         # Письмо пишется в доме аккаунта: адрес и так там, через границу ничего не идёт.
         async with self._services.transactions.begin(TenancyScope(home, user_id)) as session:
@@ -248,6 +257,13 @@ async def lookup_company(lookup: CompanyLookup | None, inn: str) -> CompanyFacts
     except InvalidInnError as error:
         raise errors.invalid("inn_invalid") from error
     return company
+
+
+def _phone(value: str) -> str:
+    try:
+        return normalize_phone(value)
+    except PhoneError as error:
+        raise errors.invalid(error.problem.value) from error
 
 
 def _checked(form: RegistrationForm) -> tuple[NormalizedEmail, Home, str]:

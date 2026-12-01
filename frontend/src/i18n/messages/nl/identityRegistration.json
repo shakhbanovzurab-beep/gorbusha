@@ -4,8 +4,8 @@
   "countryHint": "Bepaalt waar je gegevens worden opgeslagen. Je kunt dit later alleen wijzigen door je account te verhuizen.",
   "consents": {
     "personalData": "Ik accepteer de <terms>Gebruiksvoorwaarden</terms> en het <privacy>Privacybeleid</privacy> en ga akkoord met de verwerking van mijn persoonsgegevens",
-    "crossBorder": "Ik ga akkoord met de grensoverschrijdende doorgifte van mijn persoonsgegevens, zodat Shosai ze in de EU kan verwerken",
-    "marketing": "Stuur me af en toe nieuws over Shosai"
+    "crossBorder": "Ik ga akkoord met de grensoverschrijdende doorgifte van mijn persoonsgegevens, zodat Gorbusha ze in de EU kan verwerken",
+    "marketing": "Stuur me af en toe nieuws over Gorbusha"
   },
   "strength": {
     "label": "Wachtwoordsterkte: {level}",

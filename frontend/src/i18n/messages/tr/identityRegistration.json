@@ -4,8 +4,8 @@
   "countryHint": "Verilerinizin nerede saklanacağını belirler. Hesabınızı taşımadan daha sonra değiştiremezsiniz.",
   "consents": {
     "personalData": "<terms>Kullanım Koşullarını</terms> ve <privacy>Gizlilik Politikasını</privacy> kabul ediyor, kişisel verilerimin işlenmesine onay veriyorum",
-    "crossBorder": "Shosai verilerimi AB’de işleyebilsin diye kişisel verilerimin yurt dışına aktarılmasına onay veriyorum",
-    "marketing": "Bana ara sıra Shosai haberleri gönderin"
+    "crossBorder": "Gorbusha verilerimi AB’de işleyebilsin diye kişisel verilerimin yurt dışına aktarılmasına onay veriyorum",
+    "marketing": "Bana ara sıra Gorbusha haberleri gönderin"
   },
   "strength": {
     "label": "Şifre gücü: {level}",

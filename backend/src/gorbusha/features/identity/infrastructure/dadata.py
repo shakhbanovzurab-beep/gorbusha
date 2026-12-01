@@ -85,6 +85,7 @@ def _facts(data: dict[str, Any]) -> CompanyFacts:
     address = data.get("address") or {}
     address_data = address.get("data") or {}
     management = data.get("management") or {}
+    individual = str(data.get("type") or "") == "INDIVIDUAL"
     return CompanyFacts(
         name=clip(str(name.get("short_with_opf") or name.get("short") or ""), MAX_NAME),
         legal_name=clip(str(name.get("full_with_opf") or name.get("full") or ""), MAX_LEGAL_NAME),
@@ -96,7 +97,25 @@ def _facts(data: dict[str, Any]) -> CompanyFacts:
         city=clip(str(address_data.get("city") or ""), MAX_CITY),
         phone="",
         email="",
-        contact_name=clip(str(management.get("name") or ""), MAX_CONTACT),
+        contact_name=(
+            _person_name(data)
+            if individual
+            else clip(str(management.get("name") or ""), MAX_CONTACT)
+        ),
         status=str((data.get("state") or {}).get("status") or ""),
-        legal=str(data.get("type") or "") == "LEGAL",
+        legal=not individual,
     )
+
+
+def _person_name(data: dict[str, Any]) -> str:
+    """An entrepreneur's name in the form the person types: first name and surname."""
+    name = data.get("name") or {}
+    full = str(name.get("full") or name.get("short") or "").strip()
+    for prefix in ("Индивидуальный предприниматель", "ИП"):
+        if full.lower().startswith(prefix.lower()):
+            full = full[len(prefix) :].strip()
+            break
+    parts = full.split()
+    if len(parts) >= 2:
+        return clip(f"{parts[1]} {parts[0]}", MAX_CONTACT)
+    return clip(parts[0], MAX_CONTACT) if parts else ""

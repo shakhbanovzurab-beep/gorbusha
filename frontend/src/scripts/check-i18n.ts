@@ -71,6 +71,9 @@ export function findI18nProblems(): { problems: string[]; messageCount: number; 
     "payments_unavailable",
     "account_already_active",
     "payment_not_found",
+    "inn_registered",
+    "phone_required",
+    "phone_invalid",
   ]);
   const russianOnly = (namespace: string, key: string) =>
     namespace === "identityRegister" ||

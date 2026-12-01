@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 
+import { isValidEmail } from "../domain/email";
 import type { Outcome } from "../model/outcome";
 import { type CodeSent, sendCode } from "../model/passwordless";
 import { Captcha } from "./captcha";
@@ -33,6 +34,19 @@ export function EmailForm({ next, onSent }: { next: string; onSent: (sent: SentT
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [attempt, submit, pending] = useActionState(async (previous: Attempt, form: FormData): Promise<Attempt> => {
     const email = String(form.get("email") ?? "").trim();
+    if (!isValidEmail(email)) {
+      return {
+        outcome: {
+          kind: "refused",
+          problem: "invalid_email",
+          requestId: null,
+          retryAfterSeconds: null,
+        },
+        email,
+        captcha: previous.captcha,
+        count: previous.count + 1,
+      };
+    }
     const outcome = await sendCode({ email, language, next, captchaToken });
     // Токен проверки одноразовый: следующая попытка получит новый.
     setCaptchaToken(null);

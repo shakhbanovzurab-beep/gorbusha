@@ -45,6 +45,9 @@ export const AUTH_PROBLEMS = [
   "payments_unavailable",
   "account_already_active",
   "payment_not_found",
+  "inn_registered",
+  "phone_required",
+  "phone_invalid",
 ] as const;
 
 export type AuthProblem = (typeof AUTH_PROBLEMS)[number] | "unknown";

@@ -4,8 +4,8 @@
   "countryHint": "Define onde seus dados ficam armazenados. Não é possível mudar depois sem transferir sua conta.",
   "consents": {
     "personalData": "Aceito os <terms>Termos de Uso</terms> e a <privacy>Política de Privacidade</privacy> e concordo com o tratamento dos meus dados pessoais",
-    "crossBorder": "Concordo com a transferência internacional dos meus dados pessoais para que o Shosai possa tratá-los na UE",
-    "marketing": "Quero receber novidades ocasionais sobre o Shosai"
+    "crossBorder": "Concordo com a transferência internacional dos meus dados pessoais para que o Gorbusha possa tratá-los na UE",
+    "marketing": "Quero receber novidades ocasionais sobre o Gorbusha"
   },
   "strength": {
     "label": "Força da senha: {level}",

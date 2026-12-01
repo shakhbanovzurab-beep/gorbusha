@@ -88,7 +88,10 @@
     "account_kind_invalid": "Choose a role: supplier or store.",
     "payments_unavailable": "Payment is briefly unavailable. Try again later.",
     "account_already_active": "The account is already paid and active.",
-    "payment_not_found": "The invoice wasn’t found. Start the registration again."
+    "payment_not_found": "The invoice wasn’t found. Start the registration again.",
+    "inn_registered": "This INN is already registered. Sign in or finish the payment.",
+    "phone_required": "Enter your phone number.",
+    "phone_invalid": "Check the phone number."
   },
   "captcha": {
     "label": "セキュリティ確認",

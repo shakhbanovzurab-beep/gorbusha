@@ -163,6 +163,10 @@ class NoopRegistrationAccounts:
     ) -> None:
         del home, account, user_id, name, kind
 
+    async def registered(self, inn: str) -> bool:
+        del inn
+        return False
+
     async def activate(self, home: Home, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
         del home, user_id, account_id, plan_id
 
@@ -276,7 +280,6 @@ async def registration_bench(
             Verification(services, outbox, sessions),
             limiter,
             COOKIES,
-            company,
         ),
         build_session_router(
             SessionRoutes(

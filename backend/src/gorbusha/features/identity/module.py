@@ -173,7 +173,6 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                         Verification(registration_services, services.outbox, sessions),
                         services.rate_limiter,
                         cookies,
-                        company_lookup,
                     ),
                     *_account_routers(
                         services,

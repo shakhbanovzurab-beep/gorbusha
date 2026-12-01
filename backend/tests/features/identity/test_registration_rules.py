@@ -26,6 +26,8 @@ EMAIL = "rules@example.com"
         ({"password": "short"}, "password_too_short"),
         ({"country": "XX1"}, None),
         ({"language": "xx"}, "unsupported_language"),
+        ({"phone": ""}, "phone_required"),
+        ({"phone": "123"}, "phone_invalid"),
         ({"consents": {"personal_data": False}}, "personal_data_consent_required"),
         (
             {"consents": {"personal_data": True, "cross_border": False}},

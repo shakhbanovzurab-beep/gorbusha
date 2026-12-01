@@ -4,8 +4,8 @@
   "countryHint": "Menentukan tempat data Anda disimpan. Anda tidak dapat mengubahnya nanti tanpa memindahkan akun.",
   "consents": {
     "personalData": "Saya menerima <terms>Ketentuan Penggunaan</terms> dan <privacy>Kebijakan Privasi</privacy> serta menyetujui pemrosesan data pribadi saya",
-    "crossBorder": "Saya menyetujui transfer data pribadi saya ke luar negeri agar Shosai dapat memprosesnya di UE",
-    "marketing": "Kirimi saya kabar sesekali tentang Shosai"
+    "crossBorder": "Saya menyetujui transfer data pribadi saya ke luar negeri agar Gorbusha dapat memprosesnya di UE",
+    "marketing": "Kirimi saya kabar sesekali tentang Gorbusha"
   },
   "strength": {
     "label": "Kekuatan kata sandi: {level}",

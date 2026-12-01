@@ -4,8 +4,8 @@
   "countryHint": "データの保存場所が決まります。後から変更するには、アカウントの移行が必要です。",
   "consents": {
     "personalData": "<terms>利用規約</terms>と<privacy>プライバシーポリシー</privacy>を承諾し、個人データの処理に同意します",
-    "crossBorder": "Shosai が EU で処理できるよう、個人データの国外移転に同意します",
-    "marketing": "Shosai からのお知らせをときどき受け取る"
+    "crossBorder": "Gorbusha が EU で処理できるよう、個人データの国外移転に同意します",
+    "marketing": "Gorbusha からのお知らせをときどき受け取る"
   },
   "strength": {
     "label": "パスワードの強度：{level}",
