@@ -686,9 +686,11 @@ function BrandPanel({ stepNumber, t }: { stepNumber: number; t: Translate }) {
           className="text-[clamp(4.5rem,7vw,8rem)] uppercase leading-[0.82] tracking-[-0.01em]"
           style={{ fontFamily: "var(--font-wordmark)" }}
         >
-          {t("brand.headline")}
-          <br />
-          <span className="text-transparent" style={{ WebkitTextStroke: "1.5px var(--background)" }}>
+          <span className="-me-12 flex items-center gap-[0.14em]">
+            {t("brand.headline")}
+            <span aria-hidden="true" className="h-[0.13em] flex-1 bg-background" />
+          </span>
+          <span className="block text-transparent" style={{ WebkitTextStroke: "2px var(--background)" }}>
             {t("brand.headlineAccent")}
           </span>
         </h2>
