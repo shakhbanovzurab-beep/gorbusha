@@ -213,3 +213,24 @@ async def test_a_download_link_goes_through_the_edge_with_the_type_pinned(
     assert answer.headers["content-disposition"].startswith("inline")
     with pytest.raises(AppError, match="file_not_found"):
         await file_bench.downloads.link(stranger, file.id)
+
+
+async def test_the_file_list_finds_names_without_leaving_the_person(
+    file_bench: FileBench,
+) -> None:
+    who, stranger = person(Home.EU, uuid.uuid4()), person(Home.EU, uuid.uuid4())
+    plan = await file_bench.file(who, "Plan.pdf", BODY)
+    await file_bench.file(who, "Budget.pdf", BODY[:100])
+    projects = await file_bench.folders.create(who, "Plans")
+    await file_bench.folders.create(stranger, "Private plans")
+
+    folders, files = await file_bench.manager.listing(who, text="plan")
+    _, budget = await file_bench.manager.listing(who, text="budget")
+    projects_found, _ = await file_bench.manager.listing(who, text="no-such-name")
+
+    assert [view.id for view in files] == [plan.id]
+    assert [view.id for view in budget] == [
+        view.id for view in (await file_bench.manager.listing(who))[1] if view.name == "Budget.pdf"
+    ]
+    assert [view.id for view in folders] == [projects.id]
+    assert projects_found == []

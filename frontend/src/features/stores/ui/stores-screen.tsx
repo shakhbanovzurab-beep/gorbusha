@@ -11,6 +11,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/errors";
+import { useSearchParams } from "@/lib/navigation";
 
 import type { StoreDirectoryItem } from "../domain/directory";
 import { STORE_STATUSES, type StoreStatus } from "../domain/store";
@@ -22,7 +23,8 @@ const STATUS_OPTIONS = [{ key: "all" as const, label: "Все" }, ...STORE_STATU
 
 /** Все магазины платформы в доме данных поставщика: поиск, статус и курсорная подгрузка. */
 export function StoresScreen() {
-  const [query, setQuery] = useState("");
+  const initialQuery = useSearchParams().get("q") ?? "";
+  const [query, setQuery] = useState(initialQuery);
   const [status, setStatus] = useState<"all" | StoreStatus>("all");
   const [selected, setSelected] = useState<StoreDirectoryItem | null>(null);
   const deferred = useDeferredValue(query);

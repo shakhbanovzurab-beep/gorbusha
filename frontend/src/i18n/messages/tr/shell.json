@@ -49,7 +49,10 @@
     "label": "Ara",
     "placeholder": "Ne arıyorsunuz?",
     "pagesGroup": "Sayfalar",
-    "askLeo": "Leo’ya sor: “{question}”"
+    "askLeo": "Leo’ya sor: “{question}”",
+    "searching": "Aranıyor…",
+    "nothingFound": "Sonuç bulunamadı",
+    "failed": "Arama şu anda kullanılamıyor. Tekrar deneyin."
   },
   "userMenu": {
     "settings": "Ayarlar",

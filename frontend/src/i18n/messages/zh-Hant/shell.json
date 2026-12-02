@@ -49,7 +49,10 @@
     "label": "搜尋",
     "placeholder": "你想找什麼？",
     "pagesGroup": "頁面",
-    "askLeo": "詢問 Leo：「{question}」"
+    "askLeo": "詢問 Leo：「{question}」",
+    "searching": "搜尋中…",
+    "nothingFound": "找不到結果",
+    "failed": "目前無法搜尋，請再試一次。"
   },
   "userMenu": {
     "settings": "設定",

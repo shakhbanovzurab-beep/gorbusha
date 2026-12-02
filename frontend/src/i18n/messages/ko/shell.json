@@ -49,7 +49,10 @@
     "label": "검색",
     "placeholder": "무엇을 찾으세요?",
     "pagesGroup": "페이지",
-    "askLeo": "Leo에게 질문: “{question}”"
+    "askLeo": "Leo에게 질문: “{question}”",
+    "searching": "검색 중…",
+    "nothingFound": "결과가 없습니다",
+    "failed": "지금은 검색을 사용할 수 없습니다. 다시 시도하세요."
   },
   "userMenu": {
     "settings": "설정",

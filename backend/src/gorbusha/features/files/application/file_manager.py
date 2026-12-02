@@ -54,7 +54,7 @@ from gorbusha.features.files.domain.names import copy_name
 from gorbusha.features.files.domain.purposes import FILES_PER_REQUEST, UploadPurpose
 from gorbusha.features.files.domain.quota import limit_bytes
 from gorbusha.features.files.infrastructure import usage_store
-from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
+from gorbusha.features.files.infrastructure.file_records import FileFolderRecord, StorageFileRecord
 from gorbusha.features.identity.contracts import Principal
 
 
@@ -69,13 +69,28 @@ class FileManager:
         self._transactions = transactions
         self._ports, self._outbox, self._claims, self._leo, self._edits = services
 
-    async def listing(self, principal: Principal) -> tuple[list[FolderView], list[FileView]]:
-        """The person's folders by name and files newest first."""
+    async def listing(
+        self, principal: Principal, *, text: str | None = None
+    ) -> tuple[list[FolderView], list[FileView]]:
+        """The person's folders by name and files newest first, narrowed by a name fragment."""
+        pattern = None
+        if text:
+            escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            pattern = f"%{escaped}%"
         async with self._transactions.begin(principal.scope(), read_only=True) as session:
-            folders = list(await session.scalars(own_folders(principal.user_id)))
+            folders_statement = own_folders(principal.user_id)
+            files_statement = self._edits.own_files(principal)
+            if pattern is not None:
+                folders_statement = folders_statement.where(
+                    FileFolderRecord.name.ilike(pattern, escape="\\")
+                )
+                files_statement = files_statement.where(
+                    StorageFileRecord.name.ilike(pattern, escape="\\")
+                )
+            folders = list(await session.scalars(folders_statement))
             files = list(
                 await session.scalars(
-                    self._edits.own_files(principal).order_by(StorageFileRecord.modified_at.desc())
+                    files_statement.order_by(StorageFileRecord.modified_at.desc())
                 )
             )
             views = await file_views(session, self._ports, files, leo_folders(folders))

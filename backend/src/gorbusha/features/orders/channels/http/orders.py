@@ -33,10 +33,11 @@ def build_orders_router(
     async def list_orders(
         access: Annotated[OrderAccess, Depends(dependency)],
         status: Annotated[OrderStatus | None, Query()] = None,
+        q: Annotated[str | None, Query(max_length=200)] = None,
     ) -> OrderList:
-        """The account's orders, newest first, optionally by status."""
+        """The account's orders, newest first, optionally by status or a text fragment."""
         found = await orders.list_orders(
-            _actor(access), status=None if status is None else status.value
+            _actor(access), status=None if status is None else status.value, text=q
         )
         return OrderList(items=[order_out(item) for item in found])
 

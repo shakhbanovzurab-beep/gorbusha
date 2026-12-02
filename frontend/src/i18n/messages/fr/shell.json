@@ -49,7 +49,10 @@
     "label": "Rechercher",
     "placeholder": "Que cherchez-vous ?",
     "pagesGroup": "Pages",
-    "askLeo": "Demander à Leo : « {question} »"
+    "askLeo": "Demander à Leo : « {question} »",
+    "searching": "Recherche…",
+    "nothingFound": "Aucun résultat",
+    "failed": "La recherche est indisponible pour l’instant. Réessayez."
   },
   "userMenu": {
     "settings": "Paramètres",

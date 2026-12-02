@@ -75,6 +75,17 @@ export async function listOrders(): Promise<OrderOut[]> {
   return page.items;
 }
 
+/** The account's orders, narrowed by the server to a number, a company or a comment. */
+export async function searchOrders(q: string): Promise<OrderOut[]> {
+  const page = await dataOf(
+    apiClient.GET("/v1/orders", {
+      headers: STORE,
+      params: { query: { q: q.trim() } },
+    }),
+  );
+  return page.items;
+}
+
 export async function transitionOrder(orderId: string, status: Exclude<StoreOrderStatus, "draft">): Promise<OrderOut> {
   return dataOf(
     apiClient.POST("/v1/orders/{order_id}/transition", {

@@ -15,11 +15,11 @@ const headers = () =>
   }) as const;
 
 export const calendarApi = {
-  list: async (from: Date, to: Date): Promise<EventRow[]> =>
+  list: async (from: Date, to: Date, q?: string): Promise<EventRow[]> =>
     dataOf(
       apiClient.GET("/v1/calendar/events", {
         headers: headers(),
-        params: { query: { from: from.toISOString(), to: to.toISOString() } },
+        params: { query: { from: from.toISOString(), to: to.toISOString(), q: q?.trim() || undefined } },
       }),
     ),
   get: async (id: string): Promise<EventRow> =>

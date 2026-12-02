@@ -49,7 +49,10 @@
     "label": "بحث",
     "placeholder": "البحث في الصفحات",
     "pagesGroup": "الصفحات",
-    "askLeo": "طرح سؤال على Leo: «{question}»"
+    "askLeo": "طرح سؤال على Leo: «{question}»",
+    "searching": "جارٍ البحث…",
+    "nothingFound": "لم يتم العثور على شيء",
+    "failed": "البحث غير متاح الآن. جرّب إعادة المحاولة."
   },
   "userMenu": {
     "settings": "الإعدادات",

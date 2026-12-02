@@ -49,7 +49,10 @@
     "label": "検索",
     "placeholder": "何をお探しですか？",
     "pagesGroup": "ページ",
-    "askLeo": "Leo に質問：「{question}」"
+    "askLeo": "Leo に質問：「{question}」",
+    "searching": "検索中…",
+    "nothingFound": "見つかりませんでした",
+    "failed": "現在検索を利用できません。もう一度お試しください。"
   },
   "userMenu": {
     "settings": "設定",

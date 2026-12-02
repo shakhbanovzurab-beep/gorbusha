@@ -49,7 +49,10 @@
     "label": "Suchen",
     "placeholder": "Was suchst du?",
     "pagesGroup": "Seiten",
-    "askLeo": "Leo fragen: „{question}“"
+    "askLeo": "Leo fragen: „{question}“",
+    "searching": "Suche…",
+    "nothingFound": "Nichts gefunden",
+    "failed": "Die Suche ist gerade nicht verfügbar. Versuchen Sie es erneut."
   },
   "userMenu": {
     "settings": "Einstellungen",

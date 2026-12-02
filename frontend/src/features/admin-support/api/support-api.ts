@@ -24,10 +24,10 @@ const messageForm = (message: SendMessageRequest) => {
 };
 
 export const supportApi = {
-  list: async (status: StatusFilter, mine: boolean) =>
+  list: async (status: StatusFilter, mine: boolean, query = "") =>
     dataOf(
       apiClient.GET("/v1/admin/support/conversations", {
-        params: { query: { status, mine } },
+        params: { query: { status, mine, ...(query.trim() ? { q: query.trim() } : {}) } },
       }),
     ) as unknown as Promise<ConversationsResponse>,
   get: async (id: string) =>

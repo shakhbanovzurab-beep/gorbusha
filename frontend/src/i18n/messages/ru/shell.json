@@ -49,7 +49,10 @@
     "label": "Поиск",
     "placeholder": "Что ищете?",
     "pagesGroup": "Разделы",
-    "askLeo": "Спросить Leo: «{question}»"
+    "askLeo": "Спросить Leo: «{question}»",
+    "searching": "Ищу…",
+    "nothingFound": "Ничего не найдено",
+    "failed": "Не удалось выполнить поиск. Попробуйте ещё раз."
   },
   "userMenu": {
     "settings": "Настройки",

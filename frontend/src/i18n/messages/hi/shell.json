@@ -49,7 +49,10 @@
     "label": "खोजें",
     "placeholder": "आप क्या खोज रहे हैं?",
     "pagesGroup": "पेज",
-    "askLeo": "Leo से पूछें: “{question}”"
+    "askLeo": "Leo से पूछें: “{question}”",
+    "searching": "खोजा जा रहा है…",
+    "nothingFound": "कुछ नहीं मिला",
+    "failed": "खोज अभी उपलब्ध नहीं है। फिर से कोशिश करें।"
   },
   "userMenu": {
     "settings": "सेटिंग",

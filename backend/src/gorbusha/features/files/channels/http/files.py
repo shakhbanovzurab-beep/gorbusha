@@ -15,7 +15,7 @@ from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.kernel.errors import AppError
@@ -177,9 +177,14 @@ def build_files_router(
     signed_in = bearer_principal(ports)
 
     @router.get("")
-    async def list_files(principal: Annotated[Principal, Depends(signed_in)]) -> FilesResponse:
-        """The person's folders by name and files newest first."""
-        found_folders, found_files = await manager.listing(principal)
+    async def list_files(
+        principal: Annotated[Principal, Depends(signed_in)],
+        q: Annotated[
+            str | None, Query(max_length=200, description="A file or folder name fragment.")
+        ] = None,
+    ) -> FilesResponse:
+        """The person's folders by name and files newest first, narrowed by a name fragment."""
+        found_folders, found_files = await manager.listing(principal, text=q)
         return FilesResponse(
             folders=[folder_of(f) for f in found_folders], files=[item_of(f) for f in found_files]
         )

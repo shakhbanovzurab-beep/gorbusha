@@ -1907,7 +1907,7 @@ export interface paths {
         };
         /**
          * List Orders
-         * @description The account's orders, newest first, optionally by status.
+         * @description The account's orders, newest first, optionally by status or a text fragment.
          */
         get: operations["list_orders_v1_orders_get"];
         put?: never;
@@ -3215,7 +3215,7 @@ export interface paths {
         };
         /**
          * List Events
-         * @description Occurrences overlapping [from, to), earliest first.
+         * @description Occurrences overlapping [from, to), earliest first, optionally matching the text.
          */
         get: operations["list_events_v1_calendar_events_get"];
         put?: never;
@@ -3715,7 +3715,7 @@ export interface paths {
         };
         /**
          * List Files
-         * @description The person's folders by name and files newest first.
+         * @description The person's folders by name and files newest first, narrowed by a name fragment.
          */
         get: operations["list_files_v1_files_get"];
         put?: never;
@@ -22631,6 +22631,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components["schemas"]["OrderStatus"] | null;
+                q?: string | null;
             };
             header?: {
                 "X-Portal-Role"?: string | null;
@@ -25793,6 +25794,7 @@ export interface operations {
             query: {
                 from: string;
                 to: string;
+                q?: string | null;
             };
             header?: {
                 "X-Portal-Role"?: string | null;
@@ -26905,7 +26907,10 @@ export interface operations {
     };
     list_files_v1_files_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A file or folder name fragment. */
+                q?: string | null;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -28420,6 +28425,8 @@ export interface operations {
                 folder?: string | "none" | null;
                 /** @description Only the meetings readable in this workspace. */
                 workspace_id?: string | null;
+                /** @description Meeting title, notes, findings or transcript containing the text. */
+                q?: string | null;
                 /** @description Items per page, at most the maximum. */
                 limit?: number;
                 /** @description The next_cursor of the previous page; absent for the first page. */

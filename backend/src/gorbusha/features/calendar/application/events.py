@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
@@ -214,20 +214,30 @@ class CalendarEvents:
         return await self._categories.list(home, account_id)
 
     async def list(
-        self, home: Home, account_id: UUID, start: datetime, end: datetime
+        self,
+        home: Home,
+        account_id: UUID,
+        start: datetime,
+        end: datetime,
+        *,
+        text: str | None = None,
     ) -> tuple[EventFacts, ...]:
-        """Occurrences overlapping the window, earliest first."""
+        """Occurrences overlapping the window, earliest first, optionally matching the text."""
         start, end = as_utc(start), as_utc(end)
         async with self._transactions.begin(
             TenancyScope(home, org_id=account_id), read_only=True
         ) as session:
-            rows = list(
-                await session.scalars(
-                    select(Event)
-                    .where(Event.account_id == account_id, Event.starts_at < end)
-                    .order_by(Event.starts_at, Event.id)
+            statement = select(Event).where(Event.account_id == account_id, Event.starts_at < end)
+            if text:
+                escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                pattern = f"%{escaped}%"
+                statement = statement.where(
+                    or_(
+                        Event.title.ilike(pattern, escape="\\"),
+                        Event.description.ilike(pattern, escape="\\"),
+                    )
                 )
-            )
+            rows = list(await session.scalars(statement.order_by(Event.starts_at, Event.id)))
             if not rows:
                 return ()
             refs = await _load_refs(session, account_id, rows)

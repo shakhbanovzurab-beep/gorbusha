@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import {
@@ -10,7 +10,6 @@ import {
   CommandDialog,
   CommandGroup,
   CommandInput,
-  CommandItem,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -21,83 +20,30 @@ import { askLeo } from "@/features/leo/model/leo-questions";
 import { useRouter } from "@/lib/navigation";
 import type { Panel } from "@/lib/panel";
 
-import { adminSidebarItems } from "../admin-navigation";
-import { type NavGroup, type NavMainItem, type ShellT, userPanelItems } from "../navigation";
-import { storePanelItems } from "../store-navigation";
+import type { GlobalAnswer } from "../../model/search/types";
+import type { NavGroup } from "../navigation";
 import { AskLeoItem } from "./ask-leo-item";
-
-type SearchItem = {
-  id: string;
-  group: string;
-  label: string;
-  url: string;
-  icon?: NavMainItem["icon"];
-  disabled?: boolean;
-  newTab?: boolean;
-};
-
-function getSearchItems(groups: NavGroup[], defaultGroup: string): SearchItem[] {
-  const groupLabels = new Set(groups.flatMap((group) => (group.label ? [group.label] : [])));
-  const getSubItemGroup = (groupLabel: string | undefined, itemTitle: string) =>
-    groupLabels.has(itemTitle) ? (groupLabel ?? defaultGroup) : itemTitle;
-
-  return groups.flatMap((group) =>
-    group.items.flatMap((item) => {
-      if (item.subItems) {
-        return item.subItems.map((sub) => ({
-          id: sub.id,
-          group: getSubItemGroup(group.label, item.title),
-          label: sub.title,
-          url: sub.url,
-          icon: item.icon,
-          disabled: sub.disabled,
-          newTab: sub.newTab,
-        }));
-      }
-      return [
-        {
-          id: item.id,
-          group: group.label ?? defaultGroup,
-          label: item.title,
-          url: item.url,
-          icon: item.icon,
-          disabled: item.disabled,
-          newTab: item.newTab,
-        },
-      ];
-    }),
-  );
-}
-
-/** Every page of a panel, grouped as in its sidebar; pages outside any group fall under "Pages". */
-function panelSearchItems(panel: Panel, t: ShellT): SearchItem[] {
-  const pages = t("search.pagesGroup");
-  if (panel === "admin") return getSearchItems(adminSidebarItems, pages);
-  if (panel === "store") return getSearchItems(storePanelItems, pages);
-  return getSearchItems(userPanelItems(t), pages);
-}
-
-function groupBy(items: SearchItem[]) {
-  const groups = [...new Set(items.map((item) => item.group))];
-  return groups.map((group) => ({
-    group,
-    items: items.filter((item) => item.group === group),
-  }));
-}
+import { SearchHitItem } from "./search-hit-item";
+import { SearchPageGroups } from "./search-page-groups";
+import { itemMatches, panelSearchItems, type SearchItem } from "./search-pages";
+import { sourceLabel } from "./search-source-meta";
 
 /**
- * Page search. `extraGroups` adds pages that depend on the account, e.g. the open workspace's pages
- * or the list of workspaces, so search also moves between Personal and workspaces. Набранный текст можно
- * отдать вопросом Leo — последней строкой списка.
+ * The cabinet's one search: pages of the sidebar and the real things behind them —
+ * notes, tasks, files, mail, calendar, messages, products, orders and the operator's directory.
  */
 export function SidebarSearch({ panel, extraGroups = [] }: { panel: Panel; extraGroups?: NavGroup[] }) {
   const t = useTranslations("shell");
-  const base = panelSearchItems(panel, t);
-  const searchItems = extraGroups.length ? [...getSearchItems(extraGroups, t("search.pagesGroup")), ...base] : base;
+  const searchItems = panelSearchItems(panel, t, extraGroups);
   const recommendations = searchItems.filter((item) => !item.disabled);
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
+  const [content, setContent] = React.useState<GlobalAnswer | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [failed, setFailed] = React.useState(0);
+  const request = React.useRef(0);
   const router = useRouter();
+  const { setOpenMobile } = useSidebar();
 
   React.useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -110,51 +56,76 @@ export function SidebarSearch({ panel, extraGroups = [] }: { panel: Panel; extra
     return () => document.removeEventListener("keydown", down);
   }, []);
 
+  React.useEffect(() => {
+    const text = query.trim();
+    if (!open || text.length < 2) {
+      request.current += 1;
+      setContent(null);
+      setLoading(false);
+      setFailed(0);
+      return;
+    }
+    const id = ++request.current;
+    const timer = setTimeout(() => {
+      setContent(null);
+      setFailed(0);
+      setLoading(true);
+      void import("../../model/search/run-search")
+        .then(({ searchEverything }) => searchEverything(panel, text))
+        .then((answer) => {
+          if (request.current !== id) return;
+          setContent(answer);
+          setFailed(answer.failed);
+        })
+        .catch(() => {
+          if (request.current !== id) return;
+          setContent(null);
+          setFailed(1);
+        })
+        .finally(() => {
+          if (request.current === id) setLoading(false);
+        });
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [open, panel, query]);
+
   const handleOpenChange = (value: boolean) => {
     setOpen(value);
-    if (!value) setQuery("");
+    if (!value) {
+      request.current += 1;
+      setQuery("");
+      setContent(null);
+      setLoading(false);
+    }
   };
 
-  const { setOpenMobile } = useSidebar();
-  const question = query.trim();
-  // Страница не меняется, поэтому шторку меню на телефоне закрываем сами: иначе она заслонит Leo.
-  const handleAsk = () => {
+  const close = () => {
     handleOpenChange(false);
     setOpenMobile(false);
-    askLeo(question);
+  };
+
+  const handleAsk = () => {
+    close();
+    askLeo(query.trim());
   };
 
   const handleSelect = (item: SearchItem) => {
     if (item.disabled) return;
-    handleOpenChange(false);
-    if (item.newTab) {
-      window.open(item.url, "_blank", "noopener,noreferrer");
-    } else {
-      router.push(item.url);
-    }
+    close();
+    if (item.newTab) window.open(item.url, "_blank", "noopener,noreferrer");
+    else router.push(item.url);
   };
 
-  const renderGroups = (items: SearchItem[]) =>
-    groupBy(items).map(({ group, items: groupItems }, index) => (
-      <React.Fragment key={group}>
-        {index > 0 && <CommandSeparator />}
-        <CommandGroup heading={group}>
-          {groupItems.map((item) => (
-            <CommandItem
-              disabled={item.disabled}
-              key={`${group}-${item.id}`}
-              value={`${item.group} ${item.label}`}
-              onSelect={() => handleSelect(item)}
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                {item.icon && <item.icon />}
-                <span className="truncate">{item.label}</span>
-              </span>
-            </CommandItem>
-          ))}
-        </CommandGroup>
-      </React.Fragment>
-    ));
+  const openResult = (href: string) => {
+    close();
+    router.push(href);
+  };
+
+  const question = query.trim();
+  const pages = question ? searchItems.filter((item) => itemMatches(item, question)) : recommendations;
+  const groups = content?.groups ?? [];
+  const nothingFound =
+    question.length >= 2 && !loading && content !== null && groups.length === 0 && pages.length === 0;
 
   return (
     <>
@@ -175,10 +146,32 @@ export function SidebarSearch({ panel, extraGroups = [] }: { panel: Panel; extra
         </SidebarMenuItem>
       </SidebarMenu>
       <CommandDialog open={open} onOpenChange={handleOpenChange}>
-        <Command>
+        <Command shouldFilter={false}>
           <CommandInput placeholder={t("search.placeholder")} value={query} onValueChange={setQuery} />
           <CommandList>
-            {query ? renderGroups(searchItems) : renderGroups(recommendations)}
+            <SearchPageGroups items={pages} onSelect={handleSelect} />
+            {question.length >= 2 && loading ? (
+              <div className="flex items-center gap-2 px-2 py-3 text-muted-foreground text-sm" role="status">
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                {t("search.searching")}
+              </div>
+            ) : null}
+            {groups.map((group, index) => (
+              <React.Fragment key={group.source}>
+                {(index > 0 || pages.length > 0) && <CommandSeparator />}
+                <CommandGroup heading={sourceLabel(group.source, panel, t)}>
+                  {group.hits.map((hit) => (
+                    <SearchHitItem key={`${hit.source}:${hit.id}`} hit={hit} query={question} onSelect={openResult} />
+                  ))}
+                </CommandGroup>
+              </React.Fragment>
+            ))}
+            {nothingFound ? (
+              <p className="px-2 py-6 text-center text-muted-foreground text-sm">{t("search.nothingFound")}</p>
+            ) : null}
+            {failed > 0 && (content === null || failed === content.total) ? (
+              <p className="px-2 py-3 text-center text-destructive text-xs">{t("search.failed")}</p>
+            ) : null}
             {question ? <AskLeoItem question={question} onAsk={handleAsk} /> : null}
           </CommandList>
         </Command>

@@ -25,6 +25,16 @@ export async function listConversations(): Promise<ConversationPage> {
   return dataOf(apiClient.GET("/v1/conversations", { headers: headers() }));
 }
 
+/** The same conversations, narrowed by the server to a name or a message. */
+export async function searchConversations(q: string): Promise<ConversationPage> {
+  return dataOf(
+    apiClient.GET("/v1/conversations", {
+      headers: headers(),
+      params: { query: { q: q.trim() } },
+    }),
+  );
+}
+
 export async function openConversation(counterpartAccountId: string): Promise<ConversationRow> {
   return dataOf(
     apiClient.POST("/v1/conversations", {

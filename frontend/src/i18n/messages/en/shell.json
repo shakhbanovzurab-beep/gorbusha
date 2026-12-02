@@ -49,7 +49,10 @@
     "label": "Search",
     "placeholder": "What are you after?",
     "pagesGroup": "Pages",
-    "askLeo": "Ask Leo: “{question}”"
+    "askLeo": "Ask Leo: “{question}”",
+    "searching": "Searching…",
+    "nothingFound": "Nothing found",
+    "failed": "Search is unavailable right now. Try again."
   },
   "userMenu": {
     "settings": "Settings",

@@ -131,3 +131,20 @@ async def test_the_two_sides_read_only_their_own_orders(
             ActorContext(Home.RU, uuid.uuid4(), uuid.uuid4(), AccountKind.STORE)
         )
     ) == ()
+
+
+async def test_orders_search_their_number_or_a_company(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    store, user, _supplier, _ = await sent_order(homes)
+    _, _, orders = services(homes)
+    actor = store_context(store, user)
+    [order] = await orders.list_orders(actor)
+
+    by_number = await orders.list_orders(actor, text=order.number)
+    by_company = await orders.list_orders(actor, text=order.store_name[:5])
+    missing = await orders.list_orders(actor, text="иголка")
+
+    assert [found.id for found in by_number] == [order.id]
+    assert [found.id for found in by_company] == [order.id]
+    assert missing == ()

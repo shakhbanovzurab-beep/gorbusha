@@ -1,0 +1,89 @@
+import {
+  Boxes,
+  Calendar,
+  Cpu,
+  Factory,
+  Flag,
+  FolderOpen,
+  Kanban,
+  LifeBuoy,
+  type LucideIcon,
+  Mail,
+  MessageSquare,
+  NotebookText,
+  Shapes,
+  ShoppingCart,
+  Store,
+  Tags,
+  TrendingUp,
+  Users,
+  Video,
+} from "lucide-react";
+
+import type { GlobalSourceId } from "../../model/search/types";
+import type { ShellT } from "../navigation";
+
+export const SOURCE_ICONS: Record<GlobalSourceId, LucideIcon> = {
+  notes: NotebookText,
+  tasks: Kanban,
+  files: FolderOpen,
+  mail: Mail,
+  calendar: Calendar,
+  messages: MessageSquare,
+  meetings: Video,
+  products: Boxes,
+  orders: ShoppingCart,
+  sales: TrendingUp,
+  suppliers: Factory,
+  stores: Store,
+  whiteboards: Shapes,
+  support: LifeBuoy,
+  users: Users,
+  complaints: Flag,
+  plans: Tags,
+  models: Cpu,
+};
+
+type Panel = "dashboard" | "store" | "admin";
+
+/** The group's name in the panel's language; store and admin are Russian-only by design. */
+export function sourceLabel(source: GlobalSourceId, panel: Panel, t: ShellT): string {
+  switch (source) {
+    case "notes":
+      return t("nav.notes");
+    case "tasks":
+      return t("nav.kanban");
+    case "files":
+      return t("nav.fileManager");
+    case "mail":
+      return t("nav.mail");
+    case "calendar":
+      return t("nav.calendar");
+    case "messages":
+      return t("nav.messages");
+    case "meetings":
+      return t("nav.meetings");
+    case "products":
+      return panel === "store" ? "Каталог" : t("nav.products");
+    case "orders":
+      return panel === "store" ? "Закупки" : t("nav.orders");
+    case "sales":
+      return "Продажи";
+    case "suppliers":
+      return "Поставщики";
+    case "stores":
+      return t("nav.stores");
+    case "whiteboards":
+      return t("nav.whiteboards");
+    case "support":
+      return panel === "admin" ? "Поддержка" : t("userMenu.support");
+    case "users":
+      return "Пользователи";
+    case "complaints":
+      return "Жалобы";
+    case "plans":
+      return "Тарифы и промокоды";
+    case "models":
+      return "AI-модели";
+  }
+}

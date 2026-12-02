@@ -7998,7 +7998,7 @@
           "orders"
         ],
         "summary": "List Orders",
-        "description": "The account's orders, newest first, optionally by status.",
+        "description": "The account's orders, newest first, optionally by status or a text fragment.",
         "operationId": "list_orders_v1_orders_get",
         "parameters": [
           {
@@ -8015,6 +8015,23 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
             }
           },
           {
@@ -15282,7 +15299,7 @@
           "calendar"
         ],
         "summary": "List Events",
-        "description": "Occurrences overlapping [from, to), earliest first.",
+        "description": "Occurrences overlapping [from, to), earliest first, optionally matching the text.",
         "operationId": "list_events_v1_calendar_events_get",
         "parameters": [
           {
@@ -15303,6 +15320,23 @@
               "type": "string",
               "format": "date-time",
               "title": "To"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
             }
           },
           {
@@ -17382,9 +17416,28 @@
           "files"
         ],
         "summary": "List Files",
-        "description": "The person's folders by name and files newest first.",
+        "description": "The person's folders by name and files newest first, narrowed by a name fragment.",
         "operationId": "list_files_v1_files_get",
         "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A file or folder name fragment.",
+              "title": "Q"
+            },
+            "description": "A file or folder name fragment."
+          },
           {
             "name": "authorization",
             "in": "header",
@@ -20270,6 +20323,25 @@
               "title": "Workspace Id"
             },
             "description": "Only the meetings readable in this workspace."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Meeting title, notes, findings or transcript containing the text.",
+              "title": "Q"
+            },
+            "description": "Meeting title, notes, findings or transcript containing the text."
           },
           {
             "name": "limit",

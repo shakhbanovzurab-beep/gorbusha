@@ -49,7 +49,10 @@
     "label": "Zoeken",
     "placeholder": "Wat zoek je?",
     "pagesGroup": "Pagina’s",
-    "askLeo": "Leo iets vragen: ‘{question}’"
+    "askLeo": "Leo iets vragen: ‘{question}’",
+    "searching": "Zoeken…",
+    "nothingFound": "Niets gevonden",
+    "failed": "Zoeken is nu niet beschikbaar. Probeer het opnieuw."
   },
   "userMenu": {
     "settings": "Instellingen",

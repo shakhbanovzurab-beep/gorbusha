@@ -56,9 +56,16 @@ def build_meetings_router(
         workspace_id: Annotated[
             UUID | None, Query(description="Only the meetings readable in this workspace.")
         ] = None,
+        q: Annotated[
+            str | None,
+            Query(
+                max_length=200,
+                description="Meeting title, notes, findings or transcript containing the text.",
+            ),
+        ] = None,
     ) -> Page[MeetingCardOut]:
         """The meetings you may read, newest first."""
-        narrowing = LibraryFilter(folder=folder, workspace_id=workspace_id)
+        narrowing = LibraryFilter(folder=folder, workspace_id=workspace_id, text=q)
         cards = await library.page(principal, page, narrowing)
         return Page(
             items=[MeetingCardOut(**card_out(c)) for c in cards.items],

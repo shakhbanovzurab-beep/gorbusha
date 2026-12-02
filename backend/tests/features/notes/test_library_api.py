@@ -167,3 +167,29 @@ async def test_a_meeting_s_page_and_content_come_in_the_cabinet_s_shapes(
     )  # fmt: skip
     assert no_map.json()["error"]["code"] == "map_not_found"
     assert no_findings == []
+
+
+async def test_the_library_finds_a_needle_in_titles_transcripts_and_notes(
+    library_bench: LibraryBench,
+) -> None:
+    owner = uuid.uuid4()
+    launch = await library_bench.seed(full(owner, NOW - timedelta(hours=2)))
+    other = await library_bench.seed(
+        MeetingSeed(
+            owner,
+            title="Другая встреча",
+            started_at=NOW - timedelta(hours=1),
+            lines=[(0, 0, "Обсудили поставки.")],
+        )
+    )
+
+    by_title = await library_bench.every(owner, "/v1/notes", q="Запуск")
+    by_line = await library_bench.every(owner, "/v1/notes", q="Начнём")
+    by_finding = await library_bench.every(owner, "/v1/notes", q="Ревью")
+    missing = await library_bench.every(owner, "/v1/notes", q="иголка")
+
+    assert [card["id"] for card in by_title] == [str(launch.meeting_id)]
+    assert [card["id"] for card in by_line] == [str(launch.meeting_id)]
+    assert [card["id"] for card in by_finding] == [str(launch.meeting_id)]
+    assert [card["id"] for card in missing] == []
+    assert str(other.meeting_id) not in {card["id"] for card in by_title}

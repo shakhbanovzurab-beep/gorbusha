@@ -49,7 +49,10 @@
     "label": "Tìm kiếm",
     "placeholder": "Bạn đang tìm gì?",
     "pagesGroup": "Trang",
-    "askLeo": "Hỏi Leo: “{question}”"
+    "askLeo": "Hỏi Leo: “{question}”",
+    "searching": "Đang tìm…",
+    "nothingFound": "Không tìm thấy kết quả",
+    "failed": "Tìm kiếm hiện không khả dụng. Hãy thử lại."
   },
   "userMenu": {
     "settings": "Cài đặt",

@@ -170,9 +170,13 @@ def build_calendar_router(
         who: Annotated[CalendarAccess, Depends(access)],
         start: Annotated[datetime, Query(alias="from")],
         end: Annotated[datetime, Query(alias="to")],
+        q: Annotated[str | None, Query(max_length=200)] = None,
     ) -> list[EventOut]:
-        """Occurrences overlapping [from, to), earliest first."""
-        return [event_out(row) for row in await events.list(who.home, who.account_id, start, end)]
+        """Occurrences overlapping [from, to), earliest first, optionally matching the text."""
+        return [
+            event_out(row)
+            for row in await events.list(who.home, who.account_id, start, end, text=q)
+        ]
 
     @router.get("/events/{event_id}")
     async def get_event(

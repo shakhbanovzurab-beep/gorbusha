@@ -16,7 +16,7 @@ from typing import Final
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import Select, select
+from sqlalchemy import Select, Text, cast, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
@@ -42,8 +42,13 @@ from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
     ParticipantRecord,
     SpeakerRecord,
+    TranscriptLineRecord,
 )
-from gorbusha.features.notes.infrastructure.notes_records import FolderRecord
+from gorbusha.features.notes.infrastructure.notes_records import (
+    FindingRecord,
+    FolderRecord,
+    NotesRecord,
+)
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY, Viewer
 
 
@@ -58,6 +63,12 @@ LIBRARY_CURSOR: Final = CursorCodec("notes.library", LibraryPosition)
 NOTES: Final = MEETING_RESOURCE.table
 LIBRARY_ORDER: Final = Keyset((NOTES.c.started_at, NOTES.c.id), descending=True)
 UNFILED: Final = "none"
+
+
+def _contains(text: str) -> str:
+    """A `LIKE` pattern finding the text anywhere, its wildcards taken literally."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
 
 
 class MeetingReadOnlyError(AppError):
@@ -76,10 +87,11 @@ class FolderNotFoundError(AppError):
 
 @dataclass(frozen=True, slots=True)
 class LibraryFilter:
-    """The library's narrowing: a folder of the owner's, their meetings in none, a workspace."""
+    """The library's narrowing: a folder, a workspace or a text fragment."""
 
     folder: UUID | str | None = None
     workspace_id: UUID | None = None
+    text: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,6 +170,25 @@ class MeetingLibrary:
                 MeetingRecord.folder_id.is_(None)
                 if folder is None
                 else MeetingRecord.folder_id == folder,
+            )
+        if narrowing.text:
+            pattern = _contains(narrowing.text)
+            transcript = select(TranscriptLineRecord.session_id).where(
+                TranscriptLineRecord.text.ilike(pattern, escape="\\")
+            )
+            write_up = select(NotesRecord.session_id).where(
+                cast(NotesRecord.write_up, Text).ilike(pattern, escape="\\")
+            )
+            findings = select(FindingRecord.session_id).where(
+                FindingRecord.text.ilike(pattern, escape="\\")
+            )
+            statement = statement.where(
+                or_(
+                    MeetingRecord.title.ilike(pattern, escape="\\"),
+                    MeetingRecord.id.in_(transcript),
+                    MeetingRecord.id.in_(write_up),
+                    MeetingRecord.id.in_(findings),
+                )
             )
         after = None
         if request.cursor is not None:

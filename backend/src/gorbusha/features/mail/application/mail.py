@@ -174,10 +174,14 @@ class Mail:
         async with self._transactions.begin(
             TenancyScope(home, org_id=org_id), read_only=True
         ) as session:
-            folder = await self._folder(session, org_id, folder_id, "inbox")
-            statement = select(Message).where(
-                Message.org_id == org_id, Message.folder_id == folder.id, ~Message.deleted
+            folder = (
+                await self._folder(session, org_id, folder_id, "inbox")
+                if folder_id is not None or not query
+                else None
             )
+            statement = select(Message).where(Message.org_id == org_id, ~Message.deleted)
+            if folder is not None:
+                statement = statement.where(Message.folder_id == folder.id)
             if query:
                 pattern = f"%{query.replace('%', '\\%').replace('_', '\\_')}%"
                 statement = statement.where(

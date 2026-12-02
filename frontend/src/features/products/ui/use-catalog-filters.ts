@@ -10,6 +10,7 @@ import {
   filterRows,
   sortRows,
 } from "@/features/prices/domain/catalog-view";
+import { useSearchParams } from "@/lib/navigation";
 
 import { useViewsStore } from "../model/views-store";
 
@@ -20,13 +21,16 @@ const PAGE_SIZE = 100;
  * catalogue when the person jumps to a price list, so the initial filter is the focused price list.
  */
 export function useCatalogFilters(rows: CatalogRow[], focusListId: string | null) {
+  const requested = useSearchParams().get("q") ?? "";
   const views = useViewsStore((state) => state.views);
   const loadViews = useViewsStore((state) => state.load);
   const addView = useViewsStore((state) => state.addView);
   const removeView = useViewsStore((state) => state.removeView);
-  const [filters, setFilters] = useState<CatalogFilters>(() =>
-    focusListId ? { ...EMPTY_FILTERS, priceListId: focusListId } : EMPTY_FILTERS,
-  );
+  const [filters, setFilters] = useState<CatalogFilters>(() => ({
+    ...EMPTY_FILTERS,
+    query: requested,
+    ...(focusListId ? { priceListId: focusListId } : {}),
+  }));
   const [sort, setSort] = useState<CatalogSort>("name");
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);

@@ -19,7 +19,8 @@ const folder = (id: string) => ({ params: { path: { folder_id: id } } });
 
 /** The person's File Manager on `/v1/files*` (backend `files`, steps 4–6). */
 export const filesApi = {
-  list: (): Promise<FilesResponse> => dataOf(apiClient.GET("/v1/files")),
+  list: (q?: string): Promise<FilesResponse> =>
+    dataOf(apiClient.GET("/v1/files", { params: { query: q?.trim() ? { q: q.trim() } : {} } })),
   /** Ready uploads become files, 1–20 at a time; a repeat answers the same files. */
   register: (uploadIds: string[], options: { folderId: string | null; leo: boolean }): Promise<UploadResponse> =>
     dataOf(

@@ -25,11 +25,11 @@ export const mailApi = {
   folders: (): Promise<MailFolder[]> => dataOf(apiClient.GET("/v1/mail/folders", { headers: panel() })),
   sync: (): Promise<{ folders: number; messages: number }> =>
     dataOf(apiClient.POST("/v1/mail/sync", { headers: panel() })),
-  messages: (folderId: string | null, query: string): Promise<MailMessage[]> =>
+  messages: (folderId: string | null, query: string, limit = 50): Promise<MailMessage[]> =>
     dataOf(
       apiClient.GET("/v1/mail/messages", {
         headers: panel(),
-        params: { query: { folder_id: folderId ?? undefined, q: query || undefined, limit: 50 } },
+        params: { query: { folder_id: folderId ?? undefined, q: query || undefined, limit } },
       }),
     ),
   message: (id: string): Promise<MailDetail> =>

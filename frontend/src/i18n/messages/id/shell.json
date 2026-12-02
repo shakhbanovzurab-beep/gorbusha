@@ -49,7 +49,10 @@
     "label": "Cari",
     "placeholder": "Apa yang Anda cari?",
     "pagesGroup": "Halaman",
-    "askLeo": "Tanya Leo: “{question}”"
+    "askLeo": "Tanya Leo: “{question}”",
+    "searching": "Mencari…",
+    "nothingFound": "Tidak ada hasil",
+    "failed": "Pencarian tidak tersedia saat ini. Coba lagi."
   },
   "userMenu": {
     "settings": "Pengaturan",

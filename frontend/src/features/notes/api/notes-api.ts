@@ -18,7 +18,7 @@ const folder = (id: string) => ({ params: { path: { folder_id: id } } });
 
 /** Библиотека и факты встречи на `/v1/notes*` (план notes, §3.2). */
 export const notesApi = {
-  page: (query: { folder?: LibraryFolder; cursor?: string; limit: number }): Promise<MeetingPageOut> =>
+  page: (query: { folder?: LibraryFolder; cursor?: string; limit: number; q?: string }): Promise<MeetingPageOut> =>
     dataOf(apiClient.GET("/v1/notes", { params: { query } })),
   counts: (): Promise<CountsOut> => dataOf(apiClient.GET("/v1/notes/counts")),
   meeting: (id: string): Promise<MeetingOut> => dataOf(apiClient.GET("/v1/notes/{meeting_id}", meeting(id))),
