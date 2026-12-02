@@ -20,7 +20,12 @@ from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.infrastructure.records import MarketListing
 from gorbusha.features.orders.application.open_orders import OpenOrderService
 from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
-from gorbusha.features.orders.contracts.open import OpenOrderChange, OpenOrderDraft, OpenOrderLine
+from gorbusha.features.orders.contracts.open import (
+    OpenOrderChange,
+    OpenOrderDraft,
+    OpenOrderFilter,
+    OpenOrderLine,
+)
 from gorbusha.features.sales.application.open_sales import OpenSaleService
 from gorbusha.features.sales.contracts.events import SALES_EVENTS
 from gorbusha.features.sales.domain.sales import (
@@ -147,6 +152,21 @@ async def test_a_retried_open_order_is_one_order(homes: DatabaseAccess, run_slot
         == 1
     )
     assert reused.value.code == "idempotency_key_reused"
+
+
+async def test_an_invalid_cursor_is_a_422(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+    del run_slot
+    store = uuid.uuid4()
+    orders = OpenOrderService(homes.transactions)
+    sales = OpenSaleService(homes.transactions)
+
+    with pytest.raises(AppError) as bad_order:
+        await orders.list(Home.RU, store, "store", OpenOrderFilter(cursor="@@@"))
+    with pytest.raises(AppError) as bad_sale:
+        await sales.list(Home.RU, store, cursor="@@@")
+
+    assert bad_order.value.code == "invalid_cursor"
+    assert bad_sale.value.code == "invalid_cursor"
 
 
 async def test_a_sale_recorded_twice_is_one_sale(homes: DatabaseAccess, run_slot: RunSlot) -> None:

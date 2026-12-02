@@ -105,6 +105,16 @@ async def test_a_store_never_reads_purchase_prices(
     assert own[0][0].price == Decimal("74990")
 
 
+async def test_a_foreign_cursor_is_a_422(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+    del run_slot
+    catalog = OpenCatalogService(homes.transactions)
+
+    with pytest.raises(AppError) as refused:
+        await catalog.products(Home.RU, uuid.uuid4(), "store", OpenProductFilter(cursor="@@@"))
+
+    assert refused.value.code == "invalid_cursor"
+
+
 async def test_suppliers_are_a_keyset_page(homes: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     await seed_supplier(homes, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))

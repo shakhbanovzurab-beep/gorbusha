@@ -12,6 +12,7 @@ from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.pagination.cursor import InvalidCursorError
 from gorbusha.features.sales.application.ingest import SalesIngest
 from gorbusha.features.sales.contracts.open import OpenSale, OpenSalePage
 from gorbusha.features.sales.domain.sales import SaleDraft
@@ -120,4 +121,4 @@ def _cursor(value: str | None) -> tuple[datetime, UUID] | None:
         at, sale_id = raw.split("|", 1)
         return datetime.fromisoformat(at), UUID(sale_id)
     except (ValueError, UnicodeDecodeError, binascii.Error) as error:
-        raise ValueError("cursor") from error
+        raise InvalidCursorError from error

@@ -19,6 +19,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.pagination.cursor import InvalidCursorError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.orders.application.drafts import AddLine, DraftFacts, DraftPatch, Drafts
 from gorbusha.features.orders.application.facts import OrderFacts
@@ -346,5 +347,5 @@ def _cursor(value: str | None) -> tuple[Any, ...] | None:
             return datetime.fromisoformat(left), UUID(right)
         except ValueError:
             return left, UUID(right)
-    except (UnicodeDecodeError, binascii.Error) as error:
-        raise ValueError("cursor") from error
+    except (ValueError, UnicodeDecodeError, binascii.Error) as error:
+        raise InvalidCursorError from error

@@ -17,6 +17,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.pagination.cursor import InvalidCursorError
 from gorbusha.features.catalog.application.importer import recompute_listings
 from gorbusha.features.catalog.application.market_query import MARKET, MARKET_OFFER
 from gorbusha.features.catalog.contracts.events import StockChanged
@@ -367,7 +368,7 @@ def _cursor(value: str | None) -> tuple[str, UUID] | None:
         name, identifier = raw.split("|", 1)
         return name, UUID(identifier)
     except (ValueError, UnicodeDecodeError, binascii.Error) as error:
-        raise ValueError("cursor") from error
+        raise InvalidCursorError from error
 
 
 def _encode_price(identifier: UUID) -> str:
@@ -380,4 +381,4 @@ def _price_cursor(value: str | None) -> UUID | None:
     try:
         return UUID(base64.urlsafe_b64decode(value + "=" * (-len(value) % 4)).decode())
     except (ValueError, UnicodeDecodeError, binascii.Error) as error:
-        raise ValueError("cursor") from error
+        raise InvalidCursorError from error
