@@ -23697,9 +23697,7 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
             };
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -23730,9 +23728,7 @@ export interface operations {
             query?: {
                 sku?: string;
             };
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -23764,9 +23760,7 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
             };
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -23798,9 +23792,7 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
             };
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -23832,9 +23824,7 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
             };
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -23868,9 +23858,7 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
             };
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -23902,7 +23890,6 @@ export interface operations {
             header: {
                 /** @description A key unique to one logical operation, repeated on each retry of it: a retry returns the first outcome and applies nothing again. */
                 "Idempotency-Key": string;
-                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -23940,9 +23927,7 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
             };
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -23974,7 +23959,6 @@ export interface operations {
             header: {
                 /** @description A key unique to one logical operation, repeated on each retry of it: a retry returns the first outcome and applies nothing again. */
                 "Idempotency-Key": string;
-                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -24008,9 +23992,7 @@ export interface operations {
     set_price_v1_open_prices__sku__put: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path: {
                 sku: string;
             };
@@ -24045,9 +24027,7 @@ export interface operations {
     set_stock_v1_open_stock__sku__put: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path: {
                 sku: string;
             };
@@ -24082,9 +24062,7 @@ export interface operations {
     change_order_v1_open_orders__order_id__patch: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path: {
                 order_id: string;
             };
