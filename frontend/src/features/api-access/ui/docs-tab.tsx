@@ -2,7 +2,8 @@ import { useState } from "react";
 
 import { BookOpen, ChevronDown, KeyRound, ShieldCheck, Webhook } from "lucide-react";
 
-import { type ApiEndpointDoc, endpointsFor } from "../data/endpoints";
+import { endpointsFor } from "../data/endpoints";
+import type { ApiEndpointDoc } from "../data/endpoint-types";
 import { scenariosFor } from "../data/scenarios";
 import type { ApiAccount } from "../domain/contract";
 import { API_PROFILES } from "../domain/profile";

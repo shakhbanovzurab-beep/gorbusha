@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 
-import type { ApiEndpointDoc } from "../data/endpoints";
+import type { ApiEndpointDoc } from "../data/endpoint-types";
 import type { ApiAccount } from "../domain/contract";
 import { json } from "../domain/format";
 import { scopeLabel } from "../domain/scopes";
