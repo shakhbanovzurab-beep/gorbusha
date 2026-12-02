@@ -25,7 +25,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
     scope: "catalog:read",
     group: "Каталог",
     title: "Каталог товаров",
-    description: "Товары с лучшей ценой, остатком и поставщиком. Фильтры: query, supplier_id, limit, cursor.",
+    description: "Товары с лучшей ценой, остатком и поставщиком. С supplier_id — лучшая цена выбранного поставщика. Фильтры: query, supplier_id, limit, cursor.",
     accounts: both,
     sampleResponse: {
       items: [

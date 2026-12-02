@@ -54,30 +54,35 @@ class OpenCatalogService:
         filters: OpenProductFilter,
     ) -> OpenProductPage:
         size = max(1, min(filters.limit, MAX_LIMIT))
-        ranked = select(
-            MARKET.c.listing_id,
-            MARKET.c.catalog_product_id,
-            MARKET.c.name,
-            MARKET.c.brand,
-            MARKET.c.sale_price,
-            MARKET.c.currency,
-            MARKET.c.stock,
-            MARKET.c.sku,
-            MARKET.c.supplier_id,
-            MARKET.c.supplier_name,
-            MARKET.c.updated_at,
-            func.row_number()
-            .over(
-                partition_by=MARKET.c.catalog_product_id,
-                order_by=(MARKET.c.sale_price, MARKET.c.listing_id),
-            )
-            .label("rank"),
-        ).subquery("ranked")
-        conditions: list[Any] = [ranked.c.rank == 1]
+        supplier_conditions: list[Any] = []
         if kind == "supplier":
-            conditions.append(ranked.c.supplier_id == org_id)
+            supplier_conditions.append(MARKET.c.supplier_id == org_id)
         elif filters.supplier_id is not None:
-            conditions.append(ranked.c.supplier_id == filters.supplier_id)
+            supplier_conditions.append(MARKET.c.supplier_id == filters.supplier_id)
+        ranked = (
+            select(
+                MARKET.c.listing_id,
+                MARKET.c.catalog_product_id,
+                MARKET.c.name,
+                MARKET.c.brand,
+                MARKET.c.sale_price,
+                MARKET.c.currency,
+                MARKET.c.stock,
+                MARKET.c.sku,
+                MARKET.c.supplier_id,
+                MARKET.c.supplier_name,
+                MARKET.c.updated_at,
+                func.row_number()
+                .over(
+                    partition_by=MARKET.c.product_key,
+                    order_by=(MARKET.c.sale_price, MARKET.c.listing_id),
+                )
+                .label("rank"),
+            )
+            .where(*supplier_conditions)
+            .subquery("ranked")
+        )
+        conditions: list[Any] = [ranked.c.rank == 1]
         if filters.query:
             pattern = f"%{filters.query.replace('%', '\\%').replace('_', '\\_')}%"
             conditions.append(

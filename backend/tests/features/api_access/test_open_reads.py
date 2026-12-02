@@ -89,6 +89,22 @@ async def test_products_and_stock_are_scoped_by_side(
     assert {item.sku: item.stock for item in stock} == {"APL-15": 12, "SAM-S24": 4}
 
 
+async def test_a_store_sees_the_chosen_supplier_row_not_only_the_cheapest(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    pricey = await seed_supplier(homes, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
+    cheap = await seed_supplier(homes, (row("Apple iPhone 15", "Apple", "69990", "SAM-15", 4),))
+    _, store = await seed_store(homes)
+    catalog = OpenCatalogService(homes.transactions)
+
+    chosen = await catalog.products(Home.RU, store, "store", OpenProductFilter(supplier_id=pricey))
+    best = await catalog.products(Home.RU, store, "store", OpenProductFilter())
+
+    assert [item.supplier_id for item in chosen.items] == [pricey]
+    assert [item.supplier_id for item in best.items] == [cheap]
+
+
 async def test_a_store_never_reads_purchase_prices(
     homes: DatabaseAccess, run_slot: RunSlot
 ) -> None:
