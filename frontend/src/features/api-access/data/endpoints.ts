@@ -30,6 +30,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
     sampleResponse: {
       items: [
         {
+          id: "sup-techno",
           sku: "APL-IP15-128-BLK",
           name: "Apple iPhone 15 128 ГБ",
           brand: "Apple",
@@ -71,10 +72,10 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
           sku: "APL-IP15-128-BLK",
           price: 68_400,
           supplier_id: "sup-techno",
-          price_list_id: "price-techno-nov",
           updated_at: "2026-11-20T18:40:00Z",
         },
       ],
+      next_cursor: null,
     },
   },
   {
@@ -113,15 +114,18 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
     sampleResponse: {
       items: [
         {
-          id: "ЗК-2048",
+          id: "0193b2f4-0000-7000-8000-000000002048",
           number: "ЗК-2048",
-          supplier: { id: "sup-techno", name: "ТехноЛайн" },
+          store_id: "store-1",
+          supplier_id: "sup-techno",
           status: "shipped",
           total: 146_980,
           currency: "RUB",
           created_at: "2026-11-20T09:30:00Z",
+          updated_at: "2026-11-21T10:22:00Z",
         },
       ],
+      next_cursor: null,
     },
   },
   {
@@ -139,12 +143,15 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
       comment: "Доставка на склад до пятницы",
     },
     sampleResponse: {
-      id: "ЗК-2051",
+      id: "0193b2f4-0000-7000-8000-000000002051",
       number: "ЗК-2051",
+      store_id: "store-1",
+      supplier_id: "sup-techno",
       status: "sent",
       total: 149_980,
       currency: "RUB",
       created_at: "2026-11-21T10:25:00Z",
+      updated_at: "2026-11-21T10:25:00Z",
     },
   },
   {
@@ -157,7 +164,17 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
     description: "Поставщик подтверждает, собирает и отправляет заказ; магазин может отменить его.",
     accounts: both,
     requestBody: { status: "confirmed" },
-    sampleResponse: { id: "ЗК-2048", status: "confirmed", updated_at: "2026-11-21T10:26:00Z" },
+    sampleResponse: {
+      id: "0193b2f4-0000-7000-8000-000000002048",
+      number: "ЗК-2048",
+      store_id: "store-1",
+      supplier_id: "sup-techno",
+      status: "processing",
+      total: 146_980,
+      currency: "RUB",
+      created_at: "2026-11-20T09:30:00Z",
+      updated_at: "2026-11-21T10:26:00Z",
+    },
   },
   {
     id: "suppliers-list",
@@ -192,6 +209,58 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
     accounts: ["supplier"],
     sampleResponse: {
       items: [{ id: "store-1", name: "ТехноМир", city: "Москва", orders_30d: 14, total_30d: 2_140_000 }],
+    },
+  },
+  {
+    id: "sales-list",
+    method: "GET",
+    path: "/v1/open/sales",
+    scope: "sales:read",
+    group: "Заказы",
+    title: "Продажи",
+    description: "Продажи магазина по каналам и статусам. Фильтры: since, limit, cursor.",
+    accounts: ["store"],
+    sampleResponse: {
+      items: [
+        {
+          id: "0193b2f4-0000-7000-8000-000000003001",
+          number: "ПР-00301",
+          store_id: "store-1",
+          channel: "site",
+          status: "paid",
+          total: 24_990,
+          occurred_at: "2026-11-21T12:00:00Z",
+        },
+      ],
+      next_cursor: null,
+    },
+  },
+  {
+    id: "sales-create",
+    method: "POST",
+    path: "/v1/open/sales",
+    scope: "sales:write",
+    group: "Заказы",
+    title: "Записать продажу",
+    description:
+      "Передаёт продажу из сайта, CRM или бота. Повтор с тем же Idempotency-Key и external_id не создаёт вторую.",
+    accounts: ["store"],
+    requestBody: {
+      external_id: "site-1001",
+      at: "2026-11-21T12:00:00Z",
+      channel: "site",
+      customer: "Анна",
+      status: "paid",
+      items: [{ sku: "APL-IP15-128-BLK", name: "Apple iPhone 15 128 ГБ", quantity: 1, price: 24_990, cost: 20_000 }],
+    },
+    sampleResponse: {
+      id: "0193b2f4-0000-7000-8000-000000003001",
+      number: "ПР-00301",
+      store_id: "store-1",
+      channel: "site",
+      status: "paid",
+      total: 24_990,
+      occurred_at: "2026-11-21T12:00:00Z",
     },
   },
 ];
