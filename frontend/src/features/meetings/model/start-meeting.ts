@@ -2,7 +2,7 @@ import { roomApi } from "../api/room-api";
 
 /** Путь комнаты в кабинете по её приглашению: `https://…/meet/{token}` → `/app/meet/{token}`. */
 export const roomPathOf = (link: string, base = "/app/meet") =>
-  `${base}/${new URL(link, window.location.origin).pathname.split("/").at(-1) ?? ""}`;
+  `${base}/${new URL(link, "http://localhost").pathname.split("/").at(-1) ?? ""}`;
 
 /** A room link keeps the panel it opens from: the canonical `/meet/…` becomes `/store/meet/…` in the store. */
 export function roomHrefOf(joinUrl: string, store: boolean): string {

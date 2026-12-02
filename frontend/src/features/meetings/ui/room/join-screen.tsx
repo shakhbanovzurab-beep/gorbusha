@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { APP_CONFIG } from "@/config/app-config";
 
-import { callApi } from "../../api/call-api";
+import { endLobbyRoom } from "../../model/end-lobby-room";
 import type { LocalMedia } from "../../model/local-media";
 import type { JoinFlow } from "../../model/use-join-flow";
 import { CallMarks } from "./call-marks";
@@ -104,7 +104,7 @@ export function JoinScreen({ flow, media, onName, onEnter, onLeave }: JoinScreen
     return () => {
       if (entered.current || flow.step !== "lobby") return;
       if (flow.joined.role !== "owner" || flow.joined.room_id === null) return;
-      void callApi.end(flow.joined.room_id).catch(() => undefined);
+      void endLobbyRoom(flow.joined.room_id).catch(() => undefined);
     };
   }, [flow]);
 

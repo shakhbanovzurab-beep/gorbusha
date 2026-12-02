@@ -148,3 +148,4 @@ Leo is masculine and never declined («Leo не смог ответить», «�
 ## Same as English
 
 - `PDF`
+- `Est. 2026`
