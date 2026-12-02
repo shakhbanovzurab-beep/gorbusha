@@ -27,7 +27,8 @@
     "nameLabel": "Tên của bạn",
     "nameHint": "Những người khác trong cuộc họp sẽ thấy tên này.",
     "continue": "Tiếp tục",
-    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card.",
+    "leave": "Leave"
   },
   "controls": {
     "label": "Điều khiển cuộc họp",

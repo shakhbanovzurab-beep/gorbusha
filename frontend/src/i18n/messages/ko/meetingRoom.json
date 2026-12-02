@@ -27,7 +27,8 @@
     "nameLabel": "이름",
     "nameHint": "회의의 다른 참석자에게 이 이름이 표시돼요.",
     "continue": "계속",
-    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card.",
+    "leave": "Leave"
   },
   "controls": {
     "label": "회의 제어",

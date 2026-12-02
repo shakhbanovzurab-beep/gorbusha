@@ -27,7 +27,8 @@
     "nameLabel": "Il tuo nome",
     "nameHint": "Gli altri partecipanti vedranno questo nome.",
     "continue": "Continua",
-    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card.",
+    "leave": "Leave"
   },
   "controls": {
     "label": "Controlli della riunione",

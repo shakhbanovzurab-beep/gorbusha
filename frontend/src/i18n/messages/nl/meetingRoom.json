@@ -27,7 +27,8 @@
     "nameLabel": "Je naam",
     "nameHint": "Andere deelnemers zien deze naam.",
     "continue": "Doorgaan",
-    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card.",
+    "leave": "Leave"
   },
   "controls": {
     "label": "Bediening van de vergadering",

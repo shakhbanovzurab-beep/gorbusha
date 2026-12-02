@@ -27,7 +27,8 @@
     "nameLabel": "名前",
     "nameHint": "この名前がほかの参加者に表示されます。",
     "continue": "続ける",
-    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card."
+    "notesHint": "Leo listens to the meeting and turns the discussion into decisions, tasks and agreements. The notes are saved in the meeting card.",
+    "leave": "Leave"
   },
   "controls": {
     "label": "会議の操作",

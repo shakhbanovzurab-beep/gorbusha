@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { APP_CONFIG } from "@/config/app-config";
 
+import { callApi } from "../../api/call-api";
 import type { LocalMedia } from "../../model/local-media";
 import type { JoinFlow } from "../../model/use-join-flow";
 import { CallMarks } from "./call-marks";
@@ -19,7 +20,7 @@ import { SelfPreview } from "./self-preview";
 type JoinPanelProps = Omit<JoinScreenProps, "media"> & { named: string; onNamed: (value: string) => void };
 
 /** Правая часть лобби по шагу: имя гостя, готовая комната с отметками или ожидание сервера. */
-function JoinPanel({ flow, named, onNamed, onName, onEnter }: JoinPanelProps) {
+function JoinPanel({ flow, named, onNamed, onName, onEnter, onLeave }: JoinPanelProps) {
   const t = useTranslations("meetingRoom");
   if (flow.step === "name")
     return (
@@ -59,21 +60,28 @@ function JoinPanel({ flow, named, onNamed, onName, onEnter }: JoinPanelProps) {
         </h1>
       </div>
       <CallMarks marks={{ notes: room.notes_on, recording: room.recording }} />
-      {room.notes_on ? (
-        <p className="rounded-2xl border border-border bg-background/50 px-4 py-3 text-muted-foreground text-sm leading-relaxed">
-          {t("join.notesHint")}
-        </p>
-      ) : null}
-      <Button
-        size="lg"
-        className="mt-auto h-12 w-full rounded-full text-sm"
-        disabled={flow.step === "entering"}
-        onClick={onEnter}
-      >
-        {flow.step === "entering" ? <Spinner data-icon="inline-start" /> : null}
-        {t("join.enter")}
-        {flow.step === "entering" ? null : <ArrowRight data-icon="inline-end" className="size-4 rtl:-scale-x-100" />}
-      </Button>
+      <div className="flex flex-1 items-center">
+        {room.notes_on ? (
+          <p className="w-full rounded-2xl border border-border bg-background/50 px-4 py-3 text-muted-foreground text-sm leading-relaxed">
+            {t("join.notesHint")}
+          </p>
+        ) : null}
+      </div>
+      <div className="mt-auto flex flex-col gap-2">
+        <Button
+          size="lg"
+          className="h-12 w-full rounded-full text-sm"
+          disabled={flow.step === "entering"}
+          onClick={onEnter}
+        >
+          {flow.step === "entering" ? <Spinner data-icon="inline-start" /> : null}
+          {t("join.enter")}
+          {flow.step === "entering" ? null : <ArrowRight data-icon="inline-end" className="size-4 rtl:-scale-x-100" />}
+        </Button>
+        <Button variant="ghost" className="h-9 rounded-full text-muted-foreground" onClick={onLeave}>
+          {t("join.leave")}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -83,12 +91,27 @@ type JoinScreenProps = {
   media: LocalMedia;
   onName: (name: string) => void;
   onEnter: () => void;
+  onLeave: () => void;
 };
 
 /** Лобби: свой кадр и устройства; гость называет себя; перед входом видно, ведёт ли Leo заметки и идёт ли запись. */
-export function JoinScreen({ flow, media, onName, onEnter }: JoinScreenProps) {
-  const _t = useTranslations("meetingRoom");
+export function JoinScreen({ flow, media, onName, onEnter, onLeave }: JoinScreenProps) {
   const [named, setNamed] = useState("");
+  const entered = useRef(false);
+
+  // Leaving the lobby by history closes the room the owner opened: no ghost "live" meeting remains.
+  useEffect(() => {
+    return () => {
+      if (entered.current || flow.step !== "lobby") return;
+      if (flow.joined.role !== "owner" || flow.joined.room_id === null) return;
+      void callApi.end(flow.joined.room_id).catch(() => undefined);
+    };
+  }, [flow]);
+
+  const enter = () => {
+    entered.current = true;
+    onEnter();
+  };
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-background">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -111,7 +134,7 @@ export function JoinScreen({ flow, media, onName, onEnter }: JoinScreenProps) {
             aria-labelledby="join-title"
             className="flex flex-col rounded-[2rem] border border-border bg-card/80 p-6 shadow-sm backdrop-blur sm:p-8 lg:h-[26rem]"
           >
-            <JoinPanel flow={flow} named={named} onNamed={setNamed} onName={onName} onEnter={onEnter} />
+            <JoinPanel flow={flow} named={named} onNamed={setNamed} onName={onName} onEnter={enter} onLeave={onLeave} />
           </section>
         </div>
       </main>

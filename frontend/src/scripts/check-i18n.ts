@@ -81,6 +81,7 @@ export function findI18nProblems(): { problems: string[]; messageCount: number; 
     key === "identity.signIn.register" ||
     (key.startsWith("identity.problems.") && RUSSIAN_ONLY_PROBLEMS.has(key.slice("identity.problems.".length))) ||
     key === "meetingRoom.join.notesHint" ||
+    key === "meetingRoom.join.leave" ||
     key === "meetingRoom.leave.endFailed" ||
     key === "meetingRoom.leave.ending";
 
