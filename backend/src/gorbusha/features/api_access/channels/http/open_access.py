@@ -8,7 +8,8 @@ from datetime import timedelta
 from http import HTTPStatus
 from typing import Annotated, Final, Protocol
 
-from fastapi import Header, HTTPException, Request
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kv.rate_limits import RateDecision, RateLimit
@@ -21,6 +22,10 @@ from gorbusha.features.api_access.domain.keys import ApiScope
 
 ScopeDependency = Callable[..., Awaitable[ApiKeyPrincipal]]
 MINUTE: Final = timedelta(minutes=1)
+BEARER: Final = HTTPBearer(
+    auto_error=False,
+    description="Scoped API key: `Authorization: Bearer sk_live_…`.",
+)
 
 
 class Limited(Protocol):
@@ -45,8 +50,9 @@ def require_scope(guard: OpenGuard, scope: ApiScope) -> ScopeDependency:
 
     async def dependency(
         request: Request,
-        authorization: Annotated[str | None, Header()] = None,
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(BEARER)] = None,
     ) -> ApiKeyPrincipal:
+        authorization = None if credentials is None else f"Bearer {credentials.credentials}"
         principal = await guard.authenticator.authenticate(authorization)
         request.state.api_key = principal
         request.state.api_started = time.perf_counter()

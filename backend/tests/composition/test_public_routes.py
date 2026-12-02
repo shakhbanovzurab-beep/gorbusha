@@ -166,6 +166,17 @@ def test_the_openapi_document_matches_the_api_app(
     )
 
 
+def test_the_open_api_advertises_bearer_auth(composed_apps: dict[str, FastAPI]) -> None:
+    schema = composed_apps["api"].openapi()
+
+    assert schema["components"]["securitySchemes"]["HTTPBearer"] == {
+        "type": "http",
+        "description": "Scoped API key: `Authorization: Bearer sk_live_…`.",
+        "scheme": "bearer",
+    }
+    assert schema["paths"]["/v1/open/orders"]["get"]["security"] == [{"HTTPBearer": []}]
+
+
 def is_object(schema: dict[str, Any], schemas: dict[str, Any]) -> bool:
     """Whether a schema, with its references and alternatives followed, is an object."""
     if "$ref" in schema:

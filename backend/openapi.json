@@ -10544,6 +10544,11 @@
         ],
         "summary": "Products",
         "operationId": "products_v1_open_catalog_products_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "query",
@@ -10624,22 +10629,6 @@
               ],
               "title": "Cursor"
             }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -10673,6 +10662,11 @@
         ],
         "summary": "Stock",
         "operationId": "stock_v1_open_catalog_stock_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "sku",
@@ -10683,22 +10677,6 @@
               "maxLength": 2000,
               "default": "",
               "title": "Sku"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -10733,6 +10711,11 @@
         ],
         "summary": "Prices",
         "operationId": "prices_v1_open_prices_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "limit",
@@ -10761,22 +10744,6 @@
                 }
               ],
               "title": "Cursor"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -10811,6 +10778,11 @@
         ],
         "summary": "Suppliers",
         "operationId": "suppliers_v1_open_suppliers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "limit",
@@ -10839,22 +10811,6 @@
                 }
               ],
               "title": "Cursor"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -10889,6 +10845,11 @@
         ],
         "summary": "Stores",
         "operationId": "stores_v1_open_stores_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "limit",
@@ -10917,22 +10878,6 @@
                 }
               ],
               "title": "Cursor"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -10967,6 +10912,11 @@
         ],
         "summary": "List Orders",
         "operationId": "list_orders_v1_open_orders_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "status",
@@ -11030,22 +10980,6 @@
               ],
               "title": "Cursor"
             }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -11077,6 +11011,11 @@
         ],
         "summary": "Create Order",
         "operationId": "create_order_v1_open_orders_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -11091,22 +11030,6 @@
               "title": "Idempotency-Key"
             },
             "description": "A key unique to one logical operation, repeated on each retry of it: a retry returns the first outcome and applies nothing again."
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "requestBody": {
@@ -11150,6 +11073,11 @@
         ],
         "summary": "List Sales",
         "operationId": "list_sales_v1_open_sales_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "since",
@@ -11196,22 +11124,6 @@
               ],
               "title": "Cursor"
             }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -11243,6 +11155,11 @@
         ],
         "summary": "Record Sale",
         "operationId": "record_sale_v1_open_sales_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -11257,22 +11174,6 @@
               "title": "Idempotency-Key"
             },
             "description": "A key unique to one logical operation, repeated on each retry of it: a retry returns the first outcome and applies nothing again."
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "requestBody": {
@@ -11316,6 +11217,11 @@
         ],
         "summary": "Set Price",
         "operationId": "set_price_v1_open_prices__sku__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "sku",
@@ -11324,22 +11230,6 @@
             "schema": {
               "type": "string",
               "title": "Sku"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -11384,6 +11274,11 @@
         ],
         "summary": "Set Stock",
         "operationId": "set_stock_v1_open_stock__sku__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "sku",
@@ -11392,22 +11287,6 @@
             "schema": {
               "type": "string",
               "title": "Sku"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -11452,6 +11331,11 @@
         ],
         "summary": "Change Order",
         "operationId": "change_order_v1_open_orders__order_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "order_id",
@@ -11461,22 +11345,6 @@
               "type": "string",
               "format": "uuid",
               "title": "Order Id"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -62044,6 +61912,13 @@
         ],
         "title": "PlansView",
         "description": "The plans, the person's own and effective plan, and the month's minutes."
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "Scoped API key: `Authorization: Bearer sk_live_…`.",
+        "scheme": "bearer"
       }
     }
   }
