@@ -445,7 +445,8 @@ Existing contract, account-aware:
 
 ### 17.1 Authentication and scopes
 
-`Authorization: Bearer sk_live_<kind>_<random>` or `sk_test_…`. Scopes:
+`Authorization: Bearer sk_live_<kind>_<random>`. Test (`sk_test_…`) keys are not issued until a
+real sandbox exists: a test key would otherwise read and change live account data. Scopes:
 
 | Scope | Allows |
 |---|---|

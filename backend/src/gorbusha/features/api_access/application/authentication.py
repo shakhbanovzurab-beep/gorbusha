@@ -21,7 +21,13 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.api_access.domain.keys import ApiKeyStatus, digest_of, prefix_of, status_of
+from gorbusha.features.api_access.domain.keys import (
+    ApiEnvironment,
+    ApiKeyStatus,
+    digest_of,
+    prefix_of,
+    status_of,
+)
 from gorbusha.features.api_access.infrastructure.records import ApiKeyRecord
 from gorbusha.features.workspaces.contracts import (
     PUBLIC_ACCOUNT_READER,
@@ -59,6 +65,7 @@ class _Found:
     account_id: UUID
     secret_hash: str
     status: str
+    environment: str
     expires_at: datetime | None
     scopes: tuple[str, ...]
     rate_limit: int
@@ -93,6 +100,8 @@ class ApiKeyAuthenticator:
             raise AppError("revoked_api_key", HTTPStatus.FORBIDDEN)
         if status is ApiKeyStatus.EXPIRED:
             raise AppError("expired_api_key", HTTPStatus.FORBIDDEN)
+        if found.environment == ApiEnvironment.TEST.value:
+            raise AppError("test_environment_unavailable", HTTPStatus.FORBIDDEN)
         account = await self._account(found)
         if account is None or account.status is not AccountStatus.ACTIVE:
             raise AppError("account_blocked", HTTPStatus.FORBIDDEN)
@@ -120,6 +129,7 @@ class ApiKeyAuthenticator:
                     account_id=row["account_id"],
                     secret_hash=row["secret_hash"],
                     status=row["status"],
+                    environment=row["environment"],
                     expires_at=row["expires_at"],
                     scopes=tuple(row["scopes"]),
                     rate_limit=row["rate_limit_per_minute"],

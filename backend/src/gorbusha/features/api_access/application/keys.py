@@ -98,6 +98,8 @@ class ApiKeys:
 
     async def create(self, access: ApiAccess, draft: KeyDraft) -> KeyFacts:
         """Insert a key and return its one and only copy of the secret."""
+        if draft.environment is ApiEnvironment.TEST:
+            raise AppError("test_environment_unavailable", HTTPStatus.UNPROCESSABLE_ENTITY)
         name = _name(draft.name)
         scopes = _scopes(access, draft.scopes)
         rate = _rate(draft.rate_limit_per_minute)

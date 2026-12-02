@@ -9,9 +9,10 @@ conventions.
 ## Delivered
 
 1. **Keys and scopes.** `api_keys` keeps the lookup prefix and SHA-256 of the secret; the
-   secret is shown once. Environments, expiry, four rate plans, scopes per account kind,
-   create/list/update/revoke/delete, and `team` for management. A SECURITY DEFINER function
-   finds a key before a tenancy exists; a revoked key fails at once.
+   secret is shown once. Scopes per account kind, expiry, four rate plans,
+   create/list/update/revoke/delete, and `team` for management. Test keys are refused until a
+   real sandbox exists: they would otherwise act on live account data. A SECURITY DEFINER
+   function finds a key before a tenancy exists; a revoked key fails at once.
 2. **Open reads.** Products with the best offer, stock by SKU, the supplier's own purchase
    prices, the supplier directory, one side's orders, the supplier's client stores and a
    store's sales, all with keyset cursors and no markup or internal fields. Purchase prices

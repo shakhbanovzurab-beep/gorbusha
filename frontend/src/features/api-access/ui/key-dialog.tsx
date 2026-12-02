@@ -20,7 +20,6 @@ import { ScopePicker } from "./scope-picker";
 
 const ENVIRONMENTS: { value: ApiEnvironment; label: string }[] = [
   { value: "live", label: "Рабочий" },
-  { value: "test", label: "Тестовый" },
 ];
 const LIMITS = [60, 300, 600, 3000];
 const EXPIRY: { value: string; label: string }[] = [

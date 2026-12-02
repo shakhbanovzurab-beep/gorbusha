@@ -8,6 +8,7 @@ import pytest
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.authentication import ApiKeyAuthenticator
 from gorbusha.features.api_access.application.keys import ApiKeys, KeyDraft, KeyPatch
@@ -15,7 +16,9 @@ from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.domain.keys import (
     ApiEnvironment,
     ApiScope,
+    issue_secret,
 )
+from gorbusha.features.api_access.infrastructure.records import ApiKeyRecord
 from gorbusha.features.workspaces.contracts import (
     PUBLIC_ACCOUNT_READER,
     AccountKind,
@@ -76,6 +79,43 @@ async def test_the_api_access_tables_exist_in_both_homes(run_slot: RunSlot) -> N
                 "SELECT to_regclass(%s) IS NOT NULL",
                 (f"public.{table}",),
             )
+
+
+async def test_a_test_key_is_refused_until_a_sandbox_exists(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    keys, accounts, ports = services(homes)
+    org = accounts.add(AccountKind.SUPPLIER)
+    user = uuid.uuid4()
+    actor = access(org, user, AccountKind.SUPPLIER)
+
+    with pytest.raises(AppError) as created:
+        await keys.create(
+            actor,
+            KeyDraft("Тест", [ApiScope.CATALOG_READ], ApiEnvironment.TEST),
+        )
+
+    issued = issue_secret(ApiEnvironment.TEST, "supplier")
+    async with homes.transactions.begin(TenancyScope(Home.RU, org_id=org)) as session:
+        session.add(
+            ApiKeyRecord(
+                id=uuid.uuid4(),
+                account_id=org,
+                name="Старый тест",
+                prefix=issued.prefix,
+                secret_hash=issued.digest,
+                environment=ApiEnvironment.TEST.value,
+                scopes=[ApiScope.CATALOG_READ.value],
+                created_by=user,
+            )
+        )
+    authenticator = ApiKeyAuthenticator(homes.transactions, ports, clock=lambda: NOW)
+    with pytest.raises(AppError) as refused:
+        await authenticator.authenticate(f"Bearer {issued.secret}")
+
+    assert created.value.code == "test_environment_unavailable"
+    assert refused.value.code == "test_environment_unavailable"
+    assert issued.secret.startswith("sk_test_sup_")
 
 
 async def test_a_key_is_shown_once_and_only_its_digest_is_stored(
