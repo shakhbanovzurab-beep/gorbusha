@@ -75,18 +75,6 @@ export const SCOPES: ScopeInfo[] = [
     description: "Магазины, которые заказывают у поставщика.",
     group: "Партнёры",
   },
-  {
-    scope: "webhooks:manage",
-    label: "Управлять вебхуками",
-    description: "Подписываться на события и получать доставки.",
-    group: "Интеграции",
-  },
-  {
-    scope: "telegram:manage",
-    label: "Управлять Telegram",
-    description: "Подключать бота и синхронизировать события.",
-    group: "Интеграции",
-  },
 ];
 
 const SUPPLIER_SCOPES: ApiScope[] = [
@@ -98,8 +86,6 @@ const SUPPLIER_SCOPES: ApiScope[] = [
   "orders:read",
   "orders:write",
   "stores:read",
-  "webhooks:manage",
-  "telegram:manage",
 ];
 
 const STORE_SCOPES: ApiScope[] = [
@@ -110,8 +96,6 @@ const STORE_SCOPES: ApiScope[] = [
   "suppliers:read",
   "sales:read",
   "sales:write",
-  "webhooks:manage",
-  "telegram:manage",
 ];
 
 export const scopesFor = (account: ApiAccount): ScopeInfo[] => {

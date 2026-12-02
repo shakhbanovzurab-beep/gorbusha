@@ -180,7 +180,8 @@ sales screen becomes truthful. Retail sales are only possible through the API/CR
 
 **Recommendation:**
 - Scopes: `catalog:read`, `prices:read|write`, `stock:read|write`, `orders:read|write`, `suppliers:read`
-  (store), `stores:read` (supplier), `sales:read|write`, `webhooks:manage`, `telegram:manage`.
+  (store), `stores:read` (supplier), `sales:read|write`. Webhook and Telegram management stays in the
+  cabinet behind the `team` permission; no key can change the account's integrations.
 - Key/webhook/Telegram management requires the `team` permission (recommended: head only). A buyer/analyst must
   not issue a full-access key.
 - Keys are high-entropy, hashed, prefix-listed, shown once; rate limits 60/300/600/3000 per minute; logs 90 days.

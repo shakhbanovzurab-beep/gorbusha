@@ -457,7 +457,9 @@ real sandbox exists: a test key would otherwise read and change live account dat
 | `suppliers:read` | supplier directory (store) |
 | `stores:read` | client stores (supplier) |
 | `sales:read` / `sales:write` | store sales (new; GB-D5) |
-| `webhooks:manage`, `telegram:manage` | integrations |
+
+Webhook endpoints, deliveries and the Telegram bot are managed from the cabinet with the
+`team` permission; an API key cannot manage the account's integrations.
 
 A scope outside the account kind is rejected at key creation (422 `scope_not_allowed`). Rate limits: 60, 300,
 600, 3000/min; over limit 429 `rate_limited` + `Retry-After`.

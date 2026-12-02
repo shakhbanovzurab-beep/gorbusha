@@ -28,8 +28,6 @@ class ApiScope(StrEnum):
     STORES_READ = "stores:read"
     SALES_READ = "sales:read"
     SALES_WRITE = "sales:write"
-    WEBHOOKS_MANAGE = "webhooks:manage"
-    TELEGRAM_MANAGE = "telegram:manage"
 
 
 class ApiEnvironment(StrEnum):
@@ -69,8 +67,6 @@ SUPPLIER_SCOPES: Final = frozenset(
         ApiScope.ORDERS_READ,
         ApiScope.ORDERS_WRITE,
         ApiScope.STORES_READ,
-        ApiScope.WEBHOOKS_MANAGE,
-        ApiScope.TELEGRAM_MANAGE,
     }
 )
 # У магазина нет `prices:read`: закупочная цена поставщика — его коммерческая тайна
@@ -84,8 +80,6 @@ STORE_SCOPES: Final = frozenset(
         ApiScope.SUPPLIERS_READ,
         ApiScope.SALES_READ,
         ApiScope.SALES_WRITE,
-        ApiScope.WEBHOOKS_MANAGE,
-        ApiScope.TELEGRAM_MANAGE,
     }
 )
 SCOPES_BY_KIND: Final = {"supplier": SUPPLIER_SCOPES, "store": STORE_SCOPES}

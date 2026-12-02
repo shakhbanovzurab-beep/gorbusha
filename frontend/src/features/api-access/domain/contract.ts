@@ -13,9 +13,7 @@ export type ApiScope =
   | "suppliers:read"
   | "stores:read"
   | "sales:read"
-  | "sales:write"
-  | "webhooks:manage"
-  | "telegram:manage";
+  | "sales:write";
 
 export type ApiEnvironment = "live" | "test";
 export type ApiKeyStatus = "active" | "revoked" | "expired";

@@ -35485,9 +35485,7 @@
           "suppliers:read",
           "stores:read",
           "sales:read",
-          "sales:write",
-          "webhooks:manage",
-          "telegram:manage"
+          "sales:write"
         ],
         "title": "ApiScope",
         "description": "One permission an external key may carry."

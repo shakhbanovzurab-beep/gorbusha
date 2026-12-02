@@ -8074,7 +8074,7 @@ export interface components {
          * @description One permission an external key may carry.
          * @enum {string}
          */
-        ApiScope: "catalog:read" | "prices:read" | "prices:write" | "stock:read" | "stock:write" | "orders:read" | "orders:write" | "suppliers:read" | "stores:read" | "sales:read" | "sales:write" | "webhooks:manage" | "telegram:manage";
+        ApiScope: "catalog:read" | "prices:read" | "prices:write" | "stock:read" | "stock:write" | "orders:read" | "orders:write" | "suppliers:read" | "stores:read" | "sales:read" | "sales:write";
         /**
          * ArtifactOut
          * @description A result read apart from the answer: a team chat's digest, by its reference (AG-R1).

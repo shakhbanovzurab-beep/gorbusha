@@ -377,7 +377,7 @@ Canonical statuses and projections:
 - Keys: `sk_live_sup_…` / `sk_test_store_…`; only a hash is stored; the prefix is shown in the list; the secret
   is returned once.
 - Scopes: `catalog:read`, `prices:read|write`, `stock:read|write`, `orders:read|write`, `suppliers:read`
-  (store only), `stores:read` (supplier only), `webhooks:manage`, `telegram:manage`. Role-forbidden scopes are
+  (store only), `stores:read` (supplier only), `sales:read|write`. Role-forbidden scopes are
   rejected at creation.
 - Rate limits: 60, 300, 600, 3000 requests/minute; over the limit `429 rate_limited` + `Retry-After`.
 - Open API: `/v1/open/catalog/products`, `/catalog/stock`, `/prices`, `PUT /prices/{sku}`, `PUT /stock/{sku}`,
