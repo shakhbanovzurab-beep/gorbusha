@@ -13,55 +13,55 @@ export const SCENARIOS: IntegrationScenario[] = [
   {
     id: "telegram-supplier",
     title: "Telegram-бот поставщика",
-    summary: "Бот принимает прайс и остатки, а заказы магазинов присылает в рабочий чат.",
+    summary: "Бот принимает цены и остатки по SKU, а заказы магазинов отдаёт по команде.",
     accounts: ["supplier"],
     steps: [
       {
         title: "Подключите бота",
-        text: "Токен из @BotFather и чат для заказов — в разделе Telegram.",
-        endpoint: "POST /v1/telegram/connect",
+        text: "Токен из @BotFather и чат для команд — в разделе Telegram.",
+        endpoint: "PUT /v1/api-access/{account}/telegram",
       },
       {
-        title: "Загружайте прайс",
-        text: "Бот разбирает CSV и обновляет цены через API.",
+        title: "Обновляйте цены",
+        text: "Команда /price присылает закупочную цену по SKU.",
         endpoint: "PUT /v1/open/prices/{sku}",
       },
       {
         title: "Обновляйте остатки",
-        text: "Склад присылает наличие — бот передаёт его сразу.",
+        text: "Склад присылает наличие — команда /stock передаёт его сразу.",
         endpoint: "PUT /v1/open/stock/{sku}",
       },
       {
-        title: "Получайте заказы",
-        text: "Событие order.created приходит в чат с составом и суммой.",
-        endpoint: "order.created",
+        title: "Смотрите заказы",
+        text: "Команда /orders показывает последние заказы магазинов.",
+        endpoint: "GET /v1/open/orders",
       },
     ],
   },
   {
     id: "telegram-store",
-    title: "Закупки магазина в Telegram",
-    summary: "Свежие прайсы приходят в чат, заказ оформляется ответом на сообщение.",
+    title: "Продажи магазина в Telegram",
+    summary: "Магазин записывает продажи и смотрит свои заказы прямо в чате.",
     accounts: ["store"],
     steps: [
       {
         title: "Подключите бота",
-        text: "Укажите чат закупщика и события цен и остатков.",
-        endpoint: "POST /v1/telegram/connect",
+        text: "Укажите чат магазина и события, которые нужны.",
+        endpoint: "PUT /v1/api-access/{account}/telegram",
       },
       {
-        title: "Следите за ценами",
-        text: "Изменение цены или остатка приходит сообщением.",
-        endpoint: "catalog.price_changed",
+        title: "Записывайте продажи",
+        text: "Команда /sale фиксирует продажу по SKU, количеству и цене.",
+        endpoint: "POST /v1/open/sales",
       },
       {
-        title: "Оформите заказ",
-        text: "Ответ на сообщение создаёт заказ у поставщика.",
-        endpoint: "POST /v1/open/orders",
+        title: "Смотрите заказы",
+        text: "Команда /orders показывает последние заказы магазина.",
+        endpoint: "GET /v1/open/orders",
       },
       {
-        title: "Дождитесь статуса",
-        text: "Подтверждение и отправка обновляют заказ и чат.",
+        title: "Получайте события",
+        text: "Изменения статуса приходят на HTTPS-вебхук.",
         endpoint: "order.status_changed",
       },
     ],
@@ -80,7 +80,7 @@ export const SCENARIOS: IntegrationScenario[] = [
       {
         title: "Подпишитесь на изменения",
         text: "Вебхук получает только изменившиеся позиции.",
-        endpoint: "POST /v1/webhooks",
+        endpoint: "POST /v1/api-access/{account}/webhooks",
       },
       {
         title: "Сверяйте заказы",
@@ -112,7 +112,7 @@ export const SCENARIOS: IntegrationScenario[] = [
       },
       {
         title: "Подготовьте заказ",
-        text: "Ключ с orders:write создаёт черновик после подтверждения.",
+        text: "Ключ с orders:write создаёт заказ после подтверждения человеком.",
         endpoint: "POST /v1/open/orders",
       },
       {
