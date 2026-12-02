@@ -79,7 +79,12 @@ def build_admin_session_router(
     async def sign_out_admin(
         response: Response,
         cookie: Annotated[
-            str | None, Cookie(alias=ADMIN_COOKIE, max_length=ADMIN_COOKIE_LENGTH)
+            str | None,
+            Cookie(
+                alias=ADMIN_COOKIE,
+                max_length=ADMIN_COOKIE_LENGTH,
+                title="Gorbusha Admin",
+            ),
         ] = None,
     ) -> None:
         """End the admin session; repeating it changes nothing."""

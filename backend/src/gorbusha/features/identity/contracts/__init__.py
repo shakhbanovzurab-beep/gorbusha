@@ -186,7 +186,12 @@ def require_admin(ports: PortDirectory) -> Callable[..., Awaitable[None]]:
 
     async def admin(
         cookie: Annotated[
-            str | None, Cookie(alias=ADMIN_COOKIE, max_length=ADMIN_COOKIE_LENGTH)
+            str | None,
+            Cookie(
+                alias=ADMIN_COOKIE,
+                max_length=ADMIN_COOKIE_LENGTH,
+                title="Gorbusha Admin",
+            ),
         ] = None,
     ) -> None:
         if not await ports.get(ADMIN_GATE).admitted(cookie):
