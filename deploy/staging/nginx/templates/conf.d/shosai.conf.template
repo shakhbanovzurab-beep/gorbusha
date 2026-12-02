@@ -101,6 +101,13 @@ server {
 
     root /usr/share/nginx/html;
 
+    # Неизвестный адрес вне SPA получает фирменную страницу вместо стандартной страницы nginx.
+    error_page 404 /app/404.html;
+    location = /app/404.html {
+        include /tmp/nginx/shosai/security-headers.conf;
+        internal;
+    }
+
     # Публичного сайта ещё нет (F4-D5): корень ведёт на вход в кабинет.
     location = / {
         return 302 /app/login;

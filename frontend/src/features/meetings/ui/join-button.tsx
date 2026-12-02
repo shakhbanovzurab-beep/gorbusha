@@ -36,11 +36,3 @@ export function JoinButton({
     </Button>
   );
 }
-
-/** A room link keeps the panel it was opened from: `/meet/…` and `/app/meet/…` become the store's own path. */
-function _roomHrefOf(joinUrl: string, store: boolean): string {
-  const base = store ? "/store/meet" : "/app/meet";
-  if (joinUrl.startsWith("/meet/")) return roomPathOf(joinUrl, base);
-  if (store && joinUrl.startsWith("/app/meet/")) return `${base}/${joinUrl.slice("/app/meet/".length)}`;
-  return joinUrl;
-}
