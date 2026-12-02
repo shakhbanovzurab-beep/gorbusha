@@ -16,7 +16,7 @@ export function Component() {
           <p className="mt-4 text-muted-foreground">{t("unauthorized.description")}</p>
           <div className="mt-6">
             <Link
-              href="/app"
+              href="/"
               className="inline-flex items-center rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground text-sm shadow-xs transition-colors hover:bg-primary/90 focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2"
               prefetch={false}
             >

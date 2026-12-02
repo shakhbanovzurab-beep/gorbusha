@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router";
+import { type RouteObject, redirect } from "react-router";
 
 import { adminLoginPathOf } from "@/features/admin-sign-in/domain/login-path";
 
@@ -13,6 +13,9 @@ const ADMIN_LOGIN_PATH = adminLoginPathOf(import.meta.env.VITE_ADMIN_LOGIN_PATH,
 
 /** Страницы кабинета вне обеих панелей; граница отдаёт их из кабинета (ADR 0021 §3, F2-D5). */
 export const standaloneRoutes: RouteObject[] = [
+  // The site root is the front door: a full page request is redirected by the edge, a client-side
+  // click lands here and goes to the same entry point.
+  { index: true, loader: () => redirect("/app/login") },
   {
     // Общий каркас входа (своим чанком): афиша не перезапускается при переходе между этими страницами.
     ...page(() => import("../layouts/auth")),
