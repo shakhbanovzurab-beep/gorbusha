@@ -52,6 +52,8 @@ class OpenOrderDraft:
     lines: tuple[OpenOrderLine, ...]
     comment: str = ""
     delivery: str = "courier"
+    idempotency_key: str | None = None
+    request_hash: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

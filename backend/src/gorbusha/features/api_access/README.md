@@ -18,9 +18,10 @@ ids never leave the platform.
 
 G5.3 adds the writes: a supplier updates a purchase price or stock by SKU, a store creates a
 real order from SKUs and either side moves it through the order state machine, and a store
-records a sale. `Idempotency-Key` replays the first answer from `api_idempotency`; the sale
-path also keeps the key on the sale itself. Each write emits the same outbox event as the
-cabinet, ready for webhooks.
+records a sale. `Idempotency-Key` replays the first answer and binds the request print, so
+another body under the same key is refused; the order itself also carries the key under a
+unique index, and the sale path keeps the key on the sale. Each write emits the same outbox
+event as the cabinet, ready for webhooks.
 
 G5.4 puts a GCRA limit on every key (`60/300/600/3000` per minute, the key's own plan) and
 answers 429 with `Retry-After`. Each accepted call writes one `api_request_logs` row with

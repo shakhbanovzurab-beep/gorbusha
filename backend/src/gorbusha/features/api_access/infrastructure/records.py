@@ -89,6 +89,7 @@ class ApiIdempotencyRecord(ModelBase):
     account_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     key: Mapped[str] = mapped_column(Text, primary_key=True)
     path: Mapped[str] = mapped_column(Text)
+    request_hash: Mapped[str | None] = mapped_column(Text)
     status: Mapped[int] = mapped_column(Integer)
     body: Mapped[dict[str, object]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = moment(default_now=True)

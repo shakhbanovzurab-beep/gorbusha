@@ -119,6 +119,13 @@ class Order(ModelBase):
         Index("ix_orders_org_status", "org_id", "status", "created_at"),
         Index("ix_orders_supplier_status", "supplier_org_id", "status", "created_at"),
         Index("ix_orders_draft", "draft_id"),
+        Index(
+            "uq_orders_api_idempotency",
+            "org_id",
+            "api_idempotency_key",
+            unique=True,
+            postgresql_where=text("api_idempotency_key IS NOT NULL"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -136,6 +143,8 @@ class Order(ModelBase):
     supplier_phone: Mapped[str] = mapped_column(Text, server_default="")
     status: Mapped[str] = mapped_column(Text, server_default="sent")
     source: Mapped[str] = mapped_column(Text, server_default="cabinet")
+    api_idempotency_key: Mapped[str | None] = mapped_column(Text)
+    api_idempotency_hash: Mapped[str | None] = mapped_column(Text)
     payment: Mapped[str] = mapped_column(Text, server_default="pending")
     delivery: Mapped[str] = mapped_column(Text, server_default="courier")
     comment: Mapped[str] = mapped_column(Text, server_default="")

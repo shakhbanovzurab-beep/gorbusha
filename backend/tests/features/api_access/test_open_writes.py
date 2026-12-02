@@ -4,10 +4,12 @@ import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 
+import pytest
 import sqlalchemy as sa
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -31,7 +33,7 @@ from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.features.catalog.test_market import row, seed_supplier
 from tests.features.orders.test_send import seed as seed_orders
-from tests.harness.connections import fetch_rows
+from tests.harness.connections import fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -96,6 +98,55 @@ async def test_an_open_order_is_created_and_moved(homes: DatabaseAccess, run_slo
         ("orders.order.created",),
     )
     assert len(events) == 1
+
+
+async def test_a_retried_open_order_is_one_order(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+    store, user, offers = await seed_orders(homes)
+    supplier, product = offers[0]
+    ports = PortDirectory()
+    ports.install(
+        [
+            ACCOUNT_READER.bind(AccountDirectory()),
+            MARKET_STOCK.bind(MarketStockService(homes.transactions, ports)),
+        ]
+    )
+    outbox = EventOutbox(EventTypes(ORDERS_EVENTS))
+    service = OpenOrderService(homes.transactions, ports, outbox)
+    key, print_ = "open-order-1", "a" * 64
+
+    first = await service.create(
+        Home.RU,
+        store,
+        OpenOrderDraft(
+            user, supplier, (OpenOrderLine(product, 2),), "Из API", "courier", key, print_
+        ),
+    )
+    second = await service.create(
+        Home.RU,
+        store,
+        OpenOrderDraft(
+            user, supplier, (OpenOrderLine(product, 2),), "Из API", "courier", key, print_
+        ),
+    )
+    with pytest.raises(AppError) as reused:
+        await service.create(
+            Home.RU,
+            store,
+            OpenOrderDraft(
+                user, supplier, (OpenOrderLine(product, 3),), "Другой", "courier", key, "b" * 64
+            ),
+        )
+
+    assert first.id == second.id
+    assert (
+        await fetch_value(
+            run_slot.claimed.connections[Home.RU],
+            "SELECT count(*) FROM orders WHERE org_id = %s",
+            (store,),
+        )
+        == 1
+    )
+    assert reused.value.code == "idempotency_key_reused"
 
 
 async def test_a_sale_recorded_twice_is_one_sale(homes: DatabaseAccess, run_slot: RunSlot) -> None:

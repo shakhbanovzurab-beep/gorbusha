@@ -17,7 +17,7 @@ from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.infrastructure.records import CatalogProduct, MarketListing
 from gorbusha.features.orders.application.drafts import AddLine, Drafts
 from gorbusha.features.orders.application.orders import OrdersView
-from gorbusha.features.orders.application.send import DraftSender
+from gorbusha.features.orders.application.send import DraftSender, OrderOrigin
 from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
 from gorbusha.features.orders.domain.orders import OrderSource
 from gorbusha.features.orders.infrastructure.records import (
@@ -183,7 +183,7 @@ async def test_an_api_send_marks_the_order_source(homes: DatabaseAccess, run_slo
     supplier, product = offers[0]
     added = await drafts.add_items(Home.RU, store, draft.id, [AddLine(supplier, product, 1)])
 
-    sent = await sender.send(Home.RU, store, user, added.id, source=OrderSource.API)
+    sent = await sender.send(Home.RU, store, user, added.id, OrderOrigin(source=OrderSource.API))
 
     assert [order.source for order in sent] == [OrderSource.API.value]
 

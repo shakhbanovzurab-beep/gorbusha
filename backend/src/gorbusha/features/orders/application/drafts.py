@@ -232,6 +232,13 @@ class Drafts:
             draft = await self._draft(session, org_id, draft_id, lock=True)
             await session.delete(draft)
 
+    async def discard_open(self, home: Home, org_id: UUID, draft_id: UUID) -> None:
+        """Remove a draft only while nobody is sending it; a split or sending one stays."""
+        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            draft = await session.get(OrderDraft, draft_id, with_for_update=True)
+            if draft is not None and draft.org_id == org_id and draft.status == DraftStatus.OPEN:
+                await session.delete(draft)
+
     async def _quotes(
         self, home: Home, lines: Sequence[AddLine]
     ) -> Mapping[tuple[UUID, UUID], MarketQuote]:

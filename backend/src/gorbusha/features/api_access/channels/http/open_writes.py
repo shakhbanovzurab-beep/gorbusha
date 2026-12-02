@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.idempotency.http import IdempotencyKeyHeader
+from gorbusha.core.idempotency.ledger import fingerprint_of
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.authentication import (
@@ -171,7 +172,10 @@ def build_open_order_writes(
         if key.kind.value != "store":
             raise AppError("scope_denied", HTTPStatus.FORBIDDEN)
         path = "/v1/open/orders"
-        stored = await idempotency.get(key.home, key.account_id, idempotency_key, path)
+        request_hash = fingerprint_of(body)
+        stored = await idempotency.get(
+            key.home, key.account_id, idempotency_key, path, request_hash
+        )
         if stored is not None:
             return JSONResponse(status_code=stored.status, content=stored.body)
         resolved = await ports.get(OPEN_CATALOG).skus(
@@ -196,12 +200,21 @@ def build_open_order_writes(
                 tuple(lines),
                 body.comment,
                 body.delivery_kind,
+                idempotency_key,
+                request_hash,
             ),
         )
         answer = _order_out(order).model_dump(mode="json")
         await idempotency.put(
             key.home,
-            IdempotentWrite(key.account_id, idempotency_key, path, HTTPStatus.CREATED, answer),
+            IdempotentWrite(
+                key.account_id,
+                idempotency_key,
+                path,
+                HTTPStatus.CREATED,
+                answer,
+                request_hash,
+            ),
         )
         return JSONResponse(status_code=HTTPStatus.CREATED, content=answer)
 

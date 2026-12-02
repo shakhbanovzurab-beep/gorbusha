@@ -54,6 +54,15 @@ class _OrderContext:
 
 
 @dataclass(frozen=True, slots=True)
+class OrderOrigin:
+    """Where an order comes from and, for an external caller, its idempotency facts."""
+
+    source: OrderSource = OrderSource.CABINET
+    idempotency_key: str | None = None
+    idempotency_hash: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class SendPlan:
     """The draft as it was claimed, with its quoted listings and store profile."""
 
@@ -62,6 +71,8 @@ class SendPlan:
     quotes: Mapping[tuple[UUID, UUID], MarketQuote]
     store: AccountFacts | None
     source: OrderSource
+    idempotency_key: str | None = None
+    idempotency_hash: str | None = None
 
 
 class DraftSender:
@@ -80,10 +91,10 @@ class DraftSender:
         org_id: UUID,
         user_id: UUID,
         draft_id: UUID,
-        *,
-        source: OrderSource = OrderSource.CABINET,
+        origin: OrderOrigin | None = None,
     ) -> tuple[OrderFacts, ...]:
         """Send once; a repeated send returns the orders the first one created."""
+        origin = origin or OrderOrigin()
         snapshot = await self._claim(home, org_id, user_id, draft_id)
         if snapshot is None:
             return await self._existing(home, org_id, draft_id)
@@ -97,7 +108,18 @@ class DraftSender:
                 await market.reserve(home, supplier_id, lines)
                 reserved.append((supplier_id, lines))
             return await self._create(
-                home, org_id, user_id, SendPlan(draft_id, groups, quotes, store, source)
+                home,
+                org_id,
+                user_id,
+                SendPlan(
+                    draft_id,
+                    groups,
+                    quotes,
+                    store,
+                    origin.source,
+                    origin.idempotency_key,
+                    origin.idempotency_hash,
+                ),
             )
         except Exception:
             for supplier_id, lines in reversed(reserved):
@@ -217,6 +239,8 @@ class DraftSender:
             supplier_phone=quote.supplier_phone,
             status=OrderStatus.SENT,
             source=context.source,
+            api_idempotency_key=plan.idempotency_key,
+            api_idempotency_hash=plan.idempotency_hash,
             payment=draft.payment,
             delivery=draft.delivery,
             comment=draft.comment,

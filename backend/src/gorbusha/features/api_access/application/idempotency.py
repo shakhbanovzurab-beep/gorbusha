@@ -27,6 +27,7 @@ class IdempotentWrite:
     path: str
     status: int
     body: dict[str, Any]
+    request_hash: str | None = None
 
 
 class OpenIdempotency:
@@ -35,7 +36,14 @@ class OpenIdempotency:
     def __init__(self, transactions: HomeTransactions) -> None:
         self._transactions = transactions
 
-    async def get(self, home: Home, account_id: UUID, key: str, path: str) -> RecordedAnswer | None:
+    async def get(
+        self,
+        home: Home,
+        account_id: UUID,
+        key: str,
+        path: str,
+        request_hash: str | None = None,
+    ) -> RecordedAnswer | None:
         async with self._transactions.begin(
             TenancyScope(home, org_id=account_id), read_only=True
         ) as session:
@@ -43,6 +51,12 @@ class OpenIdempotency:
         if record is None:
             return None
         if record.path != path:
+            raise AppError("idempotency_key_reused", HTTPStatus.UNPROCESSABLE_ENTITY)
+        if (
+            request_hash is not None
+            and record.request_hash is not None
+            and record.request_hash != request_hash
+        ):
             raise AppError("idempotency_key_reused", HTTPStatus.UNPROCESSABLE_ENTITY)
         return RecordedAnswer(record.status, dict(record.body))
 
@@ -55,6 +69,7 @@ class OpenIdempotency:
                         account_id=write.account_id,
                         key=write.key,
                         path=write.path,
+                        request_hash=write.request_hash,
                         status=write.status,
                         body=write.body,
                     )
