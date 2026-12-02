@@ -73,10 +73,11 @@ SUPPLIER_SCOPES: Final = frozenset(
         ApiScope.TELEGRAM_MANAGE,
     }
 )
+# У магазина нет `prices:read`: закупочная цена поставщика — его коммерческая тайна
+# (inv-8). Магазину цена видна только как sale price в каталоге и рынке.
 STORE_SCOPES: Final = frozenset(
     {
         ApiScope.CATALOG_READ,
-        ApiScope.PRICES_READ,
         ApiScope.STOCK_READ,
         ApiScope.ORDERS_READ,
         ApiScope.ORDERS_WRITE,

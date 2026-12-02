@@ -12,9 +12,10 @@ conventions.
    secret is shown once. Environments, expiry, four rate plans, scopes per account kind,
    create/list/update/revoke/delete, and `team` for management. A SECURITY DEFINER function
    finds a key before a tenancy exists; a revoked key fails at once.
-2. **Open reads.** Products with the best offer, stock by SKU, purchase prices, the supplier
-   directory, one side's orders, the supplier's client stores and a store's sales, all with
-   keyset cursors and no markup or internal fields.
+2. **Open reads.** Products with the best offer, stock by SKU, the supplier's own purchase
+   prices, the supplier directory, one side's orders, the supplier's client stores and a
+   store's sales, all with keyset cursors and no markup or internal fields. Purchase prices
+   and markup never reach a store (inv-8).
 3. **Open writes.** Purchase price and stock by SKU, order create/move through the cabinet
    state machine, and sale ingestion. `Idempotency-Key` replays the first answer from
    `api_idempotency`; each write emits the cabinet's outbox event.

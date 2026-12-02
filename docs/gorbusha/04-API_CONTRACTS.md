@@ -450,7 +450,7 @@ Existing contract, account-aware:
 | Scope | Allows |
 |---|---|
 | `catalog:read` | market/catalog products, best prices, offers |
-| `prices:read` / `prices:write` | price lists / update purchase prices |
+| `prices:read` / `prices:write` | supplier: read its own purchase prices / update a purchase price by SKU |
 | `stock:read` / `stock:write` | stock / update stock |
 | `orders:read` / `orders:write` | orders / create and move |
 | `suppliers:read` | supplier directory (store) |
@@ -467,7 +467,7 @@ A scope outside the account kind is rejected at key creation (422 `scope_not_all
 |---|---|---|---|
 | GET | `/v1/open/catalog/products` | `catalog:read` | `?query=&supplier_id=&category=&limit=&cursor=` |
 | GET | `/v1/open/catalog/stock` | `stock:read` | `?sku=A,B` |
-| GET | `/v1/open/prices` | `prices:read` | `?cursor=&limit=` |
+| GET | `/v1/open/prices` | `prices:read` | `?cursor=&limit=` (supplier only) |
 | PUT | `/v1/open/prices/{sku}` | `prices:write` | `{price}` |
 | PUT | `/v1/open/stock/{sku}` | `stock:write` | `{stock}` |
 | GET | `/v1/open/orders` | `orders:read` | `?status=&since=&limit=&cursor=` |

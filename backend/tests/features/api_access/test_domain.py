@@ -35,7 +35,7 @@ def test_the_scope_matrix_follows_the_account_kind() -> None:
     assert ApiScope.PRICES_WRITE in allowed_scopes("supplier")
     assert ApiScope.STORES_READ in allowed_scopes("supplier")
     assert ApiScope.SUPPLIERS_READ in allowed_scopes("store")
-    assert not allowed_scopes("store") & {ApiScope.PRICES_WRITE}
+    assert not allowed_scopes("store") & {ApiScope.PRICES_READ, ApiScope.PRICES_WRITE}
 
 
 @pytest.mark.parametrize(

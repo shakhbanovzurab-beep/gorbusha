@@ -146,10 +146,11 @@ class OpenCatalogService:
     async def prices(
         self, home: Home, org_id: UUID, kind: str, *, limit: int = 50, cursor: str | None = None
     ) -> tuple[tuple[OpenPrice, ...], str | None]:
+        """The supplier's own purchase prices; a store never reads them (inv-8)."""
+        if kind != "supplier":
+            raise AppError("scope_denied", HTTPStatus.FORBIDDEN)
         size = max(1, min(limit, MAX_LIMIT))
-        conditions: list[Any] = []
-        if kind == "supplier":
-            conditions.append(MARKET_OFFER.c.supplier_id == org_id)
+        conditions: list[Any] = [MARKET_OFFER.c.supplier_id == org_id]
         after = _price_cursor(cursor)
         if after is not None:
             offer_id = after

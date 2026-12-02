@@ -104,7 +104,6 @@ const SUPPLIER_SCOPES: ApiScope[] = [
 
 const STORE_SCOPES: ApiScope[] = [
   "catalog:read",
-  "prices:read",
   "stock:read",
   "orders:read",
   "orders:write",

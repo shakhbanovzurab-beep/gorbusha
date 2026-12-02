@@ -63,8 +63,8 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
     scope: "prices:read",
     group: "Каталог",
     title: "Прайс-листы",
-    description: "Позиции загруженных прайсов с ценой закупки и датой обновления.",
-    accounts: both,
+    description: "Закупочные цены позиций поставщика и дата обновления. Право доступно только поставщику.",
+    accounts: ["supplier"],
     sampleResponse: {
       items: [
         {

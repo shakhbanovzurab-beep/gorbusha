@@ -2,8 +2,12 @@
 
 import uuid
 from datetime import timedelta
+from decimal import Decimal
 from typing import cast
 
+import pytest
+
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.rate_limits import RateDecision, RateLimit
 from gorbusha.core.ports.directory import PortDirectory
@@ -83,6 +87,22 @@ async def test_products_and_stock_are_scoped_by_side(
     assert {item.name for item in for_store.items} == {"Apple iPhone 15", "Samsung S24"}
     assert [item.name for item in for_supplier.items] == ["Apple iPhone 15"]
     assert {item.sku: item.stock for item in stock} == {"APL-15": 12, "SAM-S24": 4}
+
+
+async def test_a_store_never_reads_purchase_prices(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    supplier = await seed_supplier(homes, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
+    _, store = await seed_store(homes)
+    catalog = OpenCatalogService(homes.transactions)
+
+    with pytest.raises(AppError) as refused:
+        await catalog.prices(Home.RU, store, "store")
+
+    own = await catalog.prices(Home.RU, supplier, "supplier")
+    assert refused.value.code == "scope_denied"
+    assert own[0][0].price == Decimal("74990")
 
 
 async def test_suppliers_are_a_keyset_page(homes: DatabaseAccess, run_slot: RunSlot) -> None:
