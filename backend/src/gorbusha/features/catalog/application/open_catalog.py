@@ -72,6 +72,7 @@ class OpenCatalogService:
                 MARKET.c.supplier_id,
                 MARKET.c.supplier_name,
                 MARKET.c.updated_at,
+                MARKET.c.category,
                 func.row_number()
                 .over(
                     partition_by=MARKET.c.product_key,
@@ -98,6 +99,8 @@ class OpenCatalogService:
                     select(CatalogProduct.id).where(CatalogProduct.category == filters.category)
                 )
             )
+        if filters.product_id is not None:
+            conditions.append(ranked.c.catalog_product_id == filters.product_id)
         after = _cursor(filters.cursor)
         if after is not None:
             name, listing_id = after
@@ -123,6 +126,19 @@ class OpenCatalogService:
         items = tuple(_product(row) for row in rows)
         next_cursor = _encode(rows[-1].name, rows[-1].listing_id) if extra and rows else None
         return OpenProductPage(items, next_cursor)
+
+    async def categories(self, home: Home, org_id: UUID) -> tuple[str, ...]:
+        """The categories the supplier's published listings belong to."""
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=True
+        ) as session:
+            rows = await session.scalars(
+                select(MARKET.c.category)
+                .where(MARKET.c.supplier_id == org_id, MARKET.c.category != "")
+                .distinct()
+                .order_by(MARKET.c.category)
+            )
+        return tuple(rows)
 
     async def stock(
         self, home: Home, org_id: UUID, kind: str, skus: tuple[str, ...]
@@ -250,22 +266,30 @@ class OpenCatalogService:
             rows = (
                 await session.execute(
                     select(
-                        MarketListing.sku,
-                        MarketListing.product_id,
+                        ProductOffer.sku,
+                        ProductOffer.product_id,
                         MarketListing.name,
                         MarketListing.sale_price,
                         MarketListing.currency,
-                    ).where(
-                        MarketListing.org_id == supplier_id,
-                        MarketListing.sku.in_(wanted),
+                    )
+                    .join(
+                        MarketListing,
+                        sa.and_(
+                            MarketListing.org_id == ProductOffer.org_id,
+                            MarketListing.product_id == ProductOffer.product_id,
+                        ),
+                    )
+                    .where(
+                        ProductOffer.org_id == supplier_id,
+                        ProductOffer.sku.in_(wanted),
                     )
                 )
             ).all()
-        return {
-            row.sku: OpenSku(row.product_id, row.name, row.sale_price, row.currency)
-            for row in rows
-            if row.sku is not None
-        }
+        found: dict[str, OpenSku] = {}
+        for row in rows:
+            if row.sku is not None and row.sku not in found:
+                found[row.sku] = OpenSku(row.product_id, row.name, row.sale_price, row.currency)
+        return found
 
     async def sku_of(self, session: AsyncSession, org_id: UUID, product_id: UUID) -> str | None:
         return await session.scalar(
@@ -296,9 +320,12 @@ class OpenCatalogService:
             await recompute_listings(session, org_id, products, now, self._outbox)
             session.expire_all()
             listing = await session.scalar(
-                select(MarketListing).where(
-                    MarketListing.org_id == org_id, MarketListing.sku == sku
+                select(MarketListing)
+                .where(
+                    MarketListing.org_id == org_id,
+                    MarketListing.product_id.in_(products),
                 )
+                .order_by(MarketListing.updated_at.desc())
             )
             if listing is None:
                 raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
@@ -358,6 +385,7 @@ def _product(row: Row[tuple[object, ...]]) -> OpenProduct:
         supplier_id=row.supplier_id,
         supplier_name=row.supplier_name,
         updated_at=row.updated_at,
+        category=row.category or "",
     )
 
 

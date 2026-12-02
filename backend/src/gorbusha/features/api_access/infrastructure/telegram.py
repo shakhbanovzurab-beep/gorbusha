@@ -4,6 +4,8 @@ from typing import Any, Protocol
 
 import httpx
 
+Keyboard = list[list[dict[str, Any]]]
+
 
 class TelegramRefusedError(Exception):
     """Telegram answered `ok: false` or did not answer in time."""
@@ -13,7 +15,20 @@ class TelegramBot(Protocol):
     async def get_me(self, token: str) -> str: ...
     async def set_webhook(self, token: str, url: str, secret: str) -> None: ...
     async def delete_webhook(self, token: str) -> None: ...
-    async def send_message(self, token: str, chat_id: str, text: str) -> None: ...
+    async def send_message(
+        self, token: str, chat_id: str, text: str, keyboard: Keyboard | None = None
+    ) -> int | None: ...
+    async def edit_message(
+        self,
+        token: str,
+        chat_id: str,
+        message_id: int,
+        text: str,
+        keyboard: Keyboard | None = None,
+    ) -> None: ...
+    async def answer_callback(
+        self, token: str, callback_id: str, text: str | None = None
+    ) -> None: ...
     async def get_updates(self, token: str, offset: int) -> list[dict[str, Any]]: ...
 
 
@@ -39,8 +54,46 @@ class TelegramHttp:
     async def delete_webhook(self, token: str) -> None:
         await self._call(token, "deleteWebhook", {"drop_pending_updates": False})
 
-    async def send_message(self, token: str, chat_id: str, text: str) -> None:
-        await self._call(token, "sendMessage", {"chat_id": chat_id, "text": text[:4096]})
+    async def send_message(
+        self, token: str, chat_id: str, text: str, keyboard: Keyboard | None = None
+    ) -> int | None:
+        body: dict[str, Any] = {
+            "chat_id": chat_id,
+            "text": text[:4096],
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        }
+        if keyboard:
+            body["reply_markup"] = {"inline_keyboard": keyboard}
+        result = await self._call(token, "sendMessage", body)
+        return result.get("message_id") if isinstance(result, dict) else None
+
+    async def edit_message(
+        self,
+        token: str,
+        chat_id: str,
+        message_id: int,
+        text: str,
+        keyboard: Keyboard | None = None,
+    ) -> None:
+        body: dict[str, Any] = {
+            "chat_id": chat_id,
+            "message_id": message_id,
+            "text": text[:4096],
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        }
+        if keyboard:
+            body["reply_markup"] = {"inline_keyboard": keyboard}
+        else:
+            body["reply_markup"] = {"inline_keyboard": []}
+        await self._call(token, "editMessageText", body)
+
+    async def answer_callback(self, token: str, callback_id: str, text: str | None = None) -> None:
+        body: dict[str, Any] = {"callback_query_id": callback_id}
+        if text:
+            body["text"] = text[:200]
+        await self._call(token, "answerCallbackQuery", body)
 
     async def get_updates(self, token: str, offset: int) -> list[dict[str, Any]]:
         result = await self._call(

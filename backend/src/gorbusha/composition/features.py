@@ -36,6 +36,7 @@ from gorbusha.features.messaging.module import MESSAGING
 from gorbusha.features.notes.module import NOTES
 from gorbusha.features.orders.module import ORDERS
 from gorbusha.features.sales.module import SALES
+from gorbusha.features.shop_bot.module import SHOP_BOT_FEATURE
 from gorbusha.features.studio.module import STUDIO
 from gorbusha.features.support.module import SUPPORT
 from gorbusha.features.tasks.module import TASKS
@@ -52,6 +53,7 @@ FEATURES: tuple[FeatureModule, ...] = (
     INVENTORY,
     ANALYTICS,
     API_ACCESS,
+    SHOP_BOT_FEATURE,
     MESSAGING,
     SUPPORT,
     COMPLAINTS,

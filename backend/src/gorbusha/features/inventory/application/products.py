@@ -23,6 +23,7 @@ from gorbusha.features.inventory.application.assortment import (
     totals_of,
 )
 from gorbusha.features.inventory.domain.products import (
+    AssortmentItem,
     ManualDraft,
     ProductPatch,
     Purchase,
@@ -61,13 +62,20 @@ class StoreProducts:
 
     async def list(self, home: Home, org_id: UUID, filters: AssortmentFilters) -> AssortmentPage:
         """The store's bought and manual goods, filtered and keyset paged."""
+        items = await self.assortment(home, org_id)
+        visible = filter_items(items, filters)
+        page, next_cursor = page_of(visible, filters)
+        return AssortmentPage(page, next_cursor, totals_of(visible))
+
+    async def assortment(self, home: Home, org_id: UUID) -> tuple[AssortmentItem, ...]:
+        """Everything the store can sell, before the screen's filters."""
         async with self._transactions.begin(
             TenancyScope(home, org_id=org_id), read_only=True
         ) as session:
             purchases = await self._purchases(session, org_id)
             sold = await self._sold(session, org_id)
             settings = await self._settings(session, org_id)
-            items = build_assortment(
+            return build_assortment(
                 tuple(
                     Purchase(
                         product_id=line.product_id,
@@ -83,9 +91,6 @@ class StoreProducts:
                 tuple(Sold(line.sku, line.quantity) for line in sold),
                 settings,
             )
-        visible = filter_items(items, filters)
-        page, next_cursor = page_of(visible, filters)
-        return AssortmentPage(page, next_cursor, totals_of(visible))
 
     async def create_manual(self, home: Home, org_id: UUID, draft: ManualDraft) -> ProductFacts:
         """Add an off-platform item with its own stock and prices."""

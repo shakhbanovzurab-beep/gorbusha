@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { BookOpen, KeyRound, ScrollText, Send, Webhook } from "lucide-react";
+import { BookOpen, KeyRound, ScrollText, Send, ShoppingBag, Webhook } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,10 +11,11 @@ import { ApiOverview } from "./api-overview";
 import { DocsTab } from "./docs-tab";
 import { KeysTab } from "./keys-tab";
 import { LogsTab } from "./logs-tab";
+import { ShopOrdersTab } from "./shop-orders-tab";
 import { TelegramTab } from "./telegram-tab";
 import { WebhooksTab } from "./webhooks-tab";
 
-type ApiTab = "keys" | "webhooks" | "telegram" | "logs" | "docs";
+type ApiTab = "keys" | "webhooks" | "telegram" | "orders" | "logs" | "docs";
 
 /** Раздел API в настройках: один экран для поставщика и магазина, но со своими ключами и правами. */
 export function ApiSettingsSection({ account }: { account: ApiAccount }) {
@@ -49,6 +50,10 @@ export function ApiSettingsSection({ account }: { account: ApiAccount }) {
             <Send data-icon="inline-start" />
             Telegram
           </TabsTrigger>
+          <TabsTrigger value="orders">
+            <ShoppingBag data-icon="inline-start" />
+            Заявки
+          </TabsTrigger>
           <TabsTrigger value="logs">
             <ScrollText data-icon="inline-start" />
             Журнал
@@ -67,6 +72,9 @@ export function ApiSettingsSection({ account }: { account: ApiAccount }) {
         </TabsContent>
         <TabsContent value="telegram" className="pt-3">
           <TelegramTab account={account} />
+        </TabsContent>
+        <TabsContent value="orders" className="pt-3">
+          <ShopOrdersTab account={account} />
         </TabsContent>
         <TabsContent value="logs" className="pt-3">
           <LogsTab account={account} />

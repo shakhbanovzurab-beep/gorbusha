@@ -22,6 +22,7 @@ class OpenProductFilter:
     category: str | None = None
     limit: int = 50
     cursor: str | None = None
+    product_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +37,7 @@ class OpenProduct:
     supplier_id: UUID
     supplier_name: str
     updated_at: datetime
+    category: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +92,10 @@ class OpenCatalog(Protocol):
         filters: OpenProductFilter,
     ) -> OpenProductPage:
         """Products with the best offer, keyset paged."""
+        ...
+
+    async def categories(self, home: Home, org_id: UUID) -> tuple[str, ...]:
+        """The supplier's distinct product categories, for a storefront menu."""
         ...
 
     async def stock(

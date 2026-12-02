@@ -66,9 +66,30 @@ class Bot:
         del token
         self.deleted = True
 
-    async def send_message(self, token: str, chat_id: str, text: str) -> None:
-        del token
+    async def send_message(
+        self,
+        token: str,
+        chat_id: str,
+        text: str,
+        keyboard: list[list[dict[str, Any]]] | None = None,
+    ) -> int | None:
+        del token, keyboard
         self.messages.append((chat_id, text))
+        return len(self.messages)
+
+    async def edit_message(
+        self,
+        token: str,
+        chat_id: str,
+        message_id: int,
+        text: str,
+        keyboard: list[list[dict[str, Any]]] | None = None,
+    ) -> None:
+        del token, message_id, keyboard
+        self.messages.append((chat_id, text))
+
+    async def answer_callback(self, token: str, callback_id: str, text: str | None = None) -> None:
+        del token, callback_id, text
 
     async def get_updates(self, token: str, offset: int) -> list[dict[str, Any]]:
         del token, offset

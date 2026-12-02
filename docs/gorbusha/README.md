@@ -152,7 +152,16 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   references and the SQL functions/triggers that read them. It will be a dedicated storage migration after the
   workspace-only tables are removed (G8), so the retained slices are not put at risk in the same step. The
   table/column names `organizations`/`org_id` remain a documented bridge; the API already exposes `account_id`.
-- Backend gates: Python Doctor **100**, mypy strict **no issues**, Ruff format/lint clean, import-linter
+- **Telegram shop v1 is implemented in the working tree.** The `shop_bot` slice adds a public
+  showcase for supplier and store accounts: the connected bot shows the account's goods
+  (sale price for a supplier, retail price for a store), takes a basket and a request with
+  name, phone and address, and sends it to the configured manager chat. The manager moves
+  the request through `new → confirmed → packed → shipped → done` or cancels it from
+  Telegram or the new «Заявки» tab; the buyer is notified of each change. Staff commands
+  stay available only while the showcase is off. No payment, photographs or multilingual
+  copy in v1. Details: [ADR 0081](../adr/0081-telegram-shop-bot.md) and the
+  [slice README](../../backend/src/gorbusha/features/shop_bot/README.md).
+- Backend gates: Python Doctor **96** (four pre-existing findings outside `shop_bot`), mypy strict **no issues**, Ruff format/lint clean, import-linter
   **9 contracts kept**, tests for core/config, core/email, core/db, entrypoints, composition, architecture,
   model-facing text and workspaces **pass**.
 - Frontend gates: React Doctor **100**, typecheck, **513 tests**, build **pass**.

@@ -51,6 +51,7 @@ from gorbusha.features.api_access.infrastructure.telegram import TelegramHttp
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS
 from gorbusha.features.sales.contracts.open import OPEN_SALES
+from gorbusha.features.shop_bot.contracts.bot import BOT_SENDER, SHOP_BOT
 
 
 @asynccontextmanager
@@ -101,6 +102,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             subscriptions=events.subscriptions(),
             task_handlers=task_handlers(deliveries, telegram),
             due_sources=DUE_SOURCES,
+            provides=(BOT_SENDER.bind(telegram),),
         )
 
 
@@ -115,5 +117,5 @@ API_ACCESS: Final = FeatureModule(
     name="api_access",
     build=build,
     models=API_ACCESS_MODELS,
-    requires=(OPEN_CATALOG, OPEN_ORDERS, OPEN_SALES),
+    requires=(OPEN_CATALOG, OPEN_ORDERS, OPEN_SALES, SHOP_BOT),
 )

@@ -1,0 +1,49 @@
+# 0081 — A public Telegram shop for supplier and store accounts
+
+- **Status:** accepted by the owner on 2026-12-02.
+- **Context:** the connected Telegram bot is a staff tool (`/price`, `/stock`, `/orders`,
+  `/sale`). The owner wants a customer-facing showcase that a supplier or a store opens to
+  anyone in Telegram, shows its own goods and takes an order request.
+
+## Decision
+
+1. A new slice `shop_bot` owns the public storefront, its customers, carts, orders and
+   conversation state. The existing `api_access` slice keeps the bot connection, the
+   encrypted token, the webhook secret and the sending transport; the webhook dispatches a
+   verified update to `SHOP_BOT` first, and the staff commands run only when the storefront
+   is disabled.
+2. Both account kinds get a showcase: a supplier shows its published listings at the sale
+   price (B2B), a store shows its own assortment at the retail price (B2C). Purchase prices,
+   markup and internal ids never reach the bot.
+3. The storefront is public: anyone in Telegram can browse and submit a request without a
+   platform account.
+4. An order is a **request to the manager**, not a purchase order and not a paid sale. No
+   online payment in v1. The manager confirms or cancels it from Telegram or the cabinet;
+   the customer is notified of each status change.
+5. The first release has no product photographs and is written in Russian; both are
+   additive later. Cards use Telegram HTML and inline keyboards.
+6. Orders, carts and customer rows are account-scoped; erasure and export are added to the
+   account-data registry. Conversation step state is a row in PostgreSQL so a process
+   restart cannot lose a checkout.
+7. The manager chat is configured in the storefront settings; the bot sends the new-order
+   card there and checks that manager callbacks come from that chat.
+
+## Consequences
+
+- New tables `shop_bot_settings`, `shop_customers`, `shop_carts`, `shop_cart_items`,
+  `shop_orders`, `shop_order_items`, `shop_sessions`, one migration and RLS.
+- New ports: `SHOP_BOT` (api_access -> shop_bot), `STORE_ASSORTMENT` (shop_bot -> inventory);
+  the supplier catalogue is read through the existing `OPEN_CATALOG` contract.
+- New routes for the cabinet: `/v1/shop-bot`, `/v1/shop-bot/orders`.
+- The staff commands stay in the code for accounts that have not enabled the showcase; when
+  the showcase is on, the same bot is customer-facing only.
+- The showcase does not write `orders` or `sales`; the manager follows up outside them. A
+  later package can turn a confirmed request into a sale or a purchase order.
+
+## Alternatives rejected
+
+- Online payment in v1: no provider credentials in the target environment.
+- A separate bot for the showcase: Telegram allows one webhook per token and the account
+  would have to manage two tokens.
+- Reusing `orders` for requests: a request has no reserved stock, no supplier price
+  authority and no platform account for the buyer.

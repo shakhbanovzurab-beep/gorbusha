@@ -32,6 +32,13 @@ from gorbusha.features.api_access.infrastructure.telegram import (
     TelegramBot,
     TelegramRefusedError,
 )
+from gorbusha.features.shop_bot.contracts.bot import (
+    SHOP_BOT,
+    BotKeyboard,
+    BotTarget,
+    BotUpdate,
+    BotUser,
+)
 from gorbusha.features.workspaces.contracts import (
     PUBLIC_ACCOUNT_READER,
     AccountKind,
@@ -232,39 +239,89 @@ class Telegram:
 
     async def _update(self, home: Home, row: dict[str, Any], update: dict[str, Any]) -> None:
         update_id = update.get("update_id")
-        message = update.get("message")
-        if not isinstance(update_id, int) or not isinstance(message, dict):
+        if not isinstance(update_id, int) or update_id <= int(row["last_update_id"]):
             return
-        if update_id <= int(row["last_update_id"]):
-            return
-        chat = message.get("chat")
-        chat_id = str(chat.get("id")) if isinstance(chat, dict) else None
-        if chat_id is None or chat_id != row["chat_id"]:
-            return
-        text_value = message.get("text")
-        if not isinstance(text_value, str):
+        parsed = _bot_update(update)
+        if parsed is None:
             return
         org_id = row["account_id"]
         user_id = row["created_by"]
         token = self._token_from_dict(row)
-        if token is None or user_id is None:
+        if token is None:
+            return
+        for shop in self._ports.all(SHOP_BOT):
+            if await shop.handle(home, org_id, parsed, self):
+                await self._remember(home, org_id, update_id)
+                return
+        if user_id is None or str(parsed.chat_id) != row["chat_id"] or parsed.text is None:
+            await self._remember(home, org_id, update_id)
             return
         kind = await self._kind(home, org_id)
         if kind is None:
+            await self._remember(home, org_id, update_id)
             return
         reply = await self._commands.execute(
             CommandRequest(
                 home,
                 org_id,
                 user_id,
-                text_value,
+                parsed.text,
                 update_id,
                 row["bot_username"] or "telegram_bot",
                 kind,
             )
         )
         with suppress(TelegramRefusedError):
-            await self._bot.send_message(token, chat_id, reply)
+            await self._bot.send_message(token, str(parsed.chat_id), reply)
+        await self._remember(home, org_id, update_id)
+
+    async def send(
+        self,
+        target: BotTarget,
+        text: str,
+        keyboard: BotKeyboard = (),
+    ) -> int | None:
+        found = await self._find(target.account_id)
+        if found is None:
+            return None
+        token = self._token_from_dict(found.row)
+        if token is None:
+            return None
+        with suppress(TelegramRefusedError):
+            return await self._bot.send_message(
+                token, str(target.chat_id), text, _keyboard(keyboard)
+            )
+        return None
+
+    async def edit(
+        self,
+        target: BotTarget,
+        message_id: int,
+        text: str,
+        keyboard: BotKeyboard = (),
+    ) -> None:
+        found = await self._find(target.account_id)
+        if found is None:
+            return
+        token = self._token_from_dict(found.row)
+        if token is None:
+            return
+        with suppress(TelegramRefusedError):
+            await self._bot.edit_message(
+                token, str(target.chat_id), message_id, text, _keyboard(keyboard)
+            )
+
+    async def answer(self, target: BotTarget, callback_id: str, text: str | None = None) -> None:
+        found = await self._find(target.account_id)
+        if found is None:
+            return
+        token = self._token_from_dict(found.row)
+        if token is None:
+            return
+        with suppress(TelegramRefusedError):
+            await self._bot.answer_callback(token, callback_id, text)
+
+    async def _remember(self, home: Home, org_id: UUID, update_id: int) -> None:
         async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
             record = await session.get(TelegramConnectionRecord, org_id)
             if record is not None:
@@ -318,6 +375,87 @@ def _row_dict(row: TelegramConnectionRecord) -> dict[str, Any]:
         "created_by": row.created_by,
         "last_update_id": row.last_update_id,
     }
+
+
+def _bot_update(update: dict[str, Any]) -> BotUpdate | None:
+    update_id = update.get("update_id")
+    if not isinstance(update_id, int):
+        return None
+    callback = update.get("callback_query")
+    if isinstance(callback, dict):
+        message = _dict(callback.get("message"))
+        chat = _dict(message.get("chat"))
+        user = _dict(callback.get("from"))
+        if not isinstance(chat.get("id"), int) or not isinstance(user.get("id"), int):
+            return None
+        data = callback.get("data")
+        return BotUpdate(
+            update_id=update_id,
+            chat_id=chat["id"],
+            chat_type=str(chat.get("type", "")),
+            user=_user(user),
+            callback_id=str(callback.get("id", "")),
+            callback_data=data if isinstance(data, str) else None,
+            message_id=message.get("message_id")
+            if isinstance(message.get("message_id"), int)
+            else None,
+        )
+    incoming = update.get("message")
+    if not isinstance(incoming, dict):
+        return None
+    chat = _dict(incoming.get("chat"))
+    user = _dict(incoming.get("from"))
+    contact = _dict(incoming.get("contact"))
+    if not isinstance(chat.get("id"), int):
+        return None
+    if not isinstance(user.get("id"), int):
+        user = {"id": chat["id"]}
+    text = incoming.get("text")
+    phone = contact.get("phone_number")
+    return BotUpdate(
+        update_id=update_id,
+        chat_id=chat["id"],
+        chat_type=str(chat.get("type", "")),
+        user=_user(user),
+        text=text if isinstance(text, str) else None,
+        phone=phone if isinstance(phone, str) else None,
+    )
+
+
+def _dict(value: object) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _user(value: dict[str, Any]) -> BotUser:
+    username = value.get("username")
+    last_name = value.get("last_name")
+    first_name = value.get("first_name")
+    language = value.get("language_code")
+    return BotUser(
+        id=int(value["id"]),
+        username=username if isinstance(username, str) else None,
+        first_name=first_name if isinstance(first_name, str) else "",
+        last_name=last_name if isinstance(last_name, str) else None,
+        language_code=language if isinstance(language, str) else None,
+    )
+
+
+def _keyboard(keyboard: BotKeyboard) -> list[list[dict[str, Any]]]:
+    rows: list[list[dict[str, Any]]] = []
+    for row in keyboard:
+        buttons: list[dict[str, Any]] = []
+        for button in row:
+            value: dict[str, Any] = {"text": button.text[:64]}
+            if button.data is not None:
+                value["callback_data"] = button.data[:64]
+            if button.url is not None:
+                value["url"] = button.url
+            if button.request_contact:
+                value["request_contact"] = True
+            buttons.append(value)
+        if buttons:
+            rows.append(buttons)
+    return rows
 
 
 def _facts(row: TelegramConnectionRecord | None, account_id: UUID, base: str) -> TelegramFacts:

@@ -2666,6 +2666,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shop-bot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Settings
+         * @description The account's showcase settings; defaults before the first save.
+         */
+        get: operations["read_settings_v1_shop_bot_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Write Settings
+         * @description Change only the fields sent; enabling needs a manager chat.
+         */
+        patch: operations["write_settings_v1_shop_bot_patch"];
+        trace?: never;
+    };
+    "/v1/shop-bot/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Orders */
+        get: operations["list_orders_v1_shop_bot_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shop-bot/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Order */
+        get: operations["read_order_v1_shop_bot_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Status */
+        patch: operations["change_status_v1_shop_bot_orders__order_id__patch"];
+        trace?: never;
+    };
     "/v1/ws/tickets": {
         parameters: {
             query?: never;
@@ -15985,6 +16044,40 @@ export interface components {
             /** Ended At */
             ended_at?: string | null;
         };
+        /** SettingsIn */
+        SettingsIn: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Manager Chat Id */
+            manager_chat_id?: string | null;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /** Payment Terms */
+            payment_terms?: string | null;
+            /** Delivery Terms */
+            delivery_terms?: string | null;
+        };
+        /** SettingsOut */
+        SettingsOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Manager Chat Id */
+            manager_chat_id: string | null;
+            /** Contact Phone */
+            contact_phone: string;
+            /** Payment Terms */
+            payment_terms: string;
+            /** Delivery Terms */
+            delivery_terms: string;
+        };
         /**
          * ShareExpiry
          * @description How long a link works from when its expiry was chosen.
@@ -16186,6 +16279,64 @@ export interface components {
             text?: string | null;
             /** Items */
             items?: components["schemas"]["SharedItemOut"][] | null;
+        };
+        /** ShopOrderLineOut */
+        ShopOrderLineOut: {
+            /** Sku */
+            sku: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: string;
+            /** Quantity */
+            quantity: number;
+            /** Total */
+            total: string;
+        };
+        /** ShopOrderOut */
+        ShopOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Phone */
+            phone: string;
+            /** Telegram User Id */
+            telegram_user_id: number;
+            /** Address */
+            address: string;
+            /** Comment */
+            comment: string;
+            /** Total */
+            total: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Items */
+            items: components["schemas"]["ShopOrderLineOut"][];
+        };
+        /** ShopOrderPageOut */
+        ShopOrderPageOut: {
+            /** Items */
+            items: components["schemas"]["ShopOrderOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ShopStatusIn */
+        ShopStatusIn: {
+            /** Status */
+            status: string;
         };
         /**
          * SignedOutElsewhere
@@ -24517,6 +24668,182 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_settings_v1_shop_bot_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    write_settings_v1_shop_bot_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_orders_v1_shop_bot_orders_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopOrderPageOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_order_v1_shop_bot_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopOrderOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_status_v1_shop_bot_orders__order_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopOrderOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

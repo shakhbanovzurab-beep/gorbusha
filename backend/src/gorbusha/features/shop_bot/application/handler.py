@@ -1,0 +1,141 @@
+"""The public showcase conversation: catalogue, basket, checkout and manager actions."""
+
+from uuid import UUID
+
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.shop_bot.application.context import ShopParts, Turn
+from gorbusha.features.shop_bot.application.flow_cart import CartFlow
+from gorbusha.features.shop_bot.application.flow_catalog import CatalogFlow
+from gorbusha.features.shop_bot.application.flow_checkout import CheckoutFlow
+from gorbusha.features.shop_bot.application.flow_manager import ManagerFlow
+from gorbusha.features.shop_bot.application.reply import reply, send
+from gorbusha.features.shop_bot.application.screens import (
+    contact,
+    customer_orders,
+    main_menu,
+)
+from gorbusha.features.shop_bot.application.settings import SettingsFacts
+from gorbusha.features.shop_bot.contracts.bot import (
+    BotSender,
+    BotTarget,
+    BotUpdate,
+)
+from gorbusha.features.workspaces.contracts import (
+    PUBLIC_ACCOUNT_READER,
+    AccountStatus,
+    PublicAccount,
+)
+
+CHECKOUT = frozenset({"name", "phone", "address", "confirm"})
+
+
+class ShopHandler:
+    """One update at a time, scoped to the account that owns the bot."""
+
+    def __init__(self, parts: ShopParts) -> None:
+        self._transactions = parts.transactions
+        self._ports = parts.ports
+        self._settings = parts.settings
+        self._customers = parts.customers
+        self._sessions = parts.sessions
+        self._orders = parts.orders
+        self._catalog = CatalogFlow(parts.catalog, parts.carts, parts.sessions)
+        self._cart = CartFlow(parts.carts, parts.sessions)
+        self._checkout = CheckoutFlow(parts.carts, parts.customers, parts.orders, parts.sessions)
+        self._manager = ManagerFlow(parts.orders)
+
+    async def handle(
+        self,
+        home: Home,
+        account_id: UUID,
+        update: BotUpdate,
+        sender: BotSender,
+    ) -> bool:
+        settings = await self._settings.read(home, account_id)
+        if not settings.enabled:
+            return False
+        account = await self._account(home, account_id)
+        if account is None or account.status is not AccountStatus.ACTIVE:
+            return True
+        customer = await self._customers.touch(home, account_id, update.user)
+        turn = Turn(home, account_id, account.kind, customer, settings, account, update, sender)
+        if update.callback_id:
+            await sender.answer(_target(turn), update.callback_id)
+            await self._callback(turn)
+            return True
+        if self._private(update, settings):
+            await self._message(turn)
+        return True
+
+    async def _message(self, turn: Turn) -> None:
+        session = await self._sessions.get(turn.home, turn.account_id, turn.update.user.id)
+        if session is not None and session.state in CHECKOUT:
+            await self._checkout.step(turn, session)
+            return
+        text = (turn.update.text or "").strip()
+        if text.startswith("/") or not text:
+            await self._menu(turn, "")
+        else:
+            await self._catalog.search(turn, text)
+
+    async def _callback(self, turn: Turn) -> None:
+        data = turn.update.callback_data or ""
+        exact = {
+            "menu": self._menu,
+            "catalog": self._catalog.catalog,
+            "categories": self._catalog.categories,
+            "next": self._catalog.next,
+            "cart": self._cart.cart,
+            "clearcart": self._cart.clear,
+            "checkout": self._cart.start,
+            "cancel": self._cart.cancel,
+            "place": self._checkout.place,
+            "orders": self._show_orders,
+            "contact": self._contact,
+        }
+        if data in exact:
+            await exact[data](turn, data)
+            return
+        for prefix, method in (
+            ("cat:", self._catalog.category),
+            ("p:", self._catalog.product),
+            ("add:", self._catalog.add),
+            ("ci:", self._cart.change),
+            ("m:", self._manager.manager),
+        ):
+            if data.startswith(prefix):
+                await method(turn, data)
+                return
+
+    async def _menu(self, turn: Turn, data: str) -> None:
+        del data
+        text, keyboard = main_menu(turn.settings, turn.account.name)
+        await reply(turn, text, keyboard)
+
+    async def _show_orders(self, turn: Turn, data: str) -> None:
+        del data
+        orders = await self._orders.for_customer(turn.home, turn.account_id, turn.customer.id)
+        await _send_text(turn, customer_orders(orders))
+
+    async def _contact(self, turn: Turn, data: str) -> None:
+        del data
+        await _send_text(turn, contact(turn.settings))
+
+    async def _account(self, home: Home, account_id: UUID) -> PublicAccount | None:
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=account_id), read_only=True
+        ) as session:
+            return await self._ports.get(PUBLIC_ACCOUNT_READER).public_account(session, account_id)
+
+    @staticmethod
+    def _private(update: BotUpdate, settings: SettingsFacts) -> bool:
+        return update.chat_type == "private" or str(update.chat_id) == settings.manager_chat_id
+
+
+async def _send_text(turn: Turn, text: str) -> None:
+    await send(turn, text)
+
+
+def _target(turn: Turn) -> BotTarget:
+    return BotTarget(turn.home, turn.account_id, turn.update.chat_id)

@@ -1,0 +1,213 @@
+"""Telegram HTML screens of the public showcase; pure text and keyboards."""
+
+from decimal import Decimal
+from html import escape
+from typing import Final
+
+from gorbusha.features.shop_bot.application.catalog import ShopProduct
+from gorbusha.features.shop_bot.application.orders import OrderFacts
+from gorbusha.features.shop_bot.application.settings import SettingsFacts
+from gorbusha.features.shop_bot.contracts.bot import BotButton, BotKeyboard
+from gorbusha.features.shop_bot.domain.shop import (
+    CartLine,
+    money,
+    status_label,
+)
+
+BACK: Final = BotButton("← Назад", data="menu")
+
+
+def main_menu(settings: SettingsFacts, account_name: str) -> tuple[str, BotKeyboard]:
+    title = escape(settings.title or account_name or "Магазин")
+    lines = [f"<b>{title}</b>"]
+    if settings.description:
+        lines.append(escape(settings.description))
+    lines.append("Выберите раздел:")
+    keyboard = (
+        (BotButton("🛍 Каталог", data="catalog"),),
+        (BotButton("🛒 Корзина", data="cart"), BotButton("📦 Мои заказы", data="orders")),
+        (BotButton("📞 Связаться", data="contact"),),
+    )
+    return "\n\n".join(lines), keyboard
+
+
+def categories(categories: tuple[str, ...]) -> tuple[str, BotKeyboard]:
+    rows = [
+        [BotButton(item[:60], data=f"cat:{index}")] for index, item in enumerate(categories[:20])
+    ]
+    rows.append([BotButton("Все товары", data="catalog"), BACK])
+    return "<b>Категории</b>", tuple(tuple(row) for row in rows)
+
+
+def catalog_page(
+    title: str,
+    products: tuple[ShopProduct, ...],
+    *,
+    has_next: bool,
+    category: bool = False,
+) -> tuple[str, BotKeyboard]:
+    if not products:
+        return "В этой категории пока нет товаров.", ((BotButton("← Каталог", data="catalog"),),)
+    rows: list[list[BotButton]] = []
+    for product in products:
+        label = f"{product.name} — {money(product.price)} ₽"
+        rows.append([BotButton(label[:64], data=f"p:{product.ref}")])
+    navigation: list[BotButton] = []
+    if category:
+        navigation.append(BotButton("Категории", data="categories"))
+    if has_next:
+        navigation.append(BotButton("Ещё →", data="next"))
+    if navigation:
+        rows.append(navigation)
+    rows.append([BotButton("🛒 Корзина", data="cart"), BACK])
+    return f"<b>{escape(title)}</b>", tuple(tuple(row) for row in rows)
+
+
+def product_card(product: ShopProduct) -> tuple[str, BotKeyboard]:
+    lines = [f"<b>{escape(product.name)}</b>"]
+    if product.brand:
+        lines.append(escape(product.brand))
+    if product.sku:
+        lines.append(f"Артикул: <code>{escape(product.sku)}</code>")
+    lines.append(f"Цена: <b>{money(product.price)} ₽</b>")
+    lines.append("В наличии" if product.stock > 0 else "Нет в наличии")
+    rows: list[list[BotButton]] = []
+    if product.stock > 0:
+        rows.append([BotButton("➕ В корзину", data=f"add:{product.ref}")])
+    rows.append([BotButton("← Назад", data="catalog"), BotButton("🛒 Корзина", data="cart")])
+    return "\n".join(lines), tuple(tuple(row) for row in rows)
+
+
+def cart(lines: tuple[CartLine, ...], total: Decimal) -> tuple[str, BotKeyboard]:
+    if not lines:
+        return "Корзина пуста.", ((BotButton("🛍 Каталог", data="catalog"), BACK),)
+    text = ["<b>Корзина</b>", ""]
+    rows: list[list[BotButton]] = []
+    for line in lines:
+        text.append(
+            f"{escape(line.name)} — {money(line.price)} ₽ × {line.quantity} = {money(line.total)} ₽"
+        )
+        rows.append(
+            [
+                BotButton("−", data=f"ci:-:{line.id}"),
+                BotButton(str(line.quantity), data=f"ci:+:{line.id}"),
+                BotButton("+", data=f"ci:+:{line.id}"),
+                BotButton("×", data=f"ci:del:{line.id}"),
+            ]
+        )
+    text.extend(["", f"Итого: <b>{money(total)} ₽</b>"])
+    rows.append([BotButton("✅ Оформить", data="checkout")])
+    rows.append([BotButton("🗑 Очистить", data="clearcart"), BACK])
+    return "\n".join(text), tuple(tuple(row) for row in rows)
+
+
+def ask_name() -> tuple[str, BotKeyboard]:
+    return "Как вас зовут?", ((BotButton("Отмена", data="cancel"),),)
+
+
+def ask_phone() -> tuple[str, BotKeyboard]:
+    return (
+        "Отправьте телефон кнопкой ниже или напишите его сообщением.",
+        (
+            (BotButton("📱 Отправить контакт", request_contact=True),),
+            (BotButton("Отмена", data="cancel"),),
+        ),
+    )
+
+
+def ask_address() -> tuple[str, BotKeyboard]:
+    return (
+        "Укажите адрес доставки или напишите «самовывоз».",
+        ((BotButton("Отмена", data="cancel"),),),
+    )
+
+
+def confirm(
+    name: str, phone: str, address: str, lines: tuple[CartLine, ...], total: Decimal
+) -> tuple[str, BotKeyboard]:
+    text = [
+        "<b>Проверьте заявку</b>",
+        f"Имя: {escape(name)}",
+        f"Телефон: {escape(phone)}",
+        f"Адрес: {escape(address)}",
+        "",
+    ]
+    text.extend(
+        [f"{escape(line.name)} × {line.quantity} — {money(line.total)} ₽" for line in lines]
+    )
+    text.extend(["", f"Итого: <b>{money(total)} ₽</b>"])
+    return "\n".join(text), (
+        (BotButton("✅ Подтвердить", data="place"),),
+        (BotButton("Отмена", data="cancel"),),
+    )
+
+
+def order_accepted(order: OrderFacts) -> str:
+    return (
+        f"Заявка <b>{escape(order.number)}</b> принята.\n"
+        "Менеджер свяжется с вами для подтверждения."
+    )
+
+
+def customer_orders(orders: tuple[OrderFacts, ...]) -> str:
+    if not orders:
+        return "У вас ещё нет заявок."
+    lines = ["<b>Мои заказы</b>", ""]
+    lines.extend(
+        [
+            f"{escape(order.number)} — {status_label(order.status)} — {money(order.total)} ₽"
+            for order in orders
+        ]
+    )
+    return "\n".join(lines)
+
+
+def contact(settings: SettingsFacts) -> str:
+    lines = ["<b>Связаться</b>"]
+    if settings.contact_phone:
+        lines.append(f"Телефон: {escape(settings.contact_phone)}")
+    if settings.payment_terms:
+        lines.extend(["", f"Оплата: {escape(settings.payment_terms)}"])
+    if settings.delivery_terms:
+        lines.extend(["", f"Доставка: {escape(settings.delivery_terms)}"])
+    return "\n".join(lines)
+
+
+def manager_card(order: OrderFacts) -> tuple[str, BotKeyboard]:
+    text = [
+        f"<b>Заявка {escape(order.number)}</b> — {status_label(order.status)}",
+        f"Клиент: {escape(order.customer_name)}",
+        f"Телефон: {escape(order.phone)}",
+    ]
+    if order.address:
+        text.append(f"Адрес: {escape(order.address)}")
+    if order.comment:
+        text.append(f"Комментарий: {escape(order.comment)}")
+    text.extend(["", "<b>Состав</b>"])
+    text.extend(
+        [f"{escape(line.name)} × {line.quantity} — {money(line.total)} ₽" for line in order.items]
+    )
+    text.extend(["", f"Итого: <b>{money(order.total)} ₽</b>"])
+    return "\n".join(text), _manager_buttons(order)
+
+
+def _manager_buttons(order: OrderFacts) -> BotKeyboard:
+    actions = {
+        "new": ("✅ Подтвердить", "confirmed"),
+        "confirmed": ("📦 Собрано", "packed"),
+        "packed": ("🚚 Отправлено", "shipped"),
+        "shipped": ("✅ Завершено", "done"),
+    }
+    action = actions.get(order.status)
+    if action is None:
+        return ()
+    row = [BotButton(action[0], data=f"m:{order.id}:{action[1]}")]
+    row.append(BotButton("❌ Отменить", data=f"m:{order.id}:cancelled"))
+    return (tuple(row),)
+
+
+def status_message(order: OrderFacts) -> str:
+    return (
+        f"Заявка <b>{escape(order.number)}</b>: {status_label(order.status)}.\n"
+        f"Сумма: {money(order.total)} ₽"
+    )

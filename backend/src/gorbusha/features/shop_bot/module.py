@@ -1,0 +1,61 @@
+"""The Telegram showcase slice as composition sees it."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Final
+
+from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
+from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
+from gorbusha.features.shop_bot.application.carts import Carts
+from gorbusha.features.shop_bot.application.catalog import ShopCatalog
+from gorbusha.features.shop_bot.application.context import ShopParts
+from gorbusha.features.shop_bot.application.customers import ShopCustomers
+from gorbusha.features.shop_bot.application.handler import ShopHandler
+from gorbusha.features.shop_bot.application.orders import ShopOrders
+from gorbusha.features.shop_bot.application.sessions import ShopSessions
+from gorbusha.features.shop_bot.application.settings import ShopSettingsService
+from gorbusha.features.shop_bot.channels.http.orders import build_orders_router
+from gorbusha.features.shop_bot.channels.http.settings import build_settings_router
+from gorbusha.features.shop_bot.contracts.bot import BOT_SENDER, SHOP_BOT
+from gorbusha.features.shop_bot.contracts.events import SHOP_BOT_EVENTS
+from gorbusha.features.shop_bot.infrastructure.records import SHOP_BOT_MODELS
+from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER
+
+
+@asynccontextmanager
+async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
+    """The showcase over the connected bot, the catalogue and the basket store."""
+    settings = ShopSettingsService(services.transactions)
+    customers = ShopCustomers(services.transactions)
+    carts = Carts(services.transactions)
+    orders = ShopOrders(services.transactions, services.outbox)
+    sessions = ShopSessions(services.transactions)
+    handler = ShopHandler(
+        ShopParts(
+            services.transactions,
+            services.ports,
+            settings,
+            ShopCatalog(services.ports),
+            customers,
+            carts,
+            orders,
+            sessions,
+        )
+    )
+    yield FeatureParts(
+        http_routers=(
+            build_settings_router(settings, services.transactions, services.ports),
+            build_orders_router(orders, services.transactions, services.ports),
+        ),
+        provides=(SHOP_BOT.bind(handler),),
+    )
+
+
+SHOP_BOT_FEATURE: Final = FeatureModule(
+    name="shop_bot",
+    build=build,
+    models=SHOP_BOT_MODELS,
+    events=SHOP_BOT_EVENTS,
+    requires=(OPEN_CATALOG, STORE_ASSORTMENT, BOT_SENDER, PUBLIC_ACCOUNT_READER),
+)

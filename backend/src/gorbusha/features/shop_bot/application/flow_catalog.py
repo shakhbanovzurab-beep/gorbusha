@@ -1,0 +1,95 @@
+"""Catalogue navigation of the showcase."""
+
+from gorbusha.features.shop_bot.application.carts import Carts
+from gorbusha.features.shop_bot.application.catalog import CatalogQuery, ShopCatalog
+from gorbusha.features.shop_bot.application.context import Turn
+from gorbusha.features.shop_bot.application.reply import reply, send
+from gorbusha.features.shop_bot.application.screens import (
+    catalog_page,
+    product_card,
+)
+from gorbusha.features.shop_bot.application.screens import (
+    categories as categories_screen,
+)
+from gorbusha.features.shop_bot.application.sessions import ShopSessions
+
+PAGE = 8
+
+
+class CatalogFlow:
+    """Categories, pages, a product card and adding to the basket."""
+
+    def __init__(self, catalog: ShopCatalog, carts: Carts, sessions: ShopSessions) -> None:
+        self._catalog = catalog
+        self._carts = carts
+        self._sessions = sessions
+
+    async def catalog(self, turn: Turn, data: str) -> None:
+        del data
+        await self._show(turn, None, None)
+
+    async def categories(self, turn: Turn, data: str) -> None:
+        del data
+        items = await self._catalog.categories(turn.home, turn.account_id, turn.kind)
+        text, keyboard = categories_screen(items)
+        await reply(turn, text, keyboard)
+
+    async def category(self, turn: Turn, data: str) -> None:
+        try:
+            index = int(data[4:])
+        except ValueError:
+            index = -1
+        items = await self._catalog.categories(turn.home, turn.account_id, turn.kind)
+        chosen = items[index] if 0 <= index < len(items) else None
+        await self._show(turn, chosen, None)
+
+    async def next(self, turn: Turn, data: str) -> None:
+        del data
+        session = await self._sessions.get(turn.home, turn.account_id, turn.update.user.id)
+        payload = {} if session is None else session.payload
+        await self._show(
+            turn,
+            str(payload.get("category") or "") or None,
+            str(payload.get("cursor") or "") or None,
+        )
+
+    async def product(self, turn: Turn, data: str) -> None:
+        product = await self._catalog.product(turn.home, turn.account_id, turn.kind, data[2:])
+        if product is None:
+            await send(turn, "Товар не найден.")
+            return
+        text, keyboard = product_card(product)
+        await reply(turn, text, keyboard)
+
+    async def add(self, turn: Turn, data: str) -> None:
+        product = await self._catalog.product(turn.home, turn.account_id, turn.kind, data[4:])
+        if product is not None:
+            await self._carts.add(turn.home, turn.account_id, turn.customer.id, product)
+        await send(turn, "Добавлено в корзину.")
+
+    async def search(self, turn: Turn, query: str) -> None:
+        page = await self._catalog.page(
+            turn.home,
+            turn.account_id,
+            CatalogQuery(turn.kind, None, query, None, PAGE),
+        )
+        text, keyboard = catalog_page(f"Поиск: {query}", page.items, has_next=False)
+        await reply(turn, text, keyboard)
+
+    async def _show(self, turn: Turn, category: str | None, cursor: str | None) -> None:
+        page = await self._catalog.page(
+            turn.home,
+            turn.account_id,
+            CatalogQuery(turn.kind, category, "", cursor, PAGE),
+        )
+        await self._sessions.set(
+            turn.home,
+            turn.account_id,
+            turn.update.user.id,
+            "browse",
+            {"category": category or "", "cursor": page.next_cursor or ""},
+        )
+        text, keyboard = catalog_page(
+            category or "Каталог", page.items, has_next=page.next_cursor is not None
+        )
+        await reply(turn, text, keyboard)

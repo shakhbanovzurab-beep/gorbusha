@@ -11,6 +11,7 @@ import { minutesAgo } from "../domain/format";
 import { API_PROFILES, eventsFor } from "../domain/profile";
 import { showActionError, useApiAccessActions, useTelegram } from "../model/use-api-access";
 import { ConfirmAction } from "./confirm-action";
+import { ShopBotSettingsPanel } from "./shop-bot-settings";
 import { TelegramConnectForm } from "./telegram-connect-form";
 
 const STATUS: Record<TelegramStatus, { label: string; tone: string }> = {
@@ -103,7 +104,14 @@ export function TelegramTab({ account }: { account: ApiAccount }) {
   if (connection.data.status !== "disconnected")
     return (
       <>
-        <Connected account={account} onDisconnect={() => setConfirming(true)} />
+        <div className="flex flex-col gap-4">
+          <Connected account={account} onDisconnect={() => setConfirming(true)} />
+          <ShopBotSettingsPanel
+            account={account}
+            defaultManagerChat={connection.data.chatId}
+            botUsername={connection.data.botUsername}
+          />
+        </div>
         <ConfirmAction
           open={confirming}
           title="Отключить Telegram?"

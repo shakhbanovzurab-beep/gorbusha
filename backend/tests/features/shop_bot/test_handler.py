@@ -1,0 +1,191 @@
+"""The showcase conversation end to end over a store's assortment."""
+
+import uuid
+from dataclasses import dataclass
+from decimal import Decimal
+
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.inventory.contracts.assortment import (
+    STORE_ASSORTMENT,
+    StorefrontPage,
+    StorefrontProduct,
+)
+from gorbusha.features.shop_bot.application.carts import Carts
+from gorbusha.features.shop_bot.application.catalog import ShopCatalog
+from gorbusha.features.shop_bot.application.context import ShopParts
+from gorbusha.features.shop_bot.application.customers import ShopCustomers
+from gorbusha.features.shop_bot.application.handler import ShopHandler
+from gorbusha.features.shop_bot.application.orders import ShopOrders
+from gorbusha.features.shop_bot.application.sessions import ShopSessions
+from gorbusha.features.shop_bot.application.settings import SettingsPatch, ShopSettingsService
+from gorbusha.features.shop_bot.contracts.bot import (
+    BotKeyboard,
+    BotTarget,
+    BotUpdate,
+    BotUser,
+)
+from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER
+from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle
+from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
+from gorbusha.features.workspaces.infrastructure.organization_records import (
+    Membership,
+    Organization,
+)
+from tests.harness.database_access import DatabaseAccess
+from tests.harness.run_slot import RunSlot
+
+PRODUCT = StorefrontProduct("p1", "A-1", "Phone", "", Decimal("1000"), 5)
+
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    chat_id: int
+    user: BotUser
+    update_id: int
+    text: str | None = None
+    phone: str | None = None
+    callback: str | None = None
+    message_id: int | None = None
+
+
+class Assortment:
+    async def storefront(self, home: object, org_id: object, **kwargs: object) -> StorefrontPage:
+        del home, org_id, kwargs
+        return StorefrontPage((PRODUCT,), None)
+
+    async def by_ref(self, home: object, org_id: object, ref: str) -> StorefrontProduct | None:
+        del home, org_id
+        return PRODUCT if ref == "p1" else None
+
+
+class Sender:
+    def __init__(self) -> None:
+        self.sent: list[tuple[int, str]] = []
+        self.edited: list[tuple[int, str]] = []
+        self.answered: list[str] = []
+
+    async def send(self, target: BotTarget, text: str, keyboard: BotKeyboard = ()) -> int | None:
+        del keyboard
+        self.sent.append((target.chat_id, text))
+        return len(self.sent)
+
+    async def edit(
+        self, target: BotTarget, message_id: int, text: str, keyboard: BotKeyboard = ()
+    ) -> None:
+        del target, message_id, keyboard
+        self.edited.append((0, text))
+
+    async def answer(self, target: BotTarget, callback_id: str, text: str | None = None) -> None:
+        del target, text
+        self.answered.append(callback_id)
+
+
+async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    store, manager = await _store(homes)
+    ports = PortDirectory()
+    ports.install(
+        [PUBLIC_ACCOUNT_READER.bind(AccountDirectory()), STORE_ASSORTMENT.bind(Assortment())]
+    )
+    settings = ShopSettingsService(homes.transactions)
+    await settings.write(Home.RU, store, SettingsPatch(enabled=True, manager_chat_id=str(manager)))
+    orders = ShopOrders(homes.transactions)
+    handler = ShopHandler(
+        ShopParts(
+            homes.transactions,
+            ports,
+            settings,
+            ShopCatalog(ports),
+            ShopCustomers(homes.transactions),
+            Carts(homes.transactions),
+            orders,
+            ShopSessions(homes.transactions),
+        )
+    )
+    sender = Sender()
+    buyer = BotUser(555, "buyer", "Иван")
+    steps = (
+        Step(555, buyer, 1, text="/start"),
+        Step(555, buyer, 2, callback="catalog", message_id=1),
+        Step(555, buyer, 3, callback="p:p1", message_id=1),
+        Step(555, buyer, 4, callback="add:p1", message_id=1),
+        Step(555, buyer, 5, callback="cart", message_id=1),
+        Step(555, buyer, 6, callback="checkout", message_id=1),
+        Step(555, buyer, 7, text="Иван"),
+        Step(555, buyer, 8, phone="+79991234567"),
+        Step(555, buyer, 9, text="Москва, Ленина 1"),
+        Step(555, buyer, 10, callback="place", message_id=1),
+    )
+    for step in steps:
+        await _handle(handler, sender, store, step)
+
+    page = await orders.list(Home.RU, store)
+    order = page.items[0]
+    assert order.status == "new"
+    assert order.total == Decimal("1000")
+    assert any(chat == manager and "Phone" in text for chat, text in sender.sent)
+
+    await _handle(
+        handler,
+        sender,
+        store,
+        Step(
+            manager,
+            BotUser(manager, "manager", "Менеджер"),
+            11,
+            callback=f"m:{order.id}:confirmed",
+            message_id=50,
+        ),
+    )
+    changed = await orders.get(Home.RU, store, order.id)
+    assert changed.status == "confirmed"
+    assert any("подтверждена" in text for _, text in sender.sent)
+
+
+async def _store(homes: DatabaseAccess) -> tuple[uuid.UUID, int]:
+    user, store = uuid.uuid4(), uuid.uuid4()
+    async with homes.transactions.begin(TenancyScope(Home.RU, user, store)) as session:
+        session.add(
+            Organization(
+                id=store,
+                slug=f"store-{store.hex[:8]}",
+                name="ТехноМир",
+                kind=AccountKind.STORE.value,
+                created_by=user,
+            )
+        )
+        await session.flush()
+        session.add(
+            Membership(
+                id=uuid.uuid4(),
+                org_id=store,
+                user_id=user,
+                role="owner",
+                job_title=JobTitle.HEAD.value,
+            )
+        )
+    return store, 999_000_001
+
+
+async def _handle(
+    handler: ShopHandler,
+    sender: Sender,
+    store: uuid.UUID,
+    step: Step,
+) -> None:
+    update = BotUpdate(
+        update_id=step.update_id,
+        chat_id=step.chat_id,
+        chat_type="private",
+        user=step.user,
+        text=step.text,
+        phone=step.phone,
+        callback_id=str(step.update_id) if step.callback else None,
+        callback_data=step.callback,
+        message_id=step.message_id,
+    )
+    handled = await handler.handle(Home.RU, store, update, sender)
+    assert handled is True

@@ -14,6 +14,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.products import StoreProducts
+from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
 from gorbusha.features.inventory.domain.products import ManualDraft, ProductPatch
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
@@ -260,3 +261,21 @@ async def test_a_foreign_store_cannot_read_or_write_these_products(
                     updated_at=now,
                 )
             )
+
+
+async def test_the_storefront_only_shows_priced_items_in_stock(homes: DatabaseAccess) -> None:
+    store, _, product = await seed(homes)
+    service = products(homes)
+    reader = StoreAssortmentReader(service)
+    await service.set_purchase_settings(
+        Home.RU, store, product, retail_price=Decimal("1500"), stock_adjustment=0
+    )
+
+    page = await reader.storefront(Home.RU, store)
+    single = await reader.by_ref(Home.RU, store, str(product))
+
+    assert [item.name for item in page.items] == ["Phone"]
+    assert page.items[0].price == Decimal("1500")
+    assert page.items[0].stock == 1
+    assert single is not None
+    assert single.ref == str(product)
