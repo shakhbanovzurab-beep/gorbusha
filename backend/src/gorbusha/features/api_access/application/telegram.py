@@ -16,6 +16,7 @@ from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.telegram_commands import (
     CommandRequest,
     TelegramCommands,
@@ -30,6 +31,12 @@ from gorbusha.features.api_access.infrastructure.secrets import SecretBox
 from gorbusha.features.api_access.infrastructure.telegram import (
     TelegramBot,
     TelegramRefusedError,
+)
+from gorbusha.features.workspaces.contracts import (
+    PUBLIC_ACCOUNT_READER,
+    AccountKind,
+    AccountStatus,
+    PublicAccount,
 )
 
 LOOKUP = text(
@@ -75,6 +82,7 @@ class TelegramParts:
     secrets: SecretBox
     commands: TelegramCommands
     public_base: str
+    ports: PortDirectory
 
 
 class Telegram:
@@ -90,6 +98,7 @@ class Telegram:
         self._secrets = parts.secrets
         self._commands = parts.commands
         self._base = parts.public_base.rstrip("/")
+        self._ports = parts.ports
         self._clock = clock
 
     async def get(self, access: ApiAccess) -> TelegramFacts:
@@ -240,6 +249,9 @@ class Telegram:
         token = self._token_from_dict(row)
         if token is None or user_id is None:
             return
+        kind = await self._kind(home, org_id)
+        if kind is None:
+            return
         reply = await self._commands.execute(
             CommandRequest(
                 home,
@@ -248,6 +260,7 @@ class Telegram:
                 text_value,
                 update_id,
                 row["bot_username"] or "telegram_bot",
+                kind,
             )
         )
         with suppress(TelegramRefusedError):
@@ -257,6 +270,18 @@ class Telegram:
             if record is not None:
                 record.last_update_id = update_id
                 record.last_update_at = self._clock()
+
+    async def _kind(self, home: Home, account_id: UUID) -> AccountKind | None:
+        """The account kind a command may act for; a frozen account gets none."""
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=account_id), read_only=True
+        ) as session:
+            account: PublicAccount | None = await self._ports.get(
+                PUBLIC_ACCOUNT_READER
+            ).public_account(session, account_id)
+        if account is None or account.status is not AccountStatus.ACTIVE:
+            return None
+        return account.kind
 
     async def _find(self, account_id: UUID) -> _Found | None:
         for home in Home:

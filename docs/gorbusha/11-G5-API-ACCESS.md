@@ -28,8 +28,9 @@ conventions.
    receivers, HMAC `t=<unix>,v1=…` over `<t>.<body>`, no redirects, three attempts with 5 s
    doubling to 120 s, delivery history and failure counts.
 6. **Telegram.** One bot per account: `getMe`, encrypted token, webhook secret, pause and
-   disconnect, webhook and polling modes, and `/price`, `/stock`, `/orders`, `/sale`
-   commands that use the same open services.
+   disconnect, webhook and polling modes, and commands scoped by account kind — a supplier
+   gets `/price`, `/stock`, `/orders`; a store gets `/orders`, `/sale`. All use the same open
+   services.
 7. **Playground.** A safe GET runs as the chosen key and returns status, duration, request id
    and body; it writes the same request log.
 8. **Frontend.** Settings › API reads and writes `/v1/api-access/{account}/*`; the mock

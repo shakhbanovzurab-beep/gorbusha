@@ -21,7 +21,10 @@ from gorbusha.features.api_access.application.telegram import (
     TelegramDraft,
     TelegramParts,
 )
-from gorbusha.features.api_access.application.telegram_commands import TelegramCommands
+from gorbusha.features.api_access.application.telegram_commands import (
+    CommandRequest,
+    TelegramCommands,
+)
 from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.domain.keys import (
     ApiScope,
@@ -32,7 +35,13 @@ from gorbusha.features.api_access.infrastructure.secrets import SecretBox
 from gorbusha.features.catalog.application.open_catalog import OpenCatalogService
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
-from gorbusha.features.workspaces.contracts import AccountKind, Viewer
+from gorbusha.features.orders.contracts.open import OPEN_ORDERS, OpenOrderPage
+from gorbusha.features.workspaces.contracts import (
+    PUBLIC_ACCOUNT_READER,
+    AccountKind,
+    Viewer,
+)
+from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.features.catalog.test_market import row, seed_supplier
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -91,7 +100,8 @@ async def test_a_bot_connects_runs_a_command_and_disconnects(
         [
             OPEN_CATALOG.bind(
                 OpenCatalogService(homes.transactions, EventOutbox(EventTypes(CATALOG_EVENTS)))
-            )
+            ),
+            PUBLIC_ACCOUNT_READER.bind(AccountDirectory()),
         ]
     )
     bot = Bot()
@@ -102,6 +112,7 @@ async def test_a_bot_connects_runs_a_command_and_disconnects(
             box(),
             TelegramCommands(ports),
             "https://shosai.example",
+            ports,
         )
     )
     facts = await service.connect(
@@ -133,6 +144,41 @@ async def test_a_bot_connects_runs_a_command_and_disconnects(
     assert "цена" in bot.messages[0][1]
     assert disconnected.status == "disconnected"
     assert bot.deleted is True
+
+
+class StoreOrders:
+    """The open order port a command asks with the account kind it was given."""
+
+    def __init__(self) -> None:
+        self.kinds: list[str] = []
+
+    async def list(self, home: object, org_id: object, kind: str, filters: object) -> OpenOrderPage:
+        del home, org_id, filters
+        self.kinds.append(kind)
+        return OpenOrderPage((), None)
+
+
+async def test_commands_follow_the_account_kind() -> None:
+    orders = StoreOrders()
+    ports = PortDirectory()
+    ports.install([OPEN_ORDERS.bind(orders)])
+    commands = TelegramCommands(ports)
+    home, org, user = Home.RU, uuid.uuid4(), uuid.uuid4()
+
+    supplier_orders = await commands.execute(
+        CommandRequest(home, org, user, "/orders", 1, "bot", AccountKind.SUPPLIER)
+    )
+    store_price = await commands.execute(
+        CommandRequest(home, org, user, "/price A-1 100", 2, "bot", AccountKind.STORE)
+    )
+    store_help = await commands.execute(
+        CommandRequest(home, org, user, "/help", 3, "bot", AccountKind.STORE)
+    )
+
+    assert orders.kinds == ["supplier"]
+    assert supplier_orders == "Заказов нет"
+    assert "только поставщику" in store_price
+    assert "/sale" in store_help
 
 
 async def test_the_playground_runs_a_read_and_writes_the_log(

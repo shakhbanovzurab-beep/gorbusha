@@ -76,6 +76,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 secrets,
                 commands,
                 str(services.settings.email.public_base_url),
+                services.ports,
             )
         )
         yield FeatureParts(

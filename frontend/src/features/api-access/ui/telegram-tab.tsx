@@ -19,6 +19,11 @@ const STATUS: Record<TelegramStatus, { label: string; tone: string }> = {
   paused: { label: "На паузе", tone: "border-amber-300/60 text-amber-700 dark:text-amber-400" },
 };
 
+const COMMANDS: Record<ApiAccount, string> = {
+  supplier: "/price, /stock, /orders",
+  store: "/orders, /sale",
+};
+
 function Connected({ account, onDisconnect }: { account: ApiAccount; onDisconnect: () => void }) {
   const connection = useTelegram(account).data;
   const actions = useApiAccessActions(account, showActionError);
@@ -79,7 +84,7 @@ function Connected({ account, onDisconnect }: { account: ApiAccount; onDisconnec
       </div>
       <p className="flex items-center gap-1.5 text-muted-foreground text-xs">
         <ExternalLink className="size-3.5" aria-hidden="true" />
-        Команды бота: /prices, /stock, /orders, /status
+        Команды бота: {COMMANDS[account]}
       </p>
     </div>
   );
