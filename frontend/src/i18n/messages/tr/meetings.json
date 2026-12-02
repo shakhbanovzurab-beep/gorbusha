@@ -63,5 +63,10 @@
       "description": "Kaydedilen toplantılar Leo’nun özeti, görevleri ve kararlarıyla birlikte burada görünür."
     }
   },
-  "startFailed": "Toplantı başlatılamadı. Tekrar deneyin."
+  "startFailed": "Toplantı başlatılamadı. Tekrar deneyin.",
+  "menu": {
+    "copyTitle": "Copy title",
+    "openNotes": "Open notes",
+    "titleCopied": "Title copied"
+  }
 }

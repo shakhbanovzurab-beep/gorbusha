@@ -63,5 +63,10 @@
       "description": "Qui compaiono le riunioni registrate con il riepilogo di Leo, le attività e le decisioni."
     }
   },
-  "startFailed": "Impossibile iniziare la riunione. Riprova."
+  "startFailed": "Impossibile iniziare la riunione. Riprova.",
+  "menu": {
+    "copyTitle": "Copy title",
+    "openNotes": "Open notes",
+    "titleCopied": "Title copied"
+  }
 }

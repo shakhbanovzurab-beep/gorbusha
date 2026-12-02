@@ -63,5 +63,10 @@
       "description": "As reuniões gravadas aparecem aqui com o resumo, as tarefas e as decisões do Leo."
     }
   },
-  "startFailed": "Não foi possível começar a reunião. Tente de novo."
+  "startFailed": "Não foi possível começar a reunião. Tente de novo.",
+  "menu": {
+    "copyTitle": "Copy title",
+    "openNotes": "Open notes",
+    "titleCopied": "Title copied"
+  }
 }

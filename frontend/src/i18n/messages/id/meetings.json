@@ -63,5 +63,10 @@
       "description": "Rapat yang direkam muncul di sini beserta ringkasan, tugas, dan keputusan dari Leo."
     }
   },
-  "startFailed": "Rapat tidak dapat dimulai. Coba lagi."
+  "startFailed": "Rapat tidak dapat dimulai. Coba lagi.",
+  "menu": {
+    "copyTitle": "Copy title",
+    "openNotes": "Open notes",
+    "titleCopied": "Title copied"
+  }
 }

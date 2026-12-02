@@ -63,5 +63,10 @@
       "description": "Les réunions enregistrées apparaissent ici avec le résumé, les tâches et les décisions de Leo."
     }
   },
-  "startFailed": "Impossible de démarrer la réunion. Réessayez."
+  "startFailed": "Impossible de démarrer la réunion. Réessayez.",
+  "menu": {
+    "copyTitle": "Copy title",
+    "openNotes": "Open notes",
+    "titleCopied": "Title copied"
+  }
 }

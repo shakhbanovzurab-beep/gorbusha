@@ -63,5 +63,10 @@
       "description": "Aufgenommene Meetings erscheinen hier mit der Zusammenfassung, den Aufgaben und Entscheidungen von Leo."
     }
   },
-  "startFailed": "Das Meeting konnte nicht gestartet werden. Versuche es erneut."
+  "startFailed": "Das Meeting konnte nicht gestartet werden. Versuche es erneut.",
+  "menu": {
+    "copyTitle": "Copy title",
+    "openNotes": "Open notes",
+    "titleCopied": "Title copied"
+  }
 }

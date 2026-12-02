@@ -63,5 +63,10 @@
       "description": "已錄製的會議會連同 Leo 的摘要、任務和決策顯示在這裡。"
     }
   },
-  "startFailed": "無法開始會議，請再試一次。"
+  "startFailed": "無法開始會議，請再試一次。",
+  "menu": {
+    "copyTitle": "Copy title",
+    "openNotes": "Open notes",
+    "titleCopied": "Title copied"
+  }
 }

@@ -63,5 +63,10 @@
       "description": "रिकॉर्ड की गई मीटिंग यहां Leo के सारांश, टास्क और फ़ैसलों के साथ दिखेंगी।"
     }
   },
-  "startFailed": "मीटिंग शुरू नहीं हो सकी। दोबारा कोशिश करें।"
+  "startFailed": "मीटिंग शुरू नहीं हो सकी। दोबारा कोशिश करें।",
+  "menu": {
+    "copyTitle": "Copy title",
+    "openNotes": "Open notes",
+    "titleCopied": "Title copied"
+  }
 }

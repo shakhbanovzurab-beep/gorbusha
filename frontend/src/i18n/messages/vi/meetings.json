@@ -63,5 +63,10 @@
       "description": "Các cuộc họp đã ghi sẽ xuất hiện ở đây cùng bản tóm tắt, công việc và quyết định từ Leo."
     }
   },
-  "startFailed": "Không thể bắt đầu cuộc họp. Hãy thử lại."
+  "startFailed": "Không thể bắt đầu cuộc họp. Hãy thử lại.",
+  "menu": {
+    "copyTitle": "Copy title",
+    "openNotes": "Open notes",
+    "titleCopied": "Title copied"
+  }
 }

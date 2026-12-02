@@ -63,5 +63,10 @@
       "description": "Opgenomen vergaderingen verschijnen hier met Leo’s samenvatting, taken en besluiten."
     }
   },
-  "startFailed": "De vergadering kon niet worden gestart. Probeer het opnieuw."
+  "startFailed": "De vergadering kon niet worden gestart. Probeer het opnieuw.",
+  "menu": {
+    "copyTitle": "Copy title",
+    "openNotes": "Open notes",
+    "titleCopied": "Title copied"
+  }
 }
