@@ -1,7 +1,7 @@
 """Connecting a bot, its command webhook and the playground (G5.6-G5.7)."""
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from cryptography.fernet import Fernet
@@ -35,7 +35,7 @@ from gorbusha.features.api_access.infrastructure.secrets import SecretBox
 from gorbusha.features.catalog.application.open_catalog import OpenCatalogService
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
-from gorbusha.features.orders.contracts.open import OPEN_ORDERS, OpenOrderPage
+from gorbusha.features.orders.contracts.open import OPEN_ORDERS, OpenOrderPage, OpenOrders
 from gorbusha.features.workspaces.contracts import (
     PUBLIC_ACCOUNT_READER,
     AccountKind,
@@ -161,7 +161,7 @@ class StoreOrders:
 async def test_commands_follow_the_account_kind() -> None:
     orders = StoreOrders()
     ports = PortDirectory()
-    ports.install([OPEN_ORDERS.bind(orders)])
+    ports.install([OPEN_ORDERS.bind(cast("OpenOrders", orders))])
     commands = TelegramCommands(ports)
     home, org, user = Home.RU, uuid.uuid4(), uuid.uuid4()
 
