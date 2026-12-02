@@ -15,7 +15,6 @@ import { EmployeesGroup } from "./employees-group";
 import { InvitationsGroup } from "./invitations-group";
 import { InviteDialog } from "./invite-dialog";
 import { PositionsList } from "./positions-list";
-import { SupplierMinOrder } from "./supplier-min-order";
 
 function employeeOf(member: {
   membership_id: string;
@@ -62,13 +61,9 @@ export function TeamSection() {
   const pending = invitations.data ?? [];
   const taken = employees.length + pending.length;
   const full = taken >= TEAM_LIMIT;
-  const minOrder = team.data.account.supplier?.min_order ?? 0;
 
   return (
     <div className="flex flex-col gap-6">
-      {canManage && team.data.account.kind === "supplier" ? (
-        <SupplierMinOrder key={minOrder} role={role} value={minOrder} />
-      ) : null}
       <EmployeesGroup
         employees={employees}
         taken={taken}
