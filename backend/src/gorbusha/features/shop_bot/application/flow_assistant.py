@@ -54,7 +54,6 @@ class AssistantFlow:
         await self._question_mode(turn)
 
     async def question(self, turn: Turn, text: str) -> None:
-        await self._sessions.clear(turn.home, turn.account_id, turn.update.user.id)
         if self._assistant is None or not self._assistant.configured:
             await send(turn, "Ассистент пока не настроен.")
             return
@@ -78,6 +77,8 @@ class AssistantFlow:
             question=text,
             products=products,
         )
+        # Состояние снимается после ответа: сбой модели оставляет режим ассистента для повтора.
+        await self._sessions.clear(turn.home, turn.account_id, turn.update.user.id)
         if answer is None:
             await send(turn, "Ассистент временно недоступен. Попробуйте поиск.")
             return
