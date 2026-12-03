@@ -57,6 +57,24 @@ BRAND_FAMILIES: Final = {
     "xiaomi": "Xiaomi/Poco",
     "poco": "Xiaomi/Poco",
 }
+# Строки прайса приходят и без бренда: тогда марку называет само имя модели.
+NAME_FAMILIES: Final = (
+    ("samsung", "Samsung"),
+    ("galaxy", "Samsung"),
+    ("xiaomi", "Xiaomi/Poco"),
+    ("redmi", "Xiaomi/Poco"),
+    ("poco", "Xiaomi/Poco"),
+    ("google pixel", "Pixel/OnePlus"),
+    ("pixel", "Pixel/OnePlus"),
+    ("oneplus", "Pixel/OnePlus"),
+    ("huawei", "Huawei/Honor"),
+    ("honor", "Huawei/Honor"),
+    ("dyson", "Dyson"),
+    ("dji", "DJI"),
+    ("garmin", "Garmin"),
+    ("meta", "Meta"),
+    ("whoop", "Whoop"),
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,8 +100,9 @@ def family_of(product: NamedProduct) -> str:  # noqa: C901, PLR0911 — one bran
     """The family a product belongs to: the line a buyer chooses before the variant."""
     name = product.name.strip()
     brand = product.brand.strip()
+    lower_name = name.casefold()
     if brand.casefold() == "apple" or re.match(
-        r"^(?:iPhone|MacBook|iPad|AirPods|Apple\s+Watch)\b", name, re.IGNORECASE
+        r"^(?:Apple\s+)?(?:iPhone|MacBook|iPad|AirPods|Watch)\b", name, re.IGNORECASE
     ):
         if found := IPHONE.search(name):
             if found.group("line"):
@@ -109,6 +128,9 @@ def family_of(product: NamedProduct) -> str:  # noqa: C901, PLR0911 — one bran
     folded = brand.casefold()
     if folded in BRAND_FAMILIES:
         return BRAND_FAMILIES[folded]
+    for prefix, family in NAME_FAMILIES:
+        if lower_name.startswith(prefix):
+            return family
     return brand or "Другое"
 
 

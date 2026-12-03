@@ -277,6 +277,11 @@ def test_the_classifier_names_the_model_line_and_its_details() -> None:
     assert details.storage == "256 Гб"
     assert details.color == "Desert"
 
+    unnamed = ShopProduct(
+        "p3", "Apple iPhone 17 Pro 512Gb Blue", "A-3", "", "phones", Decimal("1000"), 5, "RUB"
+    )
+    assert family_of(unnamed) == "iPhone 17 Pro"
+
 
 def test_a_product_card_temporarily_marks_the_button_added() -> None:
     _, keyboard = product_card(SHOP_PRODUCT, added=True)
