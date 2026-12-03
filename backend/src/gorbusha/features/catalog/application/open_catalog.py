@@ -33,9 +33,23 @@ from gorbusha.features.catalog.contracts.open import (
     OpenStock,
     OpenSupplier,
 )
+from gorbusha.features.catalog.domain.markup import (
+    MarkupKind,
+    MarkupScope,
+    price_with_markup,
+    resolve_markup,
+)
+from gorbusha.features.catalog.domain.markup import (
+    MarkupOverride as MarkupOverrideFacts,
+)
+from gorbusha.features.catalog.domain.markup import (
+    MarkupRule as MarkupRuleFacts,
+)
 from gorbusha.features.catalog.infrastructure.records import (
     CatalogProduct,
     MarketListing,
+    MarkupOverride,
+    MarkupRule,
     ProductOffer,
 )
 
@@ -66,6 +80,7 @@ class OpenCatalogService:
             select(
                 MARKET.c.listing_id,
                 MARKET.c.catalog_product_id,
+                MARKET.c.product_key,
                 MARKET.c.name,
                 MARKET.c.brand,
                 MARKET.c.sale_price,
@@ -115,13 +130,38 @@ class OpenCatalogService:
             countries, best = await _countries(
                 session, org_id, [row.catalog_product_id for row in rows[:size]]
             )
+            rules = tuple(
+                await session.scalars(
+                    select(MarkupRule).where(
+                        MarkupRule.org_id == org_id, MarkupRule.active.is_(True)
+                    )
+                )
+            )
+            overrides = {
+                row.product_id: row
+                for row in await session.scalars(
+                    select(MarkupOverride).where(
+                        MarkupOverride.org_id == org_id,
+                        MarkupOverride.product_id.in_(
+                            [row.catalog_product_id for row in rows[:size]]
+                        ),
+                    )
+                )
+            }
         extra = len(rows) > size
         rows = rows[:size]
+        rule_facts = _rule_facts(rules)
         items = tuple(
             _product(
                 row,
                 countries.get(row.catalog_product_id, ()),
                 best.get(row.catalog_product_id) if kind == "supplier" else None,
+                _sale_price(
+                    row,
+                    best.get(row.catalog_product_id) if kind == "supplier" else None,
+                    rule_facts,
+                    overrides.get(row.catalog_product_id),
+                ),
             )
             for row in rows
         )
@@ -217,6 +257,7 @@ class OpenCatalogService:
                         ProductOffer.currency,
                         ProductOffer.stock,
                         ProductOffer.sku,
+                        ProductOffer.vendor_id,
                     )
                     .where(
                         ProductOffer.org_id == supplier_id,
@@ -232,9 +273,33 @@ class OpenCatalogService:
                     .limit(1)
                 )
             ).one_or_none()
-        if row is None:
+            product = await session.get(CatalogProduct, product_id)
+            rules = tuple(
+                await session.scalars(
+                    select(MarkupRule).where(
+                        MarkupRule.org_id == supplier_id, MarkupRule.active.is_(True)
+                    )
+                )
+            )
+            override = await session.get(MarkupOverride, (supplier_id, product_id))
+        if row is None or product is None:
             return None
-        return OpenCountryOffer(code, row.price, row.currency, row.stock, row.sku)
+        override_facts = (
+            None
+            if override is None
+            else MarkupOverrideFacts(MarkupKind(override.kind), override.value)
+        )
+        sale = price_with_markup(
+            row.price,
+            resolve_markup(
+                product.key,
+                product.category,
+                row.vendor_id,
+                _rule_facts(rules),
+                override_facts,
+            ),
+        )
+        return OpenCountryOffer(code, sale, row.currency, row.stock, row.sku)
 
     async def suppliers(
         self, home: Home, *, limit: int = 50, cursor: str | None = None
@@ -449,7 +514,7 @@ async def _countries(
     session: AsyncSession, org_id: UUID, product_ids: list[UUID]
 ) -> tuple[
     dict[UUID, tuple[str, ...]],
-    dict[UUID, tuple[str, Decimal, str, int | None, str | None]],
+    dict[UUID, tuple[str, Decimal, str, int | None, str | None, UUID | None]],
 ]:
     """Every country of these products and the best in-stock offer of each product."""
     wanted = list(dict.fromkeys(product_ids))
@@ -463,6 +528,7 @@ async def _countries(
             ProductOffer.currency,
             ProductOffer.stock,
             ProductOffer.sku,
+            ProductOffer.vendor_id,
         )
         .where(
             ProductOffer.org_id == org_id,
@@ -478,28 +544,67 @@ async def _countries(
         )
     )
     codes: dict[UUID, list[str]] = {}
-    best: dict[UUID, tuple[str, Decimal, str, int | None, str | None]] = {}
-    for product_id, code, price, currency, stock, sku in rows:
+    best: dict[UUID, tuple[str, Decimal, str, int | None, str | None, UUID | None]] = {}
+    for product_id, code, price, currency, stock, sku, vendor_id in rows:
         if code is None:
             continue
         values = codes.setdefault(product_id, [])
         if code not in values:
             values.append(code)
-        best.setdefault(product_id, (code, price, currency, stock, sku))
+        best.setdefault(product_id, (code, price, currency, stock, sku, vendor_id))
     return {key: tuple(values) for key, values in codes.items()}, best
+
+
+def _rule_facts(rules: tuple[MarkupRule, ...]) -> tuple[MarkupRuleFacts, ...]:
+    """The ORM rules as the pure markup domain reads them, in priority order."""
+    return tuple(
+        MarkupRuleFacts(
+            rule.id,
+            MarkupScope(rule.scope),
+            rule.target,
+            MarkupKind(rule.kind),
+            rule.value,
+            rule.active,
+            rule.priority,
+        )
+        for rule in sorted(rules, key=lambda rule: rule.priority)
+    )
+
+
+def _sale_price(
+    row: Row[tuple[object, ...]],
+    best: tuple[str, Decimal, str, int | None, str | None, UUID | None] | None,
+    rules: tuple[MarkupRuleFacts, ...],
+    override: MarkupOverride | None,
+) -> Decimal:
+    """The shown offer's price with the account's markup, as the listing computes it."""
+    if best is None:
+        return Decimal(row.sale_price)
+    override_facts = (
+        None if override is None else MarkupOverrideFacts(MarkupKind(override.kind), override.value)
+    )
+    markup = resolve_markup(
+        row.product_key,
+        row.category or "",
+        best[5],
+        rules,
+        override_facts,
+    )
+    return price_with_markup(best[1], markup)
 
 
 def _product(
     row: Row[tuple[object, ...]],
     countries: tuple[str, ...] = (),
-    best: tuple[str, Decimal, str, int | None, str | None] | None = None,
+    best: tuple[str, Decimal, str, int | None, str | None, UUID | None] | None = None,
+    price: Decimal | None = None,
 ) -> OpenProduct:
     return OpenProduct(
         product_id=row.catalog_product_id,
         sku=row.sku if best is None or best[4] is None else best[4],
         name=row.name,
         brand=row.brand,
-        price=row.sale_price if best is None else best[1],
+        price=(row.sale_price if best is None else best[1]) if price is None else price,
         currency=row.currency if best is None else best[2],
         stock=row.stock if best is None or best[3] is None else best[3],
         supplier_id=row.supplier_id,

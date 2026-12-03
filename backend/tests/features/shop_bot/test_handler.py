@@ -343,7 +343,7 @@ def test_a_country_flag_renders_from_its_code() -> None:
     priced = _product(
         cast("Any", row),  # a row-shaped double, not a database row
         ("JP", "AE"),
-        ("JP", Decimal("102510"), "RUB", 53, "JP-SKU"),
+        ("JP", Decimal("102510"), "RUB", 53, "JP-SKU", None),
     )
     assert (priced.price, priced.stock, priced.country, priced.sku) == (
         Decimal("102510"),
