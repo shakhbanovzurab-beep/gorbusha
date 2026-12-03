@@ -245,4 +245,5 @@ def _supplier(item: OpenProduct) -> ShopProduct:
         model=details.model,
         storage=details.storage,
         color=details.color,
+        country=item.country or "",
     )

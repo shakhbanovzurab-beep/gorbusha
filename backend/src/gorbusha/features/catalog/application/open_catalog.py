@@ -75,6 +75,20 @@ class OpenCatalogService:
                 MARKET.c.supplier_name,
                 MARKET.c.updated_at,
                 MARKET.c.category,
+                (
+                    sa.select(ProductOffer.place_code)
+                    .where(
+                        ProductOffer.org_id == MARKET.c.supplier_id,
+                        ProductOffer.product_id == MARKET.c.product_id,
+                        ProductOffer.place_kind == "country",
+                        ProductOffer.place_code.is_not(None),
+                    )
+                    .order_by(ProductOffer.price, ProductOffer.id)
+                    .limit(1)
+                    .correlate(MARKET)
+                    .scalar_subquery()
+                    .label("country")
+                ),
                 func.row_number()
                 .over(
                     partition_by=MARKET.c.product_key,
@@ -399,6 +413,7 @@ def _product(row: Row[tuple[object, ...]]) -> OpenProduct:
         supplier_name=row.supplier_name,
         updated_at=row.updated_at,
         category=row.category or "",
+        country=row.country or "",
     )
 
 

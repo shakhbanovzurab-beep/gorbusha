@@ -38,6 +38,7 @@ class OpenProduct:
     supplier_name: str
     updated_at: datetime
     category: str = ""
+    country: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

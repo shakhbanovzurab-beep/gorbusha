@@ -85,6 +85,14 @@ def catalog_page(
     return f"<b>{escape(title)}</b>", tuple(tuple(row) for row in rows)
 
 
+def country_flag(code: str) -> str:
+    """The regional-indicator flag of a two-letter code; an empty string otherwise."""
+    value = code.strip().upper()
+    if len(value) != 2 or not value.isalpha():
+        return ""
+    return "".join(chr(0x1F1E6 + ord(letter) - ord("A")) for letter in value)
+
+
 def product_card(
     product: ShopProduct, *, favorite: bool = False, added: bool = False, back: str = "catalog"
 ) -> tuple[str, BotKeyboard]:
@@ -98,7 +106,7 @@ def product_card(
     if product.color:
         lines.append(f"Цвет: {escape(product.color)}")
     if product.country:
-        lines.append(f"Страна: {escape(product.country)}")
+        lines.append(f"Страна: {country_flag(product.country)} {escape(product.country)}")
     if product.sku:
         lines.append(f"Артикул: <code>{escape(product.sku)}</code>")
     lines.append(f"Цена: <b>{money(product.price)} ₽</b>")
