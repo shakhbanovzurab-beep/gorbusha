@@ -24,9 +24,10 @@ commands keep working.
   buyer's explicit consent before the first cross-border call, is limited per buyer and
   uses the OpenRouter model from `SHOP_BOT_AI_MODEL` (`deepseek/deepseek-v4.1-flash-1017`
   on staging); without that setting the smart search still works.
-- The manager receives the request in the configured Telegram chat, moves it through
-  `new → confirmed → packed → shipped → done` or cancels it, and every change is sent to the
-  buyer. Requests are not shown in a cabinet tab in this release.
+- A submitted request is mirrored into the platform's **«Продажи -> API»** as an `orders`
+  row with `source=api`, so the manager works in the cabinet. The Telegram manager card is
+  sent only to a manager chat separate from the buyer; the buyer gets the «Заявка принята»
+  confirmation and every status change.
 - The showcase is public: any Telegram user may browse and submit a request without a
   platform account.
 
@@ -41,8 +42,8 @@ company isolation; a favorite is unique per buyer and ref. The store's category 
 
 - `GET /v1/shop-bot`, `PATCH /v1/shop-bot` — settings; the `team` permission.
 - `GET /v1/shop-bot/orders`, `GET /v1/shop-bot/orders/{id}`,
-  `PATCH /v1/shop-bot/orders/{id}` — requests; the `orders` permission. They remain for a
-  later sales screen; the v1 cabinet does not show a «Заявки» tab.
+  `PATCH /v1/shop-bot/orders/{id}` — the buyer's full requests; the `orders` permission.
+  The platform's «Продажи -> API» reads the mirrored `orders` rows instead.
 - The bot itself speaks through `api_access`'s existing webhook and polling; no second
   webhook URL exists per token.
 
@@ -56,4 +57,5 @@ company isolation; a favorite is unique per buyer and ref. The store's category 
 ## Deliberately absent in this first release
 
 Photographs, online payment, translations and a sync from a confirmed request to a sale or
-a purchase order. The request is not an `orders` row and not a `sales` row.
+a purchase order. The platform's `orders` row is a mirror for «Продажи -> API», not a sale:
+stock is not reserved and payment stays pending.

@@ -96,12 +96,15 @@ class CheckoutFlow:
                     phone=str(payload.get("phone", "")),
                     address=str(payload.get("address", "")),
                 ),
+                shop_name=turn.settings.title or turn.account.name,
             )
         except AppError as error:
             await send(turn, f"Не удалось: {error.code}")
             return
         await self._sessions.clear(turn.home, turn.account_id, turn.update.user.id)
         await send(turn, order_accepted(order))
-        if turn.settings.manager_chat_id is not None:
+        manager_chat_id = turn.settings.manager_chat_id
+        if manager_chat_id is not None and int(manager_chat_id) != turn.update.chat_id:
+            # Менеджер в отдельном чате получает карточку; покупатель — только подтверждение.
             text, keyboard = manager_card(order)
-            await send_to(turn, int(turn.settings.manager_chat_id), text, keyboard)
+            await send_to(turn, int(manager_chat_id), text, keyboard)

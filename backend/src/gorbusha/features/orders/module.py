@@ -14,6 +14,7 @@ from gorbusha.features.orders.application.account_data import (
 )
 from gorbusha.features.orders.application.drafts import Drafts
 from gorbusha.features.orders.application.expiry import ExpireReservations
+from gorbusha.features.orders.application.intake import OrderIntakeService
 from gorbusha.features.orders.application.open_orders import OpenOrderService
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender
@@ -23,6 +24,7 @@ from gorbusha.features.orders.channels.http.orders import build_orders_router
 from gorbusha.features.orders.channels.tasks import PERIODIC_JOBS, task_handlers
 from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS
 from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
+from gorbusha.features.orders.contracts.intake import ORDER_INTAKE
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS
 from gorbusha.features.orders.infrastructure.analytics_reader import (
@@ -66,6 +68,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             OPEN_ORDERS.bind(
                 OpenOrderService(services.transactions, services.ports, services.outbox)
             ),
+            ORDER_INTAKE.bind(OrderIntakeService(services.transactions)),
             STORE_PURCHASES.bind(STORE_PURCHASES_READER),
             ORDERS_ANALYTICS.bind(ORDERS_ANALYTICS_READER),
         ),

@@ -54,6 +54,17 @@
 - The visible name is **«Ассистент»** in the menu, the consent card and the cabinet. The
   staging route is `deepseek/deepseek-v4.1-flash-1017` through `SHOP_BOT_AI_MODEL`; the
   fallback stays optional, and smart search still needs no model.
+- The buyer's menu is six buttons in three rows: «Каталог», «Поиск» / «Избранное»,
+  «Корзина» / «Мои заказы», «Связаться». «Каталог» opens the Russian category list; no
+  separate «Категории» button remains.
+- **«Поиск» is the hybrid engine**: lexical matching by every word, then by each word,
+  with Russian brand aliases and the model over the widened candidate list. The model's
+  answer is plain text with `**bold**`, rendered by the bot into Telegram HTML, so the
+  buyer never sees asterisks. The explicit cross-border consent still comes first.
+- **Requests go to the platform's «Продажи -> API»**: a submitted request is mirrored as
+  an `orders` row with `source=api` for the manager's cabinet. The manager's Telegram card
+  is sent only to a manager chat separate from the buyer; the buyer gets only the
+  «Заявка принята» confirmation.
 
 ## Consequences
 
@@ -64,8 +75,9 @@
 - New routes for the cabinet: `/v1/shop-bot`, `/v1/shop-bot/orders`.
 - The staff commands stay in the code for accounts that have not enabled the showcase; when
   the showcase is on, the same bot is customer-facing only.
-- The showcase does not write `orders` or `sales`; the manager follows up outside them. A
-  later package can turn a confirmed request into a sale or a purchase order.
+- A showcase request is mirrored into `orders` with `source=api`; the full request stays in
+  `shop_orders`/`shop_order_items` for the buyer's history. The mirror is best-effort: a
+  failed mirror never loses the buyer's request or blocks the confirmation.
 
 ## Alternatives rejected
 

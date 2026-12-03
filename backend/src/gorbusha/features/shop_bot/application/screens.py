@@ -1,10 +1,11 @@
 """Telegram HTML screens of the public showcase; pure text and keyboards."""
 
+import re
 from decimal import Decimal
 from html import escape
 from typing import Final
 
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
+from gorbusha.features.shop_bot.application.catalog import ShopProduct, category_label
 from gorbusha.features.shop_bot.application.orders import OrderFacts
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
 from gorbusha.features.shop_bot.contracts.bot import BotButton, BotKeyboard
@@ -24,20 +25,26 @@ def main_menu(settings: SettingsFacts, account_name: str) -> tuple[str, BotKeybo
         lines.append(escape(settings.description))
     lines.append("Выберите раздел:")
     keyboard = (
-        (BotButton("🛍 Каталог", data="catalog"), BotButton("🔎 Поиск", data="search")),
-        (BotButton("🗂 Категории", data="categories"), BotButton("🛒 Корзина", data="cart")),
-        (BotButton("⭐ Избранное", data="favorites"), BotButton("📦 Мои заказы", data="orders")),
-        (BotButton("🤖 Ассистент", data="ai"), BotButton("📞 Связаться", data="contact")),
+        (BotButton("Каталог", data="catalog"), BotButton("Поиск", data="search")),
+        (BotButton("Избранное", data="favorites"), BotButton("Корзина", data="cart")),
+        (BotButton("Мои заказы", data="orders"), BotButton("Связаться", data="contact")),
     )
     return "\n\n".join(lines), keyboard
 
 
 def categories(categories: tuple[str, ...]) -> tuple[str, BotKeyboard]:
     rows = [
-        [BotButton(item[:60], data=f"cat:{index}")] for index, item in enumerate(categories[:20])
+        [BotButton(category_label(item)[:60], data=f"cat:{index}")]
+        for index, item in enumerate(categories[:20])
     ]
-    rows.append([BotButton("Все товары", data="catalog"), BACK])
-    return "<b>Категории</b>", tuple(tuple(row) for row in rows)
+    rows.append([BotButton("Все товары", data="all"), BACK])
+    rows.append(
+        [
+            BotButton("Поиск", data="search"),
+            BotButton("Корзина", data="cart"),
+        ]
+    )
+    return "<b>Каталог</b>\n\nВыберите категорию:", tuple(tuple(row) for row in rows)
 
 
 def catalog_page(
@@ -46,11 +53,12 @@ def catalog_page(
     *,
     has_next: bool,
     show_categories: bool = True,
+    empty: str = "В этой категории пока нет товаров.",
 ) -> tuple[str, BotKeyboard]:
     if not products:
-        return "В этой категории пока нет товаров.", (
+        return empty, (
             (BotButton("← Каталог", data="catalog"),),
-            (BotButton("Категории", data="categories"),),
+            (BotButton("Поиск", data="search"),),
         )
     rows: list[list[BotButton]] = []
     for product in products:
@@ -58,7 +66,7 @@ def catalog_page(
         rows.append([BotButton(label[:64], data=f"p:{product.ref}")])
     navigation: list[BotButton] = []
     if show_categories:
-        navigation.append(BotButton("Категории", data="categories"))
+        navigation.append(BotButton("Категории", data="catalog"))
     if has_next:
         navigation.append(BotButton("Ещё →", data="next"))
     if navigation:
@@ -82,7 +90,7 @@ def product_card(
     if product.sku:
         lines.append(f"Артикул: <code>{escape(product.sku)}</code>")
     if product.category:
-        lines.append(f"Категория: {escape(product.category)}")
+        lines.append(f"Категория: {escape(category_label(product.category))}")
     lines.append(f"Цена: <b>{money(product.price)} ₽</b>")
     lines.append("В наличии" if product.stock > 0 else "Нет в наличии")
     rows: list[list[BotButton]] = []
@@ -189,13 +197,28 @@ def ai_consent() -> tuple[str, BotKeyboard]:
     )
 
 
+_BOLD = re.compile(r"\*\*(.+?)\*\*", re.DOTALL)
+_ITALIC = re.compile(r"(?<!\*)\*([^*\n]+)\*(?!\*)")
+_CODE = re.compile(r"`([^`\n]+)`")
+_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
+
+
+def telegram_text(value: str) -> str:
+    """Telegram HTML from a model's text: escape it, then render simple Markdown."""
+    text = escape(value)
+    text = _LINK.sub(lambda match: f'<a href="{match.group(2)}">{match.group(1)}</a>', text)
+    text = _BOLD.sub(r"<b>\1</b>", text)
+    text = _ITALIC.sub(r"<i>\1</i>", text)
+    return _CODE.sub(r"<code>\1</code>", text)
+
+
 def ai_answer(answer: str, products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:
     rows = [
         [BotButton(f"{item.name} — {money(item.price)} ₽"[:64], data=f"p:{item.ref}")]
         for item in products[:5]
     ]
     rows.append([BotButton("🛒 Корзина", data="cart"), BACK])
-    return escape(answer), tuple(tuple(row) for row in rows)
+    return telegram_text(answer), tuple(tuple(row) for row in rows)
 
 
 def order_accepted(order: OrderFacts) -> str:

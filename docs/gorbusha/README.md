@@ -154,15 +154,17 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   table/column names `organizations`/`org_id` remain a documented bridge; the API already exposes `account_id`.
 - **Telegram shop v1 is implemented in the working tree.** The `shop_bot` slice adds a public
   showcase for supplier and store accounts: the connected bot shows the account's goods
-  (sale price for a supplier, retail price for a store), offers categories, a multi-word
-  search with a `до`/`от` price range, favorites and an assistant over the same goods, takes
-  a basket and a request with name, phone and address, and sends it to the configured
-  manager chat. The manager moves the request through `new → confirmed → packed → shipped →
-  done` or cancels it in Telegram; the buyer is notified of each change. Staff commands stay
-  available only while the showcase is off. The assistant needs the buyer's consent, a
+  (sale price for a supplier, retail price for a store), opens the Russian category list,
+  runs the hybrid search — words and the model over widened candidates — with a `до`/`от`
+  price range, keeps favorites, takes a basket and a request with name, phone and address,
+  and mirrors the request into the platform's «Продажи -> API» as an `orders` row with
+  `source=api`. The manager moves it through `new → confirmed → packed → shipped → done` or
+  cancels it in the cabinet; the buyer is notified of each change. A manager Telegram card
+  goes only to a manager chat separate from the buyer. Staff commands stay available only
+  while the showcase is off. The assistant needs the buyer's consent, a
   `SHOP_BOT_AI_MODEL` (`deepseek/deepseek-v4.1-flash-1017` on staging) and is rate-limited
-  per buyer. The cabinet gives a store product its category. No payment, photographs or
-  multilingual copy in v1; no «Заявки» tab in the cabinet. Details:
+  per buyer; its Markdown is rendered into Telegram HTML. The cabinet gives a store product
+  its category. No payment, photographs or multilingual copy in v1. Details:
   [ADR 0081](../adr/0081-telegram-shop-bot.md) and the
   [slice README](../../backend/src/gorbusha/features/shop_bot/README.md).
 - Backend gates: Python Doctor **96** (four pre-existing findings outside `shop_bot`), mypy strict **no issues**, Ruff format/lint clean, import-linter

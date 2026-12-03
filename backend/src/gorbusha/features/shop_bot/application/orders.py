@@ -10,6 +10,7 @@ from typing import Any
 from uuid import UUID
 
 import sqlalchemy as sa
+import structlog
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +20,13 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.orders.contracts.intake import (
+    ORDER_INTAKE,
+    OpenIncomingLine,
+    OpenIncomingOrder,
+    OrderIntake,
+)
 from gorbusha.features.shop_bot.application.customers import CustomerFacts
 from gorbusha.features.shop_bot.contracts.events import (
     ShopOrderCreated,
@@ -37,6 +45,7 @@ from gorbusha.features.shop_bot.infrastructure.records import (
 )
 
 MAX_LIMIT = 100
+log = structlog.stdlib.get_logger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,9 +95,18 @@ class Checkout:
 class ShopOrders:
     """Creates a request from the open cart and moves it through the manager's statuses."""
 
-    def __init__(self, transactions: HomeTransactions, outbox: EventOutbox | None = None) -> None:
+    def __init__(
+        self,
+        transactions: HomeTransactions,
+        outbox: EventOutbox | None = None,
+        *,
+        ports: PortDirectory | None = None,
+        intake: OrderIntake | None = None,
+    ) -> None:
         self._transactions = transactions
         self._outbox = outbox
+        self._ports = ports
+        self._intake = intake
 
     async def place(
         self,
@@ -96,6 +114,8 @@ class ShopOrders:
         account_id: UUID,
         customer: CustomerFacts,
         checkout: Checkout,
+        *,
+        shop_name: str = "Магазин",
     ) -> OrderFacts:
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
@@ -161,7 +181,23 @@ class ShopOrders:
                         total=Decimal(order.total),
                     ),
                 )
-            return await _facts(session, order)
+            facts = await _facts(session, order)
+        intake = self._intake
+        if intake is None and self._ports is not None:
+            try:
+                intake = self._ports.get(ORDER_INTAKE)
+            except LookupError:
+                intake = None
+        if intake is not None:
+            try:
+                await intake.record(
+                    home,
+                    account_id,
+                    _incoming(order, items, shop_name),
+                )
+            except Exception as error:  # noqa: BLE001 — the buyer's order stands even if the mirror fails
+                log.warning("Заявка не попала в Продажи -> API", error=str(error)[:200])
+        return facts
 
     async def list(
         self,
@@ -309,6 +345,41 @@ def _order(order: ShopOrder, items: list[ShopOrderItem]) -> OrderFacts:
             for item in items
         ),
     )
+
+
+def _incoming(
+    order: ShopOrder,
+    items: list[ShopCartItem],
+    shop_name: str,
+) -> OpenIncomingOrder:
+    return OpenIncomingOrder(
+        customer_name=order.customer_name,
+        phone=order.phone,
+        address=order.address,
+        comment=order.comment,
+        total=Decimal(order.total),
+        currency=order.currency,
+        supplier_name=shop_name,
+        created_at=order.created_at,
+        lines=tuple(
+            OpenIncomingLine(
+                product_id=_uuid_or_new(item.ref),
+                name=item.name,
+                sku=item.sku or "",
+                price=Decimal(item.price),
+                quantity=item.quantity,
+                currency=item.currency,
+            )
+            for item in items
+        ),
+    )
+
+
+def _uuid_or_new(value: str) -> UUID:
+    try:
+        return UUID(value)
+    except ValueError:
+        return new_id()
 
 
 def _encode(order: ShopOrder) -> str:

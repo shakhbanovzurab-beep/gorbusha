@@ -24,6 +24,7 @@ from gorbusha.features.shop_bot.application.customers import ShopCustomers
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.handler import ShopHandler
 from gorbusha.features.shop_bot.application.orders import ShopOrders
+from gorbusha.features.shop_bot.application.screens import ai_answer
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.application.settings import SettingsPatch, ShopSettingsService
 from gorbusha.features.shop_bot.contracts.bot import (
@@ -70,6 +71,16 @@ class Assortment:
         return ("phones",)
 
 
+class Intake:
+    def __init__(self) -> None:
+        self.orders: list[object] = []
+
+    async def record(self, home: object, org_id: object, order: object) -> uuid.UUID:
+        del home, org_id
+        self.orders.append(order)
+        return uuid.uuid4()
+
+
 class Sender:
     def __init__(self) -> None:
         self.sent: list[tuple[int, str]] = []
@@ -107,7 +118,8 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     )
     settings = ShopSettingsService(homes.transactions)
     await settings.write(Home.RU, store, SettingsPatch(enabled=True, manager_chat_id=str(manager)))
-    orders = ShopOrders(homes.transactions)
+    intake = Intake()
+    orders = ShopOrders(homes.transactions, intake=intake)
     handler = ShopHandler(
         ShopParts(
             homes.transactions,
@@ -138,11 +150,19 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     for step in steps:
         await _handle(handler, sender, store, step)
 
-    assert any("Поиск" in button.text for row in sender.keyboards[0] for button in row)
+    assert [button.text for row in sender.keyboards[0] for button in row] == [
+        "Каталог",
+        "Поиск",
+        "Избранное",
+        "Корзина",
+        "Мои заказы",
+        "Связаться",
+    ]
     await _handle(handler, sender, store, Step(555, buyer, 11, callback="search", message_id=1))
     assert any("Напишите, что ищете" in text for _, text in sender.sent)
     await _handle(handler, sender, store, Step(555, buyer, 12, callback="categories", message_id=1))
-    assert any("Категории" in text for _, text in sender.edited)
+    assert any("Каталог" in text for _, text in sender.edited)
+    assert any("Смартфоны" in button.text for row in sender.keyboards[-1] for button in row)
     await _handle(handler, sender, store, Step(555, buyer, 13, callback="fav:+:p1", message_id=1))
     assert any("В избранном" in button.text for row in sender.keyboards[-1] for button in row)
     await _handle(handler, sender, store, Step(555, buyer, 14, callback="favorites", message_id=1))
@@ -154,6 +174,7 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     order = page.items[0]
     assert order.status == "new"
     assert order.total == Decimal("1000")
+    assert len(intake.orders) == 1
     assert any(chat == manager and "Phone" in text for chat, text in sender.sent)
 
     await _handle(
@@ -239,6 +260,13 @@ async def _store(homes: DatabaseAccess) -> tuple[uuid.UUID, int]:
             )
         )
     return store, 999_000_001
+
+
+def test_the_assistant_answer_renders_markdown_as_telegram_html() -> None:
+    text, _ = ai_answer("**MacBook Air** — 100 000 ₽", ())
+
+    assert text == "<b>MacBook Air</b> — 100 000 ₽"
+    assert "**" not in text
 
 
 async def _handle(

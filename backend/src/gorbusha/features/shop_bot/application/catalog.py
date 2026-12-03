@@ -6,6 +6,7 @@ from uuid import UUID
 
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.search import parse_search
 from gorbusha.features.catalog.contracts.open import (
     OPEN_CATALOG,
     OpenProduct,
@@ -13,6 +14,25 @@ from gorbusha.features.catalog.contracts.open import (
 )
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
 from gorbusha.features.workspaces.contracts import AccountKind
+
+CATEGORY_LABELS = {
+    "accessories": "Аксессуары",
+    "audio": "Аудио",
+    "desktops": "Настольные компьютеры",
+    "glasses": "Очки",
+    "laptops": "Ноутбуки",
+    "phones": "Смартфоны",
+    "smart_home": "Умный дом",
+    "tablets": "Планшеты",
+    "vr": "VR и AR",
+    "wearables": "Носимые устройства",
+}
+
+
+def category_label(value: str) -> str:
+    """The Russian name of a catalogue category; an unknown slug stays as it is."""
+    slug = value.strip().casefold()
+    return CATEGORY_LABELS.get(slug, value)
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +109,33 @@ class ShopCatalog:
             ),
             store_page.next_cursor,
         )
+
+    async def search(
+        self,
+        home: Home,
+        account_id: UUID,
+        kind: AccountKind,
+        query: str,
+        *,
+        limit: int = 8,
+    ) -> ShopPage:
+        """Find by every word first, then by each word — a wider net for AI and search."""
+        page = await self.page(home, account_id, CatalogQuery(kind, None, query, None, limit))
+        if page.items:
+            return page
+        tokens = parse_search(query).tokens
+        if len(tokens) <= 1:
+            return page
+        found: dict[str, ShopProduct] = {}
+        for token in tokens:
+            partial = await self.page(
+                home, account_id, CatalogQuery(kind, None, token, None, limit)
+            )
+            for item in partial.items:
+                found.setdefault(item.ref, item)
+                if len(found) >= limit:
+                    return ShopPage(tuple(found.values()), None)
+        return ShopPage(tuple(found.values()), None) if found else page
 
     async def product(
         self, home: Home, account_id: UUID, kind: AccountKind, ref: str

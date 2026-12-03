@@ -1,7 +1,11 @@
 """Catalogue navigation of the showcase."""
 
 from gorbusha.features.shop_bot.application.carts import Carts
-from gorbusha.features.shop_bot.application.catalog import CatalogQuery, ShopCatalog
+from gorbusha.features.shop_bot.application.catalog import (
+    CatalogQuery,
+    ShopCatalog,
+    category_label,
+)
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.reply import notify, reply
@@ -30,13 +34,18 @@ class CatalogFlow:
 
     async def catalog(self, turn: Turn, data: str) -> None:
         del data
-        await self._show(turn, None, None)
+        await self._sessions.clear(turn.home, turn.account_id, turn.update.user.id)
+        await self.categories(turn, "")
 
     async def categories(self, turn: Turn, data: str) -> None:
         del data
         items = await self._catalog.categories(turn.home, turn.account_id, turn.kind)
         text, keyboard = categories_screen(items)
         await reply(turn, text, keyboard)
+
+    async def all(self, turn: Turn, data: str) -> None:
+        del data
+        await self._show(turn, None, None)
 
     async def category(self, turn: Turn, data: str) -> None:
         try:
@@ -75,12 +84,13 @@ class CatalogFlow:
         await notify(turn, "Добавлено в корзину.")
 
     async def search(self, turn: Turn, query: str) -> None:
-        page = await self._catalog.page(
-            turn.home,
-            turn.account_id,
-            CatalogQuery(turn.kind, None, query, None, PAGE),
+        page = await self._catalog.search(turn.home, turn.account_id, turn.kind, query, limit=PAGE)
+        text, keyboard = catalog_page(
+            f"Поиск: {query}",
+            page.items,
+            has_next=False,
+            empty="По запросу ничего не нашлось. Уточните слова, бренд или цену.",
         )
-        text, keyboard = catalog_page(f"Поиск: {query}", page.items, has_next=False)
         await reply(turn, text, keyboard)
 
     async def _show(self, turn: Turn, category: str | None, cursor: str | None) -> None:
@@ -96,7 +106,6 @@ class CatalogFlow:
             "browse",
             {"category": category or "", "cursor": page.next_cursor or ""},
         )
-        text, keyboard = catalog_page(
-            category or "Каталог", page.items, has_next=page.next_cursor is not None
-        )
+        title = category_label(category) if category else "Все товары"
+        text, keyboard = catalog_page(title, page.items, has_next=page.next_cursor is not None)
         await reply(turn, text, keyboard)

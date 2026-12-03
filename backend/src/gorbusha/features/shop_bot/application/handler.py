@@ -102,8 +102,9 @@ class ShopHandler:
         exact = {
             "menu": self._menu,
             "catalog": self._catalog.catalog,
+            "all": self._catalog.all,
             "search": self._ask_search,
-            "categories": self._catalog.categories,
+            "categories": self._catalog.catalog,
             "next": self._catalog.next,
             "cart": self._cart.cart,
             "clearcart": self._cart.clear,
@@ -139,7 +140,7 @@ class ShopHandler:
 
     async def _ask_search(self, turn: Turn, data: str) -> None:
         del data
-        await send(turn, "Напишите, что ищете: товар, бренд или «до 20000».")
+        await self._assistant.search(turn)
 
     async def _show_orders(self, turn: Turn, data: str) -> None:
         del data

@@ -7,6 +7,7 @@ from typing import Final
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
+from gorbusha.features.orders.contracts.intake import ORDER_INTAKE
 from gorbusha.features.shop_bot.application.assistant import ShopAssistant
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
@@ -34,7 +35,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     customers = ShopCustomers(services.transactions)
     carts = Carts(services.transactions)
     favorites = Favorites(services.transactions)
-    orders = ShopOrders(services.transactions, services.outbox)
+    orders = ShopOrders(services.transactions, services.outbox, ports=services.ports)
     sessions = ShopSessions(services.transactions)
     handler = ShopHandler(
         ShopParts(
@@ -67,5 +68,11 @@ SHOP_BOT_FEATURE: Final = FeatureModule(
     models=SHOP_BOT_MODELS,
     events=SHOP_BOT_EVENTS,
     settings=(ShopBotSettings,),
-    requires=(OPEN_CATALOG, STORE_ASSORTMENT, BOT_SENDER, PUBLIC_ACCOUNT_READER),
+    requires=(
+        OPEN_CATALOG,
+        STORE_ASSORTMENT,
+        BOT_SENDER,
+        PUBLIC_ACCOUNT_READER,
+        ORDER_INTAKE,
+    ),
 )
