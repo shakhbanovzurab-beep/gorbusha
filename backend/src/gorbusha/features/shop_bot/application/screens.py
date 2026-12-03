@@ -24,7 +24,7 @@ def main_menu(settings: SettingsFacts, account_name: str) -> tuple[str, BotKeybo
         lines.append(escape(settings.description))
     lines.append("Выберите раздел:")
     keyboard = (
-        (BotButton("🛍 Каталог", data="catalog"),),
+        (BotButton("🛍 Каталог", data="catalog"), BotButton("🔎 Поиск", data="search")),
         (BotButton("🛒 Корзина", data="cart"), BotButton("📦 Мои заказы", data="orders")),
         (BotButton("🤖 AI-ассистент", data="ai"), BotButton("📞 Связаться", data="contact")),
     )
@@ -59,7 +59,13 @@ def catalog_page(
         navigation.append(BotButton("Ещё →", data="next"))
     if navigation:
         rows.append(navigation)
-    rows.append([BotButton("🛒 Корзина", data="cart"), BACK])
+    rows.append(
+        [
+            BotButton("🛒 Корзина", data="cart"),
+            BotButton("🔎 Поиск", data="search"),
+            BACK,
+        ]
+    )
     return f"<b>{escape(title)}</b>", tuple(tuple(row) for row in rows)
 
 

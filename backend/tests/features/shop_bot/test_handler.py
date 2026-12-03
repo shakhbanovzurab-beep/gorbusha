@@ -70,17 +70,19 @@ class Sender:
         self.sent: list[tuple[int, str]] = []
         self.edited: list[tuple[int, str]] = []
         self.answered: list[str] = []
+        self.keyboards: list[BotKeyboard] = []
 
     async def send(self, target: BotTarget, text: str, keyboard: BotKeyboard = ()) -> int | None:
-        del keyboard
         self.sent.append((target.chat_id, text))
+        self.keyboards.append(keyboard)
         return len(self.sent)
 
     async def edit(
         self, target: BotTarget, message_id: int, text: str, keyboard: BotKeyboard = ()
     ) -> None:
-        del target, message_id, keyboard
+        del target, message_id
         self.edited.append((0, text))
+        self.keyboards.append(keyboard)
 
     async def answer(self, target: BotTarget, callback_id: str, text: str | None = None) -> None:
         del target, text
@@ -126,6 +128,10 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     )
     for step in steps:
         await _handle(handler, sender, store, step)
+
+    assert any("Поиск" in button.text for row in sender.keyboards[0] for button in row)
+    await _handle(handler, sender, store, Step(555, buyer, 11, callback="search", message_id=1))
+    assert any("Напишите, что ищете" in text for _, text in sender.sent)
 
     page = await orders.list(Home.RU, store)
     order = page.items[0]
