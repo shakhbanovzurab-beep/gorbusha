@@ -6,6 +6,7 @@ import { PackageSearch } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 
 import {
@@ -37,11 +38,12 @@ export function OrdersScreen() {
       .then(setOrders)
       .catch((error: unknown) => toast.error("Не удалось загрузить заказы", { description: String(error) }));
   }, []);
-  useRefreshOnFocus(() => {
-    void loadOrders()
+  const refresh = () =>
+    loadOrders()
       .then(setOrders)
       .catch(() => undefined);
-  });
+  useRefreshOnFocus(() => void refresh());
+  useLiveRefresh(refresh);
 
   const scoped = useMemo(() => ordersOfSource(orders, source), [orders, source]);
   const visible = useMemo(

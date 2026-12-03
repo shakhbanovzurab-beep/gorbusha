@@ -6,6 +6,7 @@ import { Receipt, Send } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { useOpenSettings } from "@/features/settings/model/dialog-store";
 import { compactMoney, integer } from "@/features/store-portal/domain/format";
 
@@ -28,6 +29,11 @@ export function SalesScreen() {
       .then(setSales)
       .catch((error: unknown) => toast.error("Не удалось загрузить продажи", { description: String(error) }));
   }, []);
+  useLiveRefresh(() =>
+    loadSales()
+      .then(setSales)
+      .catch(() => undefined),
+  );
 
   const visible = useMemo(() => filterSales(sales, filters), [sales, filters]);
   const totals = useMemo(() => saleTotals(visible), [visible]);
