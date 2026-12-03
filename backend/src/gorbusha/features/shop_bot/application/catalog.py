@@ -142,20 +142,25 @@ class ShopCatalog:
         families = await self._family_map(items)
         return tuple(sorted(set(families.values()), key=str.casefold))
 
-    async def family_page(
+    async def family_page(  # noqa: PLR0913 — the page keeps its own filters
         self,
         home: Home,
         account_id: UUID,
         kind: AccountKind,
         family: str,
         *,
+        sort: str = "",
         limit: int = 50,
     ) -> ShopPage:
-        """Every visible variant of one model line."""
+        """Every visible variant of one model line, optionally by price."""
         items = await self._all(home, account_id, kind)
         families = await self._family_map(items)
-        selected = tuple(item for index, item in enumerate(items) if families[index] == family)
-        return ShopPage(selected[:limit], None)
+        selected = [item for index, item in enumerate(items) if families[index] == family]
+        if sort == "asc":
+            selected.sort(key=lambda item: (item.price, item.name))
+        elif sort == "desc":
+            selected.sort(key=lambda item: (item.price, item.name), reverse=True)
+        return ShopPage(tuple(selected[:limit]), None)
 
     async def _family_map(self, items: tuple[ShopProduct, ...]) -> dict[int, str]:
         if self._classifier is not None:

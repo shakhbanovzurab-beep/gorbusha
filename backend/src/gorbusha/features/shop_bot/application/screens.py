@@ -51,12 +51,13 @@ def categories(categories: tuple[str, ...]) -> tuple[str, BotKeyboard]:
     return "<b>Каталог</b>\n\nВыберите категорию:", tuple(tuple(row) for row in rows)
 
 
-def catalog_page(
+def catalog_page(  # noqa: PLR0913 — the screen names every switch of the catalogue
     title: str,
     products: tuple[ShopProduct, ...],
     *,
     has_next: bool,
     show_categories: bool = True,
+    show_sort: bool = False,
     empty: str = "В этой категории пока нет товаров.",
 ) -> tuple[str, BotKeyboard]:
     if not products:
@@ -65,6 +66,13 @@ def catalog_page(
             (BotButton("Поиск", data="search"),),
         )
     rows: list[list[BotButton]] = []
+    if show_sort:
+        rows.append(
+            [
+                BotButton("Цена ↓", data="sort:desc"),
+                BotButton("Цена ↑", data="sort:asc"),
+            ]
+        )
     for product in products:
         label = f"{product.name} — {money(product.price)} ₽"
         rows.append([BotButton(label[:64], data=f"p:{product.ref}")])

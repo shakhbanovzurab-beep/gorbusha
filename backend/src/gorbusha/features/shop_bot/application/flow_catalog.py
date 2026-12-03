@@ -47,6 +47,13 @@ class CatalogFlow:
     async def categories(self, turn: Turn, data: str) -> None:
         del data
         items = await self._catalog.families(turn.home, turn.account_id, turn.kind)
+        await self._sessions.set(
+            turn.home,
+            turn.account_id,
+            turn.update.user.id,
+            "browse",
+            {"family": "", "category": "", "sort": "", "cursor": ""},
+        )
         text, keyboard = categories_screen(items)
         await reply(turn, text, keyboard)
 
@@ -60,20 +67,43 @@ class CatalogFlow:
         if chosen is None:
             await self.categories(turn, "")
             return
+        session = await self._sessions.get(turn.home, turn.account_id, turn.update.user.id)
+        payload = {} if session is None else dict(session.payload)
+        sort = str(payload.get("sort") or "") if payload.get("family") == chosen else ""
+        await self._show_family(turn, chosen, sort=sort)
+
+    async def sort(self, turn: Turn, data: str) -> None:
+        action = data.split(":", 1)[1] if ":" in data else ""
+        if action not in {"asc", "desc"}:
+            return
+        session = await self._sessions.get(turn.home, turn.account_id, turn.update.user.id)
+        payload = {} if session is None else dict(session.payload)
+        family = str(payload.get("family") or "")
+        if family:
+            await self._show_family(turn, family, sort=action)
+            return
+        await self._show(
+            turn,
+            str(payload.get("category") or "") or None,
+            str(payload.get("cursor") or "") or None,
+        )
+
+    async def _show_family(self, turn: Turn, family: str, *, sort: str = "") -> None:
         page = await self._catalog.family_page(
-            turn.home, turn.account_id, turn.kind, chosen, limit=50
+            turn.home, turn.account_id, turn.kind, family, sort=sort, limit=50
         )
         await self._sessions.set(
             turn.home,
             turn.account_id,
             turn.update.user.id,
             "browse",
-            {"family": chosen, "category": "", "cursor": ""},
+            {"family": family, "category": "", "sort": sort, "cursor": ""},
         )
         text, keyboard = catalog_page(
-            chosen,
+            family,
             page.items,
             has_next=False,
+            show_sort=True,
             empty="В этой категории пока нет товаров.",
         )
         await reply(turn, text, keyboard)

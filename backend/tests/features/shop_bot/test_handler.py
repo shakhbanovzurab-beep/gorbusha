@@ -25,7 +25,12 @@ from gorbusha.features.shop_bot.application.families import details_of, family_o
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.handler import ShopHandler
 from gorbusha.features.shop_bot.application.orders import ShopOrders
-from gorbusha.features.shop_bot.application.screens import ai_answer, country_flag, product_card
+from gorbusha.features.shop_bot.application.screens import (
+    ai_answer,
+    catalog_page,
+    country_flag,
+    product_card,
+)
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.application.settings import SettingsPatch, ShopSettingsService
 from gorbusha.features.shop_bot.contracts.bot import (
@@ -281,6 +286,13 @@ def test_the_classifier_names_the_model_line_and_its_details() -> None:
         "p3", "Apple iPhone 17 Pro 512Gb Blue", "A-3", "", "phones", Decimal("1000"), 5, "RUB"
     )
     assert family_of(unnamed) == "iPhone 17 Pro"
+
+
+def test_a_category_page_offers_price_sorting() -> None:
+    _, keyboard = catalog_page("iPhone 18 Pro", (SHOP_PRODUCT,), has_next=False, show_sort=True)
+
+    assert [button.text for button in keyboard[0]] == ["Цена ↓", "Цена ↑"]
+    assert [button.data for button in keyboard[0]] == ["sort:desc", "sort:asc"]
 
 
 def test_a_country_flag_renders_from_its_code() -> None:
