@@ -33,6 +33,7 @@ from gorbusha.features.shop_bot.contracts.events import (
     ShopOrderStatusChanged,
 )
 from gorbusha.features.shop_bot.domain.shop import (
+    PLATFORM_STATUS,
     OrderStatus,
     may_cancel,
     next_status,
@@ -190,11 +191,18 @@ class ShopOrders:
                 intake = None
         if intake is not None:
             try:
-                await intake.record(
+                platform_order_id = await intake.record(
                     home,
                     account_id,
                     _incoming(order, items, shop_name),
                 )
+                async with self._transactions.begin(
+                    TenancyScope(home, org_id=account_id)
+                ) as session:
+                    row = await session.get(ShopOrder, order.id)
+                    if row is not None:
+                        row.platform_order_id = platform_order_id
+                        row.updated_at = datetime.now(UTC)
             except Exception as error:  # noqa: BLE001 — the buyer's order stands even if the mirror fails
                 log.warning("Заявка не попала в Продажи -> API", error=str(error)[:200])
         return facts
@@ -291,6 +299,33 @@ class ShopOrders:
                     ShopOrderStatusChanged(org_id=account_id, order_id=row.id, status=target),
                 )
             return await _facts(session, row)
+
+    async def sync_platform_status(
+        self,
+        session: AsyncSession,
+        account_id: UUID,
+        platform_order_id: UUID,
+        target: str,
+    ) -> OrderFacts | None:
+        """A platform «Продажи -> API» status change reaches its mirrored request."""
+        mapped = PLATFORM_STATUS.get(target)
+        if mapped is None:
+            return None
+        row = await session.scalar(
+            select(ShopOrder)
+            .where(
+                ShopOrder.account_id == account_id,
+                ShopOrder.platform_order_id == platform_order_id,
+            )
+            .with_for_update()
+        )
+        if row is None:
+            return None
+        if row.status != mapped:
+            row.status = mapped
+            row.updated_at = datetime.now(UTC)
+            await session.flush()
+        return await _facts(session, row)
 
 
 async def _number(session: AsyncSession) -> str:

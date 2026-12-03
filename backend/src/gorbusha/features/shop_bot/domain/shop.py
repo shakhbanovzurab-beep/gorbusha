@@ -7,11 +7,20 @@ from enum import StrEnum
 MAX_QUANTITY = 9999
 STATUS_LABELS = {
     "new": "новая",
-    "confirmed": "подтверждена",
-    "packed": "собрана",
-    "shipped": "отправлена",
-    "done": "завершена",
-    "cancelled": "отменена",
+    "confirmed": "в работе",
+    "packed": "собран",
+    "shipped": "отправлен",
+    "done": "доставлен",
+    "cancelled": "отменён",
+}
+# The platform's order statuses as the showcase's buyer sees them.
+PLATFORM_STATUS = {
+    "sent": "new",
+    "processing": "confirmed",
+    "packed": "packed",
+    "shipped": "shipped",
+    "delivered": "done",
+    "cancelled": "cancelled",
 }
 NEXT_STATUS = {
     "new": "confirmed",

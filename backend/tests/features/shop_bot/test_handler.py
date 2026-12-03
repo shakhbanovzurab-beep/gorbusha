@@ -191,7 +191,7 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     )
     changed = await orders.get(Home.RU, store, order.id)
     assert changed.status == "confirmed"
-    assert any("подтверждена" in text for _, text in sender.sent)
+    assert any("в работе" in text for _, text in sender.sent)
 
 
 class FakeAi:

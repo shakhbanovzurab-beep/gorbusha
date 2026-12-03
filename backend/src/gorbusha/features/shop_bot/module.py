@@ -18,6 +18,9 @@ from gorbusha.features.shop_bot.application.handler import ShopHandler
 from gorbusha.features.shop_bot.application.orders import ShopOrders
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.application.settings import ShopSettingsService
+from gorbusha.features.shop_bot.application.status_sync import (
+    subscriptions as status_subscriptions,
+)
 from gorbusha.features.shop_bot.channels.http.orders import build_orders_router
 from gorbusha.features.shop_bot.channels.http.settings import build_settings_router
 from gorbusha.features.shop_bot.contracts.bot import BOT_SENDER, SHOP_BOT
@@ -58,6 +61,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_settings_router(settings, services.transactions, services.ports),
             build_orders_router(orders, services.transactions, services.ports),
         ),
+        subscriptions=status_subscriptions(orders, services.ports),
         provides=(SHOP_BOT.bind(handler),),
     )
 

@@ -149,6 +149,12 @@ class ShopOrder(ModelBase):
         CheckConstraint("total >= 0", name="total_not_negative"),
         Index("ix_shop_orders_account_status", "account_id", "status", "created_at"),
         Index("ix_shop_orders_customer", "customer_id", "created_at"),
+        Index(
+            "uq_shop_orders_platform_order",
+            "platform_order_id",
+            unique=True,
+            postgresql_where=text("platform_order_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -157,6 +163,8 @@ class ShopOrder(ModelBase):
     customer_id: Mapped[UUID] = mapped_column(
         Uuid, ForeignKey("shop_customers.id", ondelete="CASCADE")
     )
+    # The platform's «Продажи -> API» row this request was mirrored into.
+    platform_order_id: Mapped[UUID | None] = mapped_column(Uuid)
     status: Mapped[str] = mapped_column(Text, server_default="new")
     customer_name: Mapped[str] = mapped_column(Text)
     phone: Mapped[str] = mapped_column(Text)
