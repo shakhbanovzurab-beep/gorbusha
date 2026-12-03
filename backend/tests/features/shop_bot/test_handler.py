@@ -12,7 +12,12 @@ from gorbusha.core.ai.port import AiProviders
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.catalog.application.open_catalog import _product
+from gorbusha.features.catalog.application.open_catalog import _product, _sale_price
+from gorbusha.features.catalog.domain.markup import (
+    MarkupKind,
+    MarkupRule,
+    MarkupScope,
+)
 from gorbusha.features.inventory.contracts.assortment import (
     STORE_ASSORTMENT,
     StorefrontPage,
@@ -339,6 +344,7 @@ def test_a_country_flag_renders_from_its_code() -> None:
         updated_at=datetime.now(UTC),
         category="phones",
         country=None,
+        product_key="iPhone 18 Pro 256Gb Silver",
     )
     priced = _product(
         cast("Any", row),  # a row-shaped double, not a database row
@@ -351,6 +357,21 @@ def test_a_country_flag_renders_from_its_code() -> None:
         "JP",
         "JP-SKU",
     )
+    rule = MarkupRule(
+        uuid.uuid4(),
+        MarkupScope.ALL,
+        "all",
+        MarkupKind.PERCENT,
+        Decimal("20"),
+        active=True,
+        priority=0,
+    )
+    assert _sale_price(
+        cast("Any", row),
+        ("JP", Decimal("102510"), "RUB", 53, "JP-SKU", None),
+        (rule,),
+        None,
+    ) == Decimal("123012")
 
 
 def test_a_product_card_temporarily_marks_the_button_added() -> None:
