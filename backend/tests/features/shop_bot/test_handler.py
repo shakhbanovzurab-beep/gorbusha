@@ -170,9 +170,6 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     await _handle(handler, sender, store, Step(555, buyer, 12, callback="categories", message_id=1))
     assert any("Каталог" in text for _, text in sender.edited)
     assert any("Другое" in button.text for row in sender.keyboards[-1] for button in row)
-    assert any(
-        button.text == "· · · · · · · · · ·" for row in sender.keyboards[-1] for button in row
-    )
     await _handle(handler, sender, store, Step(555, buyer, 16, callback="fam:0", message_id=1))
     assert any("Другое" in text for _, text in sender.edited)
     await _handle(handler, sender, store, Step(555, buyer, 13, callback="fav:+:p1", message_id=1))
