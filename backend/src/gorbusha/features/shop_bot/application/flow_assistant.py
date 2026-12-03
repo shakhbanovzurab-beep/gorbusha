@@ -39,7 +39,7 @@ class AssistantFlow:
     async def ask(self, turn: Turn, data: str) -> None:
         del data
         if self._assistant is None or not self._assistant.configured:
-            await send(turn, "AI-ассистент пока не настроен. Воспользуйтесь поиском.")
+            await send(turn, "Ассистент пока не настроен. Воспользуйтесь поиском.")
             return
         if not turn.customer.ai_consented:
             text, keyboard = ai_consent()
@@ -56,7 +56,7 @@ class AssistantFlow:
     async def question(self, turn: Turn, text: str) -> None:
         await self._sessions.clear(turn.home, turn.account_id, turn.update.user.id)
         if self._assistant is None or not self._assistant.configured:
-            await send(turn, "AI-ассистент пока не настроен.")
+            await send(turn, "Ассистент пока не настроен.")
             return
         if not await self._limiter_allowed(turn):
             await send(turn, "Слишком много запросов к AI. Попробуйте позже.")
@@ -79,7 +79,7 @@ class AssistantFlow:
             products=products,
         )
         if answer is None:
-            await send(turn, "AI-ассистент временно недоступен. Попробуйте поиск.")
+            await send(turn, "Ассистент временно недоступен. Попробуйте поиск.")
             return
         text_out, keyboard = ai_answer(answer, products)
         await reply(turn, text_out, keyboard)

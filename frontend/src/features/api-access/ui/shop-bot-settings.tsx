@@ -172,8 +172,8 @@ function ShopBotForm({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-xs">
-          В режиме витрины служебные команды бота отключены. Покупателю доступны умный поиск
-          и AI-ассистент; заявки приходят в чат менеджера.
+          В режиме витрины служебные команды бота отключены. Покупателю доступны умный поиск,
+          избранное и ассистент; заявки приходят в чат менеджера.
         </p>
         <div className="flex items-center gap-2">
           {botUsername && form.enabled ? (

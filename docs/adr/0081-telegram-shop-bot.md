@@ -40,6 +40,21 @@
     the product (owner's decision 2026-12-02); the HTTP order routes remain for a later
     sales screen.
 
+## Amendment 2026-12-03
+
+- **The buyer's favorites** are a new `shop_favorites` table: one row per customer and ref,
+  unique by the pair, holding the card's snapshot (SKU, name, price, currency) so a good
+  that vanished from the assortment still shows and can be removed. The card toggles
+  «♡ В избранное» / «♥ В избранном»; the menu opens the list, and a favorite opens the same
+  card, which adds it to the basket. No favorite is ever read from another account.
+- **Categories** belong to the goods: a store sets `store_products.category` when it edits
+  a bought product or adds a manual one; a supplier's category stays on its published
+  listing. The bot's «Категории» screen lists the categories of the account's sellable
+  goods for both account kinds.
+- The visible name is **«Ассистент»** in the menu, the consent card and the cabinet. The
+  staging route is `deepseek/deepseek-v4.1-flash-1017` through `SHOP_BOT_AI_MODEL`; the
+  fallback stays optional, and smart search still needs no model.
+
 ## Consequences
 
 - New tables `shop_bot_settings`, `shop_customers`, `shop_carts`, `shop_cart_items`,

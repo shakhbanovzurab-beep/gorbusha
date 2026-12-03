@@ -44,6 +44,7 @@ class ManualDraft:
     sku: str
     name: str
     supplier_name: str = ""
+    category: str = ""
     purchase_price: Decimal | None = None
     retail_price: Decimal | None = None
     stock: int = 0
@@ -57,6 +58,7 @@ class ProductPatch:
     name: str | None = None
     sku: str | None = None
     supplier_name: str | None = None
+    category: str | None = None
     purchase_price: Decimal | None = None
     retail_price: Decimal | None = None
     stock_adjustment: int | None = None
@@ -76,6 +78,7 @@ class Setting:
     stock_adjustment: int
     manual: bool
     updated_at: datetime
+    category: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +98,7 @@ class AssortmentItem:
     stock: int
     source: str
     updated_at: datetime | None
+    category: str = ""
 
 
 def normalize_sku(sku: str | None) -> str:
@@ -151,6 +155,7 @@ def _bought(
         sku=sku,
         name=latest.name,
         supplier_name=latest.supplier_name,
+        category="" if setting is None else setting.category,
         purchase_price=latest.price,
         retail_price=None if setting is None else setting.retail_price,
         purchased=purchased,
@@ -171,6 +176,7 @@ def _manual(setting: Setting, sold_by_sku: dict[str, int]) -> AssortmentItem:
         sku=sku,
         name=setting.name or "",
         supplier_name=setting.supplier_name or "",
+        category=setting.category,
         purchase_price=setting.purchase_price,
         retail_price=setting.retail_price,
         purchased=0,

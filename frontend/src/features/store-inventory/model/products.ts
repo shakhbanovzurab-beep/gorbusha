@@ -35,6 +35,7 @@ export async function addManualProduct(body: {
   sku: string;
   name: string;
   supplierName: string;
+  category: string;
   purchasePrice: number | null;
   retailPrice: number | null;
   stock: number;
@@ -43,6 +44,7 @@ export async function addManualProduct(body: {
     sku: body.sku,
     name: body.name,
     supplier_name: body.supplierName,
+    category: body.category,
     purchase_price: body.purchasePrice,
     retail_price: body.retailPrice,
     stock: body.stock,
@@ -55,6 +57,7 @@ export async function saveProduct(
     name: string;
     sku: string;
     supplierName: string;
+    category: string;
     purchasePrice: number | null;
     retailPrice: number | null;
     stockAdjustment: number;
@@ -64,6 +67,7 @@ export async function saveProduct(
     await setPurchaseSettings(product.productId, {
       retail_price: body.retailPrice,
       stock_adjustment: body.stockAdjustment,
+      category: body.category,
     });
     return;
   }
@@ -72,6 +76,7 @@ export async function saveProduct(
     name: body.name,
     sku: body.sku,
     supplier_name: body.supplierName,
+    category: body.category,
     purchase_price: body.purchasePrice,
     retail_price: body.retailPrice,
     stock_adjustment: body.stockAdjustment,
@@ -90,6 +95,7 @@ export function productOf(row: ProductOut): StoreProduct {
     sku: row.sku,
     name: row.name,
     supplierName: row.supplier_name,
+    category: row.category,
     purchasePrice: row.purchase_price === null ? null : Number(row.purchase_price),
     retailPrice: row.retail_price === null ? null : Number(row.retail_price),
     purchased: row.purchased,

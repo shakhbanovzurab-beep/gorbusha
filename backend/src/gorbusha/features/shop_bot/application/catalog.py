@@ -80,7 +80,7 @@ class ShopCatalog:
                     name=item.name,
                     sku=item.sku,
                     brand=item.supplier_name,
-                    category="",
+                    category=item.category,
                     price=item.price,
                     stock=item.stock,
                     currency="RUB",
@@ -113,7 +113,7 @@ class ShopCatalog:
             name=item.name,
             sku=item.sku,
             brand=item.supplier_name,
-            category="",
+            category=item.category,
             price=item.price,
             stock=item.stock,
             currency="RUB",
@@ -121,7 +121,7 @@ class ShopCatalog:
 
     async def categories(self, home: Home, account_id: UUID, kind: AccountKind) -> tuple[str, ...]:
         if kind is not AccountKind.SUPPLIER:
-            return ()
+            return await self._ports.get(STORE_ASSORTMENT).categories(home, account_id)
         return await self._ports.get(OPEN_CATALOG).categories(home, account_id)
 
 

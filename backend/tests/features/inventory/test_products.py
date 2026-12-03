@@ -13,7 +13,7 @@ from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
-from gorbusha.features.inventory.application.products import StoreProducts
+from gorbusha.features.inventory.application.products import PurchaseSettings, StoreProducts
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
 from gorbusha.features.inventory.domain.products import ManualDraft, ProductPatch
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
@@ -177,7 +177,10 @@ async def test_purchase_settings_add_a_retail_price_and_a_stock_correction(
     service = products(homes)
 
     await service.set_purchase_settings(
-        Home.RU, store, product, retail_price=Decimal("1300"), stock_adjustment=2
+        Home.RU,
+        store,
+        product,
+        PurchaseSettings(retail_price=Decimal("1300"), stock_adjustment=2, category="phones"),
     )
     page = await service.list(Home.RU, store, AssortmentFilters())
 
@@ -185,6 +188,7 @@ async def test_purchase_settings_add_a_retail_price_and_a_stock_correction(
     assert item.retail_price == Decimal("1300")
     assert item.stock_adjustment == 2
     assert item.stock == 3
+    assert item.category == "phones"
 
 
 async def test_a_manual_item_can_be_edited_and_deleted(homes: DatabaseAccess) -> None:
@@ -268,7 +272,10 @@ async def test_the_storefront_only_shows_priced_items_in_stock(homes: DatabaseAc
     service = products(homes)
     reader = StoreAssortmentReader(service)
     await service.set_purchase_settings(
-        Home.RU, store, product, retail_price=Decimal("1500"), stock_adjustment=0
+        Home.RU,
+        store,
+        product,
+        PurchaseSettings(retail_price=Decimal("1500"), stock_adjustment=0),
     )
 
     page = await reader.storefront(Home.RU, store)

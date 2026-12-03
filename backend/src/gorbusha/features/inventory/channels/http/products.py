@@ -13,7 +13,11 @@ from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
-from gorbusha.features.inventory.application.products import ProductFacts, StoreProducts
+from gorbusha.features.inventory.application.products import (
+    ProductFacts,
+    PurchaseSettings,
+    StoreProducts,
+)
 from gorbusha.features.inventory.channels.http.access import StoreAccess, require_store
 from gorbusha.features.inventory.domain.products import AssortmentItem, ManualDraft, ProductPatch
 
@@ -26,6 +30,7 @@ class StoreProductOut(BaseModel):
     sku: str
     name: str
     supplier_name: str
+    category: str
     purchase_price: Decimal | None
     retail_price: Decimal | None
     purchased: int
@@ -61,6 +66,7 @@ class ManualIn(BaseModel):
     sku: str = Field(min_length=1, max_length=120)
     name: str = Field(min_length=1, max_length=300)
     supplier_name: str = Field(default="", max_length=120)
+    category: str = Field(default="", max_length=120)
     purchase_price: Decimal | None = Field(default=None, ge=0)
     retail_price: Decimal | None = Field(default=None, ge=0)
     stock: int = Field(default=0, ge=0, le=999999)
@@ -70,6 +76,7 @@ class ManualIn(BaseModel):
             sku=_required(self.sku, "sku"),
             name=_required(self.name, "name"),
             supplier_name=self.supplier_name.strip(),
+            category=self.category.strip(),
             purchase_price=self.purchase_price,
             retail_price=self.retail_price,
             stock=self.stock,
@@ -83,6 +90,7 @@ class PurchaseSettingsIn(BaseModel):
 
     retail_price: Decimal | None = Field(default=None, ge=0)
     stock_adjustment: int = Field(default=0, ge=-999999, le=999999)
+    category: str | None = Field(default=None, max_length=120)
 
 
 class ProductPatchIn(BaseModel):
@@ -93,6 +101,7 @@ class ProductPatchIn(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=300)
     sku: str | None = Field(default=None, min_length=1, max_length=120)
     supplier_name: str | None = Field(default=None, max_length=120)
+    category: str | None = Field(default=None, max_length=120)
     purchase_price: Decimal | None = Field(default=None, ge=0)
     retail_price: Decimal | None = Field(default=None, ge=0)
     stock_adjustment: int | None = Field(default=None, ge=-999999, le=999999)
@@ -103,6 +112,7 @@ class ProductPatchIn(BaseModel):
             name=self.name,
             sku=self.sku,
             supplier_name=self.supplier_name,
+            category=self.category,
             purchase_price=self.purchase_price,
             retail_price=self.retail_price,
             stock_adjustment=self.stock_adjustment,
@@ -117,6 +127,7 @@ def item_out(item: AssortmentItem) -> StoreProductOut:
         sku=item.sku,
         name=item.name,
         supplier_name=item.supplier_name,
+        category=item.category,
         purchase_price=item.purchase_price,
         retail_price=item.retail_price,
         purchased=item.purchased,
@@ -136,6 +147,7 @@ def facts_out(facts: ProductFacts) -> StoreProductOut:
         sku=facts.sku,
         name=facts.name,
         supplier_name=facts.supplier_name,
+        category=facts.category,
         purchase_price=facts.purchase_price,
         retail_price=facts.retail_price,
         purchased=0,
@@ -198,8 +210,11 @@ def build_products_router(
             access.home,
             access.account_id,
             product_id,
-            retail_price=body.retail_price,
-            stock_adjustment=body.stock_adjustment,
+            PurchaseSettings(
+                retail_price=body.retail_price,
+                stock_adjustment=body.stock_adjustment,
+                category=body.category or "",
+            ),
         )
 
     @router.patch("/{product_id}", status_code=HTTPStatus.NO_CONTENT)

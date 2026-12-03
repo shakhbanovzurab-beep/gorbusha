@@ -100,9 +100,10 @@ Files download through the edge (ADR 0055 point 8, FL-D9): the API answers `http
 
 Outside development the backend refuses to start without `AGENT_STANDARD_MODEL` and `AGENT_UTILITY_MODEL` (ADR 0068 AG-D4): the OpenRouter models Leo answers with, and writes threads' titles and summaries with, until studio publishes its routes. `render-env.py` writes `google/gemini-3.8-flash` for both, with the fallback `anthropic/claude-haiku-5.5` for answers, or the owner's `AGENT_*_MODEL` and `AGENT_*_FALLBACK_MODEL` from `/root/shosai/.env` when set. A release that stops at the `settings` step naming it needs «Change a setting or a secret» first. A process with `LANGSMITH_TRACING` or `LANGCHAIN_TRACING_V2` on refuses to start: a conversation never goes to LangSmith.
 
-The Telegram showcase's AI assistant uses its own route: `SHOP_BOT_AI_MODEL`, with
+The Telegram showcase's assistant uses its own route: `SHOP_BOT_AI_MODEL`, with
 `SHOP_BOT_AI_FALLBACK_MODEL`; without the first the assistant answers «пока не настроен» and
-smart search keeps working. `SHOP_BOT_AI_DAILY_REQUESTS` limits one buyer's questions per
+smart search keeps working. `render-env.py` writes `deepseek/deepseek-v4.1-flash-1017`.
+`SHOP_BOT_AI_DAILY_REQUESTS` limits one buyer's questions per
 day (default 20). The buyer's explicit cross-border consent is recorded on the customer row.
 
 ## Meetings' notes model

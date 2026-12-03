@@ -58,6 +58,7 @@ class StoreProduct(ModelBase):
     product_id: Mapped[UUID | None] = mapped_column(Uuid)
     sku: Mapped[str | None] = mapped_column(Text)
     name: Mapped[str | None] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(Text, server_default="")
     supplier_name: Mapped[str | None] = mapped_column(Text)
     purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     retail_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))

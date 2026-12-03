@@ -12,6 +12,7 @@ from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import ShopParts
 from gorbusha.features.shop_bot.application.customers import ShopCustomers
+from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.handler import ShopHandler
 from gorbusha.features.shop_bot.application.orders import ShopOrders
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
@@ -32,6 +33,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     showcase = services.settings.features.get(ShopBotSettings)
     customers = ShopCustomers(services.transactions)
     carts = Carts(services.transactions)
+    favorites = Favorites(services.transactions)
     orders = ShopOrders(services.transactions, services.outbox)
     sessions = ShopSessions(services.transactions)
     handler = ShopHandler(
@@ -44,6 +46,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             carts,
             orders,
             sessions,
+            favorites,
             ShopAssistant(services.ai, showcase.route()),
             services.rate_limiter,
             showcase.shop_bot_ai_daily_requests,

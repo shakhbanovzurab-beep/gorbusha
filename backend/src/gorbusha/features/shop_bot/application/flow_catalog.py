@@ -3,6 +3,7 @@
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import CatalogQuery, ShopCatalog
 from gorbusha.features.shop_bot.application.context import Turn
+from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.reply import reply, send
 from gorbusha.features.shop_bot.application.screens import (
     catalog_page,
@@ -19,9 +20,12 @@ PAGE = 8
 class CatalogFlow:
     """Categories, pages, a product card and adding to the basket."""
 
-    def __init__(self, catalog: ShopCatalog, carts: Carts, sessions: ShopSessions) -> None:
+    def __init__(
+        self, catalog: ShopCatalog, carts: Carts, favorites: Favorites, sessions: ShopSessions
+    ) -> None:
         self._catalog = catalog
         self._carts = carts
+        self._favorites = favorites
         self._sessions = sessions
 
     async def catalog(self, turn: Turn, data: str) -> None:
@@ -58,7 +62,10 @@ class CatalogFlow:
         if product is None:
             await send(turn, "Товар не найден.")
             return
-        text, keyboard = product_card(product)
+        favorite = await self._favorites.has(
+            turn.home, turn.account_id, turn.customer.id, product.ref
+        )
+        text, keyboard = product_card(product, favorite=favorite)
         await reply(turn, text, keyboard)
 
     async def add(self, turn: Turn, data: str) -> None:

@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 import { PRODUCT_SOURCE_LABELS, type StoreProduct } from "../domain/product";
@@ -14,6 +16,7 @@ export interface ProductEditInput {
   name: string;
   sku: string;
   supplierName: string;
+  category: string;
   purchasePrice: number | null;
   retailPrice: number | null;
   stockAdjustment: number;
@@ -36,6 +39,7 @@ export function ProductSheet({
   const [name, setName] = useState(product?.name ?? "");
   const [sku, setSku] = useState(product?.sku ?? "");
   const [supplierName, setSupplierName] = useState(product?.supplierName ?? "");
+  const [category, setCategory] = useState(product?.category ?? "");
   const [purchasePrice, setPurchasePrice] = useState(String(product?.purchasePrice ?? ""));
   const [retailPrice, setRetailPrice] = useState(String(product?.retailPrice ?? ""));
   const [stockAdjustment, setStockAdjustment] = useState(String(product?.stockAdjustment ?? 0));
@@ -53,6 +57,7 @@ export function ProductSheet({
       name: name.trim(),
       sku: sku.trim(),
       supplierName: supplierName.trim(),
+      category: category.trim(),
       purchasePrice: numberOrNull(purchasePrice),
       retailPrice: numberOrNull(retailPrice),
       stockAdjustment: Math.trunc(Number(stockAdjustment) || 0),
@@ -90,13 +95,26 @@ export function ProductSheet({
                 name={name}
                 sku={sku}
                 supplierName={supplierName}
+                category={category}
                 purchasePrice={purchasePrice}
                 onName={setName}
                 onSku={setSku}
                 onSupplierName={setSupplierName}
+                onCategory={setCategory}
                 onPurchasePrice={setPurchasePrice}
               />
-            ) : null}
+            ) : (
+              <div className="grid gap-1.5">
+                <Label htmlFor="edit-category">Категория</Label>
+                <Input
+                  id="edit-category"
+                  value={category}
+                  maxLength={120}
+                  onChange={(event) => setCategory(event.target.value)}
+                  placeholder="Например, смартфоны"
+                />
+              </div>
+            )}
 
             <PriceFields
               retailPrice={retailPrice}

@@ -12385,6 +12385,11 @@ export interface components {
              * @default
              */
             supplier_name: string;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
             /** Purchase Price */
             purchase_price?: number | string | null;
             /** Retail Price */
@@ -14741,6 +14746,8 @@ export interface components {
             sku?: string | null;
             /** Supplier Name */
             supplier_name?: string | null;
+            /** Category */
+            category?: string | null;
             /** Purchase Price */
             purchase_price?: number | string | null;
             /** Retail Price */
@@ -15090,6 +15097,8 @@ export interface components {
              * @default 0
              */
             stock_adjustment: number;
+            /** Category */
+            category?: string | null;
         };
         /**
          * QuantityIn
@@ -16906,6 +16915,8 @@ export interface components {
             name: string;
             /** Supplier Name */
             supplier_name: string;
+            /** Category */
+            category: string;
             /** Purchase Price */
             purchase_price: string | null;
             /** Retail Price */

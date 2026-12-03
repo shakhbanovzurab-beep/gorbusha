@@ -46236,6 +46236,12 @@
             "title": "Supplier Name",
             "default": ""
           },
+          "category": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Category",
+            "default": ""
+          },
           "purchase_price": {
             "anyOf": [
               {
@@ -52082,6 +52088,18 @@
             ],
             "title": "Supplier Name"
           },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "purchase_price": {
             "anyOf": [
               {
@@ -53043,6 +53061,18 @@
             "minimum": -999999.0,
             "title": "Stock Adjustment",
             "default": 0
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
           }
         },
         "additionalProperties": false,
@@ -57406,6 +57436,10 @@
             "type": "string",
             "title": "Supplier Name"
           },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
           "purchase_price": {
             "anyOf": [
               {
@@ -57470,6 +57504,7 @@
           "sku",
           "name",
           "supplier_name",
+          "category",
           "purchase_price",
           "retail_price",
           "purchased",

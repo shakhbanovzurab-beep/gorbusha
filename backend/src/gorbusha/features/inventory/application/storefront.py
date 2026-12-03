@@ -34,11 +34,7 @@ class StoreAssortmentReader:
     ) -> StorefrontPage:
         items = _sellable(await self._products.assortment(home, org_id))
         search = parse_search(query)
-        visible = [
-            item
-            for item in items
-            if _matches(item, search)
-        ]
+        visible = [item for item in items if _matches(item, search)]
         filters = AssortmentFilters(query="", stock="all", limit=limit, cursor=cursor)
         page, next_cursor = page_of(visible, filters)
         return StorefrontPage(tuple(_product(item) for item in page), next_cursor)
@@ -48,6 +44,10 @@ class StoreAssortmentReader:
             if _ref(item) == ref:
                 return _product(item)
         return None
+
+    async def categories(self, home: Home, org_id: UUID) -> tuple[str, ...]:
+        items = _sellable(await self._products.assortment(home, org_id))
+        return tuple(sorted({item.category for item in items if item.category.strip()}))
 
 
 def _sellable(items: tuple[AssortmentItem, ...]) -> tuple[AssortmentItem, ...]:
@@ -62,9 +62,7 @@ def _matches(item: AssortmentItem, search: SearchQuery) -> bool:
         return False
     if search.max_price is not None and price > search.max_price:
         return False
-    return matches_tokens(
-        f"{item.name} {item.sku} {item.supplier_name}", search.tokens
-    )
+    return matches_tokens(f"{item.name} {item.sku} {item.supplier_name}", search.tokens)
 
 
 def _ref(item: AssortmentItem) -> str:
@@ -79,4 +77,5 @@ def _product(item: AssortmentItem) -> StorefrontProduct:
         supplier_name=item.supplier_name,
         price=item.retail_price or Decimal("0"),
         stock=item.stock,
+        category=item.category,
     )

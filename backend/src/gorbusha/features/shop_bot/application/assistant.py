@@ -69,7 +69,7 @@ class ShopAssistant:
         try:
             result = await self._ai.chat(context, self._route, request)
         except AiCallError as error:
-            log.warning("AI-ассистент витрины не ответил", error=str(error)[:200])
+            log.warning("Ассистент витрины не ответил", error=str(error)[:200])
             return None
         text = result.text.strip()
         return text[:3500] if text else None

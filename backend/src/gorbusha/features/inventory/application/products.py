@@ -47,10 +47,20 @@ class ProductFacts:
     sku: str
     name: str
     supplier_name: str
+    category: str
     purchase_price: Decimal | None
     retail_price: Decimal | None
     stock_adjustment: int
     updated_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class PurchaseSettings:
+    """The store's retail price, stock correction and category for a bought product."""
+
+    retail_price: Decimal | None
+    stock_adjustment: int
+    category: str = ""
 
 
 class StoreProducts:
@@ -106,6 +116,7 @@ class StoreProducts:
                 sku=draft.sku.strip(),
                 name=draft.name.strip(),
                 supplier_name=draft.supplier_name.strip(),
+                category=draft.category.strip()[:120],
                 purchase_price=draft.purchase_price,
                 retail_price=draft.retail_price,
                 stock_adjustment=draft.stock,
@@ -122,11 +133,9 @@ class StoreProducts:
         home: Home,
         org_id: UUID,
         product_id: UUID,
-        *,
-        retail_price: Decimal | None,
-        stock_adjustment: int,
+        settings: PurchaseSettings,
     ) -> None:
-        """Set the retail price or stock correction for a bought product."""
+        """Set the retail price, stock correction and category for a bought product."""
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
             purchases = await self._purchases(session, org_id)
@@ -146,17 +155,19 @@ class StoreProducts:
                     sku=None,
                     name=None,
                     supplier_name=None,
+                    category=settings.category.strip()[:120],
                     purchase_price=None,
-                    retail_price=retail_price,
-                    stock_adjustment=stock_adjustment,
+                    retail_price=settings.retail_price,
+                    stock_adjustment=settings.stock_adjustment,
                     manual=False,
                     created_at=now,
                     updated_at=now,
                 )
                 session.add(row)
             else:
-                row.retail_price = retail_price
-                row.stock_adjustment = stock_adjustment
+                row.retail_price = settings.retail_price
+                row.stock_adjustment = settings.stock_adjustment
+                row.category = settings.category.strip()[:120]
                 row.updated_at = now
             await session.flush()
 
@@ -204,6 +215,8 @@ class StoreProducts:
             row.name = patch.name.strip()
         if "supplier_name" in patch.provided:
             row.supplier_name = (patch.supplier_name or "").strip()
+        if "category" in patch.provided:
+            row.category = (patch.category or "").strip()[:120]
         if "purchase_price" in patch.provided:
             row.purchase_price = patch.purchase_price
 
@@ -248,6 +261,7 @@ def _setting(row: StoreProduct) -> Setting:
         sku=row.sku,
         name=row.name,
         supplier_name=row.supplier_name,
+        category=row.category,
         purchase_price=row.purchase_price,
         retail_price=row.retail_price,
         stock_adjustment=row.stock_adjustment,
@@ -263,6 +277,7 @@ def _facts(row: StoreProduct) -> ProductFacts:
         sku=row.sku or "",
         name=row.name or "",
         supplier_name=row.supplier_name or "",
+        category=row.category or "",
         purchase_price=row.purchase_price,
         retail_price=row.retail_price,
         stock_adjustment=row.stock_adjustment,

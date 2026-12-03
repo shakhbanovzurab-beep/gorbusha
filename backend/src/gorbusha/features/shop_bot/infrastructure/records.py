@@ -206,6 +206,32 @@ class ShopSession(ModelBase):
     updated_at: Mapped[datetime] = moment(default_now=True)
 
 
+class ShopFavorite(ModelBase):
+    """One good a buyer kept for later; a snapshot so a vanished product still shows."""
+
+    __tablename__ = "shop_favorites"
+    __table_args__ = (
+        UniqueConstraint("customer_id", "ref", name="uq_shop_favorites_customer_ref"),
+        CheckConstraint("length(ref) BETWEEN 1 AND 120", name="ck_shop_favorites_ref"),
+        CheckConstraint("length(name) BETWEEN 1 AND 300", name="ck_shop_favorites_name"),
+        CheckConstraint("price >= 0", name="ck_shop_favorites_price"),
+        CheckConstraint("length(currency) = 3", name="ck_shop_favorites_currency"),
+        Index("ix_shop_favorites_account", "account_id", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    account_id: Mapped[UUID] = mapped_column(Uuid)
+    customer_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("shop_customers.id", ondelete="CASCADE")
+    )
+    ref: Mapped[str] = mapped_column(Text)
+    sku: Mapped[str] = mapped_column(Text, server_default="")
+    name: Mapped[str] = mapped_column(Text)
+    price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    currency: Mapped[str] = mapped_column(Text, server_default="RUB")
+    created_at: Mapped[datetime] = moment(default_now=True)
+
+
 SHOP_BOT_MODELS = (
     ShopSettings,
     ShopCustomer,
@@ -214,4 +240,5 @@ SHOP_BOT_MODELS = (
     ShopOrder,
     ShopOrderItem,
     ShopSession,
+    ShopFavorite,
 )

@@ -11,6 +11,7 @@ from gorbusha.features.shop_bot.application.assistant import ShopAssistant
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.customers import CustomerFacts, ShopCustomers
+from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.orders import ShopOrders
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.application.settings import SettingsFacts, ShopSettingsService
@@ -44,6 +45,7 @@ class ShopParts:
     carts: Carts
     orders: ShopOrders
     sessions: ShopSessions
+    favorites: Favorites | None = None
     assistant: ShopAssistant | None = None
     limiter: RateLimiter | None = None
     ai_daily: int = 20

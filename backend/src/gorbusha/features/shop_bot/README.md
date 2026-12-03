@@ -13,10 +13,17 @@ commands keep working.
 - A buyer browses categories, searches in several words with an optional `до`/`от` price
   range, opens a card, adds goods to a basket, enters a name, phone and address and submits
   a request. No online payment.
-- The **AI assistant** answers questions over the products the search found. It needs the
+- A buyer keeps goods in **favorites**: the card toggles «♡ В избранное» / «♥ В избранном»,
+  the list opens from the menu, and a favorite opens as the same card, where it can go to
+  the basket. The row is a snapshot (ref, SKU, name, price, currency), so a vanished good
+  still shows and can be removed.
+- The store names a product's **category** in its own card or when adding a manual item;
+  a supplier's category comes from its published listing. The bot's «Категории» screen
+  lists the categories of the account's sellable goods.
+- The **assistant** answers questions over the products the search found. It needs the
   buyer's explicit consent before the first cross-border call, is limited per buyer and
-  uses the OpenRouter model from `SHOP_BOT_AI_MODEL`; without that setting the smart search
-  still works.
+  uses the OpenRouter model from `SHOP_BOT_AI_MODEL` (`deepseek/deepseek-v4.1-flash-1017`
+  on staging); without that setting the smart search still works.
 - The manager receives the request in the configured Telegram chat, moves it through
   `new → confirmed → packed → shipped → done` or cancels it, and every change is sent to the
   buyer. Requests are not shown in a cabinet tab in this release.
@@ -26,8 +33,9 @@ commands keep working.
 ## Tables
 
 `shop_bot_settings`, `shop_customers`, `shop_carts`, `shop_cart_items`, `shop_orders`,
-`shop_order_items`, `shop_sessions`. All rows are account-scoped with company isolation.
-The request number comes from `shop_order_number_seq` (`БТ-00001`).
+`shop_order_items`, `shop_sessions`, `shop_favorites`. All rows are account-scoped with
+company isolation; a favorite is unique per buyer and ref. The store's category lives on
+`store_products`. The request number comes from `shop_order_number_seq` (`БТ-00001`).
 
 ## Routes
 

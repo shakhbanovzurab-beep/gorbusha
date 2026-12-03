@@ -21,6 +21,7 @@ from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import ShopParts
 from gorbusha.features.shop_bot.application.customers import ShopCustomers
+from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.handler import ShopHandler
 from gorbusha.features.shop_bot.application.orders import ShopOrders
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
@@ -41,7 +42,7 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
-PRODUCT = StorefrontProduct("p1", "A-1", "Phone", "", Decimal("1000"), 5)
+PRODUCT = StorefrontProduct("p1", "A-1", "Phone", "", "phones", Decimal("1000"), 5)
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +64,10 @@ class Assortment:
     async def by_ref(self, home: object, org_id: object, ref: str) -> StorefrontProduct | None:
         del home, org_id
         return PRODUCT if ref == "p1" else None
+
+    async def categories(self, home: object, org_id: object) -> tuple[str, ...]:
+        del home, org_id
+        return ("phones",)
 
 
 class Sender:
@@ -110,6 +115,7 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
             Carts(homes.transactions),
             orders,
             ShopSessions(homes.transactions),
+            Favorites(homes.transactions),
         )
     )
     sender = Sender()
@@ -132,6 +138,14 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     assert any("Поиск" in button.text for row in sender.keyboards[0] for button in row)
     await _handle(handler, sender, store, Step(555, buyer, 11, callback="search", message_id=1))
     assert any("Напишите, что ищете" in text for _, text in sender.sent)
+    await _handle(handler, sender, store, Step(555, buyer, 12, callback="categories", message_id=1))
+    assert any("Категории" in text for _, text in sender.edited)
+    await _handle(handler, sender, store, Step(555, buyer, 13, callback="fav:+:p1", message_id=1))
+    assert any("В избранном" in button.text for row in sender.keyboards[-1] for button in row)
+    await _handle(handler, sender, store, Step(555, buyer, 14, callback="favorites", message_id=1))
+    assert any("Избранное" in text for _, text in sender.edited)
+    await _handle(handler, sender, store, Step(555, buyer, 15, callback="fav:-:p1", message_id=1))
+    assert any("В избранное" in button.text for row in sender.keyboards[-1] for button in row)
 
     page = await orders.list(Home.RU, store)
     order = page.items[0]
@@ -186,13 +200,14 @@ async def test_the_ai_assistant_asks_for_consent_and_answers(
             Carts(homes.transactions),
             ShopOrders(homes.transactions),
             ShopSessions(homes.transactions),
+            Favorites(homes.transactions),
             assistant,
         )
     )
     sender = Sender()
     buyer = BotUser(556, "buyer", "Иван")
     await _handle(handler, sender, store, Step(556, buyer, 1, callback="ai", message_id=1))
-    assert any("AI-ассистент" in text for _, text in sender.edited)
+    assert any("Ассистент" in text for _, text in sender.edited)
     await _handle(handler, sender, store, Step(556, buyer, 2, callback="ai:yes", message_id=1))
     await _handle(handler, sender, store, Step(556, buyer, 3, text="телефон до 2000"))
     assert any("Рекомендую Phone" in text for _, text in sender.sent + sender.edited)

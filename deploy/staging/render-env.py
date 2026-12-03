@@ -48,6 +48,8 @@ CALLS = CallNames(SERVER_NAME)
 NOTES_MODEL = "google/gemini-3.8-flash"
 # Расшифровка записей сразу с говорящими (ADR 0073).
 TRANSCRIBE_MODEL = "elevenlabs/scribe-v2"
+# Модель ассистента витрины (shop_bot, ADR 0081): ответы по товарам умного поиска.
+SHOP_BOT_AI_MODEL = "deepseek/deepseek-v4.1-flash-1017"
 # Модели Leo до studio (ADR 0068 AG-D4), те же, что в .env.example; владелец может задать свои в .env.
 AGENT_STANDARD_MODEL = "google/gemini-3.8-flash"
 AGENT_STANDARD_FALLBACK_MODEL = "anthropic/claude-haiku-5.5"
@@ -205,6 +207,7 @@ def backend_env(source: dict[str, str], generated: dict[str, str]) -> dict[str, 
         # Модель заметок встреч до studio (notes шаг 6); владелец может задать свою в .env.
         "NOTES_MODEL": NOTES_MODEL,
         "NOTES_TRANSCRIBE_MODEL": TRANSCRIBE_MODEL,
+        "SHOP_BOT_AI_MODEL": SHOP_BOT_AI_MODEL,
         "AGENT_STANDARD_MODEL": AGENT_STANDARD_MODEL,
         "AGENT_STANDARD_FALLBACK_MODEL": AGENT_STANDARD_FALLBACK_MODEL,
         "AGENT_UTILITY_MODEL": AGENT_UTILITY_MODEL,

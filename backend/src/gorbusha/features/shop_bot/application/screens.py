@@ -25,8 +25,9 @@ def main_menu(settings: SettingsFacts, account_name: str) -> tuple[str, BotKeybo
     lines.append("Выберите раздел:")
     keyboard = (
         (BotButton("🛍 Каталог", data="catalog"), BotButton("🔎 Поиск", data="search")),
-        (BotButton("🛒 Корзина", data="cart"), BotButton("📦 Мои заказы", data="orders")),
-        (BotButton("🤖 AI-ассистент", data="ai"), BotButton("📞 Связаться", data="contact")),
+        (BotButton("🗂 Категории", data="categories"), BotButton("🛒 Корзина", data="cart")),
+        (BotButton("⭐ Избранное", data="favorites"), BotButton("📦 Мои заказы", data="orders")),
+        (BotButton("🤖 Ассистент", data="ai"), BotButton("📞 Связаться", data="contact")),
     )
     return "\n\n".join(lines), keyboard
 
@@ -44,16 +45,19 @@ def catalog_page(
     products: tuple[ShopProduct, ...],
     *,
     has_next: bool,
-    category: bool = False,
+    show_categories: bool = True,
 ) -> tuple[str, BotKeyboard]:
     if not products:
-        return "В этой категории пока нет товаров.", ((BotButton("← Каталог", data="catalog"),),)
+        return "В этой категории пока нет товаров.", (
+            (BotButton("← Каталог", data="catalog"),),
+            (BotButton("Категории", data="categories"),),
+        )
     rows: list[list[BotButton]] = []
     for product in products:
         label = f"{product.name} — {money(product.price)} ₽"
         rows.append([BotButton(label[:64], data=f"p:{product.ref}")])
     navigation: list[BotButton] = []
-    if category:
+    if show_categories:
         navigation.append(BotButton("Категории", data="categories"))
     if has_next:
         navigation.append(BotButton("Ещё →", data="next"))
@@ -69,19 +73,48 @@ def catalog_page(
     return f"<b>{escape(title)}</b>", tuple(tuple(row) for row in rows)
 
 
-def product_card(product: ShopProduct) -> tuple[str, BotKeyboard]:
+def product_card(
+    product: ShopProduct, *, favorite: bool = False, back: str = "catalog"
+) -> tuple[str, BotKeyboard]:
     lines = [f"<b>{escape(product.name)}</b>"]
     if product.brand:
         lines.append(escape(product.brand))
     if product.sku:
         lines.append(f"Артикул: <code>{escape(product.sku)}</code>")
+    if product.category:
+        lines.append(f"Категория: {escape(product.category)}")
     lines.append(f"Цена: <b>{money(product.price)} ₽</b>")
     lines.append("В наличии" if product.stock > 0 else "Нет в наличии")
     rows: list[list[BotButton]] = []
     if product.stock > 0:
         rows.append([BotButton("➕ В корзину", data=f"add:{product.ref}")])
-    rows.append([BotButton("← Назад", data="catalog"), BotButton("🛒 Корзина", data="cart")])
+    if favorite:
+        rows.append([BotButton("♥ В избранном", data=f"fav:-:{product.ref}")])
+    else:
+        rows.append([BotButton("♡ В избранное", data=f"fav:+:{product.ref}")])
+    rows.append([BotButton("← Назад", data=back)])
     return "\n".join(lines), tuple(tuple(row) for row in rows)
+
+
+def favorites(products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:
+    if not products:
+        return "В избранном пока пусто. Откройте товар и нажмите «♡ В избранное».", (
+            (BotButton("← Каталог", data="catalog"),),
+        )
+    rows: list[list[BotButton]] = []
+    rows.extend(
+        [
+            [
+                BotButton(
+                    f"{product.name} — {money(product.price)} ₽"[:64], data=f"p:{product.ref}"
+                ),
+                BotButton("×", data=f"fav:-:{product.ref}"),
+            ]
+            for product in products
+        ]
+    )
+    rows.append([BotButton("← Каталог", data="catalog")])
+    return "<b>Избранное</b>", tuple(tuple(row) for row in rows)
 
 
 def cart(lines: tuple[CartLine, ...], total: Decimal) -> tuple[str, BotKeyboard]:
@@ -150,7 +183,7 @@ def confirm(
 
 def ai_consent() -> tuple[str, BotKeyboard]:
     return (
-        "AI-ассистент поможет подобрать товар. Для ответа текст запроса уходит внешнему "
+        "Ассистент поможет подобрать товар. Для ответа текст запроса уходит внешнему "
         "AI-провайдеру; имя и телефон не отправляются.",
         (
             (BotButton("Согласен", data="ai:yes"),),

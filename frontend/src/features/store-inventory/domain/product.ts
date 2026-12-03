@@ -8,6 +8,7 @@ export interface StoreProduct {
   sku: string;
   name: string;
   supplierName: string;
+  category: string;
   purchasePrice: number | null;
   retailPrice: number | null;
   purchased: number;

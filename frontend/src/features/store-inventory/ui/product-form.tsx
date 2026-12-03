@@ -18,6 +18,7 @@ export interface ManualProductInput {
   name: string;
   sku: string;
   supplierName: string;
+  category: string;
   purchasePrice: number | null;
   retailPrice: number | null;
   stock: number;
@@ -36,6 +37,7 @@ export function ProductForm({
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
   const [supplierName, setSupplierName] = useState("");
+  const [category, setCategory] = useState("");
   const [purchasePrice, setPurchasePrice] = useState("");
   const [retailPrice, setRetailPrice] = useState("");
   const [stock, setStock] = useState("0");
@@ -49,6 +51,7 @@ export function ProductForm({
       name: name.trim(),
       sku: sku.trim(),
       supplierName: supplierName.trim(),
+      category: category.trim(),
       purchasePrice: purchasePrice === "" ? null : Number(purchasePrice),
       retailPrice: retailPrice === "" ? null : Number(retailPrice),
       stock: Math.max(0, Math.trunc(Number(stock) || 0)),

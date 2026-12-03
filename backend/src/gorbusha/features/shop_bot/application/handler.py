@@ -5,10 +5,12 @@ from uuid import UUID
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.shop_bot.application.context import ShopParts, Turn
+from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.flow_assistant import AssistantFlow, AssistantParts
 from gorbusha.features.shop_bot.application.flow_cart import CartFlow
 from gorbusha.features.shop_bot.application.flow_catalog import CatalogFlow
 from gorbusha.features.shop_bot.application.flow_checkout import CheckoutFlow
+from gorbusha.features.shop_bot.application.flow_favorites import FavoriteFlow
 from gorbusha.features.shop_bot.application.flow_manager import ManagerFlow
 from gorbusha.features.shop_bot.application.reply import reply, send
 from gorbusha.features.shop_bot.application.screens import (
@@ -41,7 +43,9 @@ class ShopHandler:
         self._customers = parts.customers
         self._sessions = parts.sessions
         self._orders = parts.orders
-        self._catalog = CatalogFlow(parts.catalog, parts.carts, parts.sessions)
+        self._favorites = parts.favorites or Favorites(parts.transactions)
+        self._catalog = CatalogFlow(parts.catalog, parts.carts, self._favorites, parts.sessions)
+        self._favorite = FavoriteFlow(self._favorites, parts.catalog)
         self._cart = CartFlow(parts.carts, parts.sessions)
         self._checkout = CheckoutFlow(parts.carts, parts.customers, parts.orders, parts.sessions)
         self._manager = ManagerFlow(parts.orders)
@@ -109,6 +113,7 @@ class ShopHandler:
             "orders": self._show_orders,
             "contact": self._contact,
             "ai": self._assistant.ask,
+            "favorites": self._favorite.show,
         }
         if data in exact:
             await exact[data](turn, data)
@@ -120,6 +125,8 @@ class ShopHandler:
             ("ci:", self._cart.change),
             ("m:", self._manager.manager),
             ("ai:", self._assistant.consent),
+            ("fav:+:", self._favorite.add),
+            ("fav:-:", self._favorite.remove),
         ):
             if data.startswith(prefix):
                 await method(turn, data)

@@ -28,6 +28,7 @@ export async function createManualProduct(body: {
   sku: string;
   name: string;
   supplier_name: string;
+  category: string;
   purchase_price: number | null;
   retail_price: number | null;
   stock: number;
@@ -37,7 +38,7 @@ export async function createManualProduct(body: {
 
 export async function setPurchaseSettings(
   productId: string,
-  body: { retail_price: number | null; stock_adjustment: number },
+  body: { retail_price: number | null; stock_adjustment: number; category: string },
 ): Promise<void> {
   await dataOf(
     apiClient.PUT("/v1/store/products/purchases/{product_id}", {
@@ -54,6 +55,7 @@ export async function updateProduct(
     name?: string;
     sku?: string;
     supplier_name?: string;
+    category?: string;
     purchase_price?: number | null;
     retail_price?: number | null;
     stock_adjustment?: number;

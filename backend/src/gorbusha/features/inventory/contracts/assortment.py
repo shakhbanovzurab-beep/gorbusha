@@ -17,6 +17,7 @@ class StorefrontProduct:
     sku: str
     name: str
     supplier_name: str
+    category: str
     price: Decimal
     stock: int
 
@@ -44,6 +45,10 @@ class StoreAssortment(Protocol):
 
     async def by_ref(self, home: Home, org_id: UUID, ref: str) -> StorefrontProduct | None:
         """One item of the storefront by its callback reference."""
+        ...
+
+    async def categories(self, home: Home, org_id: UUID) -> tuple[str, ...]:
+        """The categories of the storefront's sellable goods."""
         ...
 
 
