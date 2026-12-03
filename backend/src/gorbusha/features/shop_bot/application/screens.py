@@ -34,7 +34,7 @@ def main_menu(settings: SettingsFacts, account_name: str) -> tuple[str, BotKeybo
 
 def categories(categories: tuple[str, ...]) -> tuple[str, BotKeyboard]:
     rows: list[list[BotButton]] = []
-    items = categories[:40]
+    items = categories
     for index in range(0, len(items), 2):
         row = [
             BotButton(item[:60], data=f"fam:{offset}")
