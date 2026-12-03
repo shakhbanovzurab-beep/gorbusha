@@ -16,6 +16,9 @@ from gorbusha.features.shop_bot.domain.shop import (
 )
 
 BACK: Final = BotButton("← Назад", data="menu")
+# Telegram paints every inline button alike: a full-width dotted line is the only divider
+# the keyboard can carry, so system controls sit below it instead of mixing with categories.
+NAV_DIVIDER: Final = BotButton("· · · · · · · · · ·", data="noop")
 
 
 def main_menu(settings: SettingsFacts, account_name: str) -> tuple[str, BotKeyboard]:
@@ -41,6 +44,7 @@ def categories(categories: tuple[str, ...]) -> tuple[str, BotKeyboard]:
             for offset, item in enumerate(items[index : index + 2], start=index)
         ]
         rows.append(row)
+    rows.append([NAV_DIVIDER])
     rows.append([BotButton("Все товары", data="all"), BACK])
     rows.append(
         [
@@ -83,6 +87,7 @@ def catalog_page(  # noqa: PLR0913 — the screen names every switch of the cata
         navigation.append(BotButton("Ещё →", data="next"))
     if navigation:
         rows.append(navigation)
+    rows.append([NAV_DIVIDER])
     rows.append(
         [
             BotButton("Корзина", data="cart"),
