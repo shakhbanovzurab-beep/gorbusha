@@ -139,27 +139,61 @@ class CatalogFlow:
         favorite = await self._favorites.has(
             turn.home, turn.account_id, turn.customer.id, product.ref
         )
+        text, keyboard = product_card(product, favorite=favorite, back=await self._back(turn))
+        await reply(turn, text, keyboard)
+
+    async def country(self, turn: Turn, data: str) -> None:
+        try:
+            _, ref, code = data.split(":", 2)
+            code = code.strip().upper()
+        except ValueError:
+            return
+        product = await self._catalog.country_product(
+            turn.home, turn.account_id, turn.kind, ref, code
+        )
+        if product is None:
+            await notify(turn, "Предложение этой страны не найдено.")
+            return
+        favorite = await self._favorites.has(
+            turn.home, turn.account_id, turn.customer.id, product.ref
+        )
+        text, keyboard = product_card(
+            product,
+            favorite=favorite,
+            selected_country=code,
+            back=await self._back(turn),
+        )
+        await reply(turn, text, keyboard)
+
+    async def _back(self, turn: Turn) -> str:
         session = await self._sessions.get(turn.home, turn.account_id, turn.update.user.id)
         payload = {} if session is None else session.payload
-        back = "catalog"
         family = str(payload.get("family") or "")
         category = str(payload.get("category") or "")
         if family:
             families = await self._catalog.families(turn.home, turn.account_id, turn.kind)
             if family in families:
-                back = f"fam:{families.index(family)}"
-        elif category:
+                return f"fam:{families.index(family)}"
+        if category:
             categories = await self._catalog.categories(turn.home, turn.account_id, turn.kind)
             if category in categories:
-                back = f"cat:{categories.index(category)}"
-        text, keyboard = product_card(product, favorite=favorite, back=back)
-        await reply(turn, text, keyboard)
+                return f"cat:{categories.index(category)}"
+        return "catalog"
 
     async def add(self, turn: Turn, data: str) -> None:
-        product = await self._catalog.product(turn.home, turn.account_id, turn.kind, data[4:])
+        raw = data[4:]
+        ref, _, country = raw.partition(":")
+        product = await self._catalog.product(turn.home, turn.account_id, turn.kind, ref)
         if product is None:
             await notify(turn, "Товар не найден.")
             return
+        if country:
+            product = await self._catalog.country_product(
+                turn.home, turn.account_id, turn.kind, ref, country
+            )
+            if product is None:
+                await notify(turn, "Предложение этой страны не найдено.")
+                return
         await self._carts.add(turn.home, turn.account_id, turn.customer.id, product)
         favorite = await self._favorites.has(
             turn.home, turn.account_id, turn.customer.id, product.ref

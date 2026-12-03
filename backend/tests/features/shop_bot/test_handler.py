@@ -314,8 +314,13 @@ def test_a_country_flag_renders_from_its_code() -> None:
         color="Silver",
         countries=("JP", "IN"),
     )
-    text, _ = product_card(product)
+    text, keyboard = product_card(product)
     assert "Страны: 🇯🇵 JP, 🇮🇳 IN" in text
+    assert any(button.data == "co:p4:JP" for row in keyboard for button in row)
+
+    selected, selected_keyboard = product_card(product, selected_country="JP")
+    assert "Страна: 🇯🇵 JP" in selected
+    assert any(button.data == "add:p4:JP" for row in selected_keyboard for button in row)
 
 
 def test_a_product_card_temporarily_marks_the_button_added() -> None:

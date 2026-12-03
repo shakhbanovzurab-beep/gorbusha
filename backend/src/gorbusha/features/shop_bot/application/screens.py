@@ -101,8 +101,13 @@ def country_flag(code: str) -> str:
     return "".join(chr(0x1F1E6 + ord(letter) - ord("A")) for letter in value)
 
 
-def product_card(
-    product: ShopProduct, *, favorite: bool = False, added: bool = False, back: str = "catalog"
+def product_card(  # noqa: C901 — one branch per optional line of the card
+    product: ShopProduct,
+    *,
+    favorite: bool = False,
+    added: bool = False,
+    selected_country: str | None = None,
+    back: str = "catalog",
 ) -> tuple[str, BotKeyboard]:
     lines = [f"<b>{escape(product.name)}</b>"]
     if product.brand:
@@ -113,7 +118,9 @@ def product_card(
         lines.append(f"Память: {escape(product.storage)}")
     if product.color:
         lines.append(f"Цвет: {escape(product.color)}")
-    if product.countries:
+    if selected_country:
+        lines.append(f"Страна: {country_flag(selected_country)} {escape(selected_country)}")
+    elif product.countries:
         flags = ", ".join(f"{country_flag(code)} {escape(code)}" for code in product.countries)
         lines.append(f"Страны: {flags}")
     elif product.country:
@@ -124,12 +131,26 @@ def product_card(
     lines.append("В наличии" if product.stock > 0 else "Нет в наличии")
     rows: list[list[BotButton]] = []
     if product.stock > 0:
+        suffix = f":{selected_country}" if selected_country else ""
         rows.append(
             [
                 BotButton(
                     "Добавлено" if added else "В корзину",
-                    data="noop" if added else f"add:{product.ref}",
+                    data="noop" if added else f"add:{product.ref}{suffix}",
                 )
+            ]
+        )
+    if len(product.countries) > 1:
+        rows.extend(
+            [
+                [
+                    BotButton(
+                        f"{country_flag(code)} {escape(code)}",
+                        data=f"co:{product.ref}:{code}",
+                    )
+                    for code in product.countries[index : index + 3]
+                ]
+                for index in range(0, len(product.countries), 3)
             ]
         )
     if favorite:

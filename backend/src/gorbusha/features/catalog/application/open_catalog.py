@@ -24,6 +24,7 @@ from gorbusha.features.catalog.application.importer import recompute_listings
 from gorbusha.features.catalog.application.market_query import MARKET, MARKET_OFFER
 from gorbusha.features.catalog.contracts.events import StockChanged
 from gorbusha.features.catalog.contracts.open import (
+    OpenCountryOffer,
     OpenPrice,
     OpenProduct,
     OpenProductFilter,
@@ -193,6 +194,40 @@ class OpenCatalogService:
             OpenPrice(row.sku, row.price, row.supplier_id, row.uploaded_at) for row in rows
         )
         return items, _encode_price(rows[-1].offer_id) if extra and rows else None
+
+    async def offer(
+        self, home: Home, supplier_id: UUID, product_id: UUID, country: str
+    ) -> OpenCountryOffer | None:
+        """The supplier's best offer of one product from one country."""
+        code = country.strip().upper()
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=supplier_id), read_only=True
+        ) as session:
+            row = (
+                await session.execute(
+                    select(
+                        ProductOffer.price,
+                        ProductOffer.currency,
+                        ProductOffer.stock,
+                        ProductOffer.sku,
+                    )
+                    .where(
+                        ProductOffer.org_id == supplier_id,
+                        ProductOffer.product_id == product_id,
+                        ProductOffer.place_kind == "country",
+                        ProductOffer.place_code == code,
+                    )
+                    .order_by(
+                        (ProductOffer.stock > 0).desc(),
+                        ProductOffer.price,
+                        ProductOffer.id,
+                    )
+                    .limit(1)
+                )
+            ).one_or_none()
+        if row is None:
+            return None
+        return OpenCountryOffer(code, row.price, row.currency, row.stock, row.sku)
 
     async def suppliers(
         self, home: Home, *, limit: int = 50, cursor: str | None = None

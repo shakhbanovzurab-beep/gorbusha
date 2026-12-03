@@ -49,6 +49,17 @@ class OpenProductPage:
 
 
 @dataclass(frozen=True, slots=True)
+class OpenCountryOffer:
+    """One country's best offer of a product."""
+
+    country: str
+    price: Decimal
+    currency: str
+    stock: int | None
+    sku: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class OpenStock:
     sku: str | None
     stock: int | None
@@ -122,6 +133,12 @@ class OpenCatalog(Protocol):
         self, home: Home, supplier_id: UUID, skus: tuple[str, ...]
     ) -> Mapping[str, OpenSku]:
         """The supplier's listings by SKU, for an open order's lines."""
+        ...
+
+    async def offer(
+        self, home: Home, supplier_id: UUID, product_id: UUID, country: str
+    ) -> OpenCountryOffer | None:
+        """The supplier's best offer of one product from one country."""
         ...
 
     async def sku_of(self, session: AsyncSession, org_id: UUID, product_id: UUID) -> str | None:

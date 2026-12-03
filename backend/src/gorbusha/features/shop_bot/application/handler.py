@@ -126,6 +126,7 @@ class ShopHandler:
             ("cat:", self._catalog.category),
             ("fam:", self._catalog.family),
             ("sort:", self._catalog.sort),
+            ("co:", self._catalog.country),
             ("p:", self._catalog.product),
             ("add:", self._catalog.add),
             ("ci:", self._cart.change),

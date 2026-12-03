@@ -1,6 +1,6 @@
 """The showcase's catalogue: a supplier's listings or a store's own assortment."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from uuid import UUID
 
@@ -199,6 +199,33 @@ class ShopCatalog:
         if item is None:
             return None
         return _storefront(item)
+
+    async def country_product(
+        self,
+        home: Home,
+        account_id: UUID,
+        kind: AccountKind,
+        ref: str,
+        country: str,
+    ) -> ShopProduct | None:
+        """The same product from the chosen country, at that offer's price."""
+        product = await self.product(home, account_id, kind, ref)
+        if product is None or kind is not AccountKind.SUPPLIER:
+            return product
+        try:
+            product_id = UUID(ref)
+        except ValueError:
+            return None
+        offer = await self._ports.get(OPEN_CATALOG).offer(home, account_id, product_id, country)
+        if offer is None:
+            return None
+        return replace(
+            product,
+            price=offer.price,
+            currency=offer.currency,
+            stock=offer.stock or 0,
+            country=offer.country,
+        )
 
     async def categories(self, home: Home, account_id: UUID, kind: AccountKind) -> tuple[str, ...]:
         if kind is not AccountKind.SUPPLIER:

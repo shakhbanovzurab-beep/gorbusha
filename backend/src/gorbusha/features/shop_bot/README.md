@@ -20,8 +20,9 @@ commands keep working.
   to a small AI batch; its cache keeps the catalogue fast. The bot writes no emoji.
 - Adding a good changes the card's own «В корзину» button to «Добавлено» for half a
   second, then returns it; no separate notification is sent.
-- A card names the model line, storage and colour; the offer's country is shown as its
-  flag and code (`Страна: 🇰🇿 KZ`) when the price list carries one.
+- A card names the model line, storage and colour; the offer's countries are shown as
+  flags and codes (`Страны: 🇯🇵 JP, 🇮🇳 IN`). Country buttons open the chosen country's
+  best in-stock offer, and «В корзину» then takes that country's price and stock.
 - A buyer keeps goods in **favorites**: the card toggles «В избранное» / «В избранном»,
   the list opens from the menu, and a favorite opens as the same card, where it can go to
   the basket. The row is a snapshot (ref, SKU, name, price, currency), so a vanished good
