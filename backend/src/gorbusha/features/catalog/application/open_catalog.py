@@ -112,12 +112,19 @@ class OpenCatalogService:
                     .limit(size + 1)
                 )
             ).all()
-            countries = await _countries(
+            countries, best = await _countries(
                 session, org_id, [row.catalog_product_id for row in rows[:size]]
             )
         extra = len(rows) > size
         rows = rows[:size]
-        items = tuple(_product(row, countries.get(row.catalog_product_id, ())) for row in rows)
+        items = tuple(
+            _product(
+                row,
+                countries.get(row.catalog_product_id, ()),
+                best.get(row.catalog_product_id) if kind == "supplier" else None,
+            )
+            for row in rows
+        )
         next_cursor = _encode(rows[-1].name, rows[-1].listing_id) if extra and rows else None
         return OpenProductPage(items, next_cursor)
 
@@ -440,45 +447,66 @@ def _conditions(ranked: Subquery, filters: OpenProductFilter) -> list[Any]:
 
 async def _countries(
     session: AsyncSession, org_id: UUID, product_ids: list[UUID]
-) -> dict[UUID, tuple[str, ...]]:
-    """Every country a supplier offers this product from, best price first."""
+) -> tuple[
+    dict[UUID, tuple[str, ...]],
+    dict[UUID, tuple[str, Decimal, str, int | None, str | None]],
+]:
+    """Every country of these products and the best in-stock offer of each product."""
     wanted = list(dict.fromkeys(product_ids))
     if not wanted:
-        return {}
+        return {}, {}
     rows = await session.execute(
-        select(ProductOffer.product_id, ProductOffer.place_code)
+        select(
+            ProductOffer.product_id,
+            ProductOffer.place_code,
+            ProductOffer.price,
+            ProductOffer.currency,
+            ProductOffer.stock,
+            ProductOffer.sku,
+        )
         .where(
             ProductOffer.org_id == org_id,
             ProductOffer.product_id.in_(wanted),
             ProductOffer.place_kind == "country",
             ProductOffer.place_code.is_not(None),
         )
-        .order_by(ProductOffer.price, ProductOffer.id)
+        .order_by(
+            ProductOffer.product_id,
+            (ProductOffer.stock > 0).desc(),
+            ProductOffer.price,
+            ProductOffer.id,
+        )
     )
-    found: dict[UUID, list[str]] = {}
-    for product_id, code in rows:
+    codes: dict[UUID, list[str]] = {}
+    best: dict[UUID, tuple[str, Decimal, str, int | None, str | None]] = {}
+    for product_id, code, price, currency, stock, sku in rows:
         if code is None:
             continue
-        values = found.setdefault(product_id, [])
+        values = codes.setdefault(product_id, [])
         if code not in values:
             values.append(code)
-    return {key: tuple(values) for key, values in found.items()}
+        best.setdefault(product_id, (code, price, currency, stock, sku))
+    return {key: tuple(values) for key, values in codes.items()}, best
 
 
-def _product(row: Row[tuple[object, ...]], countries: tuple[str, ...] = ()) -> OpenProduct:
+def _product(
+    row: Row[tuple[object, ...]],
+    countries: tuple[str, ...] = (),
+    best: tuple[str, Decimal, str, int | None, str | None] | None = None,
+) -> OpenProduct:
     return OpenProduct(
         product_id=row.catalog_product_id,
-        sku=row.sku,
+        sku=row.sku if best is None or best[4] is None else best[4],
         name=row.name,
         brand=row.brand,
-        price=row.sale_price,
-        currency=row.currency,
-        stock=row.stock,
+        price=row.sale_price if best is None else best[1],
+        currency=row.currency if best is None else best[2],
+        stock=row.stock if best is None or best[3] is None else best[3],
         supplier_id=row.supplier_id,
         supplier_name=row.supplier_name,
         updated_at=row.updated_at,
         category=row.category or "",
-        country=row.country or "",
+        country=(row.country or "") if best is None else best[0],
         countries=countries,
     )
 

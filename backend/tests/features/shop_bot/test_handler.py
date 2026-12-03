@@ -2,15 +2,17 @@
 
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
-from typing import cast
+from typing import Any, cast
 
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.port import AiProviders
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.catalog.application.open_catalog import _product
 from gorbusha.features.inventory.contracts.assortment import (
     STORE_ASSORTMENT,
     StorefrontPage,
@@ -323,6 +325,32 @@ def test_a_country_flag_renders_from_its_code() -> None:
     assert "Страна: 🇯🇵 JP" in selected
     assert [button.data for button in selected_keyboard[0]] == ["co:p4:JP", "co:p4:IN"]
     assert selected_keyboard[1][0].data == "add:p4:JP"
+
+    row = SimpleNamespace(
+        catalog_product_id="p5",
+        sku="BASE",
+        name="iPhone 18 Pro 256Gb Silver",
+        brand="Apple",
+        sale_price=Decimal("101800"),
+        currency="RUB",
+        stock=769,
+        supplier_id="s1",
+        supplier_name="ТехноМир",
+        updated_at=datetime.now(UTC),
+        category="phones",
+        country=None,
+    )
+    priced = _product(
+        cast("Any", row),  # a row-shaped double, not a database row
+        ("JP", "AE"),
+        ("JP", Decimal("102510"), "RUB", 53, "JP-SKU"),
+    )
+    assert (priced.price, priced.stock, priced.country, priced.sku) == (
+        Decimal("102510"),
+        53,
+        "JP",
+        "JP-SKU",
+    )
 
 
 def test_a_product_card_temporarily_marks_the_button_added() -> None:
