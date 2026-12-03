@@ -79,7 +79,7 @@ class OpenCatalogService:
                     sa.select(ProductOffer.place_code)
                     .where(
                         ProductOffer.org_id == MARKET.c.supplier_id,
-                        ProductOffer.product_id == MARKET.c.product_id,
+                        ProductOffer.product_id == MARKET.c.catalog_product_id,
                         ProductOffer.place_kind == "country",
                         ProductOffer.place_code.is_not(None),
                     )
