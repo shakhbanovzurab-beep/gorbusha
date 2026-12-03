@@ -1,9 +1,12 @@
 """Catalogue navigation of the showcase."""
 
+import asyncio
+
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import (
     CatalogQuery,
     ShopCatalog,
+    ShopProduct,
     category_label,
 )
 from gorbusha.features.shop_bot.application.context import Turn
@@ -17,8 +20,12 @@ from gorbusha.features.shop_bot.application.screens import (
     categories as categories_screen,
 )
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
+from gorbusha.features.shop_bot.contracts.bot import BotSender, BotTarget
 
 PAGE = 8
+ADDED_SECONDS = 0.5
+# Задачи возврата кнопки держим до конца, иначе сборщик может отменить их на полпути.
+_TASKS: set[asyncio.Task[None]] = set()
 
 
 class CatalogFlow:
@@ -79,9 +86,39 @@ class CatalogFlow:
 
     async def add(self, turn: Turn, data: str) -> None:
         product = await self._catalog.product(turn.home, turn.account_id, turn.kind, data[4:])
-        if product is not None:
-            await self._carts.add(turn.home, turn.account_id, turn.customer.id, product)
-        await notify(turn, "Добавлено в корзину.")
+        if product is None:
+            await notify(turn, "Товар не найден.")
+            return
+        await self._carts.add(turn.home, turn.account_id, turn.customer.id, product)
+        favorite = await self._favorites.has(
+            turn.home, turn.account_id, turn.customer.id, product.ref
+        )
+        text, keyboard = product_card(product, favorite=favorite, added=True)
+        if turn.update.message_id is not None:
+            target = BotTarget(turn.home, turn.account_id, turn.update.chat_id)
+            await turn.sender.edit(target, turn.update.message_id, text, keyboard)
+            task = asyncio.create_task(
+                self._restore_added(
+                    turn.sender, target, turn.update.message_id, product, favorite=favorite
+                )
+            )
+            _TASKS.add(task)
+            task.add_done_callback(_TASKS.discard)
+            return
+        await reply(turn, text, keyboard)
+
+    async def _restore_added(
+        self,
+        sender: BotSender,
+        target: BotTarget,
+        message_id: int,
+        product: ShopProduct,
+        *,
+        favorite: bool,
+    ) -> None:
+        await asyncio.sleep(ADDED_SECONDS)
+        text, keyboard = product_card(product, favorite=favorite)
+        await sender.edit(target, message_id, text, keyboard)
 
     async def search(self, turn: Turn, query: str) -> None:
         page = await self._catalog.search(turn.home, turn.account_id, turn.kind, query, limit=PAGE)

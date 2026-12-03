@@ -18,13 +18,13 @@ from gorbusha.features.inventory.contracts.assortment import (
 )
 from gorbusha.features.shop_bot.application.assistant import ShopAssistant
 from gorbusha.features.shop_bot.application.carts import Carts
-from gorbusha.features.shop_bot.application.catalog import ShopCatalog
+from gorbusha.features.shop_bot.application.catalog import ShopCatalog, ShopProduct
 from gorbusha.features.shop_bot.application.context import ShopParts
 from gorbusha.features.shop_bot.application.customers import ShopCustomers
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.handler import ShopHandler
 from gorbusha.features.shop_bot.application.orders import ShopOrders
-from gorbusha.features.shop_bot.application.screens import ai_answer
+from gorbusha.features.shop_bot.application.screens import ai_answer, product_card
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.application.settings import SettingsPatch, ShopSettingsService
 from gorbusha.features.shop_bot.contracts.bot import (
@@ -44,6 +44,7 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 PRODUCT = StorefrontProduct("p1", "A-1", "Phone", "", "phones", Decimal("1000"), 5)
+SHOP_PRODUCT = ShopProduct("p1", "Phone", "A-1", "", "phones", Decimal("1000"), 5, "RUB")
 
 
 @dataclass(frozen=True, slots=True)
@@ -262,8 +263,18 @@ async def _store(homes: DatabaseAccess) -> tuple[uuid.UUID, int]:
     return store, 999_000_001
 
 
+def test_a_product_card_temporarily_marks_the_button_added() -> None:
+    _, keyboard = product_card(SHOP_PRODUCT, added=True)
+
+    assert [button.text for row in keyboard for button in row] == [
+        "Добавлено",
+        "В избранное",
+        "← Назад",
+    ]
+
+
 def test_the_assistant_answer_renders_markdown_as_telegram_html() -> None:
-    text, _ = ai_answer("**MacBook Air** — 100 000 ₽", ())
+    text, _ = ai_answer("**MacBook Air** — 100 000 ₽ 🔥", ())
 
     assert text == "<b>MacBook Air</b> — 100 000 ₽"
     assert "**" not in text

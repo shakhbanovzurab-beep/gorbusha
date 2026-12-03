@@ -13,7 +13,12 @@ commands keep working.
 - A buyer browses categories, searches in several words with an optional `до`/`от` price
   range, opens a card, adds goods to a basket, enters a name, phone and address and submits
   a request. No online payment.
-- A buyer keeps goods in **favorites**: the card toggles «♡ В избранное» / «♥ В избранном»,
+- The buyer's menu is six plain-text buttons in three rows: «Каталог», «Поиск» /
+  «Избранное», «Корзина» / «Мои заказы», «Связаться». «Каталог» opens the Russian
+  category list. The bot writes no emoji.
+- Adding a good changes the card's own «В корзину» button to «Добавлено» for half a
+  second, then returns it; no separate notification is sent.
+- A buyer keeps goods in **favorites**: the card toggles «В избранное» / «В избранном»,
   the list opens from the menu, and a favorite opens as the same card, where it can go to
   the basket. The row is a snapshot (ref, SKU, name, price, currency), so a vanished good
   still shows and can be removed.

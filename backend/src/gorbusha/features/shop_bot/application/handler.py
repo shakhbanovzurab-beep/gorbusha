@@ -117,6 +117,7 @@ class ShopHandler:
             "contact": self._contact,
             "ai": self._assistant.ask,
             "favorites": self._favorite.show,
+            "noop": self._noop,
         }
         if data in exact:
             await exact[data](turn, data)
@@ -139,6 +140,9 @@ class ShopHandler:
         del data
         text, keyboard = main_menu(turn.settings, turn.account.name)
         await reply(turn, text, keyboard)
+
+    async def _noop(self, turn: Turn, data: str) -> None:
+        del turn, data
 
     async def _ask_search(self, turn: Turn, data: str) -> None:
         del data

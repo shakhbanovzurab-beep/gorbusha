@@ -73,8 +73,8 @@ def catalog_page(
         rows.append(navigation)
     rows.append(
         [
-            BotButton("🛒 Корзина", data="cart"),
-            BotButton("🔎 Поиск", data="search"),
+            BotButton("Корзина", data="cart"),
+            BotButton("Поиск", data="search"),
             BACK,
         ]
     )
@@ -82,7 +82,7 @@ def catalog_page(
 
 
 def product_card(
-    product: ShopProduct, *, favorite: bool = False, back: str = "catalog"
+    product: ShopProduct, *, favorite: bool = False, added: bool = False, back: str = "catalog"
 ) -> tuple[str, BotKeyboard]:
     lines = [f"<b>{escape(product.name)}</b>"]
     if product.brand:
@@ -95,18 +95,25 @@ def product_card(
     lines.append("В наличии" if product.stock > 0 else "Нет в наличии")
     rows: list[list[BotButton]] = []
     if product.stock > 0:
-        rows.append([BotButton("➕ В корзину", data=f"add:{product.ref}")])
+        rows.append(
+            [
+                BotButton(
+                    "Добавлено" if added else "В корзину",
+                    data="noop" if added else f"add:{product.ref}",
+                )
+            ]
+        )
     if favorite:
-        rows.append([BotButton("♥ В избранном", data=f"fav:-:{product.ref}")])
+        rows.append([BotButton("В избранном", data=f"fav:-:{product.ref}")])
     else:
-        rows.append([BotButton("♡ В избранное", data=f"fav:+:{product.ref}")])
+        rows.append([BotButton("В избранное", data=f"fav:+:{product.ref}")])
     rows.append([BotButton("← Назад", data=back)])
     return "\n".join(lines), tuple(tuple(row) for row in rows)
 
 
 def favorites(products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:
     if not products:
-        return "В избранном пока пусто. Откройте товар и нажмите «♡ В избранное».", (
+        return "В избранном пока пусто. Откройте товар и нажмите «В избранное».", (
             (BotButton("← Каталог", data="catalog"),),
         )
     rows: list[list[BotButton]] = []
@@ -129,7 +136,7 @@ def cart(
     lines: tuple[CartLine, ...], total: Decimal, *, min_order: int = 0
 ) -> tuple[str, BotKeyboard]:
     if not lines:
-        return "Корзина пуста.", ((BotButton("🛍 Каталог", data="catalog"), BACK),)
+        return "Корзина пуста.", ((BotButton("Каталог", data="catalog"), BACK),)
     text = ["<b>Корзина</b>", ""]
     rows: list[list[BotButton]] = []
     for line in lines:
@@ -149,8 +156,8 @@ def cart(
         text.append(f"Минимальная сумма заказа: <b>{money(Decimal(min_order))} ₽</b>")
         if total < min_order:
             text.append(f"До минимума: {money(Decimal(min_order) - total)} ₽")
-    rows.append([BotButton("✅ Оформить", data="checkout")])
-    rows.append([BotButton("🗑 Очистить", data="clearcart"), BACK])
+    rows.append([BotButton("Оформить", data="checkout")])
+    rows.append([BotButton("Очистить", data="clearcart"), BACK])
     return "\n".join(text), tuple(tuple(row) for row in rows)
 
 
@@ -187,7 +194,7 @@ def confirm(
     )
     text.extend(["", f"Итого: <b>{money(total)} ₽</b>"])
     return "\n".join(text), (
-        (BotButton("✅ Подтвердить", data="place"),),
+        (BotButton("Подтвердить", data="place"),),
         (BotButton("Отмена", data="cancel"),),
     )
 
@@ -207,15 +214,16 @@ _BOLD = re.compile(r"\*\*(.+?)\*\*", re.DOTALL)
 _ITALIC = re.compile(r"(?<!\*)\*([^*\n]+)\*(?!\*)")
 _CODE = re.compile(r"`([^`\n]+)`")
 _LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
+_EMOJI = re.compile("[\U0001f000-\U0001faff\u2600-\u27bf\u2b00-\u2bff\ufe0f]")
 
 
 def telegram_text(value: str) -> str:
-    """Telegram HTML from a model's text: escape it, then render simple Markdown."""
-    text = escape(value)
+    """Telegram HTML from a model's text: no emoji, escape it, then render simple Markdown."""
+    text = escape(_EMOJI.sub("", value))
     text = _LINK.sub(lambda match: f'<a href="{match.group(2)}">{match.group(1)}</a>', text)
     text = _BOLD.sub(r"<b>\1</b>", text)
     text = _ITALIC.sub(r"<i>\1</i>", text)
-    return _CODE.sub(r"<code>\1</code>", text)
+    return _CODE.sub(r"<code>\1</code>", text).strip()
 
 
 def ai_answer(answer: str, products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:
@@ -223,7 +231,7 @@ def ai_answer(answer: str, products: tuple[ShopProduct, ...]) -> tuple[str, BotK
         [BotButton(f"{item.name} — {money(item.price)} ₽"[:64], data=f"p:{item.ref}")]
         for item in products[:5]
     ]
-    rows.append([BotButton("🛒 Корзина", data="cart"), BACK])
+    rows.append([BotButton("Корзина", data="cart"), BACK])
     return telegram_text(answer), tuple(tuple(row) for row in rows)
 
 
@@ -278,16 +286,16 @@ def manager_card(order: OrderFacts) -> tuple[str, BotKeyboard]:
 
 def _manager_buttons(order: OrderFacts) -> BotKeyboard:
     actions = {
-        "new": ("✅ Подтвердить", "confirmed"),
-        "confirmed": ("📦 Собрано", "packed"),
-        "packed": ("🚚 Отправлено", "shipped"),
-        "shipped": ("✅ Завершено", "done"),
+        "new": ("Подтвердить", "confirmed"),
+        "confirmed": ("Собрано", "packed"),
+        "packed": ("Отправлено", "shipped"),
+        "shipped": ("Завершено", "done"),
     }
     action = actions.get(order.status)
     if action is None:
         return ()
     row = [BotButton(action[0], data=f"m:{order.id}:{action[1]}")]
-    row.append(BotButton("❌ Отменить", data=f"m:{order.id}:cancelled"))
+    row.append(BotButton("Отменить", data=f"m:{order.id}:cancelled"))
     return (tuple(row),)
 
 
