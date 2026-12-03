@@ -21,6 +21,7 @@ from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog, ShopProduct
 from gorbusha.features.shop_bot.application.context import ShopParts
 from gorbusha.features.shop_bot.application.customers import ShopCustomers
+from gorbusha.features.shop_bot.application.families import details_of, family_of
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.handler import ShopHandler
 from gorbusha.features.shop_bot.application.orders import ShopOrders
@@ -163,7 +164,9 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     assert any("Напишите, что ищете" in text for _, text in sender.sent)
     await _handle(handler, sender, store, Step(555, buyer, 12, callback="categories", message_id=1))
     assert any("Каталог" in text for _, text in sender.edited)
-    assert any("Смартфоны" in button.text for row in sender.keyboards[-1] for button in row)
+    assert any("Другое" in button.text for row in sender.keyboards[-1] for button in row)
+    await _handle(handler, sender, store, Step(555, buyer, 16, callback="fam:0", message_id=1))
+    assert any("Другое" in text for _, text in sender.edited)
     await _handle(handler, sender, store, Step(555, buyer, 13, callback="fav:+:p1", message_id=1))
     assert any("В избранном" in button.text for row in sender.keyboards[-1] for button in row)
     await _handle(handler, sender, store, Step(555, buyer, 14, callback="favorites", message_id=1))
@@ -261,6 +264,18 @@ async def _store(homes: DatabaseAccess) -> tuple[uuid.UUID, int]:
             )
         )
     return store, 999_000_001
+
+
+def test_the_classifier_names_the_model_line_and_its_details() -> None:
+    product = ShopProduct(
+        "p2", "iPhone 16 Pro 256Gb Desert", "A-2", "Apple", "phones", Decimal("1000"), 5, "RUB"
+    )
+
+    assert family_of(product) == "iPhone 16 Pro"
+    details = details_of(product)
+    assert details.model == "iPhone 16 Pro"
+    assert details.storage == "256 Гб"
+    assert details.color == "Desert"
 
 
 def test_a_product_card_temporarily_marks_the_button_added() -> None:

@@ -12,7 +12,12 @@ from gorbusha.features.catalog.contracts.open import (
     OpenProduct,
     OpenProductFilter,
 )
-from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
+from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT, StorefrontProduct
+from gorbusha.features.shop_bot.application.families import (
+    FamilyClassifier,
+    details_from,
+    family_of,
+)
 from gorbusha.features.workspaces.contracts import AccountKind
 
 CATEGORY_LABELS = {
@@ -45,6 +50,10 @@ class ShopProduct:
     price: Decimal
     stock: int
     currency: str
+    model: str = ""
+    storage: str = ""
+    color: str = ""
+    country: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,8 +74,9 @@ class CatalogQuery:
 class ShopCatalog:
     """Reads only what a buyer may see; purchase price and markup stay behind."""
 
-    def __init__(self, ports: PortDirectory) -> None:
+    def __init__(self, ports: PortDirectory, classifier: FamilyClassifier | None = None) -> None:
         self._ports = ports
+        self._classifier = classifier
 
     async def page(self, home: Home, account_id: UUID, request: CatalogQuery) -> ShopPage:
         if request.kind is AccountKind.SUPPLIER:
@@ -94,19 +104,7 @@ class ShopCatalog:
             limit=request.limit,
         )
         return ShopPage(
-            tuple(
-                ShopProduct(
-                    ref=item.ref,
-                    name=item.name,
-                    sku=item.sku,
-                    brand=item.supplier_name,
-                    category=item.category,
-                    price=item.price,
-                    stock=item.stock,
-                    currency="RUB",
-                )
-                for item in store_page.items
-            ),
+            tuple(_storefront(item) for item in store_page.items),
             store_page.next_cursor,
         )
 
@@ -137,6 +135,45 @@ class ShopCatalog:
                     return ShopPage(tuple(found.values()), None)
         return ShopPage(tuple(found.values()), None) if found else page
 
+    async def families(self, home: Home, account_id: UUID, kind: AccountKind) -> tuple[str, ...]:
+        """The model lines of the visible catalogue, in a stable Russian order."""
+        items = await self._all(home, account_id, kind)
+        families = await self._family_map(items)
+        return tuple(sorted(set(families.values()), key=str.casefold))
+
+    async def family_page(
+        self,
+        home: Home,
+        account_id: UUID,
+        kind: AccountKind,
+        family: str,
+        *,
+        limit: int = 50,
+    ) -> ShopPage:
+        """Every visible variant of one model line."""
+        items = await self._all(home, account_id, kind)
+        families = await self._family_map(items)
+        selected = tuple(item for index, item in enumerate(items) if families[index] == family)
+        return ShopPage(selected[:limit], None)
+
+    async def _family_map(self, items: tuple[ShopProduct, ...]) -> dict[int, str]:
+        if self._classifier is not None:
+            return await self._classifier.families(items)
+        return {index: family_of(item) for index, item in enumerate(items)}
+
+    async def _all(
+        self, home: Home, account_id: UUID, kind: AccountKind
+    ) -> tuple[ShopProduct, ...]:
+        """All visible goods, pages joined; only the catalogue's own limits bound the walk."""
+        found: list[ShopProduct] = []
+        cursor: str | None = None
+        while True:
+            page = await self.page(home, account_id, CatalogQuery(kind, None, "", cursor, 200))
+            found.extend(page.items)
+            cursor = page.next_cursor
+            if cursor is None:
+                return tuple(found)
+
     async def product(
         self, home: Home, account_id: UUID, kind: AccountKind, ref: str
     ) -> ShopProduct | None:
@@ -155,16 +192,7 @@ class ShopCatalog:
         item = await self._ports.get(STORE_ASSORTMENT).by_ref(home, account_id, ref)
         if item is None:
             return None
-        return ShopProduct(
-            ref=item.ref,
-            name=item.name,
-            sku=item.sku,
-            brand=item.supplier_name,
-            category=item.category,
-            price=item.price,
-            stock=item.stock,
-            currency="RUB",
-        )
+        return _storefront(item)
 
     async def categories(self, home: Home, account_id: UUID, kind: AccountKind) -> tuple[str, ...]:
         if kind is not AccountKind.SUPPLIER:
@@ -186,7 +214,25 @@ class ShopCatalog:
                 return 0
 
 
+def _storefront(item: StorefrontProduct) -> ShopProduct:
+    details = details_from(item.name, item.supplier_name)
+    return ShopProduct(
+        ref=item.ref,
+        name=item.name,
+        sku=item.sku,
+        brand=item.supplier_name,
+        category=item.category,
+        price=item.price,
+        stock=item.stock,
+        currency="RUB",
+        model=details.model,
+        storage=details.storage,
+        color=details.color,
+    )
+
+
 def _supplier(item: OpenProduct) -> ShopProduct:
+    details = details_from(item.name, item.brand)
     return ShopProduct(
         ref=str(item.product_id),
         name=item.name,
@@ -196,4 +242,7 @@ def _supplier(item: OpenProduct) -> ShopProduct:
         price=item.price,
         stock=item.stock or 0,
         currency=item.currency,
+        model=details.model,
+        storage=details.storage,
+        color=details.color,
     )

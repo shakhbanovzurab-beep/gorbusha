@@ -46,8 +46,36 @@ class CatalogFlow:
 
     async def categories(self, turn: Turn, data: str) -> None:
         del data
-        items = await self._catalog.categories(turn.home, turn.account_id, turn.kind)
+        items = await self._catalog.families(turn.home, turn.account_id, turn.kind)
         text, keyboard = categories_screen(items)
+        await reply(turn, text, keyboard)
+
+    async def family(self, turn: Turn, data: str) -> None:
+        try:
+            index = int(data[4:])
+        except ValueError:
+            index = -1
+        items = await self._catalog.families(turn.home, turn.account_id, turn.kind)
+        chosen = items[index] if 0 <= index < len(items) else None
+        if chosen is None:
+            await self.categories(turn, "")
+            return
+        page = await self._catalog.family_page(
+            turn.home, turn.account_id, turn.kind, chosen, limit=50
+        )
+        await self._sessions.set(
+            turn.home,
+            turn.account_id,
+            turn.update.user.id,
+            "browse",
+            {"family": chosen, "category": "", "cursor": ""},
+        )
+        text, keyboard = catalog_page(
+            chosen,
+            page.items,
+            has_next=False,
+            empty="В этой категории пока нет товаров.",
+        )
         await reply(turn, text, keyboard)
 
     async def all(self, turn: Turn, data: str) -> None:

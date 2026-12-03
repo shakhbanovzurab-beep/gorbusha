@@ -14,8 +14,10 @@ commands keep working.
   range, opens a card, adds goods to a basket, enters a name, phone and address and submits
   a request. No online payment.
 - The buyer's menu is six plain-text buttons in three rows: «Каталог», «Поиск» /
-  «Избранное», «Корзина» / «Мои заказы», «Связаться». «Каталог» opens the Russian
-  category list. The bot writes no emoji.
+  «Избранное», «Корзина» / «Мои заказы», «Связаться». «Каталог» opens model lines in two
+  wide columns: «iPhone 16», «iPhone 17 Pro», «MacBook Air 13», «Samsung» and so on. The
+  family classifier reads the name and brand, normalizes known lines and leaves the rest
+  to a small AI batch; its cache keeps the catalogue fast. The bot writes no emoji.
 - Adding a good changes the card's own «В корзину» button to «Добавлено» for half a
   second, then returns it; no separate notification is sent.
 - A buyer keeps goods in **favorites**: the card toggles «В избранное» / «В избранном»,

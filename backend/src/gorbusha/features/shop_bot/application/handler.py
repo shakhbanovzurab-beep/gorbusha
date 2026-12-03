@@ -124,6 +124,7 @@ class ShopHandler:
             return
         for prefix, method in (
             ("cat:", self._catalog.category),
+            ("fam:", self._catalog.family),
             ("p:", self._catalog.product),
             ("add:", self._catalog.add),
             ("ci:", self._cart.change),

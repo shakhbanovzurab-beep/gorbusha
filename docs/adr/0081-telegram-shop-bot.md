@@ -55,8 +55,11 @@
   staging route is `deepseek/deepseek-v4.1-flash-1017` through `SHOP_BOT_AI_MODEL`; the
   fallback stays optional, and smart search still needs no model.
 - The buyer's menu is six buttons in three rows: «Каталог», «Поиск» / «Избранное»,
-  «Корзина» / «Мои заказы», «Связаться». «Каталог» opens the Russian category list; no
-  separate «Категории» button remains.
+  «Корзина» / «Мои заказы», «Связаться». «Каталог» opens the model lines in two wide
+  columns — «iPhone 16», «iPhone 17 Pro», «MacBook Air 13», «Samsung», «Huawei/Honor» —
+  with no separate «Категории» button. Known Apple lines are normalized by rule; the
+  remaining names go to a cached model batch. A card names the model line, storage and
+  colour beside the price.
 - **«Поиск» is the hybrid engine**: lexical matching by every word, then by each word,
   with Russian brand aliases and the model over the widened candidate list. The model's
   answer is plain text with `**bold**`, rendered by the bot into Telegram HTML, so the

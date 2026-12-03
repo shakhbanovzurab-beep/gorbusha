@@ -13,6 +13,7 @@ from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import ShopParts
 from gorbusha.features.shop_bot.application.customers import ShopCustomers
+from gorbusha.features.shop_bot.application.families import FamilyClassifier
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.handler import ShopHandler
 from gorbusha.features.shop_bot.application.orders import ShopOrders
@@ -35,6 +36,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The showcase over the connected bot, the catalogue and the basket store."""
     settings = ShopSettingsService(services.transactions)
     showcase = services.settings.features.get(ShopBotSettings)
+    classifier = FamilyClassifier(services.ai, showcase.route())
     customers = ShopCustomers(services.transactions)
     carts = Carts(services.transactions)
     favorites = Favorites(services.transactions)
@@ -45,7 +47,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             services.transactions,
             services.ports,
             settings,
-            ShopCatalog(services.ports),
+            ShopCatalog(services.ports, classifier),
             customers,
             carts,
             orders,

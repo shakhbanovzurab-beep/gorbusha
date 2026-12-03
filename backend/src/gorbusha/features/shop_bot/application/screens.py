@@ -5,7 +5,7 @@ from decimal import Decimal
 from html import escape
 from typing import Final
 
-from gorbusha.features.shop_bot.application.catalog import ShopProduct, category_label
+from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.orders import OrderFacts
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
 from gorbusha.features.shop_bot.contracts.bot import BotButton, BotKeyboard
@@ -33,10 +33,14 @@ def main_menu(settings: SettingsFacts, account_name: str) -> tuple[str, BotKeybo
 
 
 def categories(categories: tuple[str, ...]) -> tuple[str, BotKeyboard]:
-    rows = [
-        [BotButton(category_label(item)[:60], data=f"cat:{index}")]
-        for index, item in enumerate(categories[:20])
-    ]
+    rows: list[list[BotButton]] = []
+    items = categories[:40]
+    for index in range(0, len(items), 2):
+        row = [
+            BotButton(item[:60], data=f"fam:{offset}")
+            for offset, item in enumerate(items[index : index + 2], start=index)
+        ]
+        rows.append(row)
     rows.append([BotButton("Все товары", data="all"), BACK])
     rows.append(
         [
@@ -87,10 +91,16 @@ def product_card(
     lines = [f"<b>{escape(product.name)}</b>"]
     if product.brand:
         lines.append(escape(product.brand))
+    if product.model:
+        lines.append(f"Модель: {escape(product.model)}")
+    if product.storage:
+        lines.append(f"Память: {escape(product.storage)}")
+    if product.color:
+        lines.append(f"Цвет: {escape(product.color)}")
+    if product.country:
+        lines.append(f"Страна: {escape(product.country)}")
     if product.sku:
         lines.append(f"Артикул: <code>{escape(product.sku)}</code>")
-    if product.category:
-        lines.append(f"Категория: {escape(category_label(product.category))}")
     lines.append(f"Цена: <b>{money(product.price)} ₽</b>")
     lines.append("В наличии" if product.stock > 0 else "Нет в наличии")
     rows: list[list[BotButton]] = []
