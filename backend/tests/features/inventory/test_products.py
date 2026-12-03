@@ -273,9 +273,13 @@ async def test_the_storefront_only_shows_priced_items_in_stock(homes: DatabaseAc
 
     page = await reader.storefront(Home.RU, store)
     single = await reader.by_ref(Home.RU, store, str(product))
+    filtered = await reader.storefront(Home.RU, store, query="phone до 2000")
+    missing = await reader.storefront(Home.RU, store, query="samsung")
 
     assert [item.name for item in page.items] == ["Phone"]
     assert page.items[0].price == Decimal("1500")
     assert page.items[0].stock == 1
     assert single is not None
     assert single.ref == str(product)
+    assert [item.name for item in filtered.items] == ["Phone"]
+    assert missing.items == ()

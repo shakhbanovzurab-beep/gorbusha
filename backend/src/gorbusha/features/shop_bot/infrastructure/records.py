@@ -31,7 +31,7 @@ from gorbusha.core.db.model_base import ModelBase
 
 CART_STATES = "'open', 'ordered'"
 ORDER_STATES = "'new', 'confirmed', 'packed', 'shipped', 'done', 'cancelled'"
-SESSION_STATES = "'browse', 'name', 'phone', 'address', 'confirm'"
+SESSION_STATES = "'browse', 'name', 'phone', 'address', 'confirm', 'ai'"
 
 
 def moment(*, default_now: bool = False, nullable: bool = False) -> Mapped[datetime]:
@@ -84,6 +84,7 @@ class ShopCustomer(ModelBase):
     first_name: Mapped[str] = mapped_column(Text, server_default="")
     last_name: Mapped[str | None] = mapped_column(Text)
     phone: Mapped[str | None] = mapped_column(Text)
+    ai_consent_at: Mapped[datetime | None] = moment(nullable=True)
     created_at: Mapped[datetime] = moment(default_now=True)
     updated_at: Mapped[datetime] = moment(default_now=True)
 

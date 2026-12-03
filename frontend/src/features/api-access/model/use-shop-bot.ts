@@ -6,8 +6,7 @@ import { shopBotApi } from "../api/shop-bot-api";
 
 const root = (account: ApiAccount) => ["shop-bot", account] as const;
 const settingsKey = (account: ApiAccount) => [...root(account), "settings"] as const;
-const ordersKey = (account: ApiAccount, status: string) =>
-  [...root(account), "orders", status] as const;
+
 
 export function useShopBotSettings(account: ApiAccount) {
   return useQuery({
@@ -16,12 +15,7 @@ export function useShopBotSettings(account: ApiAccount) {
   });
 }
 
-export function useShopBotOrders(account: ApiAccount, status: string) {
-  return useQuery({
-    queryKey: ordersKey(account, status),
-    queryFn: () => shopBotApi.orders(account, status === "all" ? undefined : status),
-  });
-}
+
 
 export function useShopBotActions(
   account: ApiAccount,
@@ -35,13 +29,5 @@ export function useShopBotActions(
     },
     onError,
   });
-  const changeStatus = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) =>
-      shopBotApi.changeStatus(account, id, status),
-    onSettled: () => {
-      void client.invalidateQueries({ queryKey: [...root(account), "orders"] });
-    },
-    onError,
-  });
-  return { save, changeStatus };
+  return { save };
 }

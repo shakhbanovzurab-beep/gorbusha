@@ -7,6 +7,7 @@ from typing import Final
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
+from gorbusha.features.shop_bot.application.assistant import ShopAssistant
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import ShopParts
@@ -20,6 +21,7 @@ from gorbusha.features.shop_bot.channels.http.settings import build_settings_rou
 from gorbusha.features.shop_bot.contracts.bot import BOT_SENDER, SHOP_BOT
 from gorbusha.features.shop_bot.contracts.events import SHOP_BOT_EVENTS
 from gorbusha.features.shop_bot.infrastructure.records import SHOP_BOT_MODELS
+from gorbusha.features.shop_bot.settings import ShopBotSettings
 from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER
 
 
@@ -27,6 +29,7 @@ from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The showcase over the connected bot, the catalogue and the basket store."""
     settings = ShopSettingsService(services.transactions)
+    showcase = services.settings.features.get(ShopBotSettings)
     customers = ShopCustomers(services.transactions)
     carts = Carts(services.transactions)
     orders = ShopOrders(services.transactions, services.outbox)
@@ -41,6 +44,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             carts,
             orders,
             sessions,
+            ShopAssistant(services.ai, showcase.route()),
+            services.rate_limiter,
+            showcase.shop_bot_ai_daily_requests,
         )
     )
     yield FeatureParts(
@@ -57,5 +63,6 @@ SHOP_BOT_FEATURE: Final = FeatureModule(
     build=build,
     models=SHOP_BOT_MODELS,
     events=SHOP_BOT_EVENTS,
+    settings=(ShopBotSettings,),
     requires=(OPEN_CATALOG, STORE_ASSORTMENT, BOT_SENDER, PUBLIC_ACCOUNT_READER),
 )

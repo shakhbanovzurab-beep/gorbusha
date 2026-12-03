@@ -4,9 +4,9 @@ from decimal import Decimal
 from uuid import UUID
 
 from gorbusha.core.kernel.homes import Home
+from gorbusha.core.search import SearchQuery, matches_tokens, parse_search
 from gorbusha.features.inventory.application.assortment import (
     AssortmentFilters,
-    filter_items,
     page_of,
 )
 from gorbusha.features.inventory.application.products import StoreProducts
@@ -33,8 +33,13 @@ class StoreAssortmentReader:
         limit: int = 50,
     ) -> StorefrontPage:
         items = _sellable(await self._products.assortment(home, org_id))
-        filters = AssortmentFilters(query=query, stock="all", limit=limit, cursor=cursor)
-        visible = filter_items(items, filters)
+        search = parse_search(query)
+        visible = [
+            item
+            for item in items
+            if _matches(item, search)
+        ]
+        filters = AssortmentFilters(query="", stock="all", limit=limit, cursor=cursor)
         page, next_cursor = page_of(visible, filters)
         return StorefrontPage(tuple(_product(item) for item in page), next_cursor)
 
@@ -47,6 +52,19 @@ class StoreAssortmentReader:
 
 def _sellable(items: tuple[AssortmentItem, ...]) -> tuple[AssortmentItem, ...]:
     return tuple(item for item in items if item.retail_price is not None and item.stock > 0)
+
+
+def _matches(item: AssortmentItem, search: SearchQuery) -> bool:
+    price = item.retail_price
+    if price is None:
+        return False
+    if search.min_price is not None and price < search.min_price:
+        return False
+    if search.max_price is not None and price > search.max_price:
+        return False
+    return matches_tokens(
+        f"{item.name} {item.sku} {item.supplier_name}", search.tokens
+    )
 
 
 def _ref(item: AssortmentItem) -> str:

@@ -3,7 +3,11 @@
 import uuid
 from dataclasses import dataclass
 from decimal import Decimal
+from types import SimpleNamespace
+from typing import cast
 
+from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.port import AiProviders
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -12,6 +16,7 @@ from gorbusha.features.inventory.contracts.assortment import (
     StorefrontPage,
     StorefrontProduct,
 )
+from gorbusha.features.shop_bot.application.assistant import ShopAssistant
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import ShopParts
@@ -143,6 +148,48 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     changed = await orders.get(Home.RU, store, order.id)
     assert changed.status == "confirmed"
     assert any("подтверждена" in text for _, text in sender.sent)
+
+
+class FakeAi:
+    async def chat(self, context: object, route: ModelRoute, request: object) -> object:
+        del context, request
+        return SimpleNamespace(text="Рекомендую Phone за 1000 рублей.")
+
+
+async def test_the_ai_assistant_asks_for_consent_and_answers(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    store, manager = await _store(homes)
+    ports = PortDirectory()
+    ports.install(
+        [PUBLIC_ACCOUNT_READER.bind(AccountDirectory()), STORE_ASSORTMENT.bind(Assortment())]
+    )
+    settings = ShopSettingsService(homes.transactions)
+    await settings.write(Home.RU, store, SettingsPatch(enabled=True, manager_chat_id=str(manager)))
+    assistant = ShopAssistant(
+        cast("AiProviders", FakeAi()),
+        ModelRoute(ModelRef(Provider.OPENROUTER, "test-model")),
+    )
+    handler = ShopHandler(
+        ShopParts(
+            homes.transactions,
+            ports,
+            settings,
+            ShopCatalog(ports),
+            ShopCustomers(homes.transactions),
+            Carts(homes.transactions),
+            ShopOrders(homes.transactions),
+            ShopSessions(homes.transactions),
+            assistant,
+        )
+    )
+    sender = Sender()
+    buyer = BotUser(556, "buyer", "Иван")
+    await _handle(handler, sender, store, Step(556, buyer, 1, callback="ai", message_id=1))
+    assert any("AI-ассистент" in text for _, text in sender.edited)
+    await _handle(handler, sender, store, Step(556, buyer, 2, callback="ai:yes", message_id=1))
+    await _handle(handler, sender, store, Step(556, buyer, 3, text="телефон до 2000"))
+    assert any("Рекомендую Phone" in text for _, text in sender.sent + sender.edited)
 
 
 async def _store(homes: DatabaseAccess) -> tuple[uuid.UUID, int]:

@@ -26,7 +26,7 @@ def main_menu(settings: SettingsFacts, account_name: str) -> tuple[str, BotKeybo
     keyboard = (
         (BotButton("🛍 Каталог", data="catalog"),),
         (BotButton("🛒 Корзина", data="cart"), BotButton("📦 Мои заказы", data="orders")),
-        (BotButton("📞 Связаться", data="contact"),),
+        (BotButton("🤖 AI-ассистент", data="ai"), BotButton("📞 Связаться", data="contact")),
     )
     return "\n\n".join(lines), keyboard
 
@@ -140,6 +140,26 @@ def confirm(
         (BotButton("✅ Подтвердить", data="place"),),
         (BotButton("Отмена", data="cancel"),),
     )
+
+
+def ai_consent() -> tuple[str, BotKeyboard]:
+    return (
+        "AI-ассистент поможет подобрать товар. Для ответа текст запроса уходит внешнему "
+        "AI-провайдеру; имя и телефон не отправляются.",
+        (
+            (BotButton("Согласен", data="ai:yes"),),
+            (BotButton("Отмена", data="menu"),),
+        ),
+    )
+
+
+def ai_answer(answer: str, products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:
+    rows = [
+        [BotButton(f"{item.name} — {money(item.price)} ₽"[:64], data=f"p:{item.ref}")]
+        for item in products[:5]
+    ]
+    rows.append([BotButton("🛒 Корзина", data="cart"), BACK])
+    return escape(answer), tuple(tuple(row) for row in rows)
 
 
 def order_accepted(order: OrderFacts) -> str:

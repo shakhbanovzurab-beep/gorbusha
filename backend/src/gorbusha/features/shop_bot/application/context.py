@@ -5,7 +5,9 @@ from uuid import UUID
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.shop_bot.application.assistant import ShopAssistant
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.customers import CustomerFacts, ShopCustomers
@@ -42,3 +44,6 @@ class ShopParts:
     carts: Carts
     orders: ShopOrders
     sessions: ShopSessions
+    assistant: ShopAssistant | None = None
+    limiter: RateLimiter | None = None
+    ai_daily: int = 20

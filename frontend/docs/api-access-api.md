@@ -14,6 +14,7 @@ as an external call. Keys, webhooks and the bot are managed by the same settings
 both panels.
 
 The Telegram tab also opens the public showcase (`/v1/shop-bot`): enable it, set its title,
-description, manager chat, contact phone and payment/delivery terms. The «Заявки» tab lists
-the requests and moves them through their statuses; the buyer receives every change in the
-bot. See [ADR 0081](../../docs/adr/0081-telegram-shop-bot.md).
+description, manager chat, contact phone and payment/delivery terms. Buyers get smart search
+and an AI assistant over the account's goods; the manager handles requests in Telegram. The
+«Заявки» tab was removed from the cabinet by the owner's decision on 2026-12-02. See
+[ADR 0081](../../docs/adr/0081-telegram-shop-bot.md).

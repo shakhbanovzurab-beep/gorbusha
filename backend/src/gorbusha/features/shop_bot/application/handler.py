@@ -5,6 +5,7 @@ from uuid import UUID
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.shop_bot.application.context import ShopParts, Turn
+from gorbusha.features.shop_bot.application.flow_assistant import AssistantFlow, AssistantParts
 from gorbusha.features.shop_bot.application.flow_cart import CartFlow
 from gorbusha.features.shop_bot.application.flow_catalog import CatalogFlow
 from gorbusha.features.shop_bot.application.flow_checkout import CheckoutFlow
@@ -44,6 +45,16 @@ class ShopHandler:
         self._cart = CartFlow(parts.carts, parts.sessions)
         self._checkout = CheckoutFlow(parts.carts, parts.customers, parts.orders, parts.sessions)
         self._manager = ManagerFlow(parts.orders)
+        self._assistant = AssistantFlow(
+            AssistantParts(
+                parts.assistant,
+                parts.catalog,
+                parts.customers,
+                parts.sessions,
+                parts.limiter,
+                parts.ai_daily,
+            )
+        )
 
     async def handle(
         self,
@@ -73,6 +84,9 @@ class ShopHandler:
         if session is not None and session.state in CHECKOUT:
             await self._checkout.step(turn, session)
             return
+        if session is not None and session.state == "ai":
+            await self._assistant.question(turn, (turn.update.text or "").strip())
+            return
         text = (turn.update.text or "").strip()
         if text.startswith("/") or not text:
             await self._menu(turn, "")
@@ -93,6 +107,7 @@ class ShopHandler:
             "place": self._checkout.place,
             "orders": self._show_orders,
             "contact": self._contact,
+            "ai": self._assistant.ask,
         }
         if data in exact:
             await exact[data](turn, data)
@@ -103,6 +118,7 @@ class ShopHandler:
             ("add:", self._catalog.add),
             ("ci:", self._cart.change),
             ("m:", self._manager.manager),
+            ("ai:", self._assistant.consent),
         ):
             if data.startswith(prefix):
                 await method(turn, data)

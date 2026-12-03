@@ -27,6 +27,18 @@
    restart cannot lose a checkout.
 7. The manager chat is configured in the storefront settings; the bot sends the new-order
    card there and checks that manager callbacks come from that chat.
+8. **Smart search** understands several words and a `до`/`от` price range; a supplier's
+   search runs over its published listings, a store's over its own assortment. It needs no
+   model and works when the AI assistant is off.
+9. **The AI assistant** answers only over the products the search found. It runs on an
+   OpenRouter model from `SHOP_BOT_AI_MODEL`, is paid by the platform as
+   `shop_assistant` and is rate-limited per buyer. Before the first call the buyer gives an
+   explicit consent to the cross-border transfer; the timestamp is stored on the customer
+   row. The prompt is English and the answer is Russian; the buyer's name and phone are not
+   sent.
+10. The manager handles requests in Telegram. The cabinet's «Заявки» tab is not part of
+    the product (owner's decision 2026-12-02); the HTTP order routes remain for a later
+    sales screen.
 
 ## Consequences
 

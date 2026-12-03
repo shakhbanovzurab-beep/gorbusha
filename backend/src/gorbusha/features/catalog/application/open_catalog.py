@@ -11,6 +11,7 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.selectable import Subquery
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.events.outbox import EventOutbox
@@ -18,6 +19,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import InvalidCursorError
+from gorbusha.core.search import parse_search
 from gorbusha.features.catalog.application.importer import recompute_listings
 from gorbusha.features.catalog.application.market_query import MARKET, MARKET_OFFER
 from gorbusha.features.catalog.contracts.events import StockChanged
@@ -83,33 +85,7 @@ class OpenCatalogService:
             .where(*supplier_conditions)
             .subquery("ranked")
         )
-        conditions: list[Any] = [ranked.c.rank == 1]
-        if filters.query:
-            pattern = f"%{filters.query.replace('%', '\\%').replace('_', '\\_')}%"
-            conditions.append(
-                sa.or_(
-                    ranked.c.name.ilike(pattern, escape="\\"),
-                    ranked.c.brand.ilike(pattern, escape="\\"),
-                    ranked.c.sku.ilike(pattern, escape="\\"),
-                )
-            )
-        if filters.category:
-            conditions.append(
-                ranked.c.catalog_product_id.in_(
-                    select(CatalogProduct.id).where(CatalogProduct.category == filters.category)
-                )
-            )
-        if filters.product_id is not None:
-            conditions.append(ranked.c.catalog_product_id == filters.product_id)
-        after = _cursor(filters.cursor)
-        if after is not None:
-            name, listing_id = after
-            conditions.append(
-                sa.or_(
-                    ranked.c.name > name,
-                    sa.and_(ranked.c.name == name, ranked.c.listing_id > listing_id),
-                )
-            )
+        conditions = _conditions(ranked, filters)
         async with self._transactions.begin(
             TenancyScope(home, org_id=org_id), read_only=True
         ) as session:
@@ -371,6 +347,43 @@ class OpenCatalogService:
                     ),
                 )
             return OpenStock(sku, listing.stock, listing.updated_at)
+
+
+def _conditions(ranked: Subquery, filters: OpenProductFilter) -> list[Any]:
+    """The outer predicates of the ranked market page."""
+    conditions: list[Any] = [ranked.c.rank == 1]
+    search = parse_search(filters.query or "")
+    for token in search.tokens:
+        pattern = f"%{token.replace('%', '\\%').replace('_', '\\_')}%"
+        conditions.append(
+            sa.or_(
+                ranked.c.name.ilike(pattern, escape="\\"),
+                ranked.c.brand.ilike(pattern, escape="\\"),
+                ranked.c.sku.ilike(pattern, escape="\\"),
+            )
+        )
+    if search.min_price is not None:
+        conditions.append(ranked.c.sale_price >= search.min_price)
+    if search.max_price is not None:
+        conditions.append(ranked.c.sale_price <= search.max_price)
+    if filters.category:
+        conditions.append(
+            ranked.c.catalog_product_id.in_(
+                select(CatalogProduct.id).where(CatalogProduct.category == filters.category)
+            )
+        )
+    if filters.product_id is not None:
+        conditions.append(ranked.c.catalog_product_id == filters.product_id)
+    after = _cursor(filters.cursor)
+    if after is not None:
+        name, listing_id = after
+        conditions.append(
+            sa.or_(
+                ranked.c.name > name,
+                sa.and_(ranked.c.name == name, ranked.c.listing_id > listing_id),
+            )
+        )
+    return conditions
 
 
 def _product(row: Row[tuple[object, ...]]) -> OpenProduct:

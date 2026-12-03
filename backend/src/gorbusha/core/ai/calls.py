@@ -46,6 +46,8 @@ class PlatformAccount(StrEnum):
     HELP_ASSISTANT = "help_assistant"
     # Leo в админ-панели (ADR 0068 AG-D5): его ходы платит платформа, не человек.
     ADMIN_ASSISTANT = "admin_assistant"
+    # Публичный AI-ассистент Telegram-витрины: платит платформа.
+    SHOP_ASSISTANT = "shop_assistant"
     SYSTEM = "system"
 
 

@@ -10,11 +10,16 @@ commands keep working.
 - A supplier shows its published listings at the sale price; a store shows its own
   assortment at the retail price. Purchase price, markup and internal ids never leave the
   platform.
-- A buyer browses categories, adds goods to a basket, enters a name, phone and address and
-  submits a request. No online payment.
-- The manager receives the request in the configured Telegram chat and in the cabinet, moves
-  it through `new → confirmed → packed → shipped → done` or cancels it; every change is sent
-  to the buyer.
+- A buyer browses categories, searches in several words with an optional `до`/`от` price
+  range, opens a card, adds goods to a basket, enters a name, phone and address and submits
+  a request. No online payment.
+- The **AI assistant** answers questions over the products the search found. It needs the
+  buyer's explicit consent before the first cross-border call, is limited per buyer and
+  uses the OpenRouter model from `SHOP_BOT_AI_MODEL`; without that setting the smart search
+  still works.
+- The manager receives the request in the configured Telegram chat, moves it through
+  `new → confirmed → packed → shipped → done` or cancels it, and every change is sent to the
+  buyer. Requests are not shown in a cabinet tab in this release.
 - The showcase is public: any Telegram user may browse and submit a request without a
   platform account.
 
@@ -28,7 +33,8 @@ The request number comes from `shop_order_number_seq` (`БТ-00001`).
 
 - `GET /v1/shop-bot`, `PATCH /v1/shop-bot` — settings; the `team` permission.
 - `GET /v1/shop-bot/orders`, `GET /v1/shop-bot/orders/{id}`,
-  `PATCH /v1/shop-bot/orders/{id}` — requests; the `orders` permission.
+  `PATCH /v1/shop-bot/orders/{id}` — requests; the `orders` permission. They remain for a
+  later sales screen; the v1 cabinet does not show a «Заявки» tab.
 - The bot itself speaks through `api_access`'s existing webhook and polling; no second
   webhook URL exists per token.
 
