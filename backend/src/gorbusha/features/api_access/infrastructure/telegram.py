@@ -26,6 +26,7 @@ class TelegramBot(Protocol):
         text: str,
         keyboard: Keyboard | None = None,
     ) -> None: ...
+    async def delete_message(self, token: str, chat_id: str, message_id: int) -> None: ...
     async def answer_callback(
         self, token: str, callback_id: str, text: str | None = None
     ) -> None: ...
@@ -88,6 +89,9 @@ class TelegramHttp:
         else:
             body["reply_markup"] = {"inline_keyboard": []}
         await self._call(token, "editMessageText", body)
+
+    async def delete_message(self, token: str, chat_id: str, message_id: int) -> None:
+        await self._call(token, "deleteMessage", {"chat_id": chat_id, "message_id": message_id})
 
     async def answer_callback(self, token: str, callback_id: str, text: str | None = None) -> None:
         body: dict[str, Any] = {"callback_query_id": callback_id}

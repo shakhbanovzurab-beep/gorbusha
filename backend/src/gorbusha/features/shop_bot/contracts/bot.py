@@ -68,6 +68,10 @@ class BotSender(Protocol):
         """Send one message and return its Telegram message id."""
         ...
 
+    async def notify(self, target: BotTarget, text: str) -> None:
+        """Send a short status notice that disappears on its own."""
+        ...
+
     async def edit(
         self,
         target: BotTarget,

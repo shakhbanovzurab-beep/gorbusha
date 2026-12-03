@@ -82,6 +82,9 @@ class Sender:
         self.keyboards.append(keyboard)
         return len(self.sent)
 
+    async def notify(self, target: BotTarget, text: str) -> None:
+        self.sent.append((target.chat_id, text))
+
     async def edit(
         self, target: BotTarget, message_id: int, text: str, keyboard: BotKeyboard = ()
     ) -> None:

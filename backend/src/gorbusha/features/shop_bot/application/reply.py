@@ -23,5 +23,10 @@ async def send(turn: Turn, text: str) -> None:
     await turn.sender.send(BotTarget(turn.home, turn.account_id, turn.update.chat_id), text)
 
 
+async def notify(turn: Turn, text: str) -> None:
+    """A short status notice: the bot deletes it a second after sending."""
+    await turn.sender.notify(BotTarget(turn.home, turn.account_id, turn.update.chat_id), text)
+
+
 async def send_to(turn: Turn, chat_id: int, text: str, keyboard: BotKeyboard = ()) -> None:
     await turn.sender.send(BotTarget(turn.home, turn.account_id, chat_id), text, keyboard)

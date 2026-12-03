@@ -1,5 +1,6 @@
 """Connecting a bot and running its webhook or polling loop (G5.6)."""
 
+import asyncio
 import hmac
 import secrets
 from collections.abc import Callable
@@ -51,6 +52,8 @@ LOOKUP = text(
     "webhook_secret_ciphertext, chat_id, events, mode, created_by, last_update_id "
     "FROM api_access_telegram_by_account(:account_id)"
 )
+# Задачи удаления подсказок держим до конца, иначе сборщик может отменить их на полпути.
+_NOTIFICATIONS: set[asyncio.Task[None]] = set()
 
 
 @dataclass(frozen=True, slots=True)
@@ -292,6 +295,31 @@ class Telegram:
                 token, str(target.chat_id), text, _keyboard(keyboard)
             )
         return None
+
+    async def notify(self, target: BotTarget, text: str) -> None:
+        found = await self._find(target.account_id)
+        if found is None:
+            return
+        token = self._token_from_dict(found.row)
+        if token is None:
+            return
+        chat_id = str(target.chat_id)
+        try:
+            message_id = await self._bot.send_message(token, chat_id, text)
+        except TelegramRefusedError:
+            return
+        if message_id is None:
+            return
+        task = asyncio.create_task(self._remove_notice(token, chat_id, message_id, seconds=1))
+        _NOTIFICATIONS.add(task)
+        task.add_done_callback(_NOTIFICATIONS.discard)
+
+    async def _remove_notice(
+        self, token: str, chat_id: str, message_id: int, *, seconds: float
+    ) -> None:
+        await asyncio.sleep(seconds)
+        with suppress(TelegramRefusedError):
+            await self._bot.delete_message(token, chat_id, message_id)
 
     async def edit(
         self,

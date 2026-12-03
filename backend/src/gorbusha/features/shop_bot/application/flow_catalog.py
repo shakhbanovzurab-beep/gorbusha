@@ -4,7 +4,7 @@ from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import CatalogQuery, ShopCatalog
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.favorites import Favorites
-from gorbusha.features.shop_bot.application.reply import reply, send
+from gorbusha.features.shop_bot.application.reply import notify, reply
 from gorbusha.features.shop_bot.application.screens import (
     catalog_page,
     product_card,
@@ -60,7 +60,7 @@ class CatalogFlow:
     async def product(self, turn: Turn, data: str) -> None:
         product = await self._catalog.product(turn.home, turn.account_id, turn.kind, data[2:])
         if product is None:
-            await send(turn, "Товар не найден.")
+            await notify(turn, "Товар не найден.")
             return
         favorite = await self._favorites.has(
             turn.home, turn.account_id, turn.customer.id, product.ref
@@ -72,7 +72,7 @@ class CatalogFlow:
         product = await self._catalog.product(turn.home, turn.account_id, turn.kind, data[4:])
         if product is not None:
             await self._carts.add(turn.home, turn.account_id, turn.customer.id, product)
-        await send(turn, "Добавлено в корзину.")
+        await notify(turn, "Добавлено в корзину.")
 
     async def search(self, turn: Turn, query: str) -> None:
         page = await self._catalog.page(

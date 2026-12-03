@@ -4,7 +4,7 @@ from uuid import UUID
 
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.context import Turn
-from gorbusha.features.shop_bot.application.reply import reply, send
+from gorbusha.features.shop_bot.application.reply import notify, reply, send
 from gorbusha.features.shop_bot.application.screens import ask_name, main_menu
 from gorbusha.features.shop_bot.application.screens import cart as cart_screen
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
@@ -51,7 +51,7 @@ class CartFlow:
     async def cancel(self, turn: Turn, data: str) -> None:
         del data
         await self._sessions.clear(turn.home, turn.account_id, turn.update.user.id)
-        await send(turn, "Оформление отменено.")
+        await notify(turn, "Оформление отменено.")
         text, keyboard = main_menu(turn.settings, turn.account.name)
         await reply(turn, text, keyboard)
 

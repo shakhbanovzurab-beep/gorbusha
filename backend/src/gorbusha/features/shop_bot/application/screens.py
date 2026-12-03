@@ -146,11 +146,8 @@ def ask_name() -> tuple[str, BotKeyboard]:
 
 def ask_phone() -> tuple[str, BotKeyboard]:
     return (
-        "Отправьте телефон кнопкой ниже или напишите его сообщением.",
-        (
-            (BotButton("📱 Отправить контакт", request_contact=True),),
-            (BotButton("Отмена", data="cancel"),),
-        ),
+        "Напишите номер телефона сообщением — например, +7 999 123-45-67.",
+        ((BotButton("Отмена", data="cancel"),),),
     )
 
 

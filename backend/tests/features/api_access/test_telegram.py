@@ -88,6 +88,9 @@ class Bot:
         del token, message_id, keyboard
         self.messages.append((chat_id, text))
 
+    async def delete_message(self, token: str, chat_id: str, message_id: int) -> None:
+        del token, chat_id, message_id
+
     async def answer_callback(self, token: str, callback_id: str, text: str | None = None) -> None:
         del token, callback_id, text
 

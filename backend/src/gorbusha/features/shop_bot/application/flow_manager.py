@@ -5,7 +5,7 @@ from uuid import UUID
 
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.orders import ShopOrders
-from gorbusha.features.shop_bot.application.reply import reply, send, send_to
+from gorbusha.features.shop_bot.application.reply import notify, reply, send_to
 from gorbusha.features.shop_bot.application.screens import manager_card, status_message
 
 MANAGER = re.compile(r"^m:([0-9a-f-]{36}):(confirmed|packed|shipped|done|cancelled)$")
@@ -22,7 +22,7 @@ class ManagerFlow:
             turn.settings.manager_chat_id is None
             or str(turn.update.chat_id) != turn.settings.manager_chat_id
         ):
-            await send(turn, "Недостаточно прав.")
+            await notify(turn, "Недостаточно прав.")
             return
         parsed = MANAGER.fullmatch(data)
         if parsed is None:

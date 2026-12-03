@@ -14,7 +14,7 @@ def test_words_stop_words_and_a_price_ceiling() -> None:
 
 
 def test_a_request_finds_latin_brand_names() -> None:
-    query = parse_search("хочу самый крутой макбук")
+    query = parse_search("хочу самый крутой и дорогой макбук")
 
     assert query.tokens == ("macbook",)
     assert matches_tokens("MacBook Air 13 M5", query.tokens)
