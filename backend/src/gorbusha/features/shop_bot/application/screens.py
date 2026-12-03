@@ -130,6 +130,16 @@ def product_card(  # noqa: C901 — one branch per optional line of the card
     lines.append(f"Цена: <b>{money(product.price)} ₽</b>")
     lines.append("В наличии" if product.stock > 0 else "Нет в наличии")
     rows: list[list[BotButton]] = []
+    if len(product.countries) > 1:
+        rows.append(
+            [
+                BotButton(
+                    f"{country_flag(code)} {escape(code)}",
+                    data=f"co:{product.ref}:{code}",
+                )
+                for code in product.countries
+            ]
+        )
     if product.stock > 0:
         suffix = f":{selected_country}" if selected_country else ""
         rows.append(
@@ -138,19 +148,6 @@ def product_card(  # noqa: C901 — one branch per optional line of the card
                     "Добавлено" if added else "В корзину",
                     data="noop" if added else f"add:{product.ref}{suffix}",
                 )
-            ]
-        )
-    if len(product.countries) > 1:
-        rows.extend(
-            [
-                [
-                    BotButton(
-                        f"{country_flag(code)} {escape(code)}",
-                        data=f"co:{product.ref}:{code}",
-                    )
-                    for code in product.countries[index : index + 3]
-                ]
-                for index in range(0, len(product.countries), 3)
             ]
         )
     if favorite:

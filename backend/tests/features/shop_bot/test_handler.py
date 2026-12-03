@@ -316,11 +316,13 @@ def test_a_country_flag_renders_from_its_code() -> None:
     )
     text, keyboard = product_card(product)
     assert "Страны: 🇯🇵 JP, 🇮🇳 IN" in text
-    assert any(button.data == "co:p4:JP" for row in keyboard for button in row)
+    assert [button.data for button in keyboard[0]] == ["co:p4:JP", "co:p4:IN"]
+    assert keyboard[1][0].data == "add:p4"
 
     selected, selected_keyboard = product_card(product, selected_country="JP")
     assert "Страна: 🇯🇵 JP" in selected
-    assert any(button.data == "add:p4:JP" for row in selected_keyboard for button in row)
+    assert [button.data for button in selected_keyboard[0]] == ["co:p4:JP", "co:p4:IN"]
+    assert selected_keyboard[1][0].data == "add:p4:JP"
 
 
 def test_a_product_card_temporarily_marks_the_button_added() -> None:
