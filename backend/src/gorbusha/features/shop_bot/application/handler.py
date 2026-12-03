@@ -46,8 +46,10 @@ class ShopHandler:
         self._favorites = parts.favorites or Favorites(parts.transactions)
         self._catalog = CatalogFlow(parts.catalog, parts.carts, self._favorites, parts.sessions)
         self._favorite = FavoriteFlow(self._favorites, parts.catalog)
-        self._cart = CartFlow(parts.carts, parts.sessions)
-        self._checkout = CheckoutFlow(parts.carts, parts.customers, parts.orders, parts.sessions)
+        self._cart = CartFlow(parts.carts, parts.catalog, parts.sessions)
+        self._checkout = CheckoutFlow(
+            parts.carts, parts.catalog, parts.customers, parts.orders, parts.sessions
+        )
         self._manager = ManagerFlow(parts.orders)
         self._assistant = AssistantFlow(
             AssistantParts(

@@ -171,6 +171,20 @@ class ShopCatalog:
             return await self._ports.get(STORE_ASSORTMENT).categories(home, account_id)
         return await self._ports.get(OPEN_CATALOG).categories(home, account_id)
 
+    async def min_order(self, home: Home, account_id: UUID, kind: AccountKind) -> int:
+        """The supplier's minimum request total; a store has none."""
+        if kind is not AccountKind.SUPPLIER:
+            return 0
+        catalog = self._ports.get(OPEN_CATALOG)
+        cursor: str | None = None
+        while True:
+            suppliers, cursor = await catalog.suppliers(home, limit=200, cursor=cursor)
+            for supplier in suppliers:
+                if supplier.id == account_id:
+                    return supplier.min_order or 0
+            if cursor is None:
+                return 0
+
 
 def _supplier(item: OpenProduct) -> ShopProduct:
     return ShopProduct(

@@ -28,6 +28,9 @@ commands keep working.
   row with `source=api`, so the manager works in the cabinet. The Telegram manager card is
   sent only to a manager chat separate from the buyer; the buyer gets the «Заявка принята»
   confirmation and every status change.
+- A supplier's **minimum order** (`supplier_profiles.min_order`) is checked against the
+  basket total in the cart and again before submitting, so a request below the minimum is
+  never placed. A store has no minimum.
 - The showcase is public: any Telegram user may browse and submit a request without a
   platform account.
 

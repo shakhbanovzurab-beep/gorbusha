@@ -125,7 +125,9 @@ def favorites(products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:
     return "<b>Избранное</b>", tuple(tuple(row) for row in rows)
 
 
-def cart(lines: tuple[CartLine, ...], total: Decimal) -> tuple[str, BotKeyboard]:
+def cart(
+    lines: tuple[CartLine, ...], total: Decimal, *, min_order: int = 0
+) -> tuple[str, BotKeyboard]:
     if not lines:
         return "Корзина пуста.", ((BotButton("🛍 Каталог", data="catalog"), BACK),)
     text = ["<b>Корзина</b>", ""]
@@ -143,6 +145,10 @@ def cart(lines: tuple[CartLine, ...], total: Decimal) -> tuple[str, BotKeyboard]
             ]
         )
     text.extend(["", f"Итого: <b>{money(total)} ₽</b>"])
+    if min_order > 0:
+        text.append(f"Минимальная сумма заказа: <b>{money(Decimal(min_order))} ₽</b>")
+        if total < min_order:
+            text.append(f"До минимума: {money(Decimal(min_order) - total)} ₽")
     rows.append([BotButton("✅ Оформить", data="checkout")])
     rows.append([BotButton("🗑 Очистить", data="clearcart"), BACK])
     return "\n".join(text), tuple(tuple(row) for row in rows)

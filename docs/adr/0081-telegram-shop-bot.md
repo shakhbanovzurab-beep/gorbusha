@@ -65,6 +65,9 @@
   an `orders` row with `source=api` for the manager's cabinet. The manager's Telegram card
   is sent only to a manager chat separate from the buyer; the buyer gets only the
   «Заявка принята» confirmation.
+- **A supplier's minimum order** (`supplier_profiles.min_order`) is shown in the cart and
+  checked when the buyer starts checkout and again before the request is placed. A total
+  below it is refused with the missing amount; a store has no minimum.
 
 ## Consequences
 

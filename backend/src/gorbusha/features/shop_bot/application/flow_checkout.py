@@ -1,11 +1,14 @@
 """Checkout steps and submitting a request."""
 
+from decimal import Decimal
+
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.shop_bot.application.carts import Carts
+from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.customers import ShopCustomers
 from gorbusha.features.shop_bot.application.orders import Checkout, ShopOrders
-from gorbusha.features.shop_bot.application.reply import reply, send, send_to
+from gorbusha.features.shop_bot.application.reply import notify, reply, send, send_to
 from gorbusha.features.shop_bot.application.screens import (
     ask_address,
     ask_phone,
@@ -19,6 +22,7 @@ from gorbusha.features.shop_bot.domain.shop import (
     clean_name,
     clean_phone,
     clean_text,
+    money,
 )
 
 
@@ -28,11 +32,13 @@ class CheckoutFlow:
     def __init__(
         self,
         carts: Carts,
+        catalog: ShopCatalog,
         customers: ShopCustomers,
         orders: ShopOrders,
         sessions: ShopSessions,
     ) -> None:
         self._carts = carts
+        self._catalog = catalog
         self._customers = customers
         self._orders = orders
         self._sessions = sessions
@@ -86,6 +92,16 @@ class CheckoutFlow:
             await send(turn, "Начните оформление заново.")
             return
         payload = session.payload
+        lines = await self._carts.lines(turn.home, turn.account_id, turn.customer.id)
+        min_order = await self._catalog.min_order(turn.home, turn.account_id, turn.kind)
+        if cart_total(lines) < min_order:
+            await self._sessions.clear(turn.home, turn.account_id, turn.update.user.id)
+            await notify(
+                turn,
+                f"Минимальная сумма заказа — {money(Decimal(min_order))} ₽. "
+                "Добавьте товаров и оформите заново.",
+            )
+            return
         try:
             order = await self._orders.place(
                 turn.home,
