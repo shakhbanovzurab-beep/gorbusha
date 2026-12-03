@@ -288,6 +288,23 @@ def test_a_country_flag_renders_from_its_code() -> None:
     assert country_flag("AE") == "🇦🇪"
     assert country_flag("") == ""
 
+    product = ShopProduct(
+        "p4",
+        "iPhone 18 Pro 512Gb Silver",
+        "A-4",
+        "Apple",
+        "phones",
+        Decimal("133450"),
+        5,
+        "RUB",
+        model="iPhone 18 Pro",
+        storage="512 Гб",
+        color="Silver",
+        countries=("JP", "IN"),
+    )
+    text, _ = product_card(product)
+    assert "Страны: 🇯🇵 JP, 🇮🇳 IN" in text
+
 
 def test_a_product_card_temporarily_marks_the_button_added() -> None:
     _, keyboard = product_card(SHOP_PRODUCT, added=True)

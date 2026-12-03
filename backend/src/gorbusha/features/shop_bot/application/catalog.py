@@ -54,6 +54,7 @@ class ShopProduct:
     storage: str = ""
     color: str = ""
     country: str = ""
+    countries: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,4 +247,5 @@ def _supplier(item: OpenProduct) -> ShopProduct:
         storage=details.storage,
         color=details.color,
         country=item.country or "",
+        countries=item.countries,
     )

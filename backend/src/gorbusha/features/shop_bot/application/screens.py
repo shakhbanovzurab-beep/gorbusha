@@ -105,7 +105,10 @@ def product_card(
         lines.append(f"Память: {escape(product.storage)}")
     if product.color:
         lines.append(f"Цвет: {escape(product.color)}")
-    if product.country:
+    if product.countries:
+        flags = ", ".join(f"{country_flag(code)} {escape(code)}" for code in product.countries)
+        lines.append(f"Страны: {flags}")
+    elif product.country:
         lines.append(f"Страна: {country_flag(product.country)} {escape(product.country)}")
     if product.sku:
         lines.append(f"Артикул: <code>{escape(product.sku)}</code>")

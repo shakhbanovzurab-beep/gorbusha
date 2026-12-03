@@ -111,9 +111,12 @@ class OpenCatalogService:
                     .limit(size + 1)
                 )
             ).all()
+            countries = await _countries(
+                session, org_id, [row.catalog_product_id for row in rows[:size]]
+            )
         extra = len(rows) > size
         rows = rows[:size]
-        items = tuple(_product(row) for row in rows)
+        items = tuple(_product(row, countries.get(row.catalog_product_id, ())) for row in rows)
         next_cursor = _encode(rows[-1].name, rows[-1].listing_id) if extra and rows else None
         return OpenProductPage(items, next_cursor)
 
@@ -400,7 +403,34 @@ def _conditions(ranked: Subquery, filters: OpenProductFilter) -> list[Any]:
     return conditions
 
 
-def _product(row: Row[tuple[object, ...]]) -> OpenProduct:
+async def _countries(
+    session: AsyncSession, org_id: UUID, product_ids: list[UUID]
+) -> dict[UUID, tuple[str, ...]]:
+    """Every country a supplier offers this product from, best price first."""
+    wanted = list(dict.fromkeys(product_ids))
+    if not wanted:
+        return {}
+    rows = await session.execute(
+        select(ProductOffer.product_id, ProductOffer.place_code)
+        .where(
+            ProductOffer.org_id == org_id,
+            ProductOffer.product_id.in_(wanted),
+            ProductOffer.place_kind == "country",
+            ProductOffer.place_code.is_not(None),
+        )
+        .order_by(ProductOffer.price, ProductOffer.id)
+    )
+    found: dict[UUID, list[str]] = {}
+    for product_id, code in rows:
+        if code is None:
+            continue
+        values = found.setdefault(product_id, [])
+        if code not in values:
+            values.append(code)
+    return {key: tuple(values) for key, values in found.items()}
+
+
+def _product(row: Row[tuple[object, ...]], countries: tuple[str, ...] = ()) -> OpenProduct:
     return OpenProduct(
         product_id=row.catalog_product_id,
         sku=row.sku,
@@ -414,6 +444,7 @@ def _product(row: Row[tuple[object, ...]]) -> OpenProduct:
         updated_at=row.updated_at,
         category=row.category or "",
         country=row.country or "",
+        countries=countries,
     )
 
 

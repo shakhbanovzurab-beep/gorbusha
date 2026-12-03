@@ -39,6 +39,7 @@ class OpenProduct:
     updated_at: datetime
     category: str = ""
     country: str | None = None
+    countries: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

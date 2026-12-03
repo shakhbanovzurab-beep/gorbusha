@@ -109,7 +109,20 @@ class CatalogFlow:
         favorite = await self._favorites.has(
             turn.home, turn.account_id, turn.customer.id, product.ref
         )
-        text, keyboard = product_card(product, favorite=favorite)
+        session = await self._sessions.get(turn.home, turn.account_id, turn.update.user.id)
+        payload = {} if session is None else session.payload
+        back = "catalog"
+        family = str(payload.get("family") or "")
+        category = str(payload.get("category") or "")
+        if family:
+            families = await self._catalog.families(turn.home, turn.account_id, turn.kind)
+            if family in families:
+                back = f"fam:{families.index(family)}"
+        elif category:
+            categories = await self._catalog.categories(turn.home, turn.account_id, turn.kind)
+            if category in categories:
+                back = f"cat:{categories.index(category)}"
+        text, keyboard = product_card(product, favorite=favorite, back=back)
         await reply(turn, text, keyboard)
 
     async def add(self, turn: Turn, data: str) -> None:
@@ -150,6 +163,13 @@ class CatalogFlow:
 
     async def search(self, turn: Turn, query: str) -> None:
         page = await self._catalog.search(turn.home, turn.account_id, turn.kind, query, limit=PAGE)
+        await self._sessions.set(
+            turn.home,
+            turn.account_id,
+            turn.update.user.id,
+            "browse",
+            {"family": "", "category": "", "cursor": ""},
+        )
         text, keyboard = catalog_page(
             f"Поиск: {query}",
             page.items,
