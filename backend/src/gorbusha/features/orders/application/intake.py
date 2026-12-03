@@ -77,7 +77,6 @@ class OrderIntakeService:
                         cost=Decimal("0"),
                         currency=line.currency,
                         created_at=now,
-                        updated_at=now,
                     )
                 )
             session.add(
