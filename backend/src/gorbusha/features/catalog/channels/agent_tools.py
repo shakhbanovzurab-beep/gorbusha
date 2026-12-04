@@ -244,19 +244,20 @@ class SettingsChanged(BaseModel):
 
 
 class QueryProducts(Strict):
-    """One read-only SQL statement over the catalogue's tables and view."""
+    """One allowed SQL statement over the catalogue's tables and view."""
 
     sql: str = Field(
         min_length=1,
         max_length=4_000,
         description=(
-            "One SELECT or WITH over products, catalog_products, product_offers, vendors, "
-            "price_lists, price_list_imports, markup_rules, markup_overrides, market_listings, "
-            "catalog_views, catalog_exports, catalog_automation, catalog_runs or "
-            "analytics_catalog_health. Call catalog.schema first for the columns and a "
-            "sample of the rows. Write ANSI/ISO SQL in the PostgreSQL dialect: upper-case "
-            "keywords, one clause per line, explicit JOIN ... ON, aliases and qualified "
-            "columns. No comments, semicolons or writes; add LIMIT when exploring."
+            "One SELECT, WITH, INSERT, UPDATE or DELETE over products, catalog_products, "
+            "product_offers, vendors, price_lists, price_list_imports, markup_rules, "
+            "markup_overrides, market_listings, catalog_views, catalog_exports, "
+            "catalog_automation, catalog_runs or analytics_catalog_health. Call catalog.schema "
+            "first for the columns and a sample of the rows. Write ANSI/ISO SQL in the "
+            "PostgreSQL dialect: upper-case keywords, one clause per line, explicit JOIN ... ON, "
+            "aliases and qualified columns. No comments, semicolons, table creation, schema "
+            "changes or table/column renames; add LIMIT when exploring."
         ),
     )
 
@@ -291,12 +292,13 @@ QUERY: Final = ToolSpec(
     name="catalog.query",
     toolset=TOOLSET,
     description=(
-        "Run one read-only SQL statement over the products page's own tables and view: "
+        "Run one SQL statement over the products page's own tables and view: "
         "catalog_products, product_offers, vendors, price_lists, markup rules, market "
         "listings, automation and analytics_catalog_health. Call catalog.schema first to see "
-        "the tables, their columns and sample rows. Use it to read, filter and analyse prices, "
-        "suppliers, catalog, markup, overlaps and automation; it never writes. Write ANSI/ISO "
-        "SQL in the PostgreSQL dialect with upper-case keywords and one clause per line."
+        "the tables, their columns and sample rows. It reads, filters, analyses and changes "
+        "rows: INSERT, UPDATE and DELETE are allowed, while table creation, schema changes, "
+        "drops and renames are refused. Write ANSI/ISO SQL in the PostgreSQL dialect with "
+        "upper-case keywords and one clause per line."
     ),
     input=QueryProducts,
     output=ProductQueryOut,
@@ -463,7 +465,7 @@ async def _search_products(
 async def _query_products(
     arguments: QueryProducts, context: ToolContext, catalog: _Catalog
 ) -> ToolResult[ProductQueryOut]:
-    """One read-only statement over the catalogue's tables and view."""
+    """One allowed statement over the catalogue's tables and view."""
     org = context.scope.org_id
     if org is None:
         return ToolResult.failed(ToolErrorCode.FORBIDDEN)

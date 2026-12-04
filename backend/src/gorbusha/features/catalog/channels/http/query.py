@@ -1,4 +1,4 @@
-"""The supplier's read-only catalogue SQL (`/v1/catalog/query`, G1.6)."""
+"""The supplier's catalogue SQL (`/v1/catalog/query`, G1.6)."""
 
 from typing import Annotated
 
@@ -40,7 +40,7 @@ def answer_out(answer: SqlAnswer) -> SqlResultOut:
 def build_query_router(
     runner: SqlRunner, transactions: HomeTransactions, ports: PortDirectory
 ) -> APIRouter:
-    """One read-only query over the supplier's catalogue tables."""
+    """One allowed statement over the supplier's catalogue tables."""
     router = APIRouter(prefix="/v1/catalog", tags=["catalog"])
     dependency = require_prices(transactions, ports)
 
@@ -49,7 +49,7 @@ def build_query_router(
         body: SqlBody,
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> SqlResultOut:
-        """Run one SELECT; row-level security keeps it inside the account."""
+        """Run one statement; row-level security keeps every row inside the account."""
         return answer_out(await runner.run(access.home, access.account_id, body.sql))
 
     return router

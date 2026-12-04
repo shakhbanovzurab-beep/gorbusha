@@ -179,14 +179,32 @@ async def test_only_catalogue_tables_pass_the_plan(
     assert answer.error == "table_not_allowed"
 
 
-async def test_writes_and_scope_changes_are_refused(
+async def test_writes_are_allowed_but_schema_changes_are_refused(
     homes: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     org = await seed(homes)
     runner = SqlRunner(homes.transactions)
+    vendor = uuid.uuid4()
 
-    refused = await runner.run(Home.RU, org, "DELETE FROM vendors")
+    inserted = await runner.run(
+        Home.RU,
+        org,
+        f"INSERT INTO vendors (id, org_id, name, normalized_name) "  # noqa: S608
+        f"VALUES ('{vendor}', '{org}', 'Writable', 'writable')",
+    )
+    updated = await runner.run(
+        Home.RU,
+        org,
+        f"UPDATE vendors SET name = 'Writable 2', normalized_name = 'writable 2' "  # noqa: S608
+        f"WHERE id = '{vendor}'",
+    )
+    deleted = await runner.run(
+        Home.RU,
+        org,
+        f"DELETE FROM vendors WHERE id = '{vendor}'",  # noqa: S608 — the fixture's own UUID
+    )
+    forbidden = await runner.run(Home.RU, org, "DELETE FROM memberships")
     split = await runner.run(Home.RU, org, "SELECT 1; DROP TABLE vendors")
     scope = await runner.run(
         Home.RU,
@@ -194,9 +212,25 @@ async def test_writes_and_scope_changes_are_refused(
         "SELECT set_config('app.org_id', '00000000-0000-0000-0000-000000000000', true)",
     )
 
-    assert refused.error == "select_expected"
+    assert inserted.error is None
+    assert inserted.columns == ["affected"]
+    assert inserted.rows == [[1]]
+    assert updated.error is None
+    assert updated.rows == [[1]]
+    assert deleted.error is None
+    assert deleted.rows == [[1]]
+    assert forbidden.error in {"table_not_allowed", "query_failed"}
     assert split.error == "multiple_statements"
     assert scope.error == "function_not_allowed"
+    for ddl in (
+        "CREATE TABLE intruders (id integer)",
+        "ALTER TABLE vendors ADD COLUMN note text",
+        "ALTER TABLE vendors RENAME TO shops",
+        "DROP TABLE vendors",
+        "TRUNCATE vendors",
+    ):
+        answer = await runner.run(Home.RU, org, ddl)
+        assert answer.error is not None
 
 
 async def test_star_returns_the_view_columns(homes: DatabaseAccess, run_slot: RunSlot) -> None:

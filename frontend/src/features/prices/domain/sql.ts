@@ -27,11 +27,13 @@ export interface SqlResult {
 
 const REFUSALS: Record<string, string> = {
   statement_too_long: "Запрос слишком длинный.",
+  statement_not_allowed: "Можно выполнить один SELECT, WITH, INSERT, UPDATE или DELETE.",
   select_expected: "Запрос должен начинаться с SELECT (или WITH).",
-  multiple_statements: "В одном запросе можно выполнить только один SELECT.",
+  multiple_statements: "В одном запросе можно выполнить только одно утверждение.",
   comments_not_allowed: "Комментарии в запросе не поддерживаются.",
   quoted_identifier_not_allowed: "Имена таблиц и колонок в кавычках не поддерживаются.",
-  keyword_not_allowed: "Запрос может только читать данные: изменение схемы и данных запрещено.",
+  keyword_not_allowed:
+    "Создание, изменение и удаление таблиц, переименование и изменение схемы запрещены.",
   function_not_allowed: "Эта функция запрещена в SQL-консоли.",
   schema_not_allowed: "Системные схемы недоступны.",
   table_not_allowed:

@@ -1,9 +1,10 @@
-"""A safe read-only SQL subset over allowlisted tables (catalogue console and Leo analytics).
+"""A safe SQL subset over allowlisted tables (catalogue console and Leo analytics).
 
-The caller names one `SELECT`/`WITH` statement. The runner refuses anything that is not a
-single read-only statement, never lets a comment or a quoted identifier mask a keyword, and
-checks the statement's plan against the tables the caller allows. Row-level security runs in
-the transaction, so the account predicate is still the database's, never the statement's.
+The caller names one `SELECT`/`WITH` statement; the catalogue may also name one `INSERT`,
+`UPDATE` or `DELETE`. The runner refuses anything outside that set, never lets a comment or
+a quoted identifier mask a keyword, and checks the statement's plan against the tables the
+caller allows. Row-level security runs in the transaction, so the account predicate is still
+the database's, never the statement's.
 """
 
 import re
@@ -26,13 +27,14 @@ DEFAULT_MAX_LENGTH: Final = 4000
 ALLOWED_SCHEMAS: Final = frozenset({"public"})
 FORBIDDEN_WORDS: Final = frozenset(
     {
-        "insert", "update", "delete", "drop", "alter", "create", "truncate", "grant",
-        "revoke", "copy", "call", "do", "set", "reset", "vacuum", "analyze", "explain",
+        "drop", "alter", "create", "truncate", "rename", "comment", "grant",
+        "revoke", "copy", "call", "do", "reset", "vacuum", "analyze", "explain",
         "lock", "listen", "notify", "load", "refresh", "reindex", "cluster", "discard",
         "prepare", "execute", "deallocate", "begin", "commit", "rollback", "savepoint",
-        "release", "merge", "into",
+        "release", "merge",
     }
 )  # fmt: skip
+WRITE_WORDS: Final = frozenset({"insert", "update", "delete"})
 FORBIDDEN_FUNCTIONS: Final = frozenset(
     {
         "set_config", "current_setting", "nextval", "setval", "lo_import", "lo_export",
@@ -71,16 +73,18 @@ class SqlRunner:
         allowed_tables: frozenset[str],
         max_rows: int = DEFAULT_MAX_ROWS,
         max_length: int = DEFAULT_MAX_LENGTH,
+        allow_writes: bool = False,
     ) -> None:
         self._transactions = transactions
         self._allowed_tables = allowed_tables
         self._max_rows = max_rows
         self._max_length = max_length
+        self._allow_writes = allow_writes
 
     async def run(self, home: Home, org_id: UUID, sql: str) -> SqlAnswer:
         started = time.perf_counter()
         try:
-            statement = _validated(sql, self._max_length)
+            statement = _validated(sql, self._max_length, allow_writes=self._allow_writes)
         except SqlRefusalError as refusal:
             return SqlAnswer([], [], str(refusal), _elapsed(started))
         async with self._transactions.begin(
@@ -91,14 +95,35 @@ class SqlRunner:
                     text(f"EXPLAIN (FORMAT JSON, VERBOSE true) {statement}")
                 )
                 _check_plan(plan, self._allowed_tables)
-                result = await session.execute(
-                    text(
-                        f"SELECT * FROM ({statement}) AS q "  # noqa: S608  # nosec B608
-                        f"LIMIT {self._max_rows + 1}"
+                write = _is_write(statement, plan)
+                if not write and re.search(r"\binto\b", _mask(statement).casefold()):
+                    raise SqlRefusalError("keyword_not_allowed")
+            except SqlRefusalError as refusal:
+                return SqlAnswer([], [], str(refusal), _elapsed(started))
+            except Exception:  # noqa: BLE001 — a refused query never leaks the statement
+                return SqlAnswer([], [], "query_failed", _elapsed(started))
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=not write
+        ) as session:
+            try:
+                values: list[Any]
+                if write:
+                    result = await session.execute(text(statement))  # nosec B608
+                    if re.search(r"\breturning\b", _mask(statement).casefold()):
+                        keys = [str(key) for key in result.keys()]  # noqa: SIM118
+                        values = list(result.all())
+                    else:
+                        keys = ["affected"]
+                        values = [[max(0, getattr(result, "rowcount", 0))]]
+                else:
+                    result = await session.execute(
+                        text(
+                            f"SELECT * FROM ({statement}) AS q "  # noqa: S608  # nosec B608
+                            f"LIMIT {self._max_rows + 1}"
+                        )
                     )
-                )
-                keys = [str(key) for key in result.keys()]  # noqa: SIM118 — a SQLAlchemy keys view
-                values = result.all()
+                    keys = [str(key) for key in result.keys()]  # noqa: SIM118
+                    values = list(result.all())
                 truncated = len(values) > self._max_rows
                 rows = [[_cell(value) for value in row] for row in values[: self._max_rows]]
             except SqlRefusalError as refusal:
@@ -108,8 +133,8 @@ class SqlRunner:
         return SqlAnswer(_labels(keys), rows, None, _elapsed(started), truncated)
 
 
-def _validated(sql: str, max_length: int) -> str:
-    """Trim one trailing semicolon and refuse everything outside one read-only SELECT."""
+def _validated(sql: str, max_length: int, *, allow_writes: bool) -> str:
+    """Trim one trailing semicolon and refuse everything outside one allowed statement."""
     clean = sql.strip()
     if len(clean) > max_length:
         raise SqlRefusalError("statement_too_long")
@@ -117,11 +142,28 @@ def _validated(sql: str, max_length: int) -> str:
         clean = clean[:-1].rstrip()
     masked = _mask(clean)
     lowered = masked.casefold()
-    if not re.match(r"\s*(select|with)\b", lowered):
-        raise SqlRefusalError("select_expected")
+    allowed = r"select|with|insert|update|delete" if allow_writes else r"select|with"
+    if not re.match(rf"\s*(?:{allowed})\b", lowered):
+        raise SqlRefusalError("statement_not_allowed")
     _check_words(lowered)
     _check_functions(masked)
     return clean
+
+
+def _is_write(statement: str, plan: Any) -> bool:  # noqa: ANN401 — EXPLAIN JSON
+    """A write is a DML statement or a plan that modifies a table, even behind a CTE."""
+    first = _mask(statement).casefold().lstrip().split(None, 1)[0] if statement.strip() else ""
+    return first in WRITE_WORDS or _modifies(plan)
+
+
+def _modifies(plan: Any) -> bool:  # noqa: ANN401 — EXPLAIN JSON
+    if isinstance(plan, dict):
+        if plan.get("Node Type") == "ModifyTable":
+            return True
+        return any(_modifies(value) for value in plan.values())
+    if isinstance(plan, list):
+        return any(_modifies(value) for value in plan)
+    return False
 
 
 def _check_words(lowered: str) -> None:

@@ -1,8 +1,8 @@
 """The catalogue SQL console's allowlist (G1.6).
 
-The safe read-only runner is core's (`core.db.sql_query`); this module names the catalogue
-tables and views the console may read. The account predicate comes from row-level security,
-not from the statement.
+The safe runner is core's (`core.db.sql_query`); this module names the catalogue tables and
+views the console may write. The account predicate comes from row-level security, not from
+the statement. Schema changes stay refused: only rows of the allowlisted tables change.
 """
 
 from typing import Final
@@ -49,6 +49,7 @@ class SqlRunner(_SqlRunner):
             allowed_tables=ALLOWED_TABLES,
             max_rows=max_rows,
             max_length=max_length,
+            allow_writes=True,
         )
 
 
