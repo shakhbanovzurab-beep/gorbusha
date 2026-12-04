@@ -157,6 +157,9 @@ class OfferFacts:
     place_key: str
     price_list_id: UUID
     uploaded_at: datetime
+    sale: Decimal | None = None
+    margin: Decimal | None = None
+    margin_percent: Decimal | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -330,7 +333,7 @@ class CatalogReads:
         ) as session:
             rows = (
                 await session.execute(
-                    select(ProductOffer, CatalogProduct.key, Vendor.name)
+                    select(ProductOffer, CatalogProduct, Vendor.name)
                     .join(CatalogProduct, CatalogProduct.id == ProductOffer.product_id)
                     .join(Vendor, Vendor.id == ProductOffer.vendor_id)
                     .where(
@@ -341,9 +344,26 @@ class CatalogReads:
                     .order_by(CatalogProduct.key, ProductOffer.price, ProductOffer.id)
                 )
             ).all()
+            rules, overrides = await _markup(session, org_id)
         found: dict[str, list[OfferFacts]] = {}
-        for offer, key, vendor in rows:
-            found.setdefault(key, []).append(_offer(offer, vendor))
+        for offer, product, vendor in rows:
+            markup = resolve_markup(
+                product.key,
+                product.category,
+                offer.vendor_id,
+                rules,
+                overrides.get(product.id),
+            )
+            sale = price_with_markup(offer.price, markup)
+            found.setdefault(product.key, []).append(
+                _offer(
+                    offer,
+                    vendor,
+                    sale=sale,
+                    margin=sale - offer.price,
+                    margin_percent=_percent(sale - offer.price, offer.price),
+                )
+            )
         return {key: tuple(items) for key, items in found.items()}
 
     async def row(self, home: Home, org_id: UUID, key: str) -> CatalogRowFacts:
@@ -608,7 +628,14 @@ def _best(row: ProductOffer, vendor: str) -> BestOfferFacts:
     )
 
 
-def _offer(row: ProductOffer, vendor: str) -> OfferFacts:
+def _offer(
+    row: ProductOffer,
+    vendor: str,
+    *,
+    sale: Decimal | None = None,
+    margin: Decimal | None = None,
+    margin_percent: Decimal | None = None,
+) -> OfferFacts:
     return OfferFacts(
         id=row.id,
         vendor_id=row.vendor_id,
@@ -622,6 +649,9 @@ def _offer(row: ProductOffer, vendor: str) -> OfferFacts:
         place_key=stored_place_key(row.place_kind, row.place_code, row.place_emoji),
         price_list_id=row.price_list_id,
         uploaded_at=row.uploaded_at,
+        sale=sale,
+        margin=margin,
+        margin_percent=margin_percent,
     )
 
 

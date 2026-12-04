@@ -26,6 +26,7 @@ from gorbusha.core.tasks.payloads import TaskPayload
 from gorbusha.features.catalog.application.catalog_reads import (
     BestOfferFacts,
     CatalogRowFacts,
+    OfferFacts,
 )
 from gorbusha.features.catalog.application.export_files import build_export
 from gorbusha.features.catalog.application.exports import (
@@ -256,21 +257,64 @@ async def test_an_xlsx_export_lists_every_supplier_and_country(
 
     catalogue = list(workbook["Catalogue"].iter_rows(values_only=True))
     assert catalogue[0] == ("Название", "Поставщик", "Страна")
+    assert len(catalogue) == 3
+    assert {row[1] for row in catalogue[1:]} == {"Vendor"}
     assert {row[2] for row in catalogue[1:]} == {"IN", "US"}
 
-    details = list(workbook["Предложения"].iter_rows(values_only=True))
-    assert details[0] == (
-        "Название",
-        "Поставщик",
-        "Страна",
-        "Закупка",
-        "Остаток",
-        "Артикул",
-        "Валюта",
-        "Обновлено",
+
+def test_an_xlsx_export_writes_one_line_per_offer() -> None:
+    [row] = await_rows()
+    offers = (
+        OfferFacts(
+            id=uuid.uuid4(),
+            vendor_id=uuid.uuid4(),
+            vendor="Supplier A",
+            price=Decimal("1000"),
+            currency="RUB",
+            stock=5,
+            sku="A-IPHONE",
+            country="JP",
+            category_emoji=None,
+            place_key="country:JP",
+            price_list_id=uuid.uuid4(),
+            uploaded_at=datetime.now(UTC),
+            sale=Decimal("1200"),
+            margin=Decimal("200"),
+            margin_percent=Decimal("20"),
+        ),
+        OfferFacts(
+            id=uuid.uuid4(),
+            vendor_id=uuid.uuid4(),
+            vendor="Supplier B",
+            price=Decimal("900"),
+            currency="RUB",
+            stock=0,
+            sku="B-IPHONE",
+            country="AE",
+            category_emoji=None,
+            place_key="country:AE",
+            price_list_id=uuid.uuid4(),
+            uploaded_at=datetime.now(UTC),
+            sale=Decimal("1080"),
+            margin=Decimal("180"),
+            margin_percent=Decimal("20"),
+        ),
     )
-    assert {row[1] for row in details[1:]} == {"Vendor"}
-    assert {row[2] for row in details[1:]} == {"IN", "US"}
+
+    data, _, _ = build_export(
+        "xlsx",
+        ("name", "supplier", "country", "purchase", "sale", "margin"),
+        (row,),
+        {row.key: offers},
+    )
+    workbook = load_workbook(io.BytesIO(data))
+    catalogue = list(workbook["Catalogue"].iter_rows(values_only=True))
+
+    assert catalogue[0] == ("Название", "Поставщик", "Страна", "Закупка", "Цена продажи", "Маржа")
+    assert [row[1] for row in catalogue[1:]] == ["Supplier A", "Supplier B"]
+    assert [row[2] for row in catalogue[1:]] == ["JP", "AE"]
+    assert [row[3] for row in catalogue[1:]] == [1000.0, 900.0]
+    assert [row[4] for row in catalogue[1:]] == [1200.0, 1080.0]
 
 
 async def test_a_pdf_export_is_refused_for_now(homes: DatabaseAccess, run_slot: RunSlot) -> None:

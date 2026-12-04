@@ -26,11 +26,13 @@ const FIELDS = [
   { key: "category", label: "Категория" },
   { key: "purchase", label: "Закупка" },
   { key: "supplier", label: "Поставщик" },
-  { key: "offers_count", label: "Предложений" },
+  { key: "offers_count", label: "Всего предложений" },
   { key: "sale", label: "Цена продажи" },
   { key: "margin", label: "Маржа" },
   { key: "stock", label: "Остаток" },
   { key: "country", label: "Страна" },
+  { key: "sku", label: "Артикул" },
+  { key: "currency", label: "Валюта" },
   { key: "updated_at", label: "Обновлено" },
 ] as const;
 
@@ -72,7 +74,7 @@ export function ExportForm({
   const [format, setFormat] = useState<ExportFormat>("xlsx");
   const [scope, setScope] = useState<ExportScope>(initialScope ?? "filtered");
   const [fields, setFields] = useState<Set<string>>(
-    new Set(["name", "brand", "purchase", "supplier", "sale", "margin"]),
+    new Set(["name", "brand", "purchase", "supplier", "country", "sale", "margin"]),
   );
   const [busy, setBusy] = useState(false);
 

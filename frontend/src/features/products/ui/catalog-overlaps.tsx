@@ -13,6 +13,11 @@ import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import { readCatalogProduct, updateCatalogProduct } from "../model/catalog-api";
 import { ProductOffers } from "./product-offers";
 
+/** How many countries have a supplier chosen; a null choice means the cheapest offer. */
+function chosenCountries(preferences: Record<string, string | null> | undefined): number {
+  return Object.values(preferences ?? {}).filter((priceListId) => priceListId !== null).length;
+}
+
 /**
  * The tool for overlapping price lists: every product that comes from more than one list,
  * and the offer the stores should see. The cheapest offer answers until the person chooses.
@@ -77,14 +82,13 @@ export function CatalogOverlaps({
     onOpenChange(next);
   };
 
-  const prefer = (priceListId: string | null, placeKey: string, country: string) => {
+  const prefer = (priceListId: string | null, country: string) => {
     if (!detail) return;
     const key = detail.row.product.key;
-    void updateCatalogProduct(key, {
-      preferredPriceListId: priceListId,
-      preferredPlace: priceListId ? placeKey : null,
-      countryPreferences: { ...detail.row.product.countryPreferences, [country]: priceListId },
-    })
+    const countryPreferences = { ...detail.row.product.countryPreferences };
+    if (priceListId === null) delete countryPreferences[country];
+    else countryPreferences[country] = priceListId;
+    void updateCatalogProduct(key, { countryPreferences })
       .then((row) => {
         onRowUpdated(row, key);
         setDetail({ key, row });
@@ -113,7 +117,6 @@ export function CatalogOverlaps({
         </div>
         <ProductOffers
           offers={active.product.offers}
-          preferredPriceListId={active.product.preferredPriceListId ?? null}
           countryPreferences={active.product.countryPreferences}
           onPrefer={prefer}
         />
@@ -172,7 +175,9 @@ export function CatalogOverlaps({
                   </span>
                   <span className="text-muted-foreground text-xs">
                     {row.product.brand} · поставщиков в одной стране: {row.overlapVendors ?? 1} ·{" "}
-                    {row.product.preferredPriceListId ? "витрина выбрана" : row.product.best.supplierName}
+                    {chosenCountries(row.product.countryPreferences) > 0
+                      ? `выбрано стран: ${chosenCountries(row.product.countryPreferences)}`
+                      : row.product.best.supplierName}
                   </span>
                 </button>
               ))}

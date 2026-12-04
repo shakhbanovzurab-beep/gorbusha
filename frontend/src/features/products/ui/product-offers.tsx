@@ -18,14 +18,12 @@ import { countryFlag, money, shortDate, stockLabel } from "./format";
  */
 export function ProductOffers({
   offers,
-  preferredPriceListId = null,
   countryPreferences = {},
   onPrefer,
 }: {
   offers: CatalogOffer[];
-  preferredPriceListId?: string | null;
   countryPreferences?: Record<string, string | null>;
-  onPrefer?: (priceListId: string | null, placeKey: string, country: string) => void;
+  onPrefer?: (priceListId: string | null, country: string) => void;
 }) {
   const groups = useMemo(() => {
     const found = new Map<string, CatalogOffer[]>();
@@ -44,7 +42,6 @@ export function ProductOffers({
           key={country}
           country={country}
           offers={group}
-          preferredPriceListId={preferredPriceListId}
           countryPreference={countryPreferences[country]}
           onPrefer={onPrefer}
         />
@@ -56,24 +53,17 @@ export function ProductOffers({
 function OfferGroup({
   country,
   offers,
-  preferredPriceListId,
   countryPreference,
   onPrefer,
 }: {
   country: string;
   offers: CatalogOffer[];
-  preferredPriceListId: string | null;
   countryPreference: string | null | undefined;
-  onPrefer?: (priceListId: string | null, placeKey: string, country: string) => void;
+  onPrefer?: (priceListId: string | null, country: string) => void;
 }) {
   const group = useId();
   const cheapest = offers[0]?.priceListId ?? null;
-  const selected =
-    countryPreference !== undefined
-      ? (countryPreference ?? cheapest)
-      : offers.some((offer) => offer.priceListId === preferredPriceListId)
-        ? preferredPriceListId
-        : cheapest;
+  const selected = countryPreference ?? cheapest;
   return (
     <div className="rounded-lg border bg-background">
       <div className="flex items-center justify-between gap-3 border-b bg-muted/40 px-3 py-2">
@@ -104,7 +94,7 @@ function OfferGroup({
                     type="radio"
                     name={group}
                     checked={offer.priceListId === selected}
-                    onChange={() => onPrefer(offer.priceListId, offer.placeKey ?? "none", country)}
+                    onChange={() => onPrefer(offer.priceListId, country)}
                     aria-label={`Показывать магазинам: ${offer.supplierName}`}
                     className="size-4 accent-primary"
                   />
@@ -135,7 +125,7 @@ function OfferGroup({
       </Table>
       {onPrefer ? (
         <div className="flex justify-end border-t px-3 py-2">
-          <Button type="button" variant="ghost" size="sm" onClick={() => onPrefer(null, "none", country)}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => onPrefer(null, country)}>
             Показывать самое дешёвое
           </Button>
         </div>

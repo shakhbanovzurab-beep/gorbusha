@@ -5,6 +5,7 @@ import io
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from openpyxl import Workbook
 
@@ -20,7 +21,9 @@ FIELDS: Mapping[str, str] = {
     "stock": "Остаток",
     "supplier": "Поставщик",
     "country": "Страна",
-    "offers_count": "Предложений",
+    "sku": "Артикул",
+    "currency": "Валюта",
+    "offers_count": "Всего предложений",
     "updated_at": "Обновлено",
 }
 TYPES: Mapping[str, str] = {
@@ -58,6 +61,8 @@ def value_of(field: str, row: CatalogRowFacts) -> object:
         "stock": "" if row.stock is None else row.stock,
         "supplier": row.best_offer.vendor,
         "country": row.best_offer.country or "",
+        "sku": row.best_offer.sku or "",
+        "currency": "",
         "offers_count": row.offers_count,
         "updated_at": row.updated_at,
     }
@@ -87,42 +92,36 @@ def _xlsx(
     rows: Sequence[CatalogRowFacts],
     offers: Mapping[str, Sequence[OfferFacts]],
 ) -> bytes:
+    """One row per supplier offer: a product with 11 offers takes 11 lines."""
     workbook = Workbook()
     sheet = workbook.create_sheet("Catalogue")
     sheet.append([FIELDS[field] for field in fields])
     for row in rows:
-        sheet.append([_excel(value_of(field, row)) for field in fields])
-    if offers:
-        details = workbook.create_sheet("Предложения")
-        details.append(
-            [
-                "Название",
-                "Поставщик",
-                "Страна",
-                "Закупка",
-                "Остаток",
-                "Артикул",
-                "Валюта",
-                "Обновлено",
-            ]
-        )
-        for row in rows:
-            for offer in offers.get(row.key, ()):
-                details.append(
-                    [
-                        row.name,
-                        offer.vendor,
-                        offer.country or "",
-                        _excel(offer.price),
-                        "" if offer.stock is None else offer.stock,
-                        offer.sku or "",
-                        offer.currency,
-                        _excel(offer.uploaded_at),
-                    ]
-                )
+        found = offers.get(row.key)
+        if not found:
+            sheet.append([_excel(value_of(field, row)) for field in fields])
+            continue
+        for offer in found:
+            sheet.append([_offer_cell(field, row, offer) for field in fields])
     buffer = io.BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()
+
+
+def _offer_cell(field: str, row: CatalogRowFacts, offer: OfferFacts) -> object:
+    """A cell of one offer's line; the product's own columns repeat on every line."""
+    values: dict[str, Any] = {
+        "purchase": offer.price,
+        "sale": row.sale if offer.sale is None else offer.sale,
+        "margin": row.margin if offer.margin is None else offer.margin,
+        "stock": "" if offer.stock is None else offer.stock,
+        "supplier": offer.vendor,
+        "country": offer.country or "",
+        "sku": offer.sku or "",
+        "currency": offer.currency,
+        "updated_at": offer.uploaded_at,
+    }
+    return _excel(values.get(field, value_of(field, row)))
 
 
 def _excel(value: object) -> object:

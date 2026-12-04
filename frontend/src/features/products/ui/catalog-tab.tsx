@@ -56,18 +56,12 @@ export function CatalogTab({
   const sheetRow = sheetKey ? (rows.find((row) => row.product.key === sheetKey) ?? null) : null;
   const sheetOverride =
     sheetRow?.markup.source === "product" ? { kind: sheetRow.markup.kind, value: sheetRow.markup.value } : null;
-  const preferOffer = (
-    key: string,
-    priceListId: string | null,
-    placeKey: string,
-    country: string,
-  ) => {
+  const preferOffer = (key: string, priceListId: string | null, country: string) => {
     const current = rows.find((row) => row.product.key === key);
-    void updateCatalogProduct(key, {
-      preferredPriceListId: priceListId,
-      preferredPlace: priceListId ? placeKey : null,
-      countryPreferences: { ...current?.product.countryPreferences, [country]: priceListId },
-    })
+    const countryPreferences = { ...current?.product.countryPreferences };
+    if (priceListId === null) delete countryPreferences[country];
+    else countryPreferences[country] = priceListId;
+    void updateCatalogProduct(key, { countryPreferences })
       .then((row) => onRowUpdated(row, key))
       .catch(() => toast.error("Не удалось выбрать предложение для витрины"));
   };
@@ -168,8 +162,8 @@ export function CatalogTab({
             })
             .catch(() => toast.error("Не удалось снять наценку"));
         }}
-        onPrefer={(priceListId, placeKey, country) => {
-          if (sheetKey) preferOffer(sheetKey, priceListId, placeKey, country);
+        onPrefer={(priceListId, country) => {
+          if (sheetKey) preferOffer(sheetKey, priceListId, country);
         }}
         exportOpen={exportOpen}
         onExportOpenChange={setExportOpen}
