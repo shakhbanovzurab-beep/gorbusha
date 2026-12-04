@@ -4,6 +4,8 @@ import type { ProductCategory } from "@/features/prices/domain/categories";
 import { countryName } from "@/features/prices/domain/places";
 
 export interface StoreProductRow {
+  /** The row's own identity: one per supplier offer, so countries do not collapse into one position. */
+  rowKey: string;
   /** The catalogue product id the draft API takes. */
   productId: string;
   product: CatalogProduct;
@@ -48,6 +50,7 @@ export const STORE_SORT_LABELS: Record<StoreProductSort, string> = {
 
 export function buildStoreRows(catalog: CatalogProduct[]): StoreProductRow[] {
   return catalog.map((product) => ({
+    rowKey: product.key,
     productId: product.key,
     product,
     best: product.best,
@@ -62,9 +65,9 @@ export function filterStoreProducts(rows: StoreProductRow[], filters: StoreProdu
   const needle = filters.query.trim().toLocaleLowerCase();
   const categories = new Set(filters.categories);
   const suppliers = new Set(filters.suppliers);
-  return rows.filter(({ product, price, stock }) => {
+  return rows.filter(({ best, product, price, stock }) => {
     if (categories.size > 0 && !categories.has(product.category)) return false;
-    if (suppliers.size > 0 && !product.offers.some((offer) => suppliers.has(offer.supplierId))) return false;
+    if (suppliers.size > 0 && !suppliers.has(best.supplierId)) return false;
     if (filters.minPrice !== null && price < filters.minPrice) return false;
     if (filters.maxPrice !== null && price > filters.maxPrice) return false;
     if (filters.stock === "in" && (stock === null || stock <= 0)) return false;
@@ -91,19 +94,7 @@ export function filterStoreProducts(rows: StoreProductRow[], filters: StoreProdu
 export function scopeRowsToSuppliers(rows: StoreProductRow[], supplierIds: string[]): StoreProductRow[] {
   if (supplierIds.length === 0) return rows;
   const allowed = new Set(supplierIds);
-  return rows.map((row) => {
-    const own = row.product.offers.filter((offer) => allowed.has(offer.supplierId));
-    const best = own.reduce((cheapest, offer) => (offer.price < cheapest.price ? offer : cheapest), own[0]);
-    if (!best) return row;
-    return {
-      ...row,
-      best,
-      price: best.price,
-      stock: best.stock,
-      supplierCount: new Set(own.map((offer) => offer.supplierId)).size,
-      offersCount: own.length,
-    };
-  });
+  return rows.filter((row) => allowed.has(row.best.supplierId));
 }
 
 export function sortStoreProducts(rows: StoreProductRow[], sort: StoreProductSort): StoreProductRow[] {

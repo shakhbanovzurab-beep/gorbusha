@@ -95,13 +95,13 @@ export function ProductsScreen() {
       const next = new Set(current);
       for (const row of shown) {
         if (!availableForOrder(row)) continue;
-        if (checked) next.add(row.product.key);
-        else next.delete(row.product.key);
+        if (checked) next.add(row.rowKey);
+        else next.delete(row.rowKey);
       }
       return next;
     });
   const orderableShown = shown.filter(availableForOrder);
-  const allShownSelected = orderableShown.length > 0 && orderableShown.every((row) => selected.has(row.product.key));
+  const allShownSelected = orderableShown.length > 0 && orderableShown.every((row) => selected.has(row.rowKey));
 
   const addRow = (row: StoreProductRow, quantity: number) => {
     void addItems([rowToOrderItem(row, quantity)])
@@ -109,7 +109,7 @@ export function ProductsScreen() {
       .catch((error: unknown) => toast.error("Не удалось добавить в заказ", { description: String(error) }));
   };
   const addSelected = () => {
-    const chosen = visible.filter((row) => selected.has(row.product.key) && availableForOrder(row));
+    const chosen = visible.filter((row) => selected.has(row.rowKey) && availableForOrder(row));
     if (chosen.length === 0) {
       toast.error("Выбранные товары закончились");
       return;
@@ -169,7 +169,7 @@ export function ProductsScreen() {
             onQuantity={setQuantity}
             onAdd={addRow}
             onOpen={setSelectedRow}
-            onSelectAll={() => setSelected(new Set(visible.map((row) => row.product.key)))}
+            onSelectAll={() => setSelected(new Set(visible.map((row) => row.rowKey)))}
             onClearSelection={() => setSelected(new Set())}
             onShowMore={() => setLimit((value) => value + 80)}
           />

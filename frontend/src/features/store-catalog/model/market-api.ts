@@ -7,6 +7,7 @@ import type { components } from "@/lib/api/generated/schema";
 import type { SupplierProfile, SupplierStatus } from "../domain/supplier";
 import type { StoreProductRow } from "../model/products";
 
+type MarketOfferOut = components["schemas"]["MarketOfferOut"];
 type MarketRowOut = components["schemas"]["MarketRowOut"];
 type MarketSupplierOut = components["schemas"]["MarketSupplierOut"];
 
@@ -20,7 +21,7 @@ export async function listMarket(limit = 100): Promise<StoreProductRow[]> {
         params: { query: cursor === undefined ? { limit } : { limit, cursor } },
       }),
     );
-    rows.push(...page.items.map(rowOf));
+    rows.push(...page.items.flatMap(rowsOf));
     cursor = page.next_cursor ?? undefined;
   } while (cursor !== undefined);
   return rows;
@@ -50,8 +51,46 @@ function supplierOf(row: MarketSupplierOut): SupplierProfile {
   };
 }
 
-function rowOf(row: MarketRowOut): StoreProductRow {
-  const offer: CatalogOffer = {
+function rowsOf(row: MarketRowOut): StoreProductRow[] {
+  const items = row.offers ?? [];
+  const offers = items.length > 0 ? items.map((item) => offerOf(row, item)) : [rowOffer(row)];
+  return offers.map((offer) => ({
+    rowKey: `${row.catalog_product_id}:${offer.id}`,
+    productId: row.catalog_product_id,
+    product: {
+      key: row.key,
+      name: row.name,
+      brand: row.brand,
+      category: row.category as ProductCategory,
+      offers,
+      best: offer,
+      updatedAt: row.updated_at,
+    },
+    best: offer,
+    price: offer.price,
+    stock: offer.stock,
+    supplierCount: row.supplier_count,
+    offersCount: offers.length,
+  }));
+}
+
+function offerOf(row: MarketRowOut, item: MarketOfferOut): CatalogOffer {
+  return {
+    id: item.id,
+    priceListId: row.listing_id,
+    supplierId: row.supplier.id,
+    supplierName: row.supplier.name,
+    country: item.country,
+    categoryEmoji: item.category_emoji,
+    price: Number(item.price),
+    stock: item.stock,
+    sku: item.sku,
+    uploadedAt: item.uploaded_at,
+  };
+}
+
+function rowOffer(row: MarketRowOut): CatalogOffer {
+  return {
     id: row.listing_id,
     priceListId: row.listing_id,
     supplierId: row.supplier.id,
@@ -62,22 +101,5 @@ function rowOf(row: MarketRowOut): StoreProductRow {
     stock: row.stock,
     sku: null,
     uploadedAt: row.updated_at,
-  };
-  return {
-    productId: row.catalog_product_id,
-    product: {
-      key: row.key,
-      name: row.name,
-      brand: row.brand,
-      category: row.category as ProductCategory,
-      offers: [offer],
-      best: offer,
-      updatedAt: row.updated_at,
-    },
-    best: offer,
-    price: Number(row.price),
-    stock: row.stock,
-    supplierCount: row.supplier_count,
-    offersCount: row.offers_count,
   };
 }

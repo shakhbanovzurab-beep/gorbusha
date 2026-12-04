@@ -105,16 +105,23 @@ export function SuppliersScreen() {
   };
 
   const sheetProducts = selected
-    ? rows
-        .filter((row) => row.best.supplierId === selected.id)
-        .map((row) => ({
-          key: row.product.key,
-          name: row.product.name,
-          category: row.product.category,
-          price: row.price,
-          stock: row.stock,
-          sku: row.best.sku,
-        }))
+    ? [
+        ...new Map(
+          rows
+            .filter((row) => row.best.supplierId === selected.id)
+            .map((row) => [
+              row.product.key,
+              {
+                key: row.product.key,
+                name: row.product.name,
+                category: row.product.category,
+                price: row.price,
+                stock: row.stock,
+                sku: row.best.sku,
+              },
+            ]),
+        ).values(),
+      ]
     : [];
 
   return (

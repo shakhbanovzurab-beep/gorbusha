@@ -46828,6 +46828,13 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/MarketOfferOut"
+            },
+            "type": "array",
+            "title": "Offers"
           }
         },
         "type": "object",

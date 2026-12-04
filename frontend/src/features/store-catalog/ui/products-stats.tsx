@@ -14,9 +14,9 @@ export function ProductsStats({ rows }: { rows: StoreProductRow[] }) {
       items={[
         {
           key: "total",
-          label: "Товаров в каталоге",
+          label: "Позиций в каталоге",
           value: integer(totals.total),
-          hint: "всех поставщиков",
+          hint: "предложений по странам",
           icon: Boxes,
         },
         {

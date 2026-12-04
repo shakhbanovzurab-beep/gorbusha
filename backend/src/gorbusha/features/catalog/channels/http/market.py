@@ -76,6 +76,18 @@ class MarketSupplierList(BaseModel):
     items: list[MarketSupplierOut]
 
 
+class MarketOfferOut(BaseModel):
+    """One of a supplier's prices."""
+
+    id: UUID
+    price: Decimal
+    stock: int | None
+    sku: str | None
+    country: str | None
+    category_emoji: str | None
+    uploaded_at: datetime
+
+
 class MarketRowOut(BaseModel):
     """One supplier's offer in the market."""
 
@@ -92,6 +104,7 @@ class MarketRowOut(BaseModel):
     offers_count: int
     supplier_count: int
     updated_at: datetime
+    offers: list[MarketOfferOut] = Field(default_factory=list)
 
 
 class MarketTotalsOut(BaseModel):
@@ -134,18 +147,6 @@ class MarketPageOut(BaseModel):
     next_cursor: str | None
     totals: MarketTotalsOut
     facets: MarketFacetsOut
-
-
-class MarketOfferOut(BaseModel):
-    """One of a supplier's prices."""
-
-    id: UUID
-    price: Decimal
-    stock: int | None
-    sku: str | None
-    country: str | None
-    category_emoji: str | None
-    uploaded_at: datetime
 
 
 class MarketProductOut(BaseModel):
@@ -227,6 +228,7 @@ def market_row_out(facts: MarketRowFacts) -> MarketRowOut:
         offers_count=facts.offers_count,
         supplier_count=facts.supplier_count,
         updated_at=facts.updated_at,
+        offers=[offer_out(item) for item in facts.offers],
     )
 
 

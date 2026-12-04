@@ -160,6 +160,8 @@ async def test_the_market_shows_both_suppliers_and_only_sale_prices(
     assert page.totals.suppliers == 2
     assert (page.totals.min_price, page.totals.max_price) == (Decimal("200"), Decimal("1000"))
     assert {facet.value for facet in page.facets.categories} == {"phones", "audio"}
+    for item in page.items:
+        assert [offer.price for offer in item.offers] == [item.price]
 
 
 async def test_the_market_filters_sort_and_cursor(homes: DatabaseAccess, run_slot: RunSlot) -> None:

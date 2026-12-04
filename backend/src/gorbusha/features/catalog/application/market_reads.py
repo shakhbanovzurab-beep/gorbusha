@@ -1,7 +1,7 @@
 """Reading the store market from its safe view (G1.5)."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
 from http import HTTPStatus
@@ -59,6 +59,7 @@ class MarketRowFacts:
     offers_count: int
     supplier_count: int
     updated_at: datetime
+    offers: tuple[MarketOfferFacts, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,8 +182,9 @@ class MarketReads:
                 _row,
                 lambda row: position_of(filters.sort, row),
             )
+            items = await _with_offers(session, page.items)
             totals, facets = await _counts(session, filters)
-        return MarketPageFacts(tuple(page.items), page.next_cursor, totals, facets)
+        return MarketPageFacts(items, page.next_cursor, totals, facets)
 
     async def facets(self, home: Home, filters: MarketFilters) -> MarketFacets:
         """The filter values and price bounds of the filtered market."""
@@ -298,6 +300,33 @@ def _supplier(row: Sequence[Any]) -> SupplierFacts:
         delivery_days=row[17],
         min_order=row[18],
         status=row[15],
+    )
+
+
+async def _with_offers(
+    session: AsyncSession, items: Sequence[MarketRowFacts]
+) -> tuple[MarketRowFacts, ...]:
+    """Attach every country offer to its supplier's market row."""
+    if not items:
+        return ()
+    products = {item.catalog_product_id for item in items}
+    suppliers = {item.supplier.id for item in items}
+    rows = (
+        await session.execute(
+            select(MARKET_OFFER)
+            .where(
+                MARKET_OFFER.c.catalog_product_id.in_(products),
+                MARKET_OFFER.c.supplier_id.in_(suppliers),
+            )
+            .order_by(MARKET_OFFER.c.price, MARKET_OFFER.c.offer_id)
+        )
+    ).all()
+    found: dict[tuple[UUID, UUID], list[MarketOfferFacts]] = {}
+    for row in rows:
+        found.setdefault((row[2], row[1]), []).append(_offer(row))
+    return tuple(
+        replace(item, offers=tuple(found.get((item.catalog_product_id, item.supplier.id), ())))
+        for item in items
     )
 
 

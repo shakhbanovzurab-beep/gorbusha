@@ -56,12 +56,12 @@ export function ProductsTable({
         </TableHeader>
         <TableBody>
           {rows.map((row) => {
-            const quantity = quantities[row.product.key] ?? 1;
-            const isSelected = selected.has(row.product.key);
+            const quantity = quantities[row.rowKey] ?? 1;
+            const isSelected = selected.has(row.rowKey);
             const orderable = availableForOrder(row);
             return (
               <TableRow
-                key={row.product.key}
+                key={row.rowKey}
                 tabIndex={0}
                 onClick={() => onOpen(row)}
                 onKeyDown={(event) => {
@@ -79,7 +79,7 @@ export function ProductsTable({
                 <TableCell className="px-3" onClick={(event) => event.stopPropagation()}>
                   <Checkbox
                     checked={isSelected}
-                    onCheckedChange={(checked) => onToggle(row.product.key, checked === true)}
+                    onCheckedChange={(checked) => onToggle(row.rowKey, checked === true)}
                     aria-label={`Выбрать ${row.product.name}`}
                     disabled={!orderable}
                   />
@@ -109,7 +109,7 @@ export function ProductsTable({
                 <TableCell className="px-3 py-3 text-center">
                   <QuantityStepper
                     value={quantity}
-                    onChange={(next) => onQuantity(row.product.key, next)}
+                    onChange={(next) => onQuantity(row.rowKey, next)}
                     ariaLabel={row.product.name}
                   />
                 </TableCell>

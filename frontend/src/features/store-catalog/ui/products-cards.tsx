@@ -3,7 +3,7 @@ import { ShoppingCart } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CATEGORY_LABELS, money, stockLabel } from "@/features/products/ui/format";
+import { CATEGORY_LABELS, money, placeLabel, stockLabel } from "@/features/products/ui/format";
 import { QuantityStepper } from "@/features/store-orders/ui/quantity-stepper";
 
 import { availableForOrder, type StoreProductRow } from "../model/products";
@@ -23,12 +23,12 @@ export function ProductsCards({ rows, selected, quantities, onToggle, onQuantity
   return (
     <div className="flex flex-col gap-2 md:hidden">
       {rows.map((row) => {
-        const quantity = quantities[row.product.key] ?? 1;
-        const isSelected = selected.has(row.product.key);
+        const quantity = quantities[row.rowKey] ?? 1;
+        const isSelected = selected.has(row.rowKey);
         const orderable = availableForOrder(row);
         return (
           <div
-            key={row.product.key}
+            key={row.rowKey}
             className={cn(
               "flex flex-col gap-3 rounded-xl border bg-card p-3",
               isSelected && "border-foreground/30 bg-muted/30",
@@ -37,7 +37,7 @@ export function ProductsCards({ rows, selected, quantities, onToggle, onQuantity
             <div className="flex items-start gap-2">
               <Checkbox
                 checked={isSelected}
-                onCheckedChange={(checked) => onToggle(row.product.key, checked === true)}
+                onCheckedChange={(checked) => onToggle(row.rowKey, checked === true)}
                 aria-label={`Выбрать ${row.product.name}`}
                 className="mt-0.5"
                 disabled={!orderable}
@@ -59,7 +59,7 @@ export function ProductsCards({ rows, selected, quantities, onToggle, onQuantity
               <span className="min-w-0">
                 <span className="block truncate">{row.best.supplierName}</span>
                 <span className="block text-muted-foreground">
-                  {row.offersCount} предложений · остаток: {stockLabel(row.stock)}
+                  {placeLabel(row.best)} · остаток: {stockLabel(row.stock)}
                 </span>
               </span>
               <span className="shrink-0 text-muted-foreground">{row.supplierCount} пост.</span>
@@ -68,7 +68,7 @@ export function ProductsCards({ rows, selected, quantities, onToggle, onQuantity
             <div className="flex items-center justify-between gap-2 ps-7">
               <QuantityStepper
                 value={quantity}
-                onChange={(next) => onQuantity(row.product.key, next)}
+                onChange={(next) => onQuantity(row.rowKey, next)}
                 ariaLabel={row.product.name}
                 compact
               />

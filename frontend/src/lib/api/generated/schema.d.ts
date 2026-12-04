@@ -12590,6 +12590,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Offers */
+            offers?: components["schemas"]["MarketOfferOut"][];
         };
         /**
          * MarketSort
