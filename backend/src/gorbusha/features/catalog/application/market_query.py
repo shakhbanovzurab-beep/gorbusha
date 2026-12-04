@@ -60,6 +60,7 @@ MARKET_OFFER = sa.table(
     sa.column("place_code", sa.Text()),
     sa.column("place_emoji", sa.Text()),
     sa.column("uploaded_at", sa.DateTime(timezone=True)),
+    sa.column("price_list_id", sa.Uuid()),
 )
 
 
