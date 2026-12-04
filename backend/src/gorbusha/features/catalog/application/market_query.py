@@ -45,6 +45,7 @@ MARKET = sa.table(
     sa.column("min_order", sa.Integer()),
     sa.column("offers_count", sa.Integer()),
     sa.column("supplier_count", sa.Integer()),
+    sa.column("country_preferences", sa.JSON()),
 )
 
 MARKET_OFFER = sa.table(

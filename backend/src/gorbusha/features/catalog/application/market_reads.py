@@ -1,7 +1,7 @@
 """Reading the store market from its safe view (G1.5)."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
 from http import HTTPStatus
@@ -59,6 +59,7 @@ class MarketRowFacts:
     offers_count: int
     supplier_count: int
     updated_at: datetime
+    country_preferences: dict[str, str | None] = field(default_factory=dict)
     offers: tuple[MarketOfferFacts, ...] = ()
 
 
@@ -246,16 +247,8 @@ class MarketReads:
             ).first()
             if row is None:
                 raise AppError("market_product_not_found", HTTPStatus.NOT_FOUND)
-            offers = (
-                await session.execute(
-                    select(MARKET_OFFER)
-                    .where(
-                        MARKET_OFFER.c.supplier_id == row[12],
-                        MARKET_OFFER.c.catalog_product_id == row[1],
-                    )
-                    .order_by(MARKET_OFFER.c.price, MARKET_OFFER.c.offer_id)
-                )
-            ).all()
+            items = await _with_offers(session, (_row(row),))
+            offers = items[0].offers
         return MarketDetailFacts(
             product_id=row[0],
             key=row[2],
@@ -266,7 +259,7 @@ class MarketReads:
             price=row[7],
             stock=row[8],
             currency=row[9],
-            offers=tuple(_offer(item) for item in offers),
+            offers=offers,
             supplier=_supplier(row),
         )
 
@@ -288,13 +281,14 @@ def _row(row: Sequence[Any]) -> MarketRowFacts:
         offers_count=row[19],
         supplier_count=row[20],
         updated_at=row[11],
+        country_preferences=dict(row[21] or {}),
     )
 
 
 async def _with_offers(
     session: AsyncSession, items: Sequence[MarketRowFacts]
 ) -> tuple[MarketRowFacts, ...]:
-    """Attach every country offer to its supplier's market row."""
+    """Keep one chosen offer per country, not every vendor's offer of that country."""
     if not items:
         return ()
     products = {item.catalog_product_id for item in items}
@@ -309,24 +303,32 @@ async def _with_offers(
             .order_by(MARKET_OFFER.c.price, MARKET_OFFER.c.offer_id)
         )
     ).all()
-    found: dict[tuple[UUID, UUID], list[MarketOfferFacts]] = {}
-    for row in rows:
-        found.setdefault((row[2], row[1]), []).append(_offer(row))
+    by_item: dict[tuple[UUID, UUID], list[Sequence[Any]]] = {}
+    for offer_row in rows:
+        by_item.setdefault((offer_row[2], offer_row[1]), []).append(offer_row)
+    found: dict[tuple[UUID, UUID], tuple[MarketOfferFacts, ...]] = {}
+    for item in items:
+        places: dict[tuple[Any, Any, Any], list[Sequence[Any]]] = {}
+        for place_row in by_item.get((item.catalog_product_id, item.supplier.id), ()):
+            places.setdefault((place_row[6], place_row[7], place_row[8]), []).append(place_row)
+        chosen: list[MarketOfferFacts] = []
+        for (kind, code, _emoji), offers_in_place in places.items():
+            preference = item.country_preferences.get(code) if kind == "country" else None
+            selected_group = offers_in_place
+            if preference:
+                matching = [row for row in offers_in_place if str(row[10]) == preference]
+                if matching:
+                    selected_group = matching
+            best = min(
+                selected_group,
+                key=lambda row: (0 if row[4] is not None and row[4] > 0 else 1, row[3], row[0]),
+            )
+            chosen.append(_offer(best))
+        chosen.sort(key=lambda offer: (offer.country or offer.category_emoji or "", offer.price))
+        found[(item.catalog_product_id, item.supplier.id)] = tuple(chosen)
     return tuple(
-        replace(item, offers=tuple(found.get((item.catalog_product_id, item.supplier.id), ())))
+        replace(item, offers=found.get((item.catalog_product_id, item.supplier.id), ()))
         for item in items
-    )
-
-
-def _supplier(row: Sequence[Any]) -> SupplierFacts:
-    return SupplierFacts(
-        id=row[12],
-        name=row[13],
-        city=row[14],
-        rating=row[16],
-        delivery_days=row[17],
-        min_order=row[18],
-        status=row[15],
     )
 
 
@@ -339,6 +341,18 @@ def _offer(row: Sequence[Any]) -> MarketOfferFacts:
         country=row[7] if row[6] == "country" else None,
         category_emoji=row[8] if row[6] == "category" else None,
         uploaded_at=row[9],
+    )
+
+
+def _supplier(row: Sequence[Any]) -> SupplierFacts:
+    return SupplierFacts(
+        id=row[12],
+        name=row[13],
+        city=row[14],
+        rating=row[16],
+        delivery_days=row[17],
+        min_order=row[18],
+        status=row[15],
     )
 
 
