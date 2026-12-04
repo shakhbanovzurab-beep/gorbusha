@@ -114,7 +114,10 @@ export function ExportForm({
     <>
       <DialogHeader>
         <DialogTitle>Экспорт товаров</DialogTitle>
-        <DialogDescription>Файл собирается на сервере. Ссылка на скачивание живёт 15 минут.</DialogDescription>
+        <DialogDescription>
+          Файл собирается на сервере. Ссылка на скачивание живёт 15 минут. Excel выгружает каждое предложение
+          поставщика отдельной строкой — у товара с 11 предложениями будет 11 строк.
+        </DialogDescription>
       </DialogHeader>
 
       <div className="flex flex-col gap-4">
