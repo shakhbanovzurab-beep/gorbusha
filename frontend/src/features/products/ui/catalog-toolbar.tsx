@@ -124,7 +124,7 @@ export function CatalogToolbar({
           <legend className="sr-only">Вид каталога</legend>
           {[
             { value: "table" as const, label: "Таблица", icon: Table2 },
-            { value: "excel" as const, label: "Сетка", icon: FileSpreadsheet },
+            { value: "excel" as const, label: "Excel", icon: FileSpreadsheet },
           ].map(({ value, label, icon: Icon }) => (
             <button
               key={value}

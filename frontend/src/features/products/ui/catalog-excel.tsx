@@ -7,16 +7,22 @@ import { toast } from "sonner";
 
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import { catalogCategoryCode, productCategoryOf } from "@/features/prices/domain/categories";
+import { priceWithMarkup } from "@/features/prices/domain/markup";
+import { chipName, countryName } from "@/features/prices/domain/places";
 import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
 
 import { updateCatalogProduct } from "../model/catalog-api";
 import { setProductOverride } from "../model/markup-api";
-import { EditableText, MarkupCell, MoneyCell, SaveMark, StockCell } from "./catalog-excel-cells";
+import { EditableText, MarkupCell, SaveMark } from "./catalog-excel-cells";
 import { CatalogExcelHead } from "./catalog-excel-head";
 import { CELL, NUMBER } from "./catalog-excel-styles";
-import { money } from "./format";
+import { countryFlag, money, shortDate, stockLabel } from "./format";
 
-/** The catalogue as an editable sheet: no paging, every column of a product saved on leaving a cell. */
+/**
+ * The catalogue as an Excel-like sheet: one line per supplier offer, so a product with
+ * 11 offers across countries takes 11 lines. The product's own cells repeat on every line
+ * and stay editable; the offer's supplier, country, purchase, stock and SKU are read-only.
+ */
 export function CatalogExcel({
   rows,
   onRowUpdated,
@@ -49,16 +55,32 @@ export function CatalogExcel({
       );
   };
 
+  const lines = rows.flatMap((row) => row.product.offers.map((offer) => ({ row, offer })));
+
   return (
     <div className="flex flex-col gap-2">
       <div className="overflow-auto rounded-xl border bg-card">
-        <table className="w-full min-w-[1240px] border-collapse text-sm">
+        <table className="w-full min-w-[1640px] border-collapse text-sm">
           <CatalogExcelHead />
           <tbody>
-            {rows.map((row, index) => {
+            {lines.map(({ row, offer }, index) => {
               const key = row.product.key;
+              const sale = priceWithMarkup(offer.price, row.markup);
+              const margin = sale - offer.price;
+              const place =
+                offer.country !== null
+                  ? `${countryFlag(offer.country)} ${countryName(offer.country)}`
+                  : offer.categoryEmoji
+                    ? chipName(offer.categoryEmoji)
+                    : "Без страны";
               return (
-                <tr key={key} className="border-b last:border-0 odd:bg-muted/20 hover:bg-muted/40">
+                <tr
+                  key={offer.id}
+                  className={cn(
+                    "border-b last:border-0 odd:bg-muted/20 hover:bg-muted/40",
+                    offer.id === row.product.best.id && "bg-emerald-500/5",
+                  )}
+                >
                   <td className="px-2 text-end align-middle text-muted-foreground text-xs tabular-nums">
                     <SaveMark index={index + 1} saving={saving.has(key)} broken={broken.has(key)} />
                   </td>
@@ -115,13 +137,18 @@ export function CatalogExcel({
                       onCommit={(value) => save(key, () => updateCatalogProduct(key, { color: value }))}
                     />
                   </td>
-                  <td className="px-1 py-1 align-middle">
-                    <MoneyCell
-                      key={row.purchase}
-                      value={row.purchase}
-                      label={`Закупка: ${row.product.name}`}
-                      onCommit={(value) => save(key, () => updateCatalogProduct(key, { purchase: value }))}
-                    />
+                  <td className="px-2 py-1 align-middle" dir="auto">
+                    {offer.supplierName}
+                  </td>
+                  <td className="px-2 py-1 align-middle" dir="auto">
+                    {place}
+                  </td>
+                  <td className={cn(NUMBER, "px-2 py-1 align-middle font-medium")}>{money(offer.price)}</td>
+                  <td className={cn(NUMBER, "px-2 py-1 align-middle text-muted-foreground")}>
+                    {stockLabel(offer.stock)}
+                  </td>
+                  <td className="px-2 py-1 align-middle font-mono text-muted-foreground text-xs">
+                    {offer.sku ?? "—"}
                   </td>
                   <td className="px-1 py-1 align-middle">
                     <MarkupCell
@@ -131,33 +158,20 @@ export function CatalogExcel({
                       onCommit={(value) => save(key, () => setProductOverride(key, "percent", value))}
                     />
                   </td>
-                  <td className="px-1 py-1 align-middle">
-                    <MoneyCell
-                      key={row.sale}
-                      value={row.sale}
-                      label={`Цена продажи: ${row.product.name}`}
-                      onCommit={(value) => save(key, () => updateCatalogProduct(key, { sale: value }))}
-                    />
-                  </td>
+                  <td className={cn(NUMBER, "px-2 py-1 align-middle font-medium")}>{money(sale)}</td>
                   <td
                     className={cn(
                       NUMBER,
-                      "px-2",
-                      row.margin >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive",
+                      "px-2 py-1 align-middle",
+                      margin >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive",
                     )}
                   >
-                    {row.margin >= 0 ? "+" : ""}
-                    {money(row.margin)}
+                    {margin >= 0 ? "+" : ""}
+                    {money(margin)}
                   </td>
-                  <td className="px-1 py-1 align-middle">
-                    <StockCell
-                      key={row.stock ?? "none"}
-                      value={row.stock}
-                      label={`Остаток: ${row.product.name}`}
-                      onCommit={(value) => save(key, () => updateCatalogProduct(key, { stock: value }))}
-                    />
+                  <td className="whitespace-nowrap px-2 py-1 align-middle text-muted-foreground">
+                    {shortDate(offer.uploadedAt)}
                   </td>
-                  <td className={cn(NUMBER, "px-2 text-muted-foreground")}>{row.offersCount}</td>
                 </tr>
               );
             })}
@@ -165,9 +179,9 @@ export function CatalogExcel({
         </table>
       </div>
       <p className="text-muted-foreground text-xs">
-        Показаны все найденные товары, без страниц. Правьте ячейку и уходите из неё (или Enter) — изменение сохранится.
-        Название и бренд меняют ключ товара: если такой уже есть, правка не примется. Цена продажи хранится как
-        фиксированная наценка товара и переживает следующий импорт.
+        Excel-режим показывает каждое предложение отдельной строкой: товар с 11 предложениями занимает 11 строк.
+        Название, бренд, категория, память, цвет и наценка — общие для товара и сохраняются при уходе из ячейки.
+        Поставщик, страна, закупка, остаток и артикул показаны по конкретному предложению.
       </p>
     </div>
   );
