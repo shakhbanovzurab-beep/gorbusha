@@ -111,6 +111,7 @@ export function CatalogTab({
         filtered={catalog.filtered}
         visible={catalog.visible}
         mode={mode}
+        suppliers={suppliers}
         selected={selected}
         allSelected={allSelected}
         onToggleAll={toggleAll}

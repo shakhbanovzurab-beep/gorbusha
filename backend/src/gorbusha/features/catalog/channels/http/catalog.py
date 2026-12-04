@@ -685,6 +685,15 @@ class CatalogProductEditIn(BaseModel):
     country_preferences: dict[str, UUID | None] | None = None
 
 
+class CatalogOfferEditIn(BaseModel):
+    """The country and the supplier of one offer, as the Excel-like sheet edits them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    country: str | None = Field(default=None, max_length=8)
+    vendor_id: UUID | None = None
+
+
 def _product_routes(
     router: APIRouter,
     reads: CatalogReads,
@@ -744,4 +753,16 @@ def _product_routes(
                 changes.pop(field, None)
         # `preferred_price_list_id: null` — «показывать самое дешёвое» — остаётся в changes.
         await edits.update(access.home, access.account_id, key, changes)
+        return detail_out_product(await reads.product(access.home, access.account_id, key))
+
+    @router.patch("/offers/{offer_id}")
+    async def edit_offer(
+        offer_id: UUID,
+        body: CatalogOfferEditIn,
+        access: Annotated[AccountAccess, Depends(dependency)],
+    ) -> CatalogDetailOut:
+        """Change the country or the supplier of one offer; the product listing is rebuilt."""
+        key = await edits.update_offer(
+            access.home, access.account_id, offer_id, body.model_dump(exclude_unset=True)
+        )
         return detail_out_product(await reads.product(access.home, access.account_id, key))

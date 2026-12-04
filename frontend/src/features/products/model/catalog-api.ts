@@ -7,6 +7,7 @@ import type { components } from "@/lib/api/generated/schema";
 import { catalogDetailOf, catalogRowOf } from "./catalog-mappers";
 
 type CatalogProductEditIn = components["schemas"]["CatalogProductEditIn"];
+type CatalogOfferEditIn = components["schemas"]["CatalogOfferEditIn"];
 
 export async function listCatalog(limit = 100): Promise<CatalogRow[]> {
   const rows: CatalogRow[] = [];
@@ -64,6 +65,23 @@ export async function updateCatalogProduct(
     body.country_preferences = changes.countryPreferences;
   }
   const detail = await dataOf(apiClient.PATCH("/v1/catalog/products/by-key", { params: { query: { key } }, body }));
+  return catalogDetailOf(detail);
+}
+
+/** Change one offer's country code or supplier; the product's listing is rebuilt. */
+export async function updateCatalogOffer(
+  offerId: string,
+  changes: { country?: string | null; vendorId?: string },
+): Promise<CatalogRow> {
+  const body: CatalogOfferEditIn = {};
+  if ("country" in changes) body.country = changes.country ?? null;
+  if (changes.vendorId !== undefined) body.vendor_id = changes.vendorId;
+  const detail = await dataOf(
+    apiClient.PATCH("/v1/catalog/offers/{offer_id}", {
+      params: { path: { offer_id: offerId } },
+      body,
+    }),
+  );
   return catalogDetailOf(detail);
 }
 

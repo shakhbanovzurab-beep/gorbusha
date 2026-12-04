@@ -1,4 +1,5 @@
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
+import type { Supplier } from "@/features/prices/domain/contracts";
 
 import { CatalogCards } from "./catalog-cards";
 import { CatalogNoMatches } from "./catalog-empty";
@@ -12,6 +13,7 @@ export function CatalogTabBody({
   filtered,
   visible,
   mode,
+  suppliers,
   selected,
   allSelected,
   onToggleAll,
@@ -26,6 +28,7 @@ export function CatalogTabBody({
   filtered: CatalogRow[];
   visible: CatalogRow[];
   mode: CatalogMode;
+  suppliers: Supplier[];
   selected: Set<string>;
   allSelected: boolean;
   onToggleAll: (checked: boolean) => void;
@@ -38,7 +41,7 @@ export function CatalogTabBody({
   onRowUpdated: (row: CatalogRow, previousKey?: string) => void;
 }) {
   if (filtered.length === 0) return <CatalogNoMatches onReset={onResetFilters} />;
-  if (mode === "excel") return <CatalogExcel rows={filtered} onRowUpdated={onRowUpdated} />;
+  if (mode === "excel") return <CatalogExcel rows={filtered} suppliers={suppliers} onRowUpdated={onRowUpdated} />;
   return (
     <>
       <div className="hidden md:block">

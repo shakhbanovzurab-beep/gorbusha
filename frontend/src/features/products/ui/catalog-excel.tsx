@@ -6,17 +6,17 @@ import { cn } from "cn";
 import { toast } from "sonner";
 
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
+import type { Supplier } from "@/features/prices/domain/contracts";
 import { catalogCategoryCode, productCategoryOf } from "@/features/prices/domain/categories";
 import { priceWithMarkup } from "@/features/prices/domain/markup";
-import { chipName, countryName } from "@/features/prices/domain/places";
 import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
 
-import { updateCatalogProduct } from "../model/catalog-api";
+import { updateCatalogOffer, updateCatalogProduct } from "../model/catalog-api";
 import { setProductOverride } from "../model/markup-api";
-import { EditableText, MarkupCell, SaveMark } from "./catalog-excel-cells";
+import { CountryCodeCell, EditableText, MarkupCell, SaveMark } from "./catalog-excel-cells";
 import { CatalogExcelHead } from "./catalog-excel-head";
 import { CELL, NUMBER } from "./catalog-excel-styles";
-import { countryFlag, money, shortDate, stockLabel } from "./format";
+import { money, shortDate, stockLabel } from "./format";
 
 /**
  * The catalogue as an Excel-like sheet: one line per supplier offer, so a product with
@@ -25,9 +25,11 @@ import { countryFlag, money, shortDate, stockLabel } from "./format";
  */
 export function CatalogExcel({
   rows,
+  suppliers,
   onRowUpdated,
 }: {
   rows: CatalogRow[];
+  suppliers: Supplier[];
   onRowUpdated: (row: CatalogRow, previousKey?: string) => void;
 }) {
   const [saving, setSaving] = useState<Set<string>>(new Set());
@@ -67,12 +69,9 @@ export function CatalogExcel({
               const key = row.product.key;
               const sale = priceWithMarkup(offer.price, row.markup);
               const margin = sale - offer.price;
-              const place =
-                offer.country !== null
-                  ? `${countryFlag(offer.country)} ${countryName(offer.country)}`
-                  : offer.categoryEmoji
-                    ? chipName(offer.categoryEmoji)
-                    : "Без страны";
+              const vendorOptions = suppliers.some((item) => item.id === offer.supplierId)
+                ? suppliers
+                : [{ id: offer.supplierId, name: offer.supplierName }, ...suppliers];
               return (
                 <tr
                   key={offer.id}
@@ -137,11 +136,28 @@ export function CatalogExcel({
                       onCommit={(value) => save(key, () => updateCatalogProduct(key, { color: value }))}
                     />
                   </td>
-                  <td className="px-2 py-1 align-middle" dir="auto">
-                    {offer.supplierName}
+                  <td className="px-1 py-1 align-middle">
+                    <select
+                      value={offer.supplierId}
+                      aria-label={`Поставщик: ${row.product.name}, ${offer.country ?? "без страны"}`}
+                      onChange={(event) =>
+                        save(key, () => updateCatalogOffer(offer.id, { vendorId: event.target.value }))
+                      }
+                      className={cn(CELL, "cursor-pointer")}
+                    >
+                      {vendorOptions.map((supplier) => (
+                        <option key={supplier.id} value={supplier.id}>
+                          {supplier.name}
+                        </option>
+                      ))}
+                    </select>
                   </td>
-                  <td className="px-2 py-1 align-middle" dir="auto">
-                    {place}
+                  <td className="px-1 py-1 align-middle">
+                    <CountryCodeCell
+                      value={offer.country}
+                      label={`Страна: ${row.product.name}, ${offer.supplierName}`}
+                      onCommit={(country) => save(key, () => updateCatalogOffer(offer.id, { country }))}
+                    />
                   </td>
                   <td className={cn(NUMBER, "px-2 py-1 align-middle font-medium")}>{money(offer.price)}</td>
                   <td className={cn(NUMBER, "px-2 py-1 align-middle text-muted-foreground")}>

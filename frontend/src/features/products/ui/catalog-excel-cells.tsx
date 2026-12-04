@@ -96,6 +96,53 @@ export function MoneyCell({
   );
 }
 
+/** A two-letter ISO country cell: JP, AE, AU; an empty value means «no country». */
+export function CountryCodeCell({
+  value,
+  label,
+  onCommit,
+}: {
+  value: string | null;
+  label: string;
+  onCommit: (value: string | null) => void;
+}) {
+  const [draft, setDraft] = useState(value ?? "");
+
+  const commit = () => {
+    const code = draft.trim().toUpperCase();
+    if (code === "") {
+      if (value === null) setDraft("");
+      else onCommit(null);
+      return;
+    }
+    if (!/^[A-Z]{2}$/.test(code)) {
+      setDraft(value ?? "");
+      return;
+    }
+    if (code === (value ?? "")) return;
+    onCommit(code);
+  };
+
+  return (
+    <input
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Escape") {
+          setDraft(value ?? "");
+          event.currentTarget.blur();
+        }
+      }}
+      maxLength={2}
+      aria-label={label}
+      placeholder="—"
+      className={cn(CELL, "w-16 text-center font-mono uppercase")}
+    />
+  );
+}
+
 /** A percentage cell: a number, committed on blur or Enter. */
 export function MarkupCell({
   value,

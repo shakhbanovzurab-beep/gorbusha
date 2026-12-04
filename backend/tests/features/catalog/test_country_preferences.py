@@ -21,6 +21,7 @@ from gorbusha.features.catalog.infrastructure.records import (
     CatalogProduct,
     PriceList,
     PriceListImport,
+    ProductOffer,
     Vendor,
 )
 from gorbusha.features.workspaces.infrastructure.organization_records import (
@@ -159,3 +160,31 @@ async def test_each_country_keeps_its_own_chosen_supplier(
     assert japan.price == Decimal("900")
     assert emirates is not None
     assert emirates.price == Decimal("1100")
+
+
+async def test_an_offer_can_change_its_country_and_supplier(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org, user, product_id, _lists = await seed(homes)
+    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+        offer_id = await session.scalar(
+            select(ProductOffer.id)
+            .where(ProductOffer.product_id == product_id)
+            .order_by(ProductOffer.price)
+            .limit(1)
+        )
+        target_vendor = await session.scalar(
+            select(Vendor.id).where(Vendor.org_id == org, Vendor.name == "Vendor 1")
+        )
+    assert offer_id is not None
+    assert target_vendor is not None
+
+    key = await ProductEdits(homes.transactions).update_offer(
+        Home.RU, org, offer_id, {"country": "US", "vendor_id": target_vendor}
+    )
+    detail = await CatalogReads(homes.transactions).product(Home.RU, org, key)
+    updated = next(offer for offer in detail.offers if offer.id == offer_id)
+
+    assert updated.country == "US"
+    assert updated.vendor_id == target_vendor

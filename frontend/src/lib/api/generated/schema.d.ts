@@ -1898,6 +1898,26 @@ export interface paths {
         patch: operations["edit_product_v1_catalog_products_by_key_patch"];
         trace?: never;
     };
+    "/v1/catalog/offers/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit Offer
+         * @description Change the country or the supplier of one offer; the product listing is rebuilt.
+         */
+        patch: operations["edit_offer_v1_catalog_offers__offer_id__patch"];
+        trace?: never;
+    };
     "/v1/orders": {
         parameters: {
             query?: never;
@@ -8706,6 +8726,16 @@ export interface components {
             categories: components["schemas"]["CategoryFacetOut"][];
             /** Vendors */
             vendors: components["schemas"]["VendorFacetOut"][];
+        };
+        /**
+         * CatalogOfferEditIn
+         * @description The country and the supplier of one offer, as the Excel-like sheet edits them.
+         */
+        CatalogOfferEditIn: {
+            /** Country */
+            country?: string | null;
+            /** Vendor Id */
+            vendor_id?: string | null;
         };
         /**
          * CatalogPageOut
@@ -22778,6 +22808,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CatalogProductEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogDetailOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_offer_v1_catalog_offers__offer_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogOfferEditIn"];
             };
         };
         responses: {

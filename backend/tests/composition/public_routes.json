@@ -256,6 +256,7 @@
     "PATCH /v1/calendar/events/{event_id}",
     "PATCH /v1/catalog/automation",
     "PATCH /v1/catalog/markup-rules/{rule_id}",
+    "PATCH /v1/catalog/offers/{offer_id}",
     "PATCH /v1/catalog/price-lists/{price_list_id}/vendor",
     "PATCH /v1/catalog/products/by-key",
     "PATCH /v1/catalog/vendors/{vendor_id}",
