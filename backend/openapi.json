@@ -37403,6 +37403,28 @@
               }
             ],
             "title": "Preferred Place"
+          },
+          "country_preferences": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Preferences"
           }
         },
         "additionalProperties": false,
@@ -37472,6 +37494,20 @@
               }
             ],
             "title": "Preferred Place"
+          },
+          "country_preferences": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Country Preferences"
           },
           "offers_count": {
             "type": "integer",
@@ -51935,6 +51971,20 @@
               }
             ],
             "title": "Preferred Place"
+          },
+          "country_preferences": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Country Preferences"
           }
         },
         "type": "object",
