@@ -27,7 +27,7 @@ export interface SqlResult {
 
 const REFUSALS: Record<string, string> = {
   statement_too_long: "Запрос слишком длинный.",
-  statement_not_allowed: "Можно выполнить один SELECT, WITH, INSERT, UPDATE или DELETE.",
+  statement_not_allowed: "Можно выполнить один SELECT, WITH, INSERT, UPDATE, DELETE или TRUNCATE.",
   select_expected: "Запрос должен начинаться с SELECT (или WITH).",
   multiple_statements: "В одном запросе можно выполнить только одно утверждение.",
   comments_not_allowed: "Комментарии в запросе не поддерживаются.",

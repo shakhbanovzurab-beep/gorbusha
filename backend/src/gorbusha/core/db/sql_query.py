@@ -1,10 +1,10 @@
 """A safe SQL subset over allowlisted tables (catalogue console and Leo analytics).
 
 The caller names one `SELECT`/`WITH` statement; the catalogue may also name one `INSERT`,
-`UPDATE` or `DELETE`. The runner refuses anything outside that set, never lets a comment or
-a quoted identifier mask a keyword, and checks the statement's plan against the tables the
-caller allows. Row-level security runs in the transaction, so the account predicate is still
-the database's, never the statement's.
+`UPDATE`, `DELETE` or `TRUNCATE`. The runner refuses anything outside that set, never lets a
+comment or a quoted identifier mask a keyword, and checks the statement's plan against the
+tables the caller allows. Row-level security runs in the transaction, so the account
+predicate is still the database's, never the statement's.
 """
 
 import re
@@ -27,14 +27,19 @@ DEFAULT_MAX_LENGTH: Final = 4000
 ALLOWED_SCHEMAS: Final = frozenset({"public"})
 FORBIDDEN_WORDS: Final = frozenset(
     {
-        "drop", "alter", "create", "truncate", "rename", "comment", "grant",
+        "drop", "alter", "create", "rename", "comment", "grant",
         "revoke", "copy", "call", "do", "reset", "vacuum", "analyze", "explain",
         "lock", "listen", "notify", "load", "refresh", "reindex", "cluster", "discard",
         "prepare", "execute", "deallocate", "begin", "commit", "rollback", "savepoint",
         "release", "merge",
     }
 )  # fmt: skip
-WRITE_WORDS: Final = frozenset({"insert", "update", "delete"})
+WRITE_WORDS: Final = frozenset({"insert", "update", "delete", "truncate"})
+TRUNCATE: Final = re.compile(
+    r"^\s*truncate\s+(?:table\s+)?(?:(?P<schema>[a-z_][a-z0-9_$]*)\.)?"
+    r"(?P<table>[a-z_][a-z0-9_$]*)\s*$",
+    re.IGNORECASE,
+)
 FORBIDDEN_FUNCTIONS: Final = frozenset(
     {
         "set_config", "current_setting", "nextval", "setval", "lo_import", "lo_export",
@@ -91,13 +96,19 @@ class SqlRunner:
             TenancyScope(home, org_id=org_id), read_only=True
         ) as session:
             try:
-                plan = await session.scalar(
-                    text(f"EXPLAIN (FORMAT JSON, VERBOSE true) {statement}")
-                )
-                _check_plan(plan, self._allowed_tables)
-                write = _is_write(statement, plan)
-                if not write and re.search(r"\binto\b", _mask(statement).casefold()):
-                    raise SqlRefusalError("keyword_not_allowed")
+                truncate = _truncate_target(statement, self._allowed_tables)
+                if truncate is not None:
+                    write = True
+                    execution = f"DELETE FROM public.{truncate}"  # noqa: S608
+                else:
+                    plan = await session.scalar(
+                        text(f"EXPLAIN (FORMAT JSON, VERBOSE true) {statement}")
+                    )
+                    _check_plan(plan, self._allowed_tables)
+                    write = _is_write(statement, plan)
+                    execution = statement
+                    if not write and re.search(r"\binto\b", _mask(statement).casefold()):
+                        raise SqlRefusalError("keyword_not_allowed")
             except SqlRefusalError as refusal:
                 return SqlAnswer([], [], str(refusal), _elapsed(started))
             except Exception:  # noqa: BLE001 — a refused query never leaks the statement
@@ -108,8 +119,8 @@ class SqlRunner:
             try:
                 values: list[Any]
                 if write:
-                    result = await session.execute(text(statement))  # nosec B608
-                    if re.search(r"\breturning\b", _mask(statement).casefold()):
+                    result = await session.execute(text(execution))  # nosec B608
+                    if re.search(r"\breturning\b", _mask(execution).casefold()):
                         keys = [str(key) for key in result.keys()]  # noqa: SIM118
                         values = list(result.all())
                     else:
@@ -142,12 +153,28 @@ def _validated(sql: str, max_length: int, *, allow_writes: bool) -> str:
         clean = clean[:-1].rstrip()
     masked = _mask(clean)
     lowered = masked.casefold()
-    allowed = r"select|with|insert|update|delete" if allow_writes else r"select|with"
+    allowed = r"select|with|insert|update|delete|truncate" if allow_writes else r"select|with"
     if not re.match(rf"\s*(?:{allowed})\b", lowered):
         raise SqlRefusalError("statement_not_allowed")
     _check_words(lowered)
     _check_functions(masked)
     return clean
+
+
+def _truncate_target(sql: str, allowed_tables: frozenset[str]) -> str | None:
+    """One allowlisted table of a TRUNCATE; the statement itself becomes a tenant-scoped DELETE."""
+    if not re.match(r"\s*truncate\b", sql, re.IGNORECASE):
+        return None
+    match = TRUNCATE.fullmatch(_mask(sql))
+    if match is None:
+        raise SqlRefusalError("statement_not_allowed")
+    schema = (match.group("schema") or "public").casefold()
+    table = match.group("table").casefold()
+    if schema != "public":
+        raise SqlRefusalError("schema_not_allowed")
+    if table not in allowed_tables:
+        raise SqlRefusalError("table_not_allowed")
+    return table
 
 
 def _is_write(statement: str, plan: Any) -> bool:  # noqa: ANN401 — EXPLAIN JSON

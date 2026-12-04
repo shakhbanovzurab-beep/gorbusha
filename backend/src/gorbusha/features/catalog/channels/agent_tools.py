@@ -250,7 +250,8 @@ class QueryProducts(Strict):
         min_length=1,
         max_length=4_000,
         description=(
-            "One SELECT, WITH, INSERT, UPDATE or DELETE over products, catalog_products, "
+            "One SELECT, WITH, INSERT, UPDATE, DELETE or TRUNCATE over products, "
+            "catalog_products, "
             "product_offers, vendors, price_lists, price_list_imports, markup_rules, "
             "markup_overrides, market_listings, catalog_views, catalog_exports, "
             "catalog_automation, catalog_runs or analytics_catalog_health. Call catalog.schema "
@@ -296,8 +297,8 @@ QUERY: Final = ToolSpec(
         "catalog_products, product_offers, vendors, price_lists, markup rules, market "
         "listings, automation and analytics_catalog_health. Call catalog.schema first to see "
         "the tables, their columns and sample rows. It reads, filters, analyses and changes "
-        "rows: INSERT, UPDATE and DELETE are allowed, while table creation, schema changes, "
-        "drops and renames are refused. Write ANSI/ISO SQL in the PostgreSQL dialect with "
+        "rows: INSERT, UPDATE, DELETE and TRUNCATE are allowed, while table creation, schema "
+        "changes, drops and renames are refused. Write ANSI/ISO SQL in the PostgreSQL dialect with "
         "upper-case keywords and one clause per line."
     ),
     input=QueryProducts,

@@ -227,10 +227,28 @@ async def test_writes_are_allowed_but_schema_changes_are_refused(
         "ALTER TABLE vendors ADD COLUMN note text",
         "ALTER TABLE vendors RENAME TO shops",
         "DROP TABLE vendors",
-        "TRUNCATE vendors",
     ):
         answer = await runner.run(Home.RU, org, ddl)
         assert answer.error is not None
+
+
+async def test_truncate_clears_only_the_account_rows(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = await seed(homes)
+    other = await seed(homes)
+    runner = SqlRunner(homes.transactions)
+
+    truncated = await runner.run(Home.RU, org, "TRUNCATE TABLE catalog_product_aliases")
+    mine = await runner.run(Home.RU, org, "SELECT count(*) FROM catalog_product_aliases")
+    theirs = await runner.run(Home.RU, other, "SELECT count(*) FROM catalog_product_aliases")
+
+    assert truncated.error is None
+    assert truncated.columns == ["affected"]
+    assert truncated.rows == [[2]]
+    assert mine.rows == [[0]]
+    assert theirs.rows == [[2]]
 
 
 async def test_star_returns_the_view_columns(homes: DatabaseAccess, run_slot: RunSlot) -> None:
