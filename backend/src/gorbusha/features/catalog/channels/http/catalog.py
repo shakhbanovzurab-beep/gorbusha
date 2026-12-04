@@ -196,6 +196,7 @@ class CatalogRowOut(BaseModel):
     category: str
     preferred_price_list_id: UUID | None
     preferred_place: str | None
+    country_preferences: dict[str, str | None] = Field(default_factory=dict)
     offers_count: int
     overlap_vendors: int
     best_offer: BestOfferOut
@@ -315,6 +316,7 @@ class ProductIdentityOut(BaseModel):
     category: str
     preferred_price_list_id: UUID | None
     preferred_place: str | None
+    country_preferences: dict[str, str | None] = Field(default_factory=dict)
 
 
 class CatalogDetailOut(BaseModel):
@@ -407,6 +409,7 @@ def row_out(facts: CatalogRowFacts) -> CatalogRowOut:
         category=facts.category,
         preferred_price_list_id=facts.preferred_price_list_id,
         preferred_place=facts.preferred_place,
+        country_preferences=facts.country_preferences,
         offers_count=facts.offers_count,
         overlap_vendors=facts.overlap_vendors,
         best_offer=best_out(facts.best_offer),
@@ -500,6 +503,7 @@ def detail_out_product(facts: CatalogDetailFacts) -> CatalogDetailOut:
             category=facts.category,
             preferred_price_list_id=facts.preferred_price_list_id,
             preferred_place=facts.preferred_place,
+            country_preferences=facts.country_preferences,
         ),
         offers=[offer_out(item) for item in facts.offers],
         history=[offer_out(item) for item in facts.history],
@@ -678,6 +682,7 @@ class CatalogProductEditIn(BaseModel):
     stock: int | None = Field(default=None, ge=0)
     preferred_price_list_id: UUID | None = None
     preferred_place: str | None = Field(default=None, max_length=80)
+    country_preferences: dict[str, UUID | None] | None = None
 
 
 def _product_routes(

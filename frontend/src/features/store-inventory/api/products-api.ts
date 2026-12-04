@@ -59,6 +59,7 @@ export async function updateProduct(
     purchase_price?: number | null;
     retail_price?: number | null;
     stock_adjustment?: number;
+    country_preferences?: Record<string, string | null>;
   },
 ): Promise<void> {
   await dataOf(

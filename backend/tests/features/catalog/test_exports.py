@@ -1,5 +1,6 @@
 """Export jobs and their files (G1.6c)."""
 
+import io
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -7,6 +8,7 @@ from decimal import Decimal
 from typing import cast
 
 import pytest
+from openpyxl import load_workbook
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
@@ -34,6 +36,7 @@ from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.application.tasks import BuildExportPayload
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
+from gorbusha.features.catalog.domain.places import OfferPlace, PlaceKind
 from gorbusha.features.catalog.infrastructure.records import (
     PriceList,
     PriceListImport,
@@ -95,7 +98,9 @@ class Tasks:
         return "task-1"
 
 
-def row(name: str, brand: str, price: str, sku: str, stock: int) -> ParsedRow:
+def row(  # noqa: PLR0913, PLR0917 — one argument per parsed column of the fixture
+    name: str, brand: str, price: str, sku: str, stock: int, country: str | None = None
+) -> ParsedRow:
     return ParsedRow(
         row=2,
         name=name,
@@ -105,7 +110,7 @@ def row(name: str, brand: str, price: str, sku: str, stock: int) -> ParsedRow:
         stock=stock,
         currency="RUB",
         storage=None,
-        place=None,
+        place=None if country is None else OfferPlace(PlaceKind.COUNTRY, code=country),
     )
 
 
@@ -159,8 +164,8 @@ async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
         price_id,
         ParseResult(
             (
-                row("iPhone 15", "Apple", "1000", "IPHONE", 5),
-                row("AirPods Pro", "Apple", "200", "AIRPODS", 10),
+                row("iPhone 15", "Apple", "1000", "IPHONE", 5, "IN"),
+                row("AirPods Pro", "Apple", "200", "AIRPODS", 10, "US"),
             ),
             (),
         ),
@@ -229,6 +234,45 @@ async def test_a_selected_export_contains_only_its_product(
     assert "AirPods" not in text
 
 
+async def test_an_xlsx_export_lists_every_supplier_and_country(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    user, org = await seed(homes)
+    storage = Storage()
+    exports = CatalogExports(
+        homes.transactions, cast("dict[Home, ObjectStorage]", {Home.RU: storage}), Tasks()
+    )
+    created = await exports.create(
+        Home.RU,
+        org,
+        user,
+        ExportDraft("all", "xlsx", ("name", "supplier", "country")),
+    )
+
+    await exports.run(Home.RU, org, user, created.id)
+    [body] = storage.files.values()
+    workbook = load_workbook(io.BytesIO(body))
+
+    catalogue = list(workbook["Catalogue"].iter_rows(values_only=True))
+    assert catalogue[0] == ("Название", "Поставщик", "Страна")
+    assert {row[2] for row in catalogue[1:]} == {"IN", "US"}
+
+    details = list(workbook["Предложения"].iter_rows(values_only=True))
+    assert details[0] == (
+        "Название",
+        "Поставщик",
+        "Страна",
+        "Закупка",
+        "Остаток",
+        "Артикул",
+        "Валюта",
+        "Обновлено",
+    )
+    assert {row[1] for row in details[1:]} == {"Vendor"}
+    assert {row[2] for row in details[1:]} == {"IN", "US"}
+
+
 async def test_a_pdf_export_is_refused_for_now(homes: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     user, org = await seed(homes)
@@ -282,6 +326,7 @@ def await_rows() -> tuple[CatalogRowFacts, ...]:
             category="phones",
             preferred_price_list_id=None,
             preferred_place=None,
+            country_preferences={},
             offers_count=1,
             overlap_vendors=1,
             best_offer=BestOfferFacts(

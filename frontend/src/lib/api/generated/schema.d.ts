@@ -8743,6 +8743,8 @@ export interface components {
             preferred_price_list_id?: string | null;
             /** Preferred Place */
             preferred_place?: string | null;
+            /** Country Preferences */
+            country_preferences?: { [key: string]: string | null } | null;
         };
         /**
          * CatalogRowOut
@@ -8765,6 +8767,8 @@ export interface components {
             preferred_price_list_id: string | null;
             /** Preferred Place */
             preferred_place: string | null;
+            /** Country Preferences */
+            country_preferences?: { [key: string]: string | null };
             /** Offers Count */
             offers_count: number;
             /** Overlap Vendors */
@@ -14701,6 +14705,8 @@ export interface components {
             preferred_price_list_id: string | null;
             /** Preferred Place */
             preferred_place: string | null;
+            /** Country Preferences */
+            country_preferences?: { [key: string]: string | null };
         };
         /** ProductOut */
         ProductOut: {

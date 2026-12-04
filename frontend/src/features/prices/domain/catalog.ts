@@ -31,6 +31,8 @@ export interface CatalogProduct {
   /** The price list and place of the offer the stores see; none means the cheapest offer. */
   preferredPriceListId?: string | null;
   preferredPlace?: string | null;
+  /** The price list chosen for each country; null means the cheapest offer in that country. */
+  countryPreferences?: Record<string, string | null>;
   category: ProductCategory;
   offers: CatalogOffer[];
   best: CatalogOffer;
@@ -50,7 +52,14 @@ export function buildCatalog(
   const supplierName = new Map(suppliers.map((supplier) => [supplier.id, supplier.name]));
   const grouped = new Map<
     string,
-    { name: string; brand: string; category: ProductCategory; offers: CatalogOffer[]; updatedAt: string }
+    {
+      name: string;
+      brand: string;
+      category: ProductCategory;
+      countryPreferences: Record<string, string | null>;
+      offers: CatalogOffer[];
+      updatedAt: string;
+    }
   >();
 
   for (const list of lists) {
@@ -62,6 +71,7 @@ export function buildCatalog(
           name: product.name,
           brand: product.brand,
           category: categoryOf(product),
+          countryPreferences: {},
           offers: [],
           updatedAt: list.uploaded_at,
         };

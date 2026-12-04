@@ -30,6 +30,7 @@ const FIELDS = [
   { key: "sale", label: "Цена продажи" },
   { key: "margin", label: "Маржа" },
   { key: "stock", label: "Остаток" },
+  { key: "country", label: "Страна" },
   { key: "updated_at", label: "Обновлено" },
 ] as const;
 

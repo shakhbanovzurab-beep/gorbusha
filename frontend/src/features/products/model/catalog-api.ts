@@ -42,6 +42,7 @@ export async function updateCatalogProduct(
     stock?: number;
     preferredPriceListId?: string | null;
     preferredPlace?: string | null;
+    countryPreferences?: Record<string, string | null>;
   },
 ): Promise<CatalogRow> {
   const body: CatalogProductEditIn = {};
@@ -58,6 +59,9 @@ export async function updateCatalogProduct(
   if ("preferredPriceListId" in changes) {
     body.preferred_price_list_id = changes.preferredPriceListId ?? null;
     body.preferred_place = changes.preferredPlace ?? null;
+  }
+  if (changes.countryPreferences !== undefined) {
+    body.country_preferences = changes.countryPreferences;
   }
   const detail = await dataOf(apiClient.PATCH("/v1/catalog/products/by-key", { params: { query: { key } }, body }));
   return catalogDetailOf(detail);

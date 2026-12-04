@@ -1,6 +1,6 @@
 """Reading the supplier's catalogue: rows, one product and its offers (G1.3)."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
@@ -81,6 +81,7 @@ class CatalogRowFacts:
     category: str
     preferred_price_list_id: UUID | None
     preferred_place: str | None
+    country_preferences: dict[str, str | None]
     offers_count: int
     overlap_vendors: int
     best_offer: BestOfferFacts
@@ -148,6 +149,7 @@ class OfferFacts:
     vendor_id: UUID
     vendor: str
     price: Decimal
+    currency: str
     stock: int | None
     sku: str | None
     country: str | None
@@ -170,6 +172,7 @@ class CatalogDetailFacts:
     category: str
     preferred_price_list_id: UUID | None
     preferred_place: str | None
+    country_preferences: dict[str, str | None]
     offers: tuple[OfferFacts, ...]
     history: tuple[OfferFacts, ...]
     purchase: Decimal
@@ -315,6 +318,34 @@ class CatalogReads:
                 break
         return tuple(found)
 
+    async def offers_for_keys(
+        self, home: Home, org_id: UUID, keys: Sequence[str]
+    ) -> Mapping[str, tuple[OfferFacts, ...]]:
+        """Every offer of these products by product key, cheapest first."""
+        wanted = tuple(dict.fromkeys(key for key in keys if key))
+        if not wanted:
+            return {}
+        async with self._transactions.begin(
+            TenancyScope(home, org_id=org_id), read_only=True
+        ) as session:
+            rows = (
+                await session.execute(
+                    select(ProductOffer, CatalogProduct.key, Vendor.name)
+                    .join(CatalogProduct, CatalogProduct.id == ProductOffer.product_id)
+                    .join(Vendor, Vendor.id == ProductOffer.vendor_id)
+                    .where(
+                        ProductOffer.org_id == org_id,
+                        CatalogProduct.org_id == org_id,
+                        CatalogProduct.key.in_(wanted),
+                    )
+                    .order_by(CatalogProduct.key, ProductOffer.price, ProductOffer.id)
+                )
+            ).all()
+        found: dict[str, list[OfferFacts]] = {}
+        for offer, key, vendor in rows:
+            found.setdefault(key, []).append(_offer(offer, vendor))
+        return {key: tuple(items) for key, items in found.items()}
+
     async def row(self, home: Home, org_id: UUID, key: str) -> CatalogRowFacts:
         """One product as the table shows it, for the override endpoints."""
         page = await self.products(home, org_id, CatalogFilters(key=key), PageRequest(1))
@@ -372,6 +403,7 @@ class CatalogReads:
             category=product.category,
             preferred_price_list_id=product.preferred_price_list_id,
             preferred_place=product.preferred_place,
+            country_preferences=dict(product.country_preferences),
             offers=facts,
             history=tuple(sorted(facts, key=lambda item: item.uploaded_at, reverse=True)),
             purchase=listing.purchase_price,
@@ -544,6 +576,7 @@ def _row(
         category=product.category,
         preferred_price_list_id=product.preferred_price_list_id,
         preferred_place=product.preferred_place,
+        country_preferences=dict(product.country_preferences),
         offers_count=offers,
         overlap_vendors=overlaps,
         best_offer=_best(best, vendor_name),
@@ -581,6 +614,7 @@ def _offer(row: ProductOffer, vendor: str) -> OfferFacts:
         vendor_id=row.vendor_id,
         vendor=vendor,
         price=row.price,
+        currency=row.currency,
         stock=row.stock,
         sku=row.sku,
         country=row.place_code if row.place_kind == PlaceKind.COUNTRY.value else None,

@@ -12,7 +12,7 @@ interface CatalogOverlaysProps {
   onCloseSheet: () => void;
   onOverride: (markup: MarkupOverride) => void;
   onClearOverride: () => void;
-  onPrefer: (priceListId: string | null, placeKey: string) => void;
+  onPrefer: (priceListId: string | null, placeKey: string, country: string) => void;
   exportOpen: boolean;
   onExportOpenChange: (open: boolean) => void;
   exportSelected: boolean;

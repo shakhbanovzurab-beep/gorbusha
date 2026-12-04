@@ -36,6 +36,7 @@ function productOf(
   color: string | null = null,
   preferredPriceListId: string | null = null,
   preferredPlace: string | null = null,
+  countryPreferences: Record<string, string | null> = {},
 ): CatalogProduct {
   return {
     key,
@@ -45,6 +46,7 @@ function productOf(
     color,
     preferredPriceListId,
     preferredPlace,
+    countryPreferences,
     category: productCategoryOf(category),
     offers,
     best: offers.find((offer) => offer.best) ?? offers[0],
@@ -65,7 +67,19 @@ export function catalogRowOf(row: CatalogRowOut): CatalogRow {
   const markup = markupOf(row.markup.kind, Number(row.markup.value), row.markup.source);
   const purchase = Number(row.purchase);
   return {
-    product: productOf(row.key, row.name, row.brand, row.category, [offer], row.updated_at, row.storage, row.color),
+    product: productOf(
+      row.key,
+      row.name,
+      row.brand,
+      row.category,
+      [offer],
+      row.updated_at,
+      row.storage,
+      row.color,
+      row.preferred_price_list_id,
+      row.preferred_place,
+      row.country_preferences ?? {},
+    ),
     markup,
     purchase,
     sale: Number(row.sale),
@@ -106,6 +120,7 @@ export function catalogDetailOf(detail: CatalogDetailOut): CatalogRow {
       detail.product.color,
       detail.product.preferred_price_list_id,
       detail.product.preferred_place,
+      detail.product.country_preferences,
     ),
     markup,
     purchase: Number(detail.purchase),

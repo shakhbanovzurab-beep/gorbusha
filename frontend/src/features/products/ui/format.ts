@@ -32,6 +32,13 @@ export const SCOPE_LABELS: Record<MarkupScope, string> = {
   product: "Товар",
 };
 
+/** The regional-indicator flag of a two-letter code, or an empty string. */
+export function countryFlag(code: string): string {
+  const value = code.trim().toUpperCase();
+  if (value.length !== 2 || !/^[A-Z]{2}$/.test(value)) return "";
+  return [...value].map((letter) => String.fromCodePoint(0x1f1e6 + letter.charCodeAt(0) - 65)).join("");
+}
+
 export const placeLabel = (offer: CatalogOffer) => {
   if (offer.country) return countryName(offer.country);
   if (offer.categoryEmoji) return chipName(offer.categoryEmoji);

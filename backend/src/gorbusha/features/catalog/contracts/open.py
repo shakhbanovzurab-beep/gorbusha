@@ -136,9 +136,15 @@ class OpenCatalog(Protocol):
         ...
 
     async def offer(
-        self, home: Home, supplier_id: UUID, product_id: UUID, country: str
+        self,
+        home: Home,
+        supplier_id: UUID,
+        product_id: UUID,
+        country: str,
+        *,
+        price_list_id: UUID | None = None,
     ) -> OpenCountryOffer | None:
-        """The supplier's best offer of one product from one country."""
+        """The supplier's chosen or best offer of one product from one country."""
         ...
 
     async def sku_of(self, session: AsyncSession, org_id: UUID, product_id: UUID) -> str | None:

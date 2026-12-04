@@ -1,0 +1,161 @@
+"""A supplier's chosen offer per country (the price-list overlap tool)."""
+
+import uuid
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from sqlalchemy import select
+
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.catalog.application.catalog_reads import CatalogReads
+from gorbusha.features.catalog.application.importer import PriceListImporter
+from gorbusha.features.catalog.application.open_catalog import OpenCatalogService
+from gorbusha.features.catalog.application.product_edits import ProductEdits
+from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
+from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
+from gorbusha.features.catalog.domain.places import OfferPlace, PlaceKind
+from gorbusha.features.catalog.infrastructure.records import (
+    CatalogProduct,
+    PriceList,
+    PriceListImport,
+    Vendor,
+)
+from gorbusha.features.workspaces.infrastructure.organization_records import (
+    Membership,
+    Organization,
+)
+from tests.harness.database_access import DatabaseAccess
+from tests.harness.run_slot import RunSlot
+
+KEY = "Apple|iphone 15"
+
+
+def row(name: str, brand: str, price: str, sku: str, country: str) -> ParsedRow:
+    return ParsedRow(
+        row=2,
+        name=name,
+        brand=brand,
+        sku=sku,
+        price=Decimal(price),
+        stock=5,
+        currency="RUB",
+        storage=None,
+        place=OfferPlace(PlaceKind.COUNTRY, code=country),
+    )
+
+
+async def seed(
+    homes: DatabaseAccess,
+) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, tuple[uuid.UUID, uuid.UUID]]:
+    org, user = uuid.uuid4(), uuid.uuid4()
+    vendors = (uuid.uuid4(), uuid.uuid4())
+    lists = (uuid.uuid4(), uuid.uuid4())
+    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+        session.add(
+            Organization(
+                id=org,
+                slug=f"countries-{org.hex[:8]}",
+                name="Countries",
+                kind="supplier",
+                created_by=user,
+            )
+        )
+        await session.flush()
+        session.add(
+            Membership(
+                id=uuid.uuid4(),
+                org_id=org,
+                user_id=user,
+                role="owner",
+                job_title="head",
+            )
+        )
+        for index, vendor in enumerate(vendors):
+            session.add(
+                Vendor(
+                    id=vendor,
+                    org_id=org,
+                    name=f"Vendor {index}",
+                    normalized_name=f"vendor {index}",
+                )
+            )
+        await session.flush()
+        for index, price_id in enumerate(lists):
+            session.add(
+                PriceList(
+                    id=price_id,
+                    org_id=org,
+                    vendor_id=vendors[index],
+                    kind="price",
+                    file_name="price.csv",
+                    file_key=f"k{index}",
+                    file_size=10,
+                    status="processing",
+                    uploaded_at=datetime.now(UTC),
+                )
+            )
+            session.add(
+                PriceListImport(
+                    id=uuid.uuid4(), org_id=org, price_list_id=price_id, status="processing"
+                )
+            )
+    importer = PriceListImporter(
+        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
+    )
+    await importer._write(
+        Home.RU,
+        org,
+        lists[0],
+        ParseResult(
+            (
+                row("iPhone 15", "Apple", "1000", "A-JP", "JP"),
+                row("iPhone 15", "Apple", "1100", "A-AE", "AE"),
+            ),
+            (),
+        ),
+    )
+    await importer._write(
+        Home.RU,
+        org,
+        lists[1],
+        ParseResult(
+            (
+                row("iPhone 15", "Apple", "900", "B-JP", "JP"),
+                row("iPhone 15", "Apple", "950", "B-AE", "AE"),
+            ),
+            (),
+        ),
+    )
+    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+        product_id = await session.scalar(
+            select(CatalogProduct.id).where(CatalogProduct.org_id == org, CatalogProduct.key == KEY)
+        )
+    assert product_id is not None
+    return org, user, product_id, lists
+
+
+async def test_each_country_keeps_its_own_chosen_supplier(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org, _user, product_id, lists = await seed(homes)
+    preferences = {"JP": str(lists[1]), "AE": str(lists[0])}
+
+    await ProductEdits(homes.transactions).update(
+        Home.RU, org, KEY, {"country_preferences": preferences}
+    )
+
+    detail = await CatalogReads(homes.transactions).product(Home.RU, org, KEY)
+    assert detail.country_preferences == preferences
+
+    catalog = OpenCatalogService(homes.transactions)
+    japan = await catalog.offer(Home.RU, org, product_id, "JP")
+    emirates = await catalog.offer(Home.RU, org, product_id, "AE")
+
+    assert japan is not None
+    assert japan.price == Decimal("900")
+    assert emirates is not None
+    assert emirates.price == Decimal("1100")

@@ -243,13 +243,37 @@ class OpenCatalogService:
         return items, _encode_price(rows[-1].offer_id) if extra and rows else None
 
     async def offer(
-        self, home: Home, supplier_id: UUID, product_id: UUID, country: str
+        self,
+        home: Home,
+        supplier_id: UUID,
+        product_id: UUID,
+        country: str,
+        *,
+        price_list_id: UUID | None = None,
     ) -> OpenCountryOffer | None:
-        """The supplier's best offer of one product from one country."""
+        """The supplier's chosen or best offer of one product from one country."""
         code = country.strip().upper()
         async with self._transactions.begin(
             TenancyScope(home, org_id=supplier_id), read_only=True
         ) as session:
+            product = await session.get(CatalogProduct, product_id)
+            if product is None:
+                return None
+            chosen = price_list_id
+            raw = product.country_preferences.get(code)
+            if chosen is None and raw:
+                try:
+                    chosen = UUID(str(raw))
+                except ValueError:
+                    chosen = None
+            conditions: list[Any] = [
+                ProductOffer.org_id == supplier_id,
+                ProductOffer.product_id == product_id,
+                ProductOffer.place_kind == "country",
+                ProductOffer.place_code == code,
+            ]
+            if chosen is not None:
+                conditions.append(ProductOffer.price_list_id == chosen)
             row = (
                 await session.execute(
                     select(
@@ -259,12 +283,7 @@ class OpenCatalogService:
                         ProductOffer.sku,
                         ProductOffer.vendor_id,
                     )
-                    .where(
-                        ProductOffer.org_id == supplier_id,
-                        ProductOffer.product_id == product_id,
-                        ProductOffer.place_kind == "country",
-                        ProductOffer.place_code == code,
-                    )
+                    .where(*conditions)
                     .order_by(
                         (ProductOffer.stock > 0).desc(),
                         ProductOffer.price,
@@ -273,7 +292,6 @@ class OpenCatalogService:
                     .limit(1)
                 )
             ).one_or_none()
-            product = await session.get(CatalogProduct, product_id)
             rules = tuple(
                 await session.scalars(
                     select(MarkupRule).where(
@@ -282,7 +300,7 @@ class OpenCatalogService:
                 )
             )
             override = await session.get(MarkupOverride, (supplier_id, product_id))
-        if row is None or product is None:
+        if row is None:
             return None
         override_facts = (
             None

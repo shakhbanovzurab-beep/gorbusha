@@ -19,7 +19,7 @@ interface ProductSheetProps {
   onClose: () => void;
   onOverride: (markup: MarkupOverride) => void;
   onClearOverride: () => void;
-  onPrefer: (priceListId: string | null, placeKey: string) => void;
+  onPrefer: (priceListId: string | null, placeKey: string, country: string) => void;
 }
 
 /** One product in a side sheet: every supplier offer, the markup editor and where the prices came from. */
@@ -88,7 +88,7 @@ function ProductSheetBody({
   override: MarkupOverride | null;
   onOverride: (markup: MarkupOverride) => void;
   onClearOverride: () => void;
-  onPrefer: (priceListId: string | null, placeKey: string) => void;
+  onPrefer: (priceListId: string | null, placeKey: string, country: string) => void;
 }) {
   const [kind, setKind] = useState<MarkupKind>(override?.kind ?? row.markup.kind);
   const [value, setValue] = useState(String(override?.value ?? row.markup.value));
@@ -171,6 +171,7 @@ function ProductSheetBody({
           <ProductOffers
             offers={row.product.offers}
             preferredPriceListId={row.product.preferredPriceListId ?? null}
+            countryPreferences={row.product.countryPreferences}
             onPrefer={onPrefer}
           />
         </section>

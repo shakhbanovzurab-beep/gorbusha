@@ -47,6 +47,7 @@ EDITABLE: frozenset[str] = frozenset(
         "stock",
         "preferred_price_list_id",
         "preferred_place",
+        "country_preferences",
     }
 )
 NAME_MAX = 300
@@ -60,7 +61,9 @@ class ProductEdits:
         self._transactions = transactions
         self._outbox = outbox
 
-    async def update(self, home: Home, org_id: UUID, key: str, changes: dict[str, object]) -> None:
+    async def update(  # noqa: C901 — one branch per editable field of the product
+        self, home: Home, org_id: UUID, key: str, changes: dict[str, object]
+    ) -> None:
         """Write the given fields of the product; `product_not_found` for another's or none."""
         unknown = set(changes) - EDITABLE
         if unknown:
@@ -83,6 +86,8 @@ class ProductEdits:
             for field in ("storage", "color"):
                 if field in changes:
                     setattr(product, field, text_or_none(changes[field], field))
+            if "country_preferences" in changes:
+                product.country_preferences = _country_preferences(changes["country_preferences"])
             if "preferred_price_list_id" in changes:
                 chosen = await preferred_list(
                     session,
@@ -101,6 +106,27 @@ class ProductEdits:
             if "sale" in changes:
                 await _sale_edited(session, org_id, product, changes, now)
                 await recompute_listings(session, org_id, {product.id}, now, self._outbox)
+
+
+def _country_preferences(value: object) -> dict[str, str | None]:
+    """The chosen price list of each country, with a two-letter code as the key."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise AppError("country_preferences_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    found: dict[str, str | None] = {}
+    for raw_country, raw_list in value.items():
+        country = str(raw_country).strip().upper()
+        if len(country) != 2 or not country.isalpha():
+            raise AppError("country_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+        if raw_list is None:
+            found[country] = None
+            continue
+        try:
+            found[country] = str(UUID(str(raw_list)))
+        except ValueError as error:
+            raise AppError("price_list_invalid", HTTPStatus.UNPROCESSABLE_ENTITY) from error
+    return found
 
 
 async def _renamed(

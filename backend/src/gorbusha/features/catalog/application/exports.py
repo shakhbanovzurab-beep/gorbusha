@@ -134,7 +134,10 @@ class CatalogExports:
         try:
             filters = _filters_from(row)
             exported = await self._reads.all_rows(home, org_id, filters)
-            data, content_type, extension = build_export(row.format, row.fields, exported)
+            offers = await self._reads.offers_for_keys(
+                home, org_id, [item.key for item in exported]
+            )
+            data, content_type, extension = build_export(row.format, row.fields, exported, offers)
             key = f"exports/{user_id}/{export_id}.{extension}"
             await self._objects[home].put(key, data, content_type=content_type)
         except Exception as error:  # noqa: BLE001 — the failed job is a code, not a trace

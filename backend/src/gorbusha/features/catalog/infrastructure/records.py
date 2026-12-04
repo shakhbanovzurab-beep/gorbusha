@@ -156,6 +156,10 @@ class CatalogProduct(ModelBase):
     )
     # Место оффера внутри прайса: country:KZ, category:📱 или none.
     preferred_place: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Выбранный прайс по странам: {"JP": "uuid", "AE": null}; null — самое дешёвое.
+    country_preferences: Mapped[dict[str, str | None]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb")
+    )
     created_at: Mapped[datetime] = moment(default_now=True)
     updated_at: Mapped[datetime] = moment(default_now=True)
 

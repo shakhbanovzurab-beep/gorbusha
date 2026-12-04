@@ -77,12 +77,13 @@ export function CatalogOverlaps({
     onOpenChange(next);
   };
 
-  const prefer = (priceListId: string | null, placeKey: string) => {
+  const prefer = (priceListId: string | null, placeKey: string, country: string) => {
     if (!detail) return;
     const key = detail.row.product.key;
     void updateCatalogProduct(key, {
       preferredPriceListId: priceListId,
       preferredPlace: priceListId ? placeKey : null,
+      countryPreferences: { ...detail.row.product.countryPreferences, [country]: priceListId },
     })
       .then((row) => {
         onRowUpdated(row, key);
@@ -113,6 +114,7 @@ export function CatalogOverlaps({
         <ProductOffers
           offers={active.product.offers}
           preferredPriceListId={active.product.preferredPriceListId ?? null}
+          countryPreferences={active.product.countryPreferences}
           onPrefer={prefer}
         />
       </div>
