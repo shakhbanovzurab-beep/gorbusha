@@ -291,18 +291,6 @@ def _row(row: Sequence[Any]) -> MarketRowFacts:
     )
 
 
-def _supplier(row: Sequence[Any]) -> SupplierFacts:
-    return SupplierFacts(
-        id=row[12],
-        name=row[13],
-        city=row[14],
-        rating=row[16],
-        delivery_days=row[17],
-        min_order=row[18],
-        status=row[15],
-    )
-
-
 async def _with_offers(
     session: AsyncSession, items: Sequence[MarketRowFacts]
 ) -> tuple[MarketRowFacts, ...]:
@@ -327,6 +315,18 @@ async def _with_offers(
     return tuple(
         replace(item, offers=tuple(found.get((item.catalog_product_id, item.supplier.id), ())))
         for item in items
+    )
+
+
+def _supplier(row: Sequence[Any]) -> SupplierFacts:
+    return SupplierFacts(
+        id=row[12],
+        name=row[13],
+        city=row[14],
+        rating=row[16],
+        delivery_days=row[17],
+        min_order=row[18],
+        status=row[15],
     )
 
 

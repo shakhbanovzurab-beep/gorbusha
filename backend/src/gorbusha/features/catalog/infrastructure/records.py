@@ -206,6 +206,8 @@ class ProductOffer(ModelBase):
     )
     vendor_id: Mapped[UUID] = mapped_column(Uuid)
     price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    # The offer's own sale price with the account's markup; recomputed beside the listing.
+    sale_price: Mapped[Decimal] = mapped_column(Numeric(14, 2), server_default="0")
     currency: Mapped[str] = mapped_column(Text, server_default="RUB")
     price_date: Mapped[date | None] = mapped_column(Date)
     in_stock: Mapped[bool | None] = mapped_column(Boolean)

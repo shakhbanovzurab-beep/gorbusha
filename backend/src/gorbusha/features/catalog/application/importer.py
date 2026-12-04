@@ -43,6 +43,8 @@ from gorbusha.features.catalog.domain.markup import (
     MarkupOverride,
     MarkupRule,
     MarkupScope,
+    price_with_markup,
+    resolve_markup,
 )
 from gorbusha.features.catalog.domain.places import (
     OfferPlace,
@@ -467,6 +469,21 @@ async def _recompute(
             )
         )
     }
+    rules, overrides = await _markup(session, org_id)
+    for offer in offers:
+        product = products.get(offer.product_id)
+        if product is None:
+            continue
+        offer.sale_price = price_with_markup(
+            offer.price,
+            resolve_markup(
+                product.key,
+                product.category,
+                offer.vendor_id,
+                rules,
+                overrides.get(product.id),
+            ),
+        )
     grouped: dict[UUID, list[ProductOffer]] = {}
     for offer in offers:
         grouped.setdefault(offer.product_id, []).append(offer)
@@ -478,7 +495,6 @@ async def _recompute(
             )
         )
     }
-    rules, overrides = await _markup(session, org_id)
     listings, without = _listing_rows(
         ListingInput(org_id, product_ids, grouped, products, rules, overrides, now)
     )

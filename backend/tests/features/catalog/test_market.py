@@ -15,7 +15,10 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.catalog_query import StockFilter
-from gorbusha.features.catalog.application.importer import PriceListImporter
+from gorbusha.features.catalog.application.importer import (
+    PriceListImporter,
+    recompute_listings,
+)
 from gorbusha.features.catalog.application.market_query import MarketFilters, MarketSort
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.channels.http.access import require_store
@@ -23,6 +26,7 @@ from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUp
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.infrastructure.records import (
     MarketListing,
+    MarkupRule,
     PriceList,
     PriceListImport,
     Vendor,
@@ -162,6 +166,34 @@ async def test_the_market_shows_both_suppliers_and_only_sale_prices(
     assert {facet.value for facet in page.facets.categories} == {"phones", "audio"}
     for item in page.items:
         assert [offer.price for offer in item.offers] == [item.price]
+
+
+async def test_every_offer_shows_its_sale_price_with_markup(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = await seed_supplier(homes, (row("iPhone 15", "Apple", "1000", "A-IPHONE", 5),))
+    async with homes.transactions.begin(TenancyScope(Home.RU, uuid.uuid4(), org)) as session:
+        session.add(
+            MarkupRule(
+                id=uuid.uuid4(),
+                org_id=org,
+                scope="all",
+                target="all",
+                kind="percent",
+                value=Decimal("20"),
+                active=True,
+                priority=0,
+            )
+        )
+        product_id = await session.scalar(sa.select(MarketListing.product_id))
+        assert product_id is not None
+        await recompute_listings(session, org, {product_id}, datetime.now(UTC))
+
+    page = await MarketReads(homes.transactions).rows(Home.RU, MarketFilters(), PageRequest(10))
+
+    assert page.items[0].price == Decimal("1200")
+    assert [offer.price for offer in page.items[0].offers] == [Decimal("1200")]
 
 
 async def test_the_market_filters_sort_and_cursor(homes: DatabaseAccess, run_slot: RunSlot) -> None:
