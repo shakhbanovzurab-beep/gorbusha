@@ -5954,7 +5954,7 @@
           "catalog"
         ],
         "summary": "Run Query",
-        "description": "Run one SELECT; row-level security keeps it inside the account.",
+        "description": "Run one statement; row-level security keeps every row inside the account.",
         "operationId": "run_query_v1_catalog_query_post",
         "parameters": [
           {
