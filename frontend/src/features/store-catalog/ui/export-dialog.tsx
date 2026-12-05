@@ -26,9 +26,15 @@ import {
   toMarkdown,
 } from "@/features/prices/domain/export";
 import { toXlsx } from "@/features/prices/domain/xlsx";
+import { CATEGORY_LABELS } from "@/features/products/ui/format";
 
 import { priceWithMarkup, type StoreMarkup } from "../domain/markup";
-import { buildStoreExportTable, type StoreExportField } from "../model/export-table";
+import {
+  buildStoreExportTable,
+  DEFAULT_STORE_EXPORT_FIELDS,
+  STORE_EXPORT_FIELDS,
+  type StoreExportField,
+} from "../model/export-table";
 import { exportStorePdf } from "../model/pdf-api";
 import type { StoreProductRow } from "../model/products";
 
@@ -39,19 +45,6 @@ const FORMATS: { key: Format; label: string; icon: typeof FileText }[] = [
   { key: "csv", label: "CSV", icon: FileText },
   { key: "md", label: "Markdown", icon: FileDown },
   { key: "pdf", label: "PDF", icon: Printer },
-];
-
-const FIELDS: { key: StoreExportField; label: string }[] = [
-  { key: "name", label: "Товар" },
-  { key: "brand", label: "Бренд" },
-  { key: "category", label: "Категория" },
-  { key: "supplier", label: "Поставщик" },
-  { key: "country", label: "Страна" },
-  { key: "purchase", label: "Закупка" },
-  { key: "markup", label: "Наценка" },
-  { key: "sale", label: "Цена с наценкой" },
-  { key: "stock", label: "Остаток" },
-  { key: "sku", label: "Артикул" },
 ];
 
 /** Exports the visible market rows with the store's markup already applied to the sale price. */
@@ -78,10 +71,10 @@ export function StoreExportDialog({
 function ExportForm({ rows, markup, onClose }: { rows: StoreProductRow[]; markup: StoreMarkup; onClose: () => void }) {
   const [format, setFormat] = useState<Format>("xlsx");
   const [filename, setFilename] = useState("Каталог с наценкой");
-  const [chosen, setChosen] = useState<Set<string>>(() => new Set(FIELDS.map((field) => field.key)));
+  const [chosen, setChosen] = useState<Set<StoreExportField>>(() => new Set(DEFAULT_STORE_EXPORT_FIELDS));
   const [busy, setBusy] = useState(false);
 
-  const selected = FIELDS.filter((field) => chosen.has(field.key));
+  const selected = STORE_EXPORT_FIELDS.filter((field) => chosen.has(field.key));
   const table = buildStoreExportTable(
     rows,
     markup,
@@ -102,17 +95,22 @@ function ExportForm({ rows, markup, onClose }: { rows: StoreProductRow[]; markup
       setBusy(true);
       void exportStorePdf({
         title: name,
-        rows: rows.map((row) => ({
-          name: row.product.name,
-          brand: row.product.brand,
-          supplier: row.best.supplierName,
-          country: row.best.country?.toUpperCase() ?? "",
-          purchase: row.price,
-          markup: priceWithMarkup(row.price, markup) - row.price,
-          sale: priceWithMarkup(row.price, markup),
-          stock: row.stock,
-          sku: row.best.sku ?? "",
-        })),
+        fields: selected.map((field) => field.key),
+        rows: rows.map((row) => {
+          const sale = priceWithMarkup(row.price, markup);
+          return {
+            sku: row.best.sku ?? "",
+            name: row.product.name,
+            brand: row.product.brand,
+            category: CATEGORY_LABELS[row.product.category],
+            supplier: row.best.supplierName,
+            country: row.best.country?.toUpperCase() ?? "",
+            purchase: row.price,
+            markup: sale - row.price,
+            sale,
+            stock: row.stock,
+          };
+        }),
       })
         .then((blob) => {
           downloadBlob(`${name}.pdf`, blob);
@@ -158,7 +156,7 @@ function ExportForm({ rows, markup, onClose }: { rows: StoreProductRow[]; markup
         <div className="flex flex-col gap-2">
           <Label className="text-xs">Поля</Label>
           <div className="grid grid-cols-2 gap-1.5">
-            {FIELDS.map((field) => (
+            {STORE_EXPORT_FIELDS.map((field) => (
               <label key={field.key} htmlFor={`store-export-${field.key}`} className="flex items-center gap-2 text-sm">
                 <Checkbox
                   id={`store-export-${field.key}`}

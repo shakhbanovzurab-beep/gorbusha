@@ -21,4 +21,23 @@ describe("the XLSX writer", () => {
     expect(text).toContain("iPhone 15");
     expect(text).toContain("AirPods &lt;Pro&gt;");
   });
+
+  it("writes a large catalogue without spreading the whole sheet into one call", () => {
+    const rows = Array.from({ length: 3000 }, (_, index) => [
+      `SKU-${index}`,
+      `Товар ${index}`,
+      "Apple",
+      "Смартфоны",
+      "JP",
+      "57 500 ₽",
+    ]);
+
+    const file = toXlsx({
+      headers: ["Артикул", "Товар", "Бренд", "Категория", "Страна", "Продажа"],
+      rows,
+    });
+
+    expect(file.length).toBeGreaterThan(100_000);
+    expect(new TextDecoder().decode(file)).toContain("Товар 2999");
+  });
 });

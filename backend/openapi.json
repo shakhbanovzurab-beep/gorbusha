@@ -51382,6 +51382,27 @@
             "title": "Title",
             "default": "Каталог с наценкой"
           },
+          "fields": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sku",
+                "name",
+                "brand",
+                "category",
+                "supplier",
+                "country",
+                "purchase",
+                "markup",
+                "sale",
+                "stock"
+              ]
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Fields"
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/PdfRowIn"
@@ -51402,6 +51423,12 @@
       },
       "PdfRowIn": {
         "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Sku",
+            "default": ""
+          },
           "name": {
             "type": "string",
             "maxLength": 300,
@@ -51412,6 +51439,12 @@
             "type": "string",
             "maxLength": 120,
             "title": "Brand",
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Category",
             "default": ""
           },
           "supplier": {
@@ -51469,19 +51502,14 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 0.0
+                "maximum": 999999.0,
+                "minimum": -999999.0
               },
               {
                 "type": "null"
               }
             ],
             "title": "Stock"
-          },
-          "sku": {
-            "type": "string",
-            "maxLength": 120,
-            "title": "Sku",
-            "default": ""
           }
         },
         "additionalProperties": false,

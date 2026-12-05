@@ -14393,6 +14393,8 @@ export interface components {
              * @default Каталог с наценкой
              */
             title: string;
+            /** Fields */
+            fields?: ("sku" | "name" | "brand" | "category" | "supplier" | "country" | "purchase" | "markup" | "sale" | "stock")[];
             /** Rows */
             rows: components["schemas"]["PdfRowIn"][];
         };
@@ -14401,6 +14403,11 @@ export interface components {
          * @description One visible market row as the store export dialog sees it.
          */
         PdfRowIn: {
+            /**
+             * Sku
+             * @default
+             */
+            sku: string;
             /** Name */
             name: string;
             /**
@@ -14408,6 +14415,11 @@ export interface components {
              * @default
              */
             brand: string;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
             /**
              * Supplier
              * @default
@@ -14426,11 +14438,6 @@ export interface components {
             sale: number | string;
             /** Stock */
             stock?: number | null;
-            /**
-             * Sku
-             * @default
-             */
-            sku: string;
         };
         /**
          * PendingView

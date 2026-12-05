@@ -48,7 +48,7 @@ export function downloadBytes(filename: string, content: Uint8Array, type: strin
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function downloadFile(filename: string, content: string, type: string) {
@@ -63,7 +63,7 @@ export function downloadBlob(filename: string, blob: Blob) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** Opens a print-ready page; the browser's "Save as PDF" makes the file. */

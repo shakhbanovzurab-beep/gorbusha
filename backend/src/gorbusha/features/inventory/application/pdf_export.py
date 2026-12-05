@@ -3,17 +3,52 @@
 from dataclasses import dataclass
 from decimal import Decimal
 from importlib.resources import as_file, files  # nosemgrep
+from typing import Literal
 
 from fpdf import FPDF
 
-COLUMNS: tuple[tuple[str, int], ...] = (
-    ("#", 10),
-    ("Товар", 115),
-    ("Бренд", 35),
-    ("Поставщик", 55),
-    ("Страна", 20),
-    ("Цена", 35),
-)
+PdfField = Literal[
+    "sku",
+    "name",
+    "brand",
+    "category",
+    "supplier",
+    "country",
+    "purchase",
+    "markup",
+    "sale",
+    "stock",
+]
+
+FIELD_LABELS: dict[PdfField, str] = {
+    "sku": "Артикул",
+    "name": "Товар",
+    "brand": "Бренд",
+    "category": "Категория",
+    "supplier": "Поставщик",
+    "country": "Страна",
+    "purchase": "Закупка",
+    "markup": "Наценка",
+    "sale": "Продажа",
+    "stock": "Остаток",
+}
+
+FIELD_WIDTHS: dict[PdfField, int] = {
+    "sku": 24,
+    "name": 55,
+    "brand": 22,
+    "category": 24,
+    "supplier": 30,
+    "country": 14,
+    "purchase": 20,
+    "markup": 18,
+    "sale": 20,
+    "stock": 14,
+}
+
+DEFAULT_FIELDS: tuple[PdfField, ...] = ("sku", "name", "brand", "category", "country", "sale")
+INDEX_WIDTH = 10
+PAGE_WIDTH = 277
 LINE_HEIGHT = 4.5
 
 
@@ -30,6 +65,7 @@ class PdfRow:
     sale: Decimal
     stock: int | None
     sku: str
+    category: str = ""
 
 
 def _money(value: Decimal) -> str:
@@ -75,8 +111,33 @@ def _wrap(pdf: FPDF, text: str, width: float) -> list[str]:
     return lines or [""]
 
 
-def build_catalog_pdf(title: str, rows: list[PdfRow]) -> bytes:
+def _columns(fields: list[PdfField]) -> list[tuple[str, str, int]]:
+    widths = [(field, FIELD_WIDTHS[field]) for field in fields]
+    used = INDEX_WIDTH + sum(width for _, width in widths)
+    if "name" in fields:
+        extra = max(0, PAGE_WIDTH - used)
+        widths = [(field, width + extra if field == "name" else width) for field, width in widths]
+    columns = [("#", "#", INDEX_WIDTH)]
+    columns.extend((field, FIELD_LABELS[field], width) for field, width in widths)
+    return columns
+
+
+def _value(row: PdfRow, field: str) -> str:
+    if field in ("purchase", "markup", "sale"):
+        return _money(getattr(row, field))
+    if field == "stock":
+        return "" if row.stock is None else str(row.stock)
+    if field == "country":
+        return row.country.strip().upper()
+    return str(getattr(row, field, ""))
+
+
+def build_catalog_pdf(
+    title: str, rows: list[PdfRow], fields: list[PdfField] | None = None
+) -> bytes:
     """An A4 landscape table with every row; the font travels with the backend image."""
+    selected = fields or list(DEFAULT_FIELDS)
+    columns = _columns(selected)
     pdf = FPDF(orientation="L", unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=10)
     font = files("gorbusha.assets").joinpath("DejaVuSans.ttf")
@@ -92,48 +153,43 @@ def build_catalog_pdf(title: str, rows: list[PdfRow]) -> bytes:
     pdf.set_text_color(0, 0, 0)
     pdf.set_draw_color(0, 0, 0)
     pdf.ln(2)
-    _head(pdf)
+    _head(pdf, columns)
     for index, row in enumerate(rows, start=1):
-        _line(pdf, row, index)
+        _line(pdf, row, index, columns)
     return bytes(pdf.output())
 
 
-def _head(pdf: FPDF) -> None:
+def _head(pdf: FPDF, columns: list[tuple[str, str, int]]) -> None:
     pdf.set_font("DejaVu", size=8)
     pdf.set_fill_color(244, 244, 245)
     pdf.set_text_color(0, 0, 0)
-    for label, width in COLUMNS:
+    for _, label, width in columns:
         pdf.cell(width, 7, label, border=1, fill=True, align="C")
     pdf.ln()
 
 
-def _line(pdf: FPDF, row: PdfRow, index: int) -> None:
+def _line(pdf: FPDF, row: PdfRow, index: int, columns: list[tuple[str, str, int]]) -> None:
     pdf.set_font("DejaVu", size=8)
-    name_lines = _wrap(pdf, row.name, COLUMNS[1][1])
-    height = max(7.0, len(name_lines) * LINE_HEIGHT + 2.5)
+    name_width = next((width for field, _, width in columns if field == "name"), 0)
+    name_lines = _wrap(pdf, row.name, name_width) if name_width else []
+    height = max(7.0, len(name_lines) * LINE_HEIGHT + 2.5) if name_lines else 7.0
     if pdf.get_y() + height > pdf.h - pdf.b_margin:
         pdf.add_page()
-        _head(pdf)
+        _head(pdf, columns)
     x = pdf.l_margin
     y = pdf.get_y()
     if index % 2 == 0:
         pdf.set_fill_color(250, 250, 250)
     else:
         pdf.set_fill_color(255, 255, 255)
-    values = (
-        str(index),
-        "",
-        row.brand,
-        row.supplier,
-        row.country.strip().upper(),
-        _money(row.sale),
-    )
-    for (label, width), value in zip(COLUMNS, values, strict=True):
+    for field, _, width in columns:
         pdf.rect(x, y, width, height, style="DF")
-        if label == "Товар":
+        if field == "#":
+            pdf.text(x + 1.5, y + height / 2 + 1.5, str(index))
+        elif field == "name":
             for line_index, line in enumerate(name_lines):
                 pdf.text(x + 1.5, y + 4.0 + line_index * LINE_HEIGHT, line)
         else:
-            pdf.text(x + 1.5, y + height / 2 + 1.5, _fit(pdf, value, width))
+            pdf.text(x + 1.5, y + height / 2 + 1.5, _fit(pdf, _value(row, field), width))
         x += width
     pdf.set_xy(pdf.l_margin, y + height)
