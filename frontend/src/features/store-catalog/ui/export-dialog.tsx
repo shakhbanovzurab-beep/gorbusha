@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { countryName } from "@/features/prices/domain/places";
 import {
   downloadBlob,
   downloadBytes,
@@ -103,11 +102,11 @@ function ExportForm({ rows, markup, onClose }: { rows: StoreProductRow[]; markup
       setBusy(true);
       void exportStorePdf({
         title: name,
-        rows: rows.slice(0, 1000).map((row) => ({
+        rows: rows.map((row) => ({
           name: row.product.name,
           brand: row.product.brand,
           supplier: row.best.supplierName,
-          country: row.best.country ? countryName(row.best.country) : "",
+          country: row.best.country?.toUpperCase() ?? "",
           purchase: row.price,
           markup: priceWithMarkup(row.price, markup) - row.price,
           sale: priceWithMarkup(row.price, markup),
@@ -133,7 +132,7 @@ function ExportForm({ rows, markup, onClose }: { rows: StoreProductRow[]; markup
       <DialogHeader>
         <DialogTitle>Экспорт каталога</DialogTitle>
         <DialogDescription>
-          Выгружаются найденные строки. Цена продажи уже включает наценку магазина {markup.kind === "percent" ? `${markup.value}%` : `${markup.value} ₽`}.
+          Выгружаются все найденные строки. Цена продажи уже включает наценку магазина {markup.kind === "percent" ? `${markup.value}%` : `${markup.value} ₽`}.
         </DialogDescription>
       </DialogHeader>
 

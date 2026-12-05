@@ -35,7 +35,7 @@ class PdfExportIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: Annotated[str, Field(min_length=1, max_length=120)] = "Каталог с наценкой"
-    rows: Annotated[list[PdfRowIn], Field(min_length=1, max_length=1000)]
+    rows: Annotated[list[PdfRowIn], Field(min_length=1, max_length=20000)]
 
 
 def build_pdf_router(transactions: HomeTransactions, ports: PortDirectory) -> APIRouter:
@@ -54,7 +54,7 @@ def build_pdf_router(transactions: HomeTransactions, ports: PortDirectory) -> AP
                 name=row.name,
                 brand=row.brand,
                 supplier=row.supplier,
-                country=row.country,
+                country=row.country.strip().upper(),
                 purchase=row.purchase,
                 markup=row.markup,
                 sale=row.sale,

@@ -7,8 +7,7 @@ import { priceWithMarkup } from "@/features/prices/domain/markup";
 import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
 
 import { updateCatalogOffer, updateCatalogProduct } from "../model/catalog-api";
-import { setProductOverride } from "../model/markup-api";
-import { CountryCodeCell, EditableText, MarkupCell, SaveMark } from "./catalog-excel-cells";
+import { CountryCodeCell, EditableText, SaveMark } from "./catalog-excel-cells";
 import { CELL, NUMBER } from "./catalog-excel-styles";
 import { money, shortDate, stockLabel } from "./format";
 
@@ -30,7 +29,6 @@ export function CatalogExcelRow({
 }) {
   const key = row.product.key;
   const sale = priceWithMarkup(offer.price, row.markup);
-  const margin = sale - offer.price;
 
   return (
     <tr
@@ -105,25 +103,7 @@ export function CatalogExcelRow({
       <td className={cn(NUMBER, "px-2 py-1 align-middle font-medium")}>{money(offer.price)}</td>
       <td className={cn(NUMBER, "px-2 py-1 align-middle text-muted-foreground")}>{stockLabel(offer.stock)}</td>
       <td className="px-2 py-1 align-middle font-mono text-muted-foreground text-xs">{offer.sku ?? "—"}</td>
-      <td className="px-1 py-1 align-middle">
-        <MarkupCell
-          key={row.markup.kind === "percent" ? row.markup.value : row.markupPercent}
-          value={row.markup.kind === "percent" ? row.markup.value : row.markupPercent}
-          label={`Наценка, %: ${row.product.name}`}
-          onCommit={(value) => onSave(key, () => setProductOverride(key, "percent", value))}
-        />
-      </td>
       <td className={cn(NUMBER, "px-2 py-1 align-middle font-medium")}>{money(sale)}</td>
-      <td
-        className={cn(
-          NUMBER,
-          "px-2 py-1 align-middle",
-          margin >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive",
-        )}
-      >
-        {margin >= 0 ? "+" : ""}
-        {money(margin)}
-      </td>
       <td className="whitespace-nowrap px-2 py-1 align-middle text-muted-foreground">
         {shortDate(offer.uploadedAt)}
       </td>

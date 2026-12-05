@@ -2,20 +2,19 @@
 
 from dataclasses import dataclass
 from decimal import Decimal
-from importlib.resources import as_file, files  # nosemgrep: python.lang.compatibility.python37.python37-compatibility-importlib2
+from importlib.resources import as_file, files  # nosemgrep
 
 from fpdf import FPDF
 
 COLUMNS: tuple[tuple[str, int], ...] = (
-    ("Товар", 74),
-    ("Бренд", 30),
-    ("Поставщик", 45),
-    ("Страна", 24),
-    ("Закупка", 28),
-    ("Наценка", 24),
-    ("Продажа", 30),
-    ("Остаток", 22),
+    ("#", 10),
+    ("Товар", 115),
+    ("Бренд", 35),
+    ("Поставщик", 55),
+    ("Страна", 20),
+    ("Цена", 35),
 )
+LINE_HEIGHT = 4.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,9 +38,41 @@ def _money(value: Decimal) -> str:
 
 def _fit(pdf: FPDF, text: str, width: float) -> str:
     clean = " ".join(text.split())
-    while clean and pdf.get_string_width(clean) > width - 2:
+    while clean and pdf.get_string_width(clean) > width - 3:
         clean = clean[:-1]
     return clean
+
+
+def _wrap(pdf: FPDF, text: str, width: float) -> list[str]:
+    """Split the product name into lines that fit; the name is never cut."""
+    clean = " ".join(text.split())
+    if not clean:
+        return [""]
+    limit = width - 3
+    lines: list[str] = []
+    current = ""
+    for word in clean.split(" "):
+        candidate = f"{current} {word}".strip()
+        if pdf.get_string_width(candidate) <= limit:
+            current = candidate
+            continue
+        if current:
+            lines.append(current)
+        if pdf.get_string_width(word) <= limit:
+            current = word
+            continue
+        piece = ""
+        for char in word:
+            if pdf.get_string_width(piece + char) <= limit:
+                piece += char
+            else:
+                if piece:
+                    lines.append(piece)
+                piece = char
+        current = piece
+    if current:
+        lines.append(current)
+    return lines or [""]
 
 
 def build_catalog_pdf(title: str, rows: list[PdfRow]) -> bytes:
@@ -59,38 +90,50 @@ def build_catalog_pdf(title: str, rows: list[PdfRow]) -> bytes:
     pdf.set_text_color(110, 110, 110)
     pdf.cell(0, 6, f"Строк: {len(rows)}", new_x="LMARGIN", new_y="NEXT")
     pdf.set_text_color(0, 0, 0)
+    pdf.set_draw_color(0, 0, 0)
     pdf.ln(2)
     _head(pdf)
     for index, row in enumerate(rows, start=1):
-        if pdf.get_y() > 190:
-            pdf.add_page()
-            _head(pdf)
         _line(pdf, row, index)
     return bytes(pdf.output())
 
 
 def _head(pdf: FPDF) -> None:
+    pdf.set_font("DejaVu", size=8)
     pdf.set_fill_color(244, 244, 245)
+    pdf.set_text_color(0, 0, 0)
     for label, width in COLUMNS:
         pdf.cell(width, 7, label, border=1, fill=True, align="C")
     pdf.ln()
 
 
 def _line(pdf: FPDF, row: PdfRow, index: int) -> None:
-    values = (
-        row.name,
-        row.brand,
-        row.supplier,
-        row.country,
-        _money(row.purchase),
-        _money(row.markup),
-        _money(row.sale),
-        "" if row.stock is None else str(row.stock),
-    )
+    pdf.set_font("DejaVu", size=8)
+    name_lines = _wrap(pdf, row.name, COLUMNS[1][1])
+    height = max(7.0, len(name_lines) * LINE_HEIGHT + 2.5)
+    if pdf.get_y() + height > pdf.h - pdf.b_margin:
+        pdf.add_page()
+        _head(pdf)
+    x = pdf.l_margin
+    y = pdf.get_y()
     if index % 2 == 0:
         pdf.set_fill_color(250, 250, 250)
     else:
         pdf.set_fill_color(255, 255, 255)
-    for (_, width), value in zip(COLUMNS, values, strict=True):
-        pdf.cell(width, 6, _fit(pdf, value, width), border=1, fill=True)
-    pdf.ln()
+    values = (
+        str(index),
+        "",
+        row.brand,
+        row.supplier,
+        row.country.strip().upper(),
+        _money(row.sale),
+    )
+    for (label, width), value in zip(COLUMNS, values, strict=True):
+        pdf.rect(x, y, width, height, style="DF")
+        if label == "Товар":
+            for line_index, line in enumerate(name_lines):
+                pdf.text(x + 1.5, y + 4.0 + line_index * LINE_HEIGHT, line)
+        else:
+            pdf.text(x + 1.5, y + height / 2 + 1.5, _fit(pdf, value, width))
+        x += width
+    pdf.set_xy(pdf.l_margin, y + height)

@@ -17,9 +17,7 @@ export function CatalogExcelHead() {
         <th className={cn(HEAD, NUMBER, "w-28")}>Закупка</th>
         <th className={cn(HEAD, NUMBER, "w-24")}>Остаток</th>
         <th className={cn(HEAD, "w-36")}>Артикул</th>
-        <th className={cn(HEAD, NUMBER, "w-28")}>Наценка, %</th>
         <th className={cn(HEAD, NUMBER, "w-32")}>Цена продажи</th>
-        <th className={cn(HEAD, NUMBER, "w-28")}>Маржа</th>
         <th className={cn(HEAD, "w-28")}>Обновлён</th>
       </tr>
     </thead>

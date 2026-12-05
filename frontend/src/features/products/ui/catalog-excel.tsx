@@ -51,7 +51,7 @@ export function CatalogExcel({
   return (
     <div className="flex flex-col gap-2">
       <div className="overflow-auto rounded-xl border bg-card">
-        <table className="w-full min-w-[1400px] border-collapse text-sm">
+        <table className="w-full min-w-[1200px] border-collapse text-sm">
           <CatalogExcelHead />
           <tbody>
             {lines.map(({ row, offer }, index) => (
@@ -70,8 +70,8 @@ export function CatalogExcel({
       </div>
       <p className="text-muted-foreground text-xs">
         Excel-режим показывает каждое предложение отдельной строкой: товар с 11 предложениями занимает 11 строк.
-        Название, бренд, категория, память, цвет и наценка — общие для товара и сохраняются при уходе из ячейки.
-        Страна, закупка, остаток и артикул показаны по конкретному предложению.
+        Название, бренд, категория, память и цвет — общие для товара и сохраняются при уходе из ячейки.
+        Страна, закупка, остаток, артикул и цена продажи показаны по конкретному предложению.
       </p>
     </div>
   );
