@@ -24,6 +24,9 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.errors import ObjectNotFoundError
 from gorbusha.core.storage.port import ObjectStorage
+from gorbusha.features.catalog.application.price_intake_adapter import (
+    parse_price_list_intake,
+)
 from gorbusha.features.catalog.application.product_matching import ResolvedRow, resolve_rows
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import (
@@ -31,7 +34,6 @@ from gorbusha.features.catalog.domain.imports import (
     ParseResult,
     PriceListKind,
     RowError,
-    parse_price_list,
 )
 from gorbusha.features.catalog.domain.listings import (
     ListingTerms,
@@ -51,10 +53,6 @@ from gorbusha.features.catalog.domain.places import (
     PlaceCategory,
     PlaceKind,
     place_key,
-)
-from gorbusha.features.catalog.infrastructure.readers import (
-    UnreadablePriceListError,
-    read_sheets,
 )
 from gorbusha.features.catalog.infrastructure.records import (
     CatalogAlias,
@@ -101,12 +99,7 @@ class PriceListImporter:
         except ObjectNotFoundError:
             await self._fail(home, org_id, price_list_id, "file_missing")
             return
-        try:
-            sheets = read_sheets(filename, "", data)
-        except UnreadablePriceListError as error:
-            await self._fail(home, org_id, price_list_id, error.code)
-            return
-        result = parse_price_list(PriceListKind(kind), sheets)
+        result = await parse_price_list_intake(filename, data, PriceListKind(kind))
         try:
             await self._write(home, org_id, price_list_id, result)
         except Exception:

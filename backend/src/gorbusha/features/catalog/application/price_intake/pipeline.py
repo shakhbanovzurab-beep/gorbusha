@@ -36,7 +36,7 @@ from gorbusha.features.catalog.domain.price_intake.models import (
     SheetResult,
 )
 from gorbusha.features.catalog.domain.price_intake.routing import classify_sheet
-from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet
+from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, WorkbookData
 
 log = structlog.stdlib.get_logger(__name__)
 YEAR_IN_NAME: Final[re.Pattern[str]] = re.compile(r"(?<!\d)(?P<year>20\d{2})(?!\d)")
@@ -95,11 +95,19 @@ class PriceIntakePipeline:
         self._today = today or datetime.now(UTC).date()
 
     async def parse_file(self, path: Path) -> FileResult:
-        """Parse one workbook without ever failing the file because of one row."""
+        """Parse one workbook from disk without failing the file because of one row."""
         workbook = await asyncio.to_thread(self._reader.read, path)
+        return await self._parse_workbook(workbook, path.stem)
+
+    async def parse_bytes(self, filename: str, data: bytes) -> FileResult:
+        """Parse an uploaded workbook held in memory; the filename stays as context."""
+        workbook = await asyncio.to_thread(self._reader.read_bytes, filename, data)
+        return await self._parse_workbook(workbook, Path(filename).stem)
+
+    async def _parse_workbook(self, workbook: WorkbookData, supplier: str) -> FileResult:
         context = SupplierContext(
             filename=workbook.filename,
-            supplier=path.stem,
+            supplier=supplier,
             default_year=_year_of(workbook.filename, self._today.year),
         )
         results = [await self._parse_sheet(sheet, context) for sheet in workbook.sheets]

@@ -40,9 +40,11 @@ class TextOutcome:
 
 
 class WorkbookReader(Protocol):
-    """Reads a workbook into normalized sheets."""
+    """Reads a workbook, from a path or from the bytes of an upload."""
 
     def read(self, path: Path) -> WorkbookData: ...
+
+    def read_bytes(self, filename: str, data: bytes) -> WorkbookData: ...
 
 
 class SheetMapper(Protocol):

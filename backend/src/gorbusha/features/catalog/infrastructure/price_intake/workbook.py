@@ -42,6 +42,8 @@ class CalamineWorkbookReader:
 
     def read_bytes(self, filename: str, data: bytes) -> WorkbookData:
         """Read workbook bytes; the filename is kept as context for every row."""
+        if Path(filename).suffix.casefold() not in EXCEL_EXTENSIONS:
+            raise WorkbookReadError("unsupported_file")
         try:
             workbook = CalamineWorkbook.from_filelike(io.BytesIO(data))
         except Exception as error:  # calamine has its own error hierarchy
