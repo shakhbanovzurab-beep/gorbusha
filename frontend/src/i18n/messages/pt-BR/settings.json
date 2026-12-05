@@ -15,7 +15,8 @@
     "memory": "Memória",
     "connectors": "Conectores",
     "hotkeys": "Atalhos",
-    "team": "Equipe"
+    "team": "Equipe",
+    "tools": "Ferramentas"
   },
   "loadFailed": "Não foi possível carregar esta seção",
   "manage": "Gerenciar",
@@ -136,6 +137,18 @@
       "notMeTitle": "Não é sua conta do Slack?",
       "notMeBody": "O Gorbusha não vai mais sugerir <account></account> em <space></space>, e o Leo não vai atender às mensagens dela.",
       "notMeConfirm": "Não sou eu"
+    }
+  },
+  "tools": {
+    "title": "Ferramentas de trabalho",
+    "description": "Mostre esta ferramenta na barra lateral e mantenha as páginas disponíveis.",
+    "modules": {
+      "meetings": "Reuniões",
+      "mail": "Correio",
+      "calendar": "Calendário",
+      "kanban": "Kanban",
+      "whiteboards": "Quadros",
+      "files": "Arquivos"
     }
   }
 }

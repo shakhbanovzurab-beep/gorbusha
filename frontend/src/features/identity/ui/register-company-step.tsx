@@ -20,7 +20,6 @@ export function CompanyStep({
   onFind,
   onNext,
   onChangeCompany,
-  onBack,
   t,
 }: {
   company: CompanyLookupAnswer | null;
@@ -32,7 +31,6 @@ export function CompanyStep({
   onFind: () => void;
   onNext: () => void;
   onChangeCompany: () => void;
-  onBack: () => void;
   t: Translate;
 }) {
   return (
@@ -63,10 +61,6 @@ export function CompanyStep({
             {pending ? <Spinner data-icon="inline-start" /> : null}
             {pending ? t("company.searching") : t("company.find")}
             {pending ? null : <ArrowRight data-icon="inline-end" className="size-4 rtl:-scale-x-100" />}
-          </Button>
-          <Button variant="ghost" className="rounded-full text-muted-foreground" onClick={onBack}>
-            <ChevronLeft data-icon="inline-start" className="rtl:-scale-x-100" />
-            {t("company.back")}
           </Button>
         </div>
       ) : (

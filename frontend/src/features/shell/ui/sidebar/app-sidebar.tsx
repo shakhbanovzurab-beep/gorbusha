@@ -9,13 +9,14 @@ import { Sidebar } from "@/components/ui/sidebar-panel";
 import { SidebarContent, SidebarFooter, SidebarHeader } from "@/components/ui/sidebar-sections";
 import { AdminMenu } from "@/features/admin-sign-in/ui/admin-menu";
 import { useSidebarPreferences } from "@/features/preferences/model/preferences-provider";
+import { useModules } from "@/features/settings/model/modules-store";
 import type { Panel } from "@/lib/panel";
 
 import { panelHomeUrls } from "../../domain/panel";
 import { type NavigationCounts, useNavigationCounts } from "../../model/navigation-counts";
 import { useNotificationSound } from "../../model/use-notification-sound";
 import { adminSidebarItems } from "../admin-navigation";
-import { type NavGroup, userPanelItems } from "../navigation";
+import { type NavGroup, userPanelItems, withEnabledModules } from "../navigation";
 import { storePanelItems } from "../store-navigation";
 import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
@@ -61,11 +62,12 @@ function withCounts(items: NavGroup[], counts: NavigationCounts): NavGroup[] {
 /** The user panel's sidebar: the personal tools, with no workspace switch on top. */
 function UserPanelParts({ counts }: { counts: NavigationCounts }) {
   const t = useTranslations("shell");
+  const modules = useModules("dashboard");
   return (
     <SidebarParts
       panel="dashboard"
       homeUrl={panelHomeUrls.dashboard}
-      items={withCounts(userPanelItems(t), counts)}
+      items={withCounts(withEnabledModules(userPanelItems(t), modules), counts)}
       footer={<NavUser />}
     />
   );
@@ -73,11 +75,12 @@ function UserPanelParts({ counts }: { counts: NavigationCounts }) {
 
 /** The shop platform's sidebar: suppliers and the market instead of shops and the supplier's own products. */
 function StorePanelParts({ counts }: { counts: NavigationCounts }) {
+  const modules = useModules("store");
   return (
     <SidebarParts
       panel="store"
       homeUrl={panelHomeUrls.store}
-      items={withCounts(storePanelItems, counts)}
+      items={withCounts(withEnabledModules(storePanelItems, modules), counts)}
       footer={<NavUser panel="store" />}
     />
   );

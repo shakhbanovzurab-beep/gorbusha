@@ -1,4 +1,4 @@
-"""The link from a showcase request to its platform «Продажи -> API» order (G11.1)."""
+"""The link from a showcase request to its platform Sales -> API order (G11.1)."""
 
 import sqlalchemy as sa
 from alembic import op

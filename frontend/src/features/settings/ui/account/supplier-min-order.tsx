@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useTranslations } from "use-intl";
 
@@ -15,13 +15,7 @@ import { SettingsRow } from "../settings-row";
 export function SupplierMinOrder({ role }: { role: "supplier" | "store" }) {
   const t = useTranslations("settingsTeam");
   const account = useAccount(role);
-  const save = useTeamActions(role).minOrder;
   const value = account.data?.supplier?.min_order ?? 0;
-  const [amount, setAmount] = useState("");
-
-  useEffect(() => {
-    if (account.data) setAmount(String(account.data.supplier?.min_order ?? 0));
-  }, [account.data]);
 
   if (account.isPending) {
     return (
@@ -31,6 +25,14 @@ export function SupplierMinOrder({ role }: { role: "supplier" | "store" }) {
     );
   }
   if (account.isError || !account.data?.supplier) return null;
+
+  return <MinOrderForm key={value} role={role} value={value} />;
+}
+
+function MinOrderForm({ role, value }: { role: "supplier" | "store"; value: number }) {
+  const t = useTranslations("settingsTeam");
+  const save = useTeamActions(role).minOrder;
+  const [amount, setAmount] = useState(String(value));
 
   return (
     <SettingsRow title={t("minOrder")} description={t("minOrderHint")} htmlFor="supplier-min-order">

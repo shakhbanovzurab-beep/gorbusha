@@ -21,20 +21,15 @@ import { UploadDropzone } from "./upload-dropzone";
 import { UploadFileRow } from "./upload-file-row";
 
 /**
- * Importing price lists: pick one or several Excel/CSV files, name the supplier each came from (or add a new
- * one there and then), and leave a comment. The batch is checked as a whole before it goes to the importer.
+ * Importing price lists: pick one or several Excel/CSV files and leave a comment. The supplier is the account
+ * itself — it works with first-tier vendors directly — so no source has to be named.
  */
 export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const t = useTranslations("prices");
   const common = useTranslations("common");
-  const suppliers = usePricesStore((state) => state.suppliers);
   const load = usePricesStore((state) => state.load);
-  const addSupplier = usePricesStore((state) => state.addSupplier);
   const importFiles = usePricesStore((state) => state.importFiles);
   const [entries, setEntries] = useState<ImportEntry[]>([]);
-  const [showErrors, setShowErrors] = useState(false);
-
-  const missing = entries.some((entry) => entry.supplier_id === null);
 
   useEffect(() => {
     if (open) void load().catch(() => undefined);
@@ -42,7 +37,6 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
   const close = () => {
     setEntries([]);
-    setShowErrors(false);
     onOpenChange(false);
   };
 
@@ -57,7 +51,6 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         name: file.name,
         size: file.size,
         file,
-        supplier_id: null,
         comment: "",
       })),
     ]);
@@ -65,10 +58,6 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
   const submit = () => {
     if (entries.length === 0) return;
-    if (missing) {
-      setShowErrors(true);
-      return;
-    }
     void importFiles(entries).then(
       () => {
         toast.success(t("uploadDialog.imported"));
@@ -94,19 +83,13 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 <UploadFileRow
                   key={entry.key}
                   entry={entry}
-                  suppliers={suppliers}
-                  invalid={showErrors && entry.supplier_id === null}
                   onChange={(next) =>
                     setEntries((previous) => previous.map((item) => (item.key === next.key ? next : item)))
                   }
                   onRemove={() => setEntries((previous) => previous.filter((item) => item.key !== entry.key))}
-                  onCreateSupplier={addSupplier}
                 />
               ))}
             </ul>
-          ) : null}
-          {showErrors && missing ? (
-            <p className="text-destructive text-xs">{t("uploadDialog.missingSupplier")}</p>
           ) : null}
         </div>
 

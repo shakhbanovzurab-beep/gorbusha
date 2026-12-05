@@ -5,8 +5,10 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
+from gorbusha.features.inventory.channels.http.markup import build_markup_router
 from gorbusha.features.inventory.channels.http.products import build_products_router
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
 from gorbusha.features.inventory.infrastructure.records import STORE_PRODUCT_MODELS
@@ -18,8 +20,12 @@ from gorbusha.features.sales.contracts.inventory import STORE_SALES
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The store's assortment over its orders, sales and settings."""
     products = StoreProducts(services.transactions, services.ports)
+    markups = StoreMarkups(services.transactions)
     yield FeatureParts(
-        http_routers=(build_products_router(products, services.transactions, services.ports),),
+        http_routers=(
+            build_products_router(products, services.transactions, services.ports),
+            build_markup_router(markups, services.transactions, services.ports),
+        ),
         provides=(STORE_ASSORTMENT.bind(StoreAssortmentReader(products)),),
     )
 

@@ -100,12 +100,14 @@ export const usePricesStore = create<PricesState>((set, get) => ({
   },
 
   importFiles: async (entries) => {
-    const ready = entries.filter((entry) => entry.supplier_id !== null);
+    if (entries.length === 0) return;
+    // Поставщик первого звена — сам аккаунт: файлы не спрашивают источник, но API хранит его для истории.
+    const supplier = get().suppliers[0] ?? (await get().addSupplier("Основной поставщик"));
     await Promise.all(
-      ready.map(async (entry) => {
+      entries.map(async (entry) => {
         const uploadId = await uploadPriceList(entry.file);
         const created = await createPriceList(
-          entry.supplier_id as string,
+          supplier.id,
           kindOfPriceFile(entry.name),
           uploadId,
           entry.comment,

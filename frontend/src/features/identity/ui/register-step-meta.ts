@@ -3,20 +3,18 @@ import type { useTranslations } from "use-intl";
 import type { Step } from "../model/registration-state";
 
 export const STEPS = [
-  { id: "role", number: 1 },
-  { id: "company", number: 2 },
-  { id: "details", number: 3 },
-  { id: "code", number: 4 },
-  { id: "payment", number: 5 },
+  { id: "company", number: 1 },
+  { id: "details", number: 2 },
+  { id: "code", number: 3 },
+  { id: "payment", number: 4 },
 ] as const;
 
 export const STEP_NUMBERS: Record<Step, number> = {
-  role: 1,
-  company: 2,
-  details: 3,
-  code: 4,
-  payment: 5,
-  checking: 5,
+  company: 1,
+  details: 2,
+  code: 3,
+  payment: 4,
+  checking: 4,
 };
 
 export type Translate = ReturnType<typeof useTranslations<"identityRegister">>;
@@ -31,10 +29,8 @@ export function titleOf(step: Step, t: Translate): string {
       return t("code.title");
     case "details":
       return t("details.title");
-    case "company":
-      return t("company.title");
     default:
-      return t("role.title");
+      return t("company.title");
   }
 }
 
@@ -44,8 +40,6 @@ export function descriptionOf(step: Step, t: Translate): string {
 
 export function stepLabel(id: (typeof STEPS)[number]["id"], t: Translate): string {
   switch (id) {
-    case "role":
-      return t("steps.role");
     case "company":
       return t("steps.company");
     case "details":

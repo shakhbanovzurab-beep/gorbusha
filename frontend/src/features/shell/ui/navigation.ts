@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import type { useTranslations } from "use-intl";
 
+import { MODULE_NAV_IDS, type ModuleKey, type ModuleToggles } from "@/features/settings/domain/modules";
+
 /** The shell's translator, for building labelled navigation outside a component. */
 export type ShellT = ReturnType<typeof useTranslations<"shell">>;
 
@@ -55,6 +57,29 @@ export interface NavGroup {
   id: number;
   label?: string;
   items: NavMainItem[];
+}
+
+/** The module a sidebar link belongs to, read from its last URL segment. */
+function moduleOf(url: string): ModuleKey | null {
+  const segment = url.split("/").filter(Boolean).at(-1);
+  const found = (Object.keys(MODULE_NAV_IDS) as ModuleKey[]).find((key) => MODULE_NAV_IDS[key] === segment);
+  return found ?? null;
+}
+
+/** Whether a link belongs to a tool that is still on. */
+export function navUrlEnabled(url: string, modules: ModuleToggles): boolean {
+  const key = moduleOf(url);
+  return key === null || modules[key];
+}
+
+/** Drop the links of switched-off tools; a group left empty disappears with them. */
+export function withEnabledModules(groups: NavGroup[], modules: ModuleToggles): NavGroup[] {
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => ("url" in item ? navUrlEnabled(item.url, modules) : true)),
+    }))
+    .filter((group) => group.items.length > 0);
 }
 
 /** The user panel's sidebar, worded in the interface language, in four labelled groups. */

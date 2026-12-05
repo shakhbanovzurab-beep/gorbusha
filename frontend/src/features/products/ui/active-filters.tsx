@@ -1,7 +1,8 @@
 import { X } from "lucide-react";
 
 import type { CatalogFilters } from "@/features/prices/domain/catalog-view";
-import type { PriceList, Supplier } from "@/features/prices/domain/contracts";
+import type { Supplier } from "@/features/prices/domain/contracts";
+import { usePricesStore } from "@/features/prices/model/prices-store";
 
 import { CATEGORY_LABELS, integer, money } from "./format";
 
@@ -10,11 +11,11 @@ interface ActiveFiltersProps {
   onChange: (filters: CatalogFilters) => void;
   onReset: () => void;
   suppliers: Supplier[];
-  priceLists: PriceList[];
 }
 
 /** The filters currently applied, each removable, so the table never hides rows for an unseen reason. */
-export function ActiveFilters({ filters, onChange, onReset, suppliers, priceLists }: ActiveFiltersProps) {
+export function ActiveFilters({ filters, onChange, onReset, suppliers }: ActiveFiltersProps) {
+  const priceLists = usePricesStore((state) => state.priceLists);
   const chips: { key: string; label: string; remove: () => void }[] = [];
   const supplierNames = new Map(suppliers.map((supplier) => [supplier.id, supplier.name]));
   const list = priceLists.find((item) => item.id === filters.priceListId);

@@ -15,7 +15,8 @@
     "memory": "メモリ",
     "connectors": "コネクタ",
     "hotkeys": "ショートカット",
-    "team": "チーム"
+    "team": "チーム",
+    "tools": "ツール"
   },
   "loadFailed": "このセクションを読み込めませんでした",
   "manage": "管理",
@@ -136,6 +137,18 @@
       "notMeTitle": "自分の Slack アカウントではありませんか？",
       "notMeBody": "Gorbusha は <space></space> の <account></account> を今後提案しません。Leo もそのメッセージに対応しません。",
       "notMeConfirm": "自分ではない"
+    }
+  },
+  "tools": {
+    "title": "仕事のツール",
+    "description": "このツールをサイドバーに表示し、ページを使える状態にします。",
+    "modules": {
+      "meetings": "会議",
+      "mail": "メール",
+      "calendar": "カレンダー",
+      "kanban": "かんばん",
+      "whiteboards": "ホワイトボード",
+      "files": "ファイル"
     }
   }
 }

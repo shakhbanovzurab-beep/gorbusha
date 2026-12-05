@@ -83,7 +83,7 @@ async def test_a_russian_registration_creates_one_account_in_its_home_only(
     assert accounts == [
         {
             "id": account_id,
-            "kind": "supplier",
+            "kind": "store",
             "status": "pending",
             "inn": SAMPLE_INN,
             "legal_name": "Публичное акционерное общество «Сбербанк России»",
@@ -98,7 +98,7 @@ async def test_a_russian_registration_creates_one_account_in_its_home_only(
     assert members == [
         {"org_id": account_id, "user_id": user_id, "role": "owner", "is_owner": True}
     ]
-    assert await rows(run_slot, Home.RU, "SELECT org_id::text FROM supplier_profiles") == [
+    assert await rows(run_slot, Home.RU, "SELECT org_id::text FROM store_profiles") == [
         {"org_id": account_id}
     ]
     events = await rows(

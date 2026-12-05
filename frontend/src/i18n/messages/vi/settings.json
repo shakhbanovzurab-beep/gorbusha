@@ -15,7 +15,8 @@
     "memory": "Bộ nhớ",
     "connectors": "Trình kết nối",
     "hotkeys": "Phím tắt",
-    "team": "Nhóm"
+    "team": "Nhóm",
+    "tools": "Công cụ"
   },
   "loadFailed": "Không thể tải mục này",
   "manage": "Quản lý",
@@ -136,6 +137,18 @@
       "notMeTitle": "Đây không phải tài khoản Slack của bạn?",
       "notMeBody": "Gorbusha sẽ không gợi ý <account></account> trong <space></space> nữa, và Leo sẽ không xử lý tin nhắn từ tài khoản này.",
       "notMeConfirm": "Không phải tôi"
+    }
+  },
+  "tools": {
+    "title": "Công cụ làm việc",
+    "description": "Hiển thị công cụ này trong thanh bên và giữ các trang của nó luôn mở.",
+    "modules": {
+      "meetings": "Cuộc họp",
+      "mail": "Thư",
+      "calendar": "Lịch",
+      "kanban": "Kanban",
+      "whiteboards": "Bảng trắng",
+      "files": "Tệp"
     }
   }
 }

@@ -151,7 +151,7 @@ class SearchQuery:
 
 
 def parse_search(value: str) -> SearchQuery:
-    """Split a phrase into words and an optional `до`/`от` price range."""
+    """Split a phrase into words and an optional price range."""
     text = " ".join(value.split())
     minimum = maximum = None
     for match in PRICE.finditer(text):

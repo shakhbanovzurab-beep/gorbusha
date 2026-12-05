@@ -54,7 +54,8 @@ class RegistrationRequest(BaseModel):
     email: Annotated[str, Field(min_length=3, max_length=254)]
     password: Annotated[str, Field(min_length=1, max_length=256)]
     full_name: Annotated[str, Field(min_length=1, max_length=80, pattern=r"\S")]
-    account_kind: Annotated[str, Field(pattern=r"^(supplier|store)$")]
+    # Только магазин регистрируется сам; поставщика заводит оператор в админ-панели.
+    account_kind: Annotated[str, Field(pattern=r"^store$")]
     inn: Annotated[str, Field(pattern=r"^(?:[0-9]{10}|[0-9]{12})$")]
     phone: Annotated[str, Field(max_length=40)] = ""
     country: Annotated[str, Field(pattern=r"^[A-Z]{2}$", description="ISO 3166-1 alpha-2.")]

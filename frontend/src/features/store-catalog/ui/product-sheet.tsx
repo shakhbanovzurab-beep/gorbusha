@@ -12,11 +12,21 @@ import { QuantityStepper } from "@/features/store-orders/ui/quantity-stepper";
 import { integer } from "@/features/store-portal/domain/format";
 import { Link } from "@/lib/navigation";
 
+import type { StoreMarkup } from "../domain/markup";
+import { priceWithMarkup } from "../domain/markup";
 import { availableForOrder, type StoreProductRow } from "../model/products";
 import { rowToOrderItem } from "./product-order";
 
 /** One product in a side sheet: every supplier's offer, the supplier card and adding it to a purchase order. */
-export function ProductSheet({ row, onClose }: { row: StoreProductRow | null; onClose: () => void }) {
+export function ProductSheet({
+  row,
+  markup,
+  onClose,
+}: {
+  row: StoreProductRow | null;
+  markup: StoreMarkup;
+  onClose: () => void;
+}) {
   return (
     <Sheet open={row !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
       <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-2xl">
@@ -33,7 +43,8 @@ export function ProductSheet({ row, onClose }: { row: StoreProductRow | null; on
             <div className="flex flex-col gap-6 p-5">
               <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border">
                 {[
-                  { key: "price", label: "Лучшая цена", value: money(row.price) },
+                  { key: "price", label: "Закупка", value: money(row.price) },
+                  { key: "sale", label: "Цена с наценкой", value: money(priceWithMarkup(row.price, markup)) },
                   { key: "supplier", label: "Поставщик", value: row.best.supplierName },
                   { key: "offers", label: "Предложений", value: integer(row.product.offers.length) },
                   { key: "stock", label: "Остаток", value: stockLabel(row.stock) },

@@ -7,8 +7,16 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.catalog.application.sql_query import SqlAnswer, SqlRunner
-from gorbusha.features.catalog.channels.http.access import AccountAccess, require_prices
+from gorbusha.features.catalog.application.sql_query import (
+    SqlAnswer,
+    SqlRunner,
+    StoreSqlRunner,
+)
+from gorbusha.features.catalog.channels.http.access import (
+    AccountAccess,
+    require_prices,
+    require_store,
+)
 
 
 class SqlBody(BaseModel):
@@ -50,6 +58,24 @@ def build_query_router(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> SqlResultOut:
         """Run one statement; row-level security keeps every row inside the account."""
+        return answer_out(await runner.run(access.home, access.account_id, body.sql))
+
+    return router
+
+
+def build_store_query_router(
+    runner: StoreSqlRunner, transactions: HomeTransactions, ports: PortDirectory
+) -> APIRouter:
+    """The shop's read-only SQL over the market views and the public supplier directory."""
+    router = APIRouter(prefix="/v1/store", tags=["catalog"])
+    dependency = require_store(transactions, ports)
+
+    @router.post("/query")
+    async def run_store_query(
+        body: SqlBody,
+        access: Annotated[AccountAccess, Depends(dependency)],
+    ) -> SqlResultOut:
+        """Run one read-only statement; writes and internal tables are refused."""
         return answer_out(await runner.run(access.home, access.account_id, body.sql))
 
     return router

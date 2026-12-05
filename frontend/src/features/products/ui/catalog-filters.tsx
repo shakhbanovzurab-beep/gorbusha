@@ -7,7 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CatalogFilters, StockFilter } from "@/features/prices/domain/catalog-view";
 import type { ProductCategory } from "@/features/prices/domain/categories";
-import type { PriceList, Supplier } from "@/features/prices/domain/contracts";
+import type { Supplier } from "@/features/prices/domain/contracts";
+import { usePricesStore } from "@/features/prices/model/prices-store";
 
 import { CATEGORY_LABELS } from "./format";
 
@@ -15,7 +16,6 @@ interface CatalogFiltersPanelProps {
   filters: CatalogFilters;
   onChange: (filters: CatalogFilters) => void;
   suppliers: Supplier[];
-  priceLists: PriceList[];
   onReset: () => void;
 }
 
@@ -30,7 +30,8 @@ const toggle = <T,>(list: T[], value: T): T[] =>
   list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 
 /** The filter panel behind the toolbar button: price list, category, supplier, stock, price and offers. */
-export function CatalogFiltersPanel({ filters, onChange, suppliers, priceLists, onReset }: CatalogFiltersPanelProps) {
+export function CatalogFiltersPanel({ filters, onChange, suppliers, onReset }: CatalogFiltersPanelProps) {
+  const priceLists = usePricesStore((state) => state.priceLists);
   const numberValue = (event: ChangeEvent<HTMLInputElement>) => {
     const parsed = Number(event.target.value);
     return event.target.value === "" || Number.isNaN(parsed) ? null : parsed;

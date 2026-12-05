@@ -13,6 +13,17 @@ from gorbusha.core.db.transactions import HomeTransactions
 
 MAX_ROWS: Final = 1000
 MAX_LENGTH: Final = 4000
+STORE_ALLOWED_TABLES: Final = frozenset(
+    {
+        "market_catalog",
+        "market_offers",
+        "market_listings",
+        "organizations",
+        "supplier_profiles",
+        "catalog_products",
+        "product_offers",
+    }
+)
 ALLOWED_TABLES: Final = frozenset(
     {
         "products",
@@ -53,4 +64,32 @@ class SqlRunner(_SqlRunner):
         )
 
 
-__all__ = ["ALLOWED_TABLES", "MAX_LENGTH", "MAX_ROWS", "SqlAnswer", "SqlRefusalError", "SqlRunner"]
+class StoreSqlRunner(_SqlRunner):
+    """The store's read-only runner over the market views and the public supplier directory."""
+
+    def __init__(
+        self,
+        transactions: HomeTransactions,
+        *,
+        max_rows: int = MAX_ROWS,
+        max_length: int = MAX_LENGTH,
+    ) -> None:
+        super().__init__(
+            transactions,
+            allowed_tables=STORE_ALLOWED_TABLES,
+            max_rows=max_rows,
+            max_length=max_length,
+            allow_writes=False,
+        )
+
+
+__all__ = [
+    "ALLOWED_TABLES",
+    "MAX_LENGTH",
+    "MAX_ROWS",
+    "STORE_ALLOWED_TABLES",
+    "SqlAnswer",
+    "SqlRefusalError",
+    "SqlRunner",
+    "StoreSqlRunner",
+]

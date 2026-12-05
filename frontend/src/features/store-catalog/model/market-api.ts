@@ -5,6 +5,7 @@ import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
 
 import type { SupplierProfile, SupplierStatus } from "../domain/supplier";
+import { spreadOf } from "../model/market-view";
 import type { StoreProductRow } from "../model/products";
 
 type MarketOfferOut = components["schemas"]["MarketOfferOut"];
@@ -54,10 +55,8 @@ function supplierOf(row: MarketSupplierOut): SupplierProfile {
 function rowsOf(row: MarketRowOut): StoreProductRow[] {
   const items = row.offers ?? [];
   const offers = items.length > 0 ? items.map((item) => offerOf(row, item)) : [rowOffer(row)];
-  return offers.map((offer) => ({
-    rowKey: `${row.catalog_product_id}:${offer.id}`,
-    productId: row.catalog_product_id,
-    product: {
+  return offers.map((offer) => {
+    const product = {
       key: row.key,
       name: row.name,
       brand: row.brand,
@@ -65,13 +64,20 @@ function rowsOf(row: MarketRowOut): StoreProductRow[] {
       offers,
       best: offer,
       updatedAt: row.updated_at,
-    },
-    best: offer,
-    price: offer.price,
-    stock: offer.stock,
-    supplierCount: row.supplier_count,
-    offersCount: offers.length,
-  }));
+    };
+    return {
+      rowKey: `${row.catalog_product_id}:${offer.id}`,
+      productId: row.catalog_product_id,
+      product,
+      best: offer,
+      price: offer.price,
+      salePrice: offer.price,
+      stock: offer.stock,
+      supplierCount: row.supplier_count,
+      offersCount: offers.length,
+      offerSpread: spreadOf(product),
+    };
+  });
 }
 
 function offerOf(row: MarketRowOut, item: MarketOfferOut): CatalogOffer {

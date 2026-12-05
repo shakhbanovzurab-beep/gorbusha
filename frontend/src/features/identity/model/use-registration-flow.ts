@@ -19,14 +19,16 @@ export function useRegistrationFlow() {
   const paid = params.get("paid");
   const accountFromLink = params.get("account_id");
   const siteKey = turnstileSiteKey();
-  const [step, setStep] = useState<Step>("role");
-  const [kind, setKind] = useState<Kind | null>(null);
+  // A return from the payment provider carries the step in the address; no effect has to replay it.
+  const initialStep: Step = paid === "1" ? "checking" : paid === "0" ? "payment" : "company";
+  const [step, setStep] = useState<Step>(initialStep);
+  const [kind, setKind] = useState<Kind | null>("store");
   const [company, setCompany] = useState<CompanyLookupAnswer | null>(null);
   const [inn, setInn] = useState("");
   const [details, setDetails] = useState<Details>(START);
   const [registrationId, setRegistrationId] = useState<string | null>(null);
   const [resendAfter, setResendAfter] = useState(60);
-  const [accountId, setAccountId] = useState<string | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(accountFromLink);
   const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
   const [paymentFailed, setPaymentFailed] = useState(paid === "0");
   const [slow, setSlow] = useState(false);
@@ -38,8 +40,6 @@ export function useRegistrationFlow() {
   const [leaving, startLeaving] = useTransition();
 
   useRegistrationEffects({
-    accountFromLink,
-    paid,
     step,
     accountId,
     router,

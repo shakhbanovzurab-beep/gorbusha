@@ -15,7 +15,8 @@
     "memory": "Gedächtnis",
     "connectors": "Konnektoren",
     "hotkeys": "Tastenkürzel",
-    "team": "Team"
+    "team": "Team",
+    "tools": "Tools"
   },
   "loadFailed": "Dieser Bereich konnte nicht geladen werden",
   "manage": "Verwalten",
@@ -136,6 +137,18 @@
       "notMeTitle": "Nicht dein Slack-Konto?",
       "notMeBody": "Gorbusha schlägt <account></account> in <space></space> nicht mehr vor, und Leo reagiert nicht auf seine Nachrichten.",
       "notMeConfirm": "Das bin ich nicht"
+    }
+  },
+  "tools": {
+    "title": "Arbeits-Tools",
+    "description": "Dieses Tool in der Seitenleiste anzeigen und seine Seiten verfügbar halten.",
+    "modules": {
+      "meetings": "Meetings",
+      "mail": "E-Mail",
+      "calendar": "Kalender",
+      "kanban": "Kanban",
+      "whiteboards": "Whiteboards",
+      "files": "Dateien"
     }
   }
 }

@@ -22,7 +22,7 @@ from gorbusha.features.catalog.application.open_catalog import OpenCatalogServic
 from gorbusha.features.catalog.application.price_lists import PriceLists
 from gorbusha.features.catalog.application.product_edits import ProductEdits
 from gorbusha.features.catalog.application.recompute import RecomputeListings
-from gorbusha.features.catalog.application.sql_query import SqlRunner
+from gorbusha.features.catalog.application.sql_query import SqlRunner, StoreSqlRunner
 from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.application.views import SavedViews
 from gorbusha.features.catalog.channels.agent_tools import CATALOG_TOOLS, catalog_tools
@@ -31,7 +31,10 @@ from gorbusha.features.catalog.channels.http.catalog import build_catalog_router
 from gorbusha.features.catalog.channels.http.exports import build_exports_router
 from gorbusha.features.catalog.channels.http.market import build_market_router
 from gorbusha.features.catalog.channels.http.markup import build_markup_router
-from gorbusha.features.catalog.channels.http.query import build_query_router
+from gorbusha.features.catalog.channels.http.query import (
+    build_query_router,
+    build_store_query_router,
+)
 from gorbusha.features.catalog.channels.http.views import build_views_router
 from gorbusha.features.catalog.channels.tasks import task_handlers
 from gorbusha.features.catalog.contracts.analytics import CATALOG_ANALYTICS
@@ -66,6 +69,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ),
             build_query_router(
                 SqlRunner(services.transactions), services.transactions, services.ports
+            ),
+            build_store_query_router(
+                StoreSqlRunner(services.transactions), services.transactions, services.ports
             ),
             build_views_router(
                 SavedViews(services.transactions), services.transactions, services.ports

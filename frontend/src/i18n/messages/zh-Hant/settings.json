@@ -15,7 +15,8 @@
     "memory": "記憶",
     "connectors": "連接器",
     "hotkeys": "快速鍵",
-    "team": "團隊"
+    "team": "團隊",
+    "tools": "工具"
   },
   "loadFailed": "無法載入這個區段",
   "manage": "管理",
@@ -136,6 +137,18 @@
       "notMeTitle": "這不是你的 Slack 帳號嗎？",
       "notMeBody": "Gorbusha 不會再建議 <space></space> 的 <account></account>，Leo 也不會處理這個帳號的訊息。",
       "notMeConfirm": "不是我"
+    }
+  },
+  "tools": {
+    "title": "工作工具",
+    "description": "在側邊欄顯示此工具，並讓其頁面保持可用。",
+    "modules": {
+      "meetings": "會議",
+      "mail": "郵件",
+      "calendar": "日曆",
+      "kanban": "看板",
+      "whiteboards": "白板",
+      "files": "檔案"
     }
   }
 }

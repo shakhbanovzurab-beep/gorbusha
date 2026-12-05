@@ -9,7 +9,13 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu-items";
 import { SQL_SCHEMA } from "../domain/sql-schema";
 
 /** Picks one of the catalogue tables and puts a ready SELECT into the editor. */
-export function SqlTableMenu({ onPick }: { onPick: (table: string) => void }) {
+export function SqlTableMenu({
+  onPick,
+  tables = SQL_SCHEMA,
+}: {
+  onPick: (table: string) => void;
+  tables?: readonly { name: string }[];
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -19,7 +25,7 @@ export function SqlTableMenu({ onPick }: { onPick: (table: string) => void }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-80 w-64 overflow-y-auto">
-        {SQL_SCHEMA.map((table) => (
+        {tables.map((table) => (
           <DropdownMenuItem key={table.name} onSelect={() => onPick(table.name)}>
             <span className="font-mono text-xs">{table.name}</span>
           </DropdownMenuItem>

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { Blocks, CircleUser, CreditCard, KeyRound, type LucideIcon, Shield, Users } from "lucide-react";
+import { Blocks, CircleUser, CreditCard, KeyRound, type LucideIcon, Shield, Users, Wrench } from "lucide-react";
 import { ThinkingOrb } from "thinking-orbs";
 import { useTranslations } from "use-intl";
 
@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ApiSettingsSection } from "@/features/api-access/ui/api-section";
 import { useMe } from "@/features/identity/model/session-store";
 import { usePollingResource } from "@/hooks/use-polling-resource";
+import type { Panel } from "@/lib/panel";
 import { usePanel } from "@/lib/panel-context";
 
 import type { SettingsSection } from "../domain/sections";
@@ -22,6 +23,7 @@ import { LeoSection } from "./leo/leo-section";
 import { PrivacySection } from "./privacy/privacy-section";
 import { SectionState } from "./section-state";
 import { TeamSection } from "./team/team-section";
+import { ToolsSection } from "./tools-section";
 
 /** Leo is shown as its orb, like everywhere else in the app; the rest use plain icons. */
 const LeoOrb = () => (
@@ -37,9 +39,17 @@ const SECTIONS: { id: SettingsSection; icon: LucideIcon | null }[] = [
   { id: "privacy", icon: Shield },
   { id: "billing", icon: CreditCard },
   { id: "connectors", icon: Blocks },
+  { id: "tools", icon: Wrench },
   { id: "leo", icon: null },
   { id: "api", icon: KeyRound },
 ];
+
+/** Sections a panel does not sell or does not run: the cabinet's tools stay, the rest goes. */
+const HIDDEN_SECTIONS: Record<Panel, SettingsSection[]> = {
+  dashboard: ["team", "connectors", "billing"],
+  store: ["team", "connectors"],
+  admin: ["billing", "tools", "api"],
+};
 
 /**
  * Account, Team и Privacy — данные identity, уже загруженные с сессией; разделы на предпочтениях ждут их,
@@ -56,6 +66,7 @@ function SectionBody({ section }: { section: SettingsSection }) {
   }
   if (section === "billing") return <BillingSection />;
   if (section === "connectors") return <ConnectorsSection />;
+  if (section === "tools") return <ToolsSection />;
   if (section === "leo") return <LeoSettingsBody />;
   if (section === "api") return <ApiSettingsSection account={panel === "store" ? "store" : "supplier"} />;
   return null;
@@ -76,9 +87,9 @@ export function SettingsDialog() {
   const t = useTranslations("settings");
   const { section, open, close } = useSettingsDialog();
   const panel = usePanel();
-  // В админке нет аккаунта поставщика или магазина, поэтому разделы API и оплаты ей не показываются.
-  const sections =
-    panel === "admin" ? SECTIONS.filter((item) => item.id !== "api" && item.id !== "billing") : SECTIONS;
+  // У каждой панели свой набор разделов: магазин не ведёт команду, поставщик не платит за витрину.
+  const hidden = HIDDEN_SECTIONS[panel];
+  const sections = SECTIONS.filter((item) => !hidden.includes(item.id));
   const current = sections.find((s) => s.id === section) ?? sections[0];
 
   return (

@@ -2,10 +2,11 @@ import type { CountryCode } from "../domain/countries";
 
 export const CODE_LENGTH = 6;
 export const INN = /^(?:\d{10}|\d{12})$/;
-export const TOTAL_STEPS = 5;
+export const TOTAL_STEPS = 4;
 
-export type Kind = "supplier" | "store";
-export type Step = "role" | "company" | "details" | "code" | "payment" | "checking";
+/** Only a shop registers itself; a supplier account is opened by the operator. */
+export type Kind = "store";
+export type Step = "company" | "details" | "code" | "payment" | "checking";
 
 export interface Details {
   fullName: string;

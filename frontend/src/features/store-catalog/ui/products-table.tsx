@@ -48,7 +48,8 @@ export function ProductsTable({
             </TableHead>
             <TableHead className="px-3 text-start">Товар</TableHead>
             <TableHead className="px-3 text-start">Поставщик</TableHead>
-            <TableHead className="px-3 text-end">Цена</TableHead>
+            <TableHead className="px-3 text-end">Закупка</TableHead>
+            <TableHead className="px-3 text-end">Продажа</TableHead>
             <TableHead className="px-3 text-center">Кол-во</TableHead>
             <TableHead className="px-3 text-end">Остаток</TableHead>
             <TableHead className="w-32 px-3" />
@@ -106,6 +107,7 @@ export function ProductsTable({
                     ) : null}
                   </div>
                 </TableCell>
+                <TableCell className="px-3 py-3 text-end font-medium tabular-nums">{money(row.salePrice)}</TableCell>
                 <TableCell className="px-3 py-3 text-center">
                   <QuantityStepper
                     value={quantity}

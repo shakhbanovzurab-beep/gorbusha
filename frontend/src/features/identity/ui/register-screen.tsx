@@ -10,12 +10,11 @@ import { CompanyStep } from "./register-company-step";
 import { DetailsStep } from "./register-details-step";
 import { BrandPanel, MobileHeader, StepHeader } from "./register-layout";
 import { PaymentStep } from "./register-payment-step";
-import { RoleStep } from "./register-role-step";
 import { descriptionOf, STEP_NUMBERS, titleOf } from "./register-step-meta";
 
 /**
- * Self-service registration of a legal entity or an entrepreneur: role, INN and the company DaData
- * returns, contacts and password, the email code, then the 5 000 ₽ subscription.
+ * Self-service registration of a shop: INN and the company DaData returns, contacts and password, the
+ * email code, then the 5 000 ₽ subscription. A supplier account is opened by the operator.
  */
 export function RegisterScreen() {
   const flow = useRegistrationFlow();
@@ -46,10 +45,6 @@ export function RegisterScreen() {
               >
                 <StepHeader stepNumber={stepNumber} title={title} description={description} t={t} />
 
-                {step === "role" ? (
-                  <RoleStep kind={flow.kind} onPick={flow.setKind} onNext={() => flow.setStep("company")} t={t} />
-                ) : null}
-
                 {step === "company" ? (
                   <CompanyStep
                     company={flow.company}
@@ -64,7 +59,6 @@ export function RegisterScreen() {
                       flow.setCompany(null);
                       flow.setInn("");
                     }}
-                    onBack={() => flow.setStep("role")}
                     t={t}
                   />
                 ) : null}

@@ -20,18 +20,18 @@ export function useLiveRefresh(refresh: () => Promise<unknown> | void, intervalM
 
   useEffect(() => {
     let stopped = false;
-    const tick = async () => {
+    const tick = () => {
       if (stopped || running.current || document.visibilityState !== "visible") return;
       running.current = true;
-      try {
-        await current.current();
-      } catch {
-        // The screen keeps its data and words a failure itself; a silent tick must not break the timer.
-      } finally {
-        running.current = false;
-      }
+      void Promise.resolve(current.current())
+        .catch(() => {
+          // The screen keeps its data and words a failure itself; a silent tick must not break the timer.
+        })
+        .finally(() => {
+          running.current = false;
+        });
     };
-    const timer = window.setInterval(() => void tick(), intervalMs);
+    const timer = window.setInterval(tick, intervalMs);
     return () => {
       stopped = true;
       window.clearInterval(timer);

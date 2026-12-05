@@ -16,10 +16,18 @@ import { WebhooksTab } from "./webhooks-tab";
 
 type ApiTab = "keys" | "webhooks" | "telegram" | "logs" | "docs";
 
+/** The supplier works through keys and webhooks; only a shop runs the Telegram showcase. */
+const TABS: Record<ApiAccount, readonly ApiTab[]> = {
+  supplier: ["keys", "webhooks", "logs", "docs"],
+  store: ["keys", "webhooks", "telegram", "logs", "docs"],
+};
+
 /** Раздел API в настройках: один экран для поставщика и магазина, но со своими ключами и правами. */
 export function ApiSettingsSection({ account }: { account: ApiAccount }) {
   const [tab, setTab] = useState<ApiTab>("keys");
   const profile = API_PROFILES[account];
+  const tabs = TABS[account];
+  const active = tabs.includes(tab) ? tab : "keys";
 
   return (
     <div className="flex flex-col gap-5">
@@ -35,7 +43,7 @@ export function ApiSettingsSection({ account }: { account: ApiAccount }) {
 
       <ApiOverview account={account} />
 
-      <Tabs value={tab} onValueChange={(value) => setTab(value as ApiTab)}>
+      <Tabs value={active} onValueChange={(value) => setTab(value as ApiTab)}>
         <TabsList variant="line" className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="keys">
             <KeyRound data-icon="inline-start" />
@@ -45,10 +53,12 @@ export function ApiSettingsSection({ account }: { account: ApiAccount }) {
             <Webhook data-icon="inline-start" />
             Вебхуки
           </TabsTrigger>
-          <TabsTrigger value="telegram">
-            <Send data-icon="inline-start" />
-            Telegram
-          </TabsTrigger>
+          {account === "store" ? (
+            <TabsTrigger value="telegram">
+              <Send data-icon="inline-start" />
+              Telegram
+            </TabsTrigger>
+          ) : null}
           <TabsTrigger value="logs">
             <ScrollText data-icon="inline-start" />
             Журнал
@@ -65,9 +75,11 @@ export function ApiSettingsSection({ account }: { account: ApiAccount }) {
         <TabsContent value="webhooks" className="pt-3">
           <WebhooksTab account={account} />
         </TabsContent>
-        <TabsContent value="telegram" className="pt-3">
-          <TelegramTab account={account} />
-        </TabsContent>
+        {account === "store" ? (
+          <TabsContent value="telegram" className="pt-3">
+            <TelegramTab account={account} />
+          </TabsContent>
+        ) : null}
         <TabsContent value="logs" className="pt-3">
           <LogsTab account={account} />
         </TabsContent>

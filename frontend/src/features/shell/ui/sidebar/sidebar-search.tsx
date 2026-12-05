@@ -17,16 +17,18 @@ import { Kbd } from "@/components/ui/kbd";
 import { useSidebar } from "@/components/ui/sidebar";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar-menu";
 import { askLeo } from "@/features/leo/model/leo-questions";
+import { useModules } from "@/features/settings/model/modules-store";
 import { useRouter } from "@/lib/navigation";
 import type { Panel } from "@/lib/panel";
 
+import { searchEverything } from "../../model/search/run-search";
 import type { GlobalAnswer } from "../../model/search/types";
-import type { NavGroup } from "../navigation";
+import { navUrlEnabled, type NavGroup } from "../navigation";
 import { AskLeoItem } from "./ask-leo-item";
 import { SearchHitItem } from "./search-hit-item";
 import { SearchPageGroups } from "./search-page-groups";
 import { itemMatches, panelSearchItems, type SearchItem } from "./search-pages";
-import { sourceLabel } from "./search-source-meta";
+import { SOURCE_MODULE, sourceLabel } from "./search-source-meta";
 
 /**
  * The cabinet's one search: pages of the sidebar and the real things behind them —
@@ -34,7 +36,8 @@ import { sourceLabel } from "./search-source-meta";
  */
 export function SidebarSearch({ panel, extraGroups = [] }: { panel: Panel; extraGroups?: NavGroup[] }) {
   const t = useTranslations("shell");
-  const searchItems = panelSearchItems(panel, t, extraGroups);
+  const modules = useModules(panel === "store" ? "store" : "dashboard");
+  const searchItems = panelSearchItems(panel, t, extraGroups).filter((item) => navUrlEnabled(item.url, modules));
   const recommendations = searchItems.filter((item) => !item.disabled);
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
@@ -60,9 +63,6 @@ export function SidebarSearch({ panel, extraGroups = [] }: { panel: Panel; extra
     const text = query.trim();
     if (!open || text.length < 2) {
       request.current += 1;
-      setContent(null);
-      setLoading(false);
-      setFailed(0);
       return;
     }
     const id = ++request.current;
@@ -70,8 +70,7 @@ export function SidebarSearch({ panel, extraGroups = [] }: { panel: Panel; extra
       setContent(null);
       setFailed(0);
       setLoading(true);
-      void import("../../model/search/run-search")
-        .then(({ searchEverything }) => searchEverything(panel, text))
+      void searchEverything(panel, text)
         .then((answer) => {
           if (request.current !== id) return;
           setContent(answer);
@@ -88,6 +87,14 @@ export function SidebarSearch({ panel, extraGroups = [] }: { panel: Panel; extra
     }, 180);
     return () => clearTimeout(timer);
   }, [open, panel, query]);
+
+  const changeQuery = (value: string) => {
+    setQuery(value);
+    request.current += 1;
+    setContent(null);
+    setFailed(0);
+    setLoading(false);
+  };
 
   const handleOpenChange = (value: boolean) => {
     setOpen(value);
@@ -123,7 +130,10 @@ export function SidebarSearch({ panel, extraGroups = [] }: { panel: Panel; extra
 
   const question = query.trim();
   const pages = question ? searchItems.filter((item) => itemMatches(item, question)) : recommendations;
-  const groups = content?.groups ?? [];
+  const groups = (content?.groups ?? []).filter((group) => {
+    const key = SOURCE_MODULE[group.source];
+    return key === undefined || modules[key];
+  });
   const nothingFound =
     question.length >= 2 && !loading && content !== null && groups.length === 0 && pages.length === 0;
 
@@ -147,7 +157,7 @@ export function SidebarSearch({ panel, extraGroups = [] }: { panel: Panel; extra
       </SidebarMenu>
       <CommandDialog open={open} onOpenChange={handleOpenChange}>
         <Command shouldFilter={false}>
-          <CommandInput placeholder={t("search.placeholder")} value={query} onValueChange={setQuery} />
+          <CommandInput placeholder={t("search.placeholder")} value={query} onValueChange={changeQuery} />
           <CommandList>
             <SearchPageGroups items={pages} onSelect={handleSelect} />
             {question.length >= 2 && loading ? (

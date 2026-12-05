@@ -1,7 +1,7 @@
 """Orders intake from the public showcase (`shop_bot` -> `orders`).
 
 The showcase takes a request from a buyer and stores it in its own tables. The platform's
-«Продажи -> API» list reads this projection as an order, so the manager works in one place
+Sales -> API list reads this projection as an order, so the manager works in one place
 and the buyer's chat stays a conversation, not a manager inbox.
 """
 

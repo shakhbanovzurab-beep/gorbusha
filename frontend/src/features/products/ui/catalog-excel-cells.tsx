@@ -52,50 +52,6 @@ export function EditableText({
   );
 }
 
-/** A price cell: roubles with kopecks, committed on blur or Enter. */
-export function MoneyCell({
-  value,
-  label,
-  onCommit,
-}: {
-  value: number;
-  label: string;
-  onCommit: (value: number) => void;
-}) {
-  const [draft, setDraft] = useState(String(round2(value)));
-
-  const commit = () => {
-    const parsed = Number(draft.replace(",", "."));
-    if (!Number.isFinite(parsed) || parsed < 0) {
-      setDraft(String(round2(value)));
-      return;
-    }
-    if (round2(parsed) === round2(value)) return;
-    onCommit(round2(parsed));
-  };
-
-  return (
-    <input
-      type="number"
-      inputMode="decimal"
-      min={0}
-      step="0.01"
-      value={draft}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") event.currentTarget.blur();
-        if (event.key === "Escape") {
-          setDraft(String(round2(value)));
-          event.currentTarget.blur();
-        }
-      }}
-      aria-label={label}
-      className={cn(CELL, "text-end tabular-nums")}
-    />
-  );
-}
-
 /** A two-letter ISO country cell: JP, AE, AU; an empty value means «no country». */
 export function CountryCodeCell({
   value,
@@ -129,7 +85,7 @@ export function CountryCodeCell({
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
       onKeyDown={(event) => {
-        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
         if (event.key === "Escape") {
           setDraft(value ?? "");
           event.currentTarget.blur();
@@ -175,57 +131,9 @@ export function MarkupCell({
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
       onKeyDown={(event) => {
-        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
         if (event.key === "Escape") {
           setDraft(String(round2(value)));
-          event.currentTarget.blur();
-        }
-      }}
-      aria-label={label}
-      className={cn(CELL, "text-end tabular-nums")}
-    />
-  );
-}
-
-/** A stock cell: a whole quantity, an empty value leaves the stock unknown. */
-export function StockCell({
-  value,
-  label,
-  onCommit,
-}: {
-  value: number | null;
-  label: string;
-  onCommit: (value: number) => void;
-}) {
-  const [draft, setDraft] = useState(value === null ? "" : String(value));
-
-  const commit = () => {
-    if (draft.trim() === "") {
-      if (value !== null) setDraft(String(value));
-      return;
-    }
-    const parsed = Number(draft);
-    if (!Number.isInteger(parsed) || parsed < 0) {
-      setDraft(value === null ? "" : String(value));
-      return;
-    }
-    if (parsed === value) return;
-    onCommit(parsed);
-  };
-
-  return (
-    <input
-      type="number"
-      inputMode="numeric"
-      min={0}
-      step="1"
-      value={draft}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") event.currentTarget.blur();
-        if (event.key === "Escape") {
-          setDraft(value === null ? "" : String(value));
           event.currentTarget.blur();
         }
       }}

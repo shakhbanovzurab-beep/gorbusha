@@ -68,4 +68,19 @@ class StoreProduct(ModelBase):
     updated_at: Mapped[datetime] = moment(default_now=True)
 
 
-STORE_PRODUCT_MODELS = (StoreProduct,)
+class StoreMarkup(ModelBase):
+    """The store's global markup over the purchase price; a retail price on a product beats it."""
+
+    __tablename__ = "store_markups"
+    __table_args__ = (
+        CheckConstraint("kind IN ('percent', 'fixed')", name="kind_known"),
+        CheckConstraint("value >= 0", name="value_not_negative"),
+    )
+
+    org_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    kind: Mapped[str] = mapped_column(Text, server_default="percent")
+    value: Mapped[Decimal] = mapped_column(Numeric(14, 2), server_default="0")
+    updated_at: Mapped[datetime] = moment(default_now=True)
+
+
+STORE_PRODUCT_MODELS = (StoreProduct, StoreMarkup)

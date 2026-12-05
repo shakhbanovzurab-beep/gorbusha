@@ -15,7 +15,8 @@
     "memory": "Memori",
     "connectors": "Konektor",
     "hotkeys": "Pintasan keyboard",
-    "team": "Tim"
+    "team": "Tim",
+    "tools": "Alat"
   },
   "loadFailed": "Tidak dapat memuat bagian ini",
   "manage": "Kelola",
@@ -136,6 +137,18 @@
       "notMeTitle": "Bukan akun Slack Anda?",
       "notMeBody": "Gorbusha tidak akan menyarankan <account></account> di <space></space> lagi, dan Leo tidak akan menindaklanjuti pesannya.",
       "notMeConfirm": "Bukan saya"
+    }
+  },
+  "tools": {
+    "title": "Alat kerja",
+    "description": "Tampilkan alat ini di bilah samping dan biarkan halamannya tersedia.",
+    "modules": {
+      "meetings": "Rapat",
+      "mail": "Email",
+      "calendar": "Kalender",
+      "kanban": "Kanban",
+      "whiteboards": "Papan Tulis",
+      "files": "File"
     }
   }
 }

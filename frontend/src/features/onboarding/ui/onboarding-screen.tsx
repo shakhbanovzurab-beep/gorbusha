@@ -2,8 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { cn } from "cn";
-import { Building2, Store } from "lucide-react";
+import { Store } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -13,28 +12,21 @@ import { portalHomeOf } from "@/features/identity/domain/portal-role";
 import { loadPortalAccess } from "@/features/identity/model/portal-session";
 import { useRouter } from "@/lib/navigation";
 
-import type { AccountKind } from "../domain/contract";
 import { createAccount } from "../model/onboarding-actions";
 
-const KINDS: { id: AccountKind; icon: typeof Building2 }[] = [
-  { id: "supplier", icon: Building2 },
-  { id: "store", icon: Store },
-];
-
-/** The first screen of a person without an account: choose the side and name the company. */
+/** The first screen of a person without an account: name the shop and open it. */
 export function OnboardingScreen() {
   const t = useTranslations("onboarding");
   const router = useRouter();
-  const [kind, setKind] = useState<AccountKind>("supplier");
   const [name, setName] = useState("");
   const [pending, startTransition] = useTransition();
 
   const submit = () =>
     startTransition(async () => {
       try {
-        await createAccount({ kind, name: name.trim(), seats: 2 });
+        await createAccount({ kind: "store", name: name.trim(), seats: 2 });
         const access = await loadPortalAccess(true);
-        router.replace(portalHomeOf(access?.roles ?? [kind], null));
+        router.replace(portalHomeOf(access?.roles ?? ["store"], null));
       } catch {
         toast.error(t("failed"));
       }
@@ -47,24 +39,14 @@ export function OnboardingScreen() {
         <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {KINDS.map(({ id, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setKind(id)}
-            className={cn(
-              "flex flex-col items-start gap-2 rounded-xl border p-4 text-start transition-colors hover:bg-muted/40",
-              kind === id && "border-primary bg-primary/5",
-            )}
-          >
-            <Icon className="size-5" aria-hidden="true" />
-            <span className="font-medium">{id === "supplier" ? t("kind.supplier") : t("kind.store")}</span>
-            <span className="text-muted-foreground text-sm">
-              {id === "supplier" ? t("kind.supplierHint") : t("kind.storeHint")}
-            </span>
-          </button>
-        ))}
+      <div className="flex items-start gap-3 rounded-xl border bg-card p-4">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+          <Store className="size-5" aria-hidden="true" />
+        </span>
+        <div className="flex flex-col gap-1">
+          <span className="font-medium">{t("kind.store")}</span>
+          <span className="text-muted-foreground text-sm">{t("kind.storeHint")}</span>
+        </div>
       </div>
 
       <label htmlFor="company-name" className="flex flex-col gap-2">

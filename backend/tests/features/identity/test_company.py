@@ -236,7 +236,7 @@ async def test_a_twelve_digit_inn_starts_an_entrepreneurs_registration(
         "SELECT inn, company_name, account_kind FROM pending_registrations",
     )
     assert [dict(row) for row in rows] == [
-        {"inn": "500100732259", "company_name": "ИП Иванов И.И.", "account_kind": "supplier"}
+        {"inn": "500100732259", "company_name": "ИП Иванов И.И.", "account_kind": "store"}
     ]
 
 

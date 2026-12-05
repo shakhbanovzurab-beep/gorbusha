@@ -1521,9 +1521,29 @@ export interface paths {
         put?: never;
         /**
          * Run Query
-         * @description Run one SELECT; row-level security keeps it inside the account.
+         * @description Run one statement; row-level security keeps every row inside the account.
          */
         post: operations["run_query_v1_catalog_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/store/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Store Query
+         * @description Run one read-only statement; writes and internal tables are refused.
+         */
+        post: operations["run_store_query_v1_store_query_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2220,6 +2240,30 @@ export interface paths {
          * @description Change a manual item or a bought product's settings.
          */
         patch: operations["update_product_v1_store_products__product_id__patch"];
+        trace?: never;
+    };
+    "/v1/store/markup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Markup
+         * @description The store's markup; a store that never set one gets percent 0.
+         */
+        get: operations["read_markup_v1_store_markup_get"];
+        /**
+         * Change Markup
+         * @description Set the markup; the Telegram showcase and the cabinet read the same value.
+         */
+        put: operations["change_markup_v1_store_markup_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/analytics/dashboard": {
@@ -7462,12 +7506,6 @@ export interface components {
             /** Csrf Token */
             csrf_token: string;
         };
-        /**
-         * AccountKind
-         * @description Which side of the marketplace an account is on.
-         * @enum {string}
-         */
-        AccountKind: "supplier" | "store";
         /**
          * AccountState
          * @description Where an account is in its life; the directory mirrors it in the EU home.
@@ -13517,10 +13555,14 @@ export interface components {
         };
         /**
          * NewAccountBody
-         * @description A supplier or a store account the signed-in person creates.
+         * @description A store account the signed-in person creates; a supplier is opened by the operator.
          */
         NewAccountBody: {
-            kind: components["schemas"]["AccountKind"];
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "store";
             /** Name */
             name: string;
             /**
@@ -13541,7 +13583,11 @@ export interface components {
             account_id: string;
             /** Slug */
             slug: string;
-            kind: components["schemas"]["AccountKind"];
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "store";
             /** Name */
             name: string;
         };
@@ -15098,7 +15144,7 @@ export interface components {
         PublicStatus: "proposed" | "executing" | "succeeded" | "partially_succeeded" | "failed" | "rejected" | "expired" | "outcome_unknown";
         /**
          * PublicStoreOut
-         * @description One store in the public directory, without its private contacts.
+         * @description One store of the public directory.
          */
         PublicStoreOut: {
             /**
@@ -15121,7 +15167,7 @@ export interface components {
         };
         /**
          * PublicStorePageOut
-         * @description A page of the platform's stores.
+         * @description One page of the public store directory.
          */
         PublicStorePageOut: {
             /** Items */
@@ -16903,6 +16949,29 @@ export interface components {
             /** Recent */
             recent: components["schemas"]["StoreRecentOrderOut"][];
             attention: components["schemas"]["StoreAttentionOut"];
+        };
+        /**
+         * StoreMarkupIn
+         * @description The markup to set; percent is a share of the purchase, fixed is roubles.
+         */
+        StoreMarkupIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "percent" | "fixed";
+            /** Value */
+            value: number | string;
+        };
+        /**
+         * StoreMarkupOut
+         * @description The store's markup over the purchase price.
+         */
+        StoreMarkupOut: {
+            /** Kind */
+            kind: string;
+            /** Value */
+            value: string;
         };
         /** StoreOut */
         StoreOut: {
@@ -21995,6 +22064,42 @@ export interface operations {
             };
         };
     };
+    run_store_query_v1_store_query_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SqlBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SqlResultOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_views_v1_catalog_views_get: {
         parameters: {
             query?: never;
@@ -23566,6 +23671,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_markup_v1_store_markup_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreMarkupOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_markup_v1_store_markup_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreMarkupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreMarkupOut"];
+                };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {

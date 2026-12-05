@@ -20,8 +20,21 @@ import {
   Video,
 } from "lucide-react";
 
+import type { ModuleKey } from "@/features/settings/domain/modules";
+
 import type { GlobalSourceId } from "../../model/search/types";
 import type { ShellT } from "../navigation";
+
+/** Search sources that belong to a switchable work tool; the rest are always available. */
+export const SOURCE_MODULE: Partial<Record<string, ModuleKey>> = {
+  notes: "meetings",
+  tasks: "kanban",
+  files: "files",
+  mail: "mail",
+  calendar: "calendar",
+  meetings: "meetings",
+  whiteboards: "whiteboards",
+};
 
 export const SOURCE_ICONS: Record<GlobalSourceId, LucideIcon> = {
   notes: NotebookText,

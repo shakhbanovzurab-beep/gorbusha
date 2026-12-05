@@ -24,16 +24,14 @@ export function LeaveMenu({ role, onLeave, onEndForAll }: LeaveMenuProps) {
   const t = useTranslations("meetingRoom");
   const [confirming, setConfirming] = useState(false);
   const [ending, setEnding] = useState(false);
-  const endForAll = async () => {
+  const endForAll = () => {
     setEnding(true);
-    try {
-      await onEndForAll();
-    } catch {
-      toast.error(t("leave.endFailed"));
-    } finally {
-      setEnding(false);
-      setConfirming(false);
-    }
+    void onEndForAll()
+      .catch(() => toast.error(t("leave.endFailed")))
+      .finally(() => {
+        setEnding(false);
+        setConfirming(false);
+      });
   };
 
   const leave = (
@@ -68,7 +66,7 @@ export function LeaveMenu({ role, onLeave, onEndForAll }: LeaveMenuProps) {
         title={t("leave.confirmTitle")}
         description={t("leave.confirmDescription")}
         confirmLabel={ending ? t("leave.ending") : t("leave.endForAll")}
-        onConfirm={() => void endForAll()}
+        onConfirm={endForAll}
         onCancel={() => setConfirming(false)}
       />
     </>

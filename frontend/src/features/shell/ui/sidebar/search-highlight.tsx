@@ -11,20 +11,17 @@ export function Highlight({ text, query }: { text: string; query: string }): Rea
     .map(escapeRegex);
   if (tokens.length === 0) return text;
   const pattern = new RegExp(`(${tokens.join("|")})`, "giu");
-  let offset = 0;
   return (
     <>
-      {text.split(pattern).map((part) => {
-        const key = `${offset}:${part}`;
-        offset += part.length + 1;
-        return part.match(pattern) ? (
-          <mark key={key} className="rounded-sm bg-primary/20 px-0.5 text-foreground">
+      {text.split(pattern).map((part, index) =>
+        part.match(pattern) ? (
+          <mark key={`${index}:${part}`} className="rounded-sm bg-primary/20 px-0.5 text-foreground">
             {part}
           </mark>
         ) : (
           part
-        );
-      })}
+        ),
+      )}
     </>
   );
 }

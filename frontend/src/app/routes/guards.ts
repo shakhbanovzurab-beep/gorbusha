@@ -1,5 +1,8 @@
 import { type LoaderFunctionArgs, redirect } from "react-router";
 
+import type { ModuleKey, ModulePanel } from "@/features/settings/domain/modules";
+import { isModuleEnabled } from "@/features/settings/model/modules-store";
+
 import { ADMIN_HOME } from "@/features/admin-sign-in/domain/login-path";
 import { adminSignedIn } from "@/features/admin-sign-in/model/admin-guard";
 import { loginPathFor } from "@/features/identity/domain/next-path";
@@ -38,6 +41,17 @@ export const supplierGuard = guardedBy("supplier");
 
 /** Панель /store: только магазин. */
 export const storeGuard = guardedBy("store");
+
+/**
+ * A switched-off tool has no page: its routes send the person to the panel's home. The loader runs on every
+ * visit, so turning a tool off in Settings closes it without a reload.
+ */
+export function moduleGuard(panel: ModulePanel, module: ModuleKey, home: string) {
+  return (): null => {
+    if (!isModuleEnabled(panel, module)) throw redirect(home);
+    return null;
+  };
+}
 
 /** Общая проверка входа для страниц, которым роль не важна (подключение приложения). */
 export async function signedInGuard({ request }: LoaderFunctionArgs): Promise<null> {

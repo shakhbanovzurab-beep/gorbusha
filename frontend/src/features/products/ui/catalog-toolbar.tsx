@@ -1,12 +1,14 @@
-import { Combine, Download, FileSpreadsheet, ListFilter, Search, Table2 } from "lucide-react";
+import { Download, EllipsisVertical, FileSpreadsheet, ListFilter, Search, Table2, Upload } from "lucide-react";
 
 import { SortSelect } from "@/components/sort-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu-items";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { CatalogFilters, CatalogSort } from "@/features/prices/domain/catalog-view";
-import type { PriceList, Supplier } from "@/features/prices/domain/contracts";
+import type { Supplier } from "@/features/prices/domain/contracts";
 
 import type { SavedView } from "../model/views-store";
 import { ActiveFilters } from "./active-filters";
@@ -24,7 +26,6 @@ interface CatalogToolbarProps {
   sort: CatalogSort;
   onSortChange: (sort: CatalogSort) => void;
   suppliers: Supplier[];
-  priceLists: PriceList[];
   views: SavedView[];
   activeViewId: string | null;
   onViewChange: (id: string) => void;
@@ -35,7 +36,7 @@ interface CatalogToolbarProps {
   onColumnsChange: (columns: Record<ColumnKey, boolean>) => void;
   mode: CatalogMode;
   onModeChange: (mode: CatalogMode) => void;
-  onOverlaps: () => void;
+  onImport: () => void;
   onExport: () => void;
   onResetFilters: () => void;
 }
@@ -47,7 +48,6 @@ export function CatalogToolbar({
   sort,
   onSortChange,
   suppliers,
-  priceLists,
   views,
   activeViewId,
   onViewChange,
@@ -58,7 +58,7 @@ export function CatalogToolbar({
   onColumnsChange,
   mode,
   onModeChange,
-  onOverlaps,
+  onImport,
   onExport,
   onResetFilters,
 }: CatalogToolbarProps) {
@@ -112,7 +112,6 @@ export function CatalogToolbar({
               filters={filters}
               onChange={onFiltersChange}
               suppliers={suppliers}
-              priceLists={priceLists}
               onReset={onResetFilters}
             />
           </PopoverContent>
@@ -143,15 +142,24 @@ export function CatalogToolbar({
           ))}
         </fieldset>
 
-        <Button type="button" variant="outline" size="sm" onClick={onOverlaps}>
-          <Combine />
-          Пересечения
-        </Button>
-
-        <Button type="button" variant="outline" size="sm" onClick={onExport}>
-          <Download />
-          Экспорт
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" size="icon-sm" aria-label="Ещё действия с каталогом">
+              <EllipsisVertical />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuItem onSelect={onImport}>
+              <Upload />
+              Импорт
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onExport}>
+              <Download />
+              Экспорт
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {activeFilters > 0 ? (
@@ -161,7 +169,6 @@ export function CatalogToolbar({
             onChange={onFiltersChange}
             onReset={onResetFilters}
             suppliers={suppliers}
-            priceLists={priceLists}
           />
         </div>
       ) : null}

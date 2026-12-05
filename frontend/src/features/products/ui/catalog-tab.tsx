@@ -6,13 +6,12 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
-import type { PriceList, Supplier } from "@/features/prices/domain/contracts";
+import type { Supplier } from "@/features/prices/domain/contracts";
 
 import { updateCatalogProduct } from "../model/catalog-api";
 import { clearProductOverride, setBulkOverrides, setProductOverride } from "../model/markup-api";
 import { CatalogBulkBar } from "./catalog-bulk-bar";
 import { CatalogEmpty } from "./catalog-empty";
-import { CatalogOverlaps } from "./catalog-overlaps";
 import { CatalogOverlays } from "./catalog-overlays";
 import { CatalogTabBody } from "./catalog-tab-body";
 import { CatalogToolbar } from "./catalog-toolbar";
@@ -24,19 +23,19 @@ import { useCatalogSelection } from "./use-catalog-selection";
 interface CatalogTabProps {
   rows: CatalogRow[];
   suppliers: Supplier[];
-  priceLists: PriceList[];
   focusListId: string | null;
+  onImport: () => void;
   onUpload: () => void;
   onRefresh: () => Promise<void>;
   onRowUpdated: (row: CatalogRow, previousKey?: string) => void;
 }
 
-/** The catalogue: filters, saved views, a table with supplier offers, bulk markup and export. */
+/** The catalogue: filters, saved views, a table with supplier offers, import, bulk markup and export. */
 export function CatalogTab({
   rows,
   suppliers,
-  priceLists,
   focusListId,
+  onImport,
   onUpload,
   onRefresh,
   onRowUpdated,
@@ -51,7 +50,6 @@ export function CatalogTab({
   const [exportSelected, setExportSelected] = useState(false);
   const [applyOpen, setApplyOpen] = useState(false);
   const [saveViewOpen, setSaveViewOpen] = useState(false);
-  const [overlapsOpen, setOverlapsOpen] = useState(false);
   const selectedRows = rows.filter((row) => selected.has(row.product.key));
   const sheetRow = sheetKey ? (rows.find((row) => row.product.key === sheetKey) ?? null) : null;
   const sheetOverride =
@@ -80,7 +78,6 @@ export function CatalogTab({
         sort={catalog.sort}
         onSortChange={catalog.changeSort}
         suppliers={suppliers}
-        priceLists={priceLists}
         views={catalog.views}
         activeViewId={catalog.activeViewId}
         onViewChange={catalog.applyView}
@@ -93,7 +90,7 @@ export function CatalogTab({
         onColumnsChange={setColumns}
         mode={mode}
         onModeChange={changeMode}
-        onOverlaps={() => setOverlapsOpen(true)}
+        onImport={onImport}
         onExport={() => openExport(false)}
         onResetFilters={catalog.resetFilters}
       />
@@ -138,8 +135,6 @@ export function CatalogTab({
           </Button>
         </div>
       ) : null}
-
-      <CatalogOverlaps open={overlapsOpen} onOpenChange={setOverlapsOpen} rows={rows} onRowUpdated={onRowUpdated} />
 
       <CatalogOverlays
         sheetRow={sheetRow}

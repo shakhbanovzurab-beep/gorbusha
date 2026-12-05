@@ -1,4 +1,4 @@
-"""The platform's «Продажи -> API» status changes reach the buyer in Telegram."""
+"""The platform's Sales -> API status changes reach the buyer in Telegram."""
 
 from datetime import timedelta
 from typing import Any, Final

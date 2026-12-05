@@ -3,6 +3,8 @@ import { stockOf } from "@/features/prices/domain/catalog";
 import type { ProductCategory } from "@/features/prices/domain/categories";
 import { countryName } from "@/features/prices/domain/places";
 
+import { spreadOf } from "./market-view";
+
 export interface StoreProductRow {
   /** The row's own identity: one per supplier offer, so countries do not collapse into one position. */
   rowKey: string;
@@ -10,11 +12,16 @@ export interface StoreProductRow {
   productId: string;
   product: CatalogProduct;
   best: CatalogOffer;
+  /** The supplier's price: what the store pays. */
   price: number;
+  /** The price with the store's markup: what the store sells for. */
+  salePrice: number;
   stock: number | null;
   supplierCount: number;
   /** Offers in the current scope: all of them, or only the filtered supplier's. */
   offersCount: number;
+  /** The difference between the dearest and the cheapest offer of the product. */
+  offerSpread: number;
 }
 
 export type StockFilter = "all" | "in" | "out";
@@ -23,26 +30,44 @@ export interface StoreProductFilters {
   query: string;
   suppliers: string[];
   categories: ProductCategory[];
+  brands: string[];
+  countries: string[];
   stock: StockFilter;
   minPrice: number | null;
   maxPrice: number | null;
+  minOffers: number;
+  minSuppliers: number;
 }
 
 export const EMPTY_STORE_PRODUCT_FILTERS: StoreProductFilters = {
   query: "",
   suppliers: [],
   categories: [],
+  brands: [],
+  countries: [],
   stock: "all",
   minPrice: null,
   maxPrice: null,
+  minOffers: 1,
+  minSuppliers: 1,
 };
 
-export type StoreProductSort = "name" | "price-asc" | "price-desc" | "offers-desc" | "stock-desc" | "updated-desc";
+export type StoreProductSort =
+  | "name"
+  | "price-asc"
+  | "price-desc"
+  | "margin-desc"
+  | "spread-desc"
+  | "offers-desc"
+  | "stock-desc"
+  | "updated-desc";
 
 export const STORE_SORT_LABELS: Record<StoreProductSort, string> = {
   name: "По названию",
   "price-asc": "Сначала дешёвые",
   "price-desc": "Сначала дорогие",
+  "margin-desc": "Больше наценка",
+  "spread-desc": "Больше разброс цен",
   "offers-desc": "Больше поставщиков",
   "stock-desc": "Больше на складе",
   "updated-desc": "Сначала обновлённые",
@@ -55,9 +80,11 @@ export function buildStoreRows(catalog: CatalogProduct[]): StoreProductRow[] {
     product,
     best: product.best,
     price: product.best.price,
+    salePrice: product.best.price,
     stock: stockOf(product),
     supplierCount: new Set(product.offers.map((offer) => offer.supplierId)).size,
     offersCount: product.offers.length,
+    offerSpread: spreadOf(product),
   }));
 }
 
@@ -65,9 +92,17 @@ export function filterStoreProducts(rows: StoreProductRow[], filters: StoreProdu
   const needle = filters.query.trim().toLocaleLowerCase();
   const categories = new Set(filters.categories);
   const suppliers = new Set(filters.suppliers);
-  return rows.filter(({ best, product, price, stock }) => {
+  const brands = new Set(filters.brands);
+  const countries = new Set(filters.countries);
+  return rows.filter(({ best, product, price, stock, offersCount, supplierCount }) => {
     if (categories.size > 0 && !categories.has(product.category)) return false;
     if (suppliers.size > 0 && !suppliers.has(best.supplierId)) return false;
+    if (brands.size > 0 && !brands.has(product.brand)) return false;
+    if (countries.size > 0 && !product.offers.some((offer) => offer.country !== null && countries.has(offer.country))) {
+      return false;
+    }
+    if (offersCount < filters.minOffers) return false;
+    if (supplierCount < filters.minSuppliers) return false;
     if (filters.minPrice !== null && price < filters.minPrice) return false;
     if (filters.maxPrice !== null && price > filters.maxPrice) return false;
     if (filters.stock === "in" && (stock === null || stock <= 0)) return false;
@@ -104,6 +139,10 @@ export function sortStoreProducts(rows: StoreProductRow[], sort: StoreProductSor
         return left.price - right.price;
       case "price-desc":
         return right.price - left.price;
+      case "margin-desc":
+        return right.salePrice - right.price - (left.salePrice - left.price);
+      case "spread-desc":
+        return right.offerSpread - left.offerSpread;
       case "offers-desc":
         return right.supplierCount - left.supplierCount;
       case "stock-desc":

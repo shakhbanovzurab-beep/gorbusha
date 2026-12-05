@@ -345,7 +345,7 @@ def form(email: str, country: str = "RU", password: str | None = None) -> dict[s
         "email": email,
         "password": password or SAMPLE_WORDS,
         "full_name": "Anna Petrova",
-        "account_kind": "supplier",
+        "account_kind": "store",
         "inn": SAMPLE_INN,
         "phone": "+7 (999) 000-00-00",
         "country": country,

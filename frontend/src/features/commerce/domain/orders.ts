@@ -77,14 +77,5 @@ export const ORDER_NEXT_LABEL: Record<OrderStatus, string> = {
 
 export const ORDER_TIMELINE: OrderStatus[] = ["sent", "processing", "packed", "shipped", "delivered"];
 
-export const ORDER_SOURCES: { key: OrderSource; labelKey: "nav.salesInside" | "nav.salesApi" }[] = [
-  { key: "cabinet", labelKey: "nav.salesInside" },
-  { key: "api", labelKey: "nav.salesApi" },
-];
-
-/** Продажи выбранного источника: кабинет магазина или открытый API. */
-export const ordersOfSource = (orders: Order[], source: OrderSource) =>
-  orders.filter((order) => order.source === source);
-
 export const orderTotal = (order: Order) => order.items.reduce((sum, item) => sum + item.quantity * item.price, 0);
 export const orderUnits = (order: Order) => order.items.reduce((sum, item) => sum + item.quantity, 0);

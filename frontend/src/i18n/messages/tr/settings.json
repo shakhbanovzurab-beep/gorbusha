@@ -15,7 +15,8 @@
     "memory": "Bellek",
     "connectors": "Bağlayıcılar",
     "hotkeys": "Kısayollar",
-    "team": "Ekip"
+    "team": "Ekip",
+    "tools": "Araçlar"
   },
   "loadFailed": "Bu bölüm yüklenemedi",
   "manage": "Yönet",
@@ -136,6 +137,18 @@
       "notMeTitle": "Bu Slack hesabı sizin değil mi?",
       "notMeBody": "Gorbusha, <space></space> içindeki <account></account> hesabını bir daha önermez ve Leo bu hesabın mesajlarına yanıt vermez.",
       "notMeConfirm": "Ben değilim"
+    }
+  },
+  "tools": {
+    "title": "Çalışma araçları",
+    "description": "Bu aracı kenar çubuğunda göster ve sayfalarını kullanılabilir tut.",
+    "modules": {
+      "meetings": "Toplantılar",
+      "mail": "Posta",
+      "calendar": "Takvim",
+      "kanban": "Kanban",
+      "whiteboards": "Panolar",
+      "files": "Dosyalar"
     }
   }
 }

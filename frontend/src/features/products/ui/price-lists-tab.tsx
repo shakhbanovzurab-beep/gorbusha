@@ -15,19 +15,15 @@ import { PriceBulkBar, PriceBulkDeleteDialog } from "./price-bulk-bar";
 
 /** The price-list side of the catalogue: upload, replace and delete the files the products come from. */
 export function PriceListsTab({
-  supplierId = null,
   onUpload,
   onShowProducts,
 }: {
-  supplierId?: string | null;
   onUpload: () => void;
   onShowProducts: (id: string) => void;
 }) {
   const lists = usePricesStore((state) => state.priceLists);
-  const suppliers = usePricesStore((state) => state.suppliers);
   const replaceFile = usePricesStore((state) => state.replaceFile);
   const refreshPriceList = usePricesStore((state) => state.refreshPriceList);
-  const reassignPriceList = usePricesStore((state) => state.reassignPriceList);
   const removePriceList = usePricesStore((state) => state.removePriceList);
   const [deleting, setDeleting] = useState<PriceList | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -36,12 +32,7 @@ export function PriceListsTab({
   // Заменяемый прайс нужен только обработчику выбора файла, поэтому живёт в ref.
   const replacing = useRef<PriceList | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const visible = useMemo(
-    () => (supplierId ? lists.filter((list) => list.supplier_id === supplierId) : lists),
-    [lists, supplierId],
-  );
-  const chosen = visible.filter((list) => selected.has(list.id));
-  const supplierName = suppliers.find((supplier) => supplier.id === supplierId)?.name ?? null;
+  const chosen = useMemo(() => lists.filter((list) => selected.has(list.id)), [lists, selected]);
 
   const toggle = (id: string, on: boolean) => {
     setSelected((current) => {
@@ -91,11 +82,9 @@ export function PriceListsTab({
           onClear={() => setSelected(new Set())}
         />
       ) : null}
-      {visible.length === 0 ? (
+      {lists.length === 0 ? (
         <div className="rounded-xl border bg-card p-8 text-center">
-          <p className="font-medium">
-            {supplierName ? `У поставщика «${supplierName}» пока нет прайсов` : "Прайсов пока нет"}
-          </p>
+          <p className="font-medium">Прайсов пока нет</p>
           <p className="mt-1 text-muted-foreground text-sm">Загрузите файл — товары появятся в каталоге.</p>
           <Button type="button" size="sm" className="mt-4" onClick={onUpload}>
             <Upload />
@@ -104,19 +93,13 @@ export function PriceListsTab({
         </div>
       ) : (
         <PricesTable
-          priceLists={visible}
+          priceLists={lists}
           selection={{
             selected,
             onToggle: toggle,
-            onToggleAll: (on) => setSelected(on ? new Set(visible.map((list) => list.id)) : new Set()),
+            onToggleAll: (on) => setSelected(on ? new Set(lists.map((list) => list.id)) : new Set()),
             selectLabel: "Выбрать прайс",
             selectAllLabel: "Выбрать все прайсы",
-          }}
-          suppliers={suppliers}
-          onSupplierChange={(list, supplierId) => {
-            void reassignPriceList(list.id, supplierId)
-              .then(() => toast.success("Поставщик изменён"))
-              .catch(() => toast.error("Не удалось изменить поставщика"));
           }}
           onOpen={(list) => onShowProducts(list.id)}
           onReplace={(list) => {

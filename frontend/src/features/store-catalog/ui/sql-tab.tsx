@@ -1,78 +1,53 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
-import { Download, Loader2, Network } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { money, integer, shortDate } from "@/features/products/ui/format";
+import { SqlExportDialog } from "@/features/products/ui/sql-export-dialog";
+import { SqlTableMenu } from "@/features/products/ui/sql-table-menu";
 import type { SqlResult } from "@/features/prices/domain/sql";
 import { sqlErrorMessage } from "@/features/prices/domain/sql";
-import { resultFromAgent, runCatalogQuery } from "@/features/products/model/query-api";
-import { onAgentClientAction } from "@/lib/agent-client-actions";
 import { lazyComponent } from "@/lib/lazy-component";
-import { Link } from "@/lib/navigation";
 
-import { integer, money, shortDate } from "./format";
-import { SqlExportDialog } from "./sql-export-dialog";
-import { SqlTableMenu } from "./sql-table-menu";
+import { runStoreQuery } from "../model/sql-api";
 
-const SqlEditor = lazyComponent(() => import("./sql-editor").then((module) => ({ default: module.SqlEditor })), {
+const SqlEditor = lazyComponent(() => import("@/features/products/ui/sql-editor").then((module) => ({ default: module.SqlEditor })), {
   loading: () => <div className="h-52 animate-pulse rounded-lg border bg-muted/30" />,
 });
 
 const EXAMPLES = [
-  "SELECT name, brand, best_price, best_supplier\nFROM products\nWHERE best_price < 50000\nORDER BY best_price\nLIMIT 20",
-  "SELECT v.name AS supplier, count(*) AS offers, min(o.price) AS cheapest\nFROM product_offers o\nJOIN vendors v ON v.id = o.vendor_id\nGROUP BY v.name\nORDER BY cheapest",
-  "SELECT file_name, kind, status, items_count, uploaded_at\nFROM price_lists\nORDER BY uploaded_at DESC",
-  "SELECT p.name, o.price, o.stock, v.name AS supplier\nFROM product_offers o\nJOIN catalog_products p ON p.id = o.product_id\nJOIN vendors v ON v.id = o.vendor_id\nWHERE o.price < 20000\nORDER BY o.price\nLIMIT 30",
+  "SELECT name, brand, sale_price, supplier_name, supplier_count\nFROM market_catalog\nWHERE sale_price < 50000\nORDER BY sale_price\nLIMIT 20",
+  "SELECT supplier_name, count(*) AS offers, min(sale_price) AS cheapest\nFROM market_catalog\nGROUP BY supplier_name\nORDER BY cheapest",
+  "SELECT name, brand, sale_price, stock, supplier_name\nFROM market_catalog\nWHERE stock > 0\nORDER BY sale_price\nLIMIT 30",
 ];
 
-const DEFAULT_QUERY = EXAMPLES[0];
-/** The PostgreSQL-flavoured console over the catalogue; the server parses and runs the statement. */
-export function SqlTab() {
-  const [query, setQuery] = useState(DEFAULT_QUERY);
+const TABLES = [
+  { name: "market_catalog" },
+  { name: "market_offers" },
+  { name: "organizations" },
+  { name: "supplier_profiles" },
+];
+
+/** The shop's read-only SQL console over the market: the same editor, its own safe tables. */
+export function StoreSqlTab() {
+  const [query, setQuery] = useState(EXAMPLES[0]);
   const [result, setResult] = useState<SqlResult | null>(null);
   const [running, setRunning] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
-  // Снимок результата неизменен между запросами, поэтому строкам хватает позиции в этом снимке.
   const resultRows = useMemo(() => (result?.rows ?? []).map((row, position) => ({ id: `${position}`, row })), [result]);
 
   const runText = useCallback((sql: string) => {
     setRunning(true);
-    void runCatalogQuery(sql)
+    void runStoreQuery(sql)
       .then((answer) => setResult(answer))
       .catch((error: unknown) => setResult({ columns: [], rows: [], error: String(error), ms: 0 }))
       .finally(() => setRunning(false));
   }, []);
-
-  const run = () => runText(query);
-
-  useEffect(
-    () =>
-      onAgentClientAction((action) => {
-        const sql = action.sql;
-        if (!sql) return;
-        if (sql.action === "clear") {
-          setQuery("");
-          setResult(null);
-          return;
-        }
-        if (sql.action === "append") {
-          setQuery((current) => (current ? `${current}\n${sql.sql}` : sql.sql));
-          return;
-        }
-        setQuery(sql.sql);
-        if (sql.action === "run") {
-          if (sql.result) {
-            setResult(resultFromAgent(sql.result));
-            setRunning(false);
-          } else runText(sql.sql);
-        }
-      }),
-    [runText],
-  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -80,18 +55,8 @@ export function SqlTab() {
         <SqlEditor
           value={query}
           onChange={setQuery}
-          onRun={run}
-          action={
-            <div className="flex items-center gap-1.5">
-              <SqlTableMenu onPick={(table) => setQuery(`SELECT * FROM ${table}\nLIMIT 20`)} />
-              <Button asChild variant="outline" size="xs">
-                <Link href="/app/schema" target="_blank" rel="noreferrer">
-                  <Network />
-                  ER-диаграмма
-                </Link>
-              </Button>
-            </div>
-          }
+          onRun={() => runText(query)}
+          action={<SqlTableMenu tables={TABLES} onPick={(table) => setQuery(`SELECT * FROM ${table}\nLIMIT 20`)} />}
         />
         <div className="flex flex-wrap items-center gap-2">
           {EXAMPLES.map((example, index) => (
@@ -114,9 +79,7 @@ export function SqlTab() {
         </div>
       ) : null}
 
-      {!running && result ? (
-        <QueryResult result={result} resultRows={resultRows} onExport={() => setExportOpen(true)} />
-      ) : null}
+      {!running && result ? <QueryResult result={result} resultRows={resultRows} onExport={() => setExportOpen(true)} /> : null}
 
       {result && !result.error ? (
         <SqlExportDialog open={exportOpen} onOpenChange={setExportOpen} columns={result.columns} rows={result.rows} />
@@ -127,9 +90,8 @@ export function SqlTab() {
 
 function SqlCell({ column, value }: { column: string; value: string | number | null }) {
   if (value === null) return <span className="text-muted-foreground">null</span>;
-  if (column === "best_price" || column === "sale_price" || column === "margin")
-    return <span className="whitespace-nowrap tabular-nums">{money(Number(value))}</span>;
-  if (column === "updated_at") return <span className="whitespace-nowrap">{shortDate(String(value))}</span>;
+  if (column === "sale_price" || column === "price") return <span className="whitespace-nowrap tabular-nums">{money(Number(value))}</span>;
+  if (column === "updated_at" || column === "uploaded_at") return <span className="whitespace-nowrap">{shortDate(String(value))}</span>;
   if (typeof value === "number") return <span className="tabular-nums">{integer(value)}</span>;
   return <span className="whitespace-nowrap">{String(value)}</span>;
 }

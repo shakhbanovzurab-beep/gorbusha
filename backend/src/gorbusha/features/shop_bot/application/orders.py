@@ -307,7 +307,7 @@ class ShopOrders:
         platform_order_id: UUID,
         target: str,
     ) -> OrderFacts | None:
-        """A platform «Продажи -> API» status change reaches its mirrored request."""
+        """A platform Sales -> API status change reaches its mirrored request."""
         mapped = PLATFORM_STATUS.get(target)
         if mapped is None:
             return None

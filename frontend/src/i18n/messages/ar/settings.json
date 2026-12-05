@@ -15,7 +15,8 @@
     "memory": "الذاكرة",
     "connectors": "الموصلات",
     "hotkeys": "الاختصارات",
-    "team": "الفريق"
+    "team": "الفريق",
+    "tools": "الأدوات"
   },
   "loadFailed": "تعذر تحميل هذا القسم",
   "manage": "إدارة",
@@ -136,6 +137,18 @@
       "notMeTitle": "أليس هذا حسابك في Slack؟",
       "notMeBody": "لن يقترح Gorbusha الحساب <account></account> في <space></space> مرة أخرى، ولن ينفذ Leo طلبات رسائله.",
       "notMeConfirm": "ليس أنا"
+    }
+  },
+  "tools": {
+    "title": "أدوات العمل",
+    "description": "أظهر هذه الأداة في الشريط الجانبي وأبقِ صفحاتها متاحة.",
+    "modules": {
+      "meetings": "الاجتماعات",
+      "mail": "البريد",
+      "calendar": "التقويم",
+      "kanban": "كانبان",
+      "whiteboards": "اللوحات",
+      "files": "الملفات"
     }
   }
 }

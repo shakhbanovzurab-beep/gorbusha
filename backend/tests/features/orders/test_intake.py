@@ -1,4 +1,4 @@
-"""A showcase request appears in the platform's «Продажи -> API» source."""
+"""A showcase request appears in the platform's Sales -> API source."""
 
 from datetime import UTC, datetime
 from decimal import Decimal

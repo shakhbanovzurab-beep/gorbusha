@@ -15,7 +15,8 @@
     "memory": "Mémoire",
     "connectors": "Connecteurs",
     "hotkeys": "Raccourcis clavier",
-    "team": "Équipe"
+    "team": "Équipe",
+    "tools": "Outils"
   },
   "loadFailed": "Impossible de charger cette section",
   "manage": "Gérer",
@@ -136,6 +137,18 @@
       "notMeTitle": "Ce n’est pas votre compte Slack ?",
       "notMeBody": "Gorbusha ne proposera plus <account></account> dans <space></space>, et Leo ne donnera plus suite à ses messages.",
       "notMeConfirm": "Ce n’est pas moi"
+    }
+  },
+  "tools": {
+    "title": "Outils de travail",
+    "description": "Afficher cet outil dans la barre latérale et garder ses pages accessibles.",
+    "modules": {
+      "meetings": "Réunions",
+      "mail": "Courrier",
+      "calendar": "Calendrier",
+      "kanban": "Kanban",
+      "whiteboards": "Tableaux blancs",
+      "files": "Fichiers"
     }
   }
 }

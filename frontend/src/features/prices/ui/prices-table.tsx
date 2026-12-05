@@ -4,10 +4,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBytes } from "@/i18n/format-units";
 
-import type { PriceList, Supplier } from "../domain/contracts";
+import type { PriceList } from "../domain/contracts";
 import { FileIcon, RowMenu } from "./price-row-parts";
 import { PriceStatusBadge } from "./price-status-badge";
-import { SupplierSelect } from "./supplier-select";
 
 export interface PriceSelection {
   selected: ReadonlySet<string>;
@@ -20,8 +19,6 @@ export interface PriceSelection {
 
 interface PricesTableProps {
   priceLists: PriceList[];
-  suppliers: Supplier[];
-  onSupplierChange: (priceList: PriceList, supplierId: string) => void;
   onOpen: (priceList: PriceList) => void;
   onReplace: (priceList: PriceList) => void;
   onDelete: (priceList: PriceList) => void;
@@ -29,18 +26,10 @@ interface PricesTableProps {
 }
 
 /**
- * Every imported price list: the file, its supplier, how much was parsed, when, and what can be done with it.
- * A table from `md` up; below that the same facts as compact cards, where six columns would not fit.
+ * Every imported price list: the file, how much was parsed, when, and what can be done with it.
+ * A table from `md` up; below that the same facts as compact cards, where five columns would not fit.
  */
-export function PricesTable({
-  priceLists,
-  suppliers,
-  onSupplierChange,
-  onOpen,
-  onReplace,
-  onDelete,
-  selection,
-}: PricesTableProps) {
+export function PricesTable({ priceLists, onOpen, onReplace, onDelete, selection }: PricesTableProps) {
   const t = useTranslations("prices");
   const format = useFormatter();
   const locale = useLocale();
@@ -72,15 +61,8 @@ export function PricesTable({
                 >
                   {priceList.file_name}
                 </button>
-                <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
-                  <SupplierSelect
-                    suppliers={suppliers}
-                    value={priceList.supplier_id}
-                    disabled={priceList.status === "processing"}
-                    onChange={(supplierId) => onSupplierChange(priceList, supplierId)}
-                    className="h-7 max-w-52 text-xs"
-                  />
-                  <span className="shrink-0 tabular-nums">{formatBytes(locale, priceList.file_size)}</span>
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {formatBytes(locale, priceList.file_size)}
                 </span>
               </div>
               <RowMenu priceList={priceList} {...actions} />
@@ -112,7 +94,6 @@ export function PricesTable({
                 </TableHead>
               ) : null}
               <TableHead className="px-4 text-start">{t("table.file")}</TableHead>
-              <TableHead className="px-4 text-start">{t("table.supplier")}</TableHead>
               <TableHead className="px-4 text-end">{t("table.items")}</TableHead>
               <TableHead className="hidden px-4 text-start lg:table-cell">{t("table.uploaded")}</TableHead>
               <TableHead className="px-4 text-start">{t("table.status")}</TableHead>
@@ -149,15 +130,6 @@ export function PricesTable({
                       </span>
                     </div>
                   </div>
-                </TableCell>
-                <TableCell className="max-w-56 px-4">
-                  <SupplierSelect
-                    suppliers={suppliers}
-                    value={priceList.supplier_id}
-                    disabled={priceList.status === "processing"}
-                    onChange={(supplierId) => onSupplierChange(priceList, supplierId)}
-                    className="w-full max-w-56"
-                  />
                 </TableCell>
                 <TableCell className="px-4 text-end tabular-nums">
                   {priceList.items_count > 0 ? format.number(priceList.items_count, "integer") : "—"}

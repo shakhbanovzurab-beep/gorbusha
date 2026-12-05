@@ -40,7 +40,7 @@ export function countryFlag(code: string): string {
 }
 
 export const placeLabel = (offer: CatalogOffer) => {
-  if (offer.country) return countryName(offer.country);
+  if (offer.country) return `${countryFlag(offer.country)} ${countryName(offer.country)}`.trim();
   if (offer.categoryEmoji) return chipName(offer.categoryEmoji);
   return "—";
 };

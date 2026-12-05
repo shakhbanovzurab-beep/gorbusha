@@ -52,7 +52,10 @@ export function ProductsCards({ rows, selected, quantities, onToggle, onQuantity
                   {CATEGORY_LABELS[row.product.category]} · {row.product.brand}
                 </span>
               </button>
-              <span className="shrink-0 font-semibold text-sm tabular-nums">{money(row.price)}</span>
+              <span className="shrink-0 text-end">
+                <span className="block font-semibold text-sm tabular-nums">{money(row.salePrice)}</span>
+                <span className="block text-muted-foreground text-xs tabular-nums">закупка {money(row.price)}</span>
+              </span>
             </div>
 
             <div className="flex items-center justify-between gap-2 ps-7 text-xs">

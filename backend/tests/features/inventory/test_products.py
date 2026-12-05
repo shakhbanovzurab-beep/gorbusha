@@ -13,6 +13,7 @@ from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
+from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import PurchaseSettings, StoreProducts
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
 from gorbusha.features.inventory.domain.products import ManualDraft, ProductPatch
@@ -115,6 +116,10 @@ async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
             )
         )
     return store, store_user, product
+
+
+def markups(homes: DatabaseAccess) -> StoreMarkups:
+    return StoreMarkups(homes.transactions)
 
 
 def products(homes: DatabaseAccess) -> StoreProducts:

@@ -119,7 +119,7 @@ export function useRegistrationActions({
           email: address,
           password: details.password,
           full_name: details.fullName.trim(),
-          account_kind: kind ?? "supplier",
+          account_kind: kind ?? "store",
           inn: inn.trim(),
           phone: details.phone.trim(),
           country: details.country,

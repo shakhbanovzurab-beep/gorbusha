@@ -6024,6 +6024,82 @@
         }
       }
     },
+    "/v1/store/query": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Run Store Query",
+        "description": "Run one read-only statement; writes and internal tables are refused.",
+        "operationId": "run_store_query_v1_store_query_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SqlBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SqlResultOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/catalog/views": {
       "get": {
         "tags": [
@@ -9742,6 +9818,146 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/store/markup": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Read Markup",
+        "description": "The store's markup; a store that never set one gets percent 0.",
+        "operationId": "read_markup_v1_store_markup_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreMarkupOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Change Markup",
+        "description": "Set the markup; the Telegram showcase and the cabinet read the same value.",
+        "operationId": "change_markup_v1_store_markup_put",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreMarkupIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreMarkupOut"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error. The body is the error envelope; see `ErrorResponse`.",
@@ -34172,15 +34388,6 @@
         "title": "AccountCreatedResponse",
         "description": "The pending account the confirmed registration created, signed in at sign-in."
       },
-      "AccountKind": {
-        "type": "string",
-        "enum": [
-          "supplier",
-          "store"
-        ],
-        "title": "AccountKind",
-        "description": "Which side of the marketplace an account is on."
-      },
       "AccountState": {
         "type": "string",
         "enum": [
@@ -48999,7 +49206,9 @@
       "NewAccountBody": {
         "properties": {
           "kind": {
-            "$ref": "#/components/schemas/AccountKind"
+            "type": "string",
+            "const": "store",
+            "title": "Kind"
           },
           "name": {
             "type": "string",
@@ -49021,7 +49230,7 @@
           "name"
         ],
         "title": "NewAccountBody",
-        "description": "A supplier or a store account the signed-in person creates."
+        "description": "A store account the signed-in person creates; a supplier is opened by the operator."
       },
       "NewAccountView": {
         "properties": {
@@ -49035,7 +49244,9 @@
             "title": "Slug"
           },
           "kind": {
-            "$ref": "#/components/schemas/AccountKind"
+            "type": "string",
+            "const": "store",
+            "title": "Kind"
           },
           "name": {
             "type": "string",
@@ -53181,7 +53392,7 @@
           "registered_at"
         ],
         "title": "PublicStoreOut",
-        "description": "One store in the public directory, without its private contacts."
+        "description": "One store of the public directory."
       },
       "PublicStorePageOut": {
         "properties": {
@@ -53210,7 +53421,7 @@
           "next_cursor"
         ],
         "title": "PublicStorePageOut",
-        "description": "A page of the platform's stores."
+        "description": "One page of the public store directory."
       },
       "PurchaseSettingsIn": {
         "properties": {
@@ -53628,7 +53839,7 @@
           },
           "account_kind": {
             "type": "string",
-            "pattern": "^(supplier|store)$",
+            "pattern": "^store$",
             "title": "Account Kind"
           },
           "inn": {
@@ -57463,6 +57674,59 @@
         ],
         "title": "StoreDashboardOut",
         "description": "The store dashboard's contract."
+      },
+      "StoreMarkupIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "fixed"
+            ],
+            "title": "Kind"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "title": "StoreMarkupIn",
+        "description": "The markup to set; percent is a share of the purchase, fixed is roubles."
+      },
+      "StoreMarkupOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "value": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "title": "StoreMarkupOut",
+        "description": "The store's markup over the purchase price."
       },
       "StoreOut": {
         "properties": {

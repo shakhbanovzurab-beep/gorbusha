@@ -36,8 +36,9 @@ export function toExcelHtml(table: ExportTable, title: string): string {
   return `<html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head><body><table border="1"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></body></html>`;
 }
 
-export function downloadFile(filename: string, content: string, type: string) {
-  const blob = new Blob([content], { type });
+export function downloadBytes(filename: string, content: Uint8Array, type: string) {
+  const copy = new Uint8Array(content);
+  const blob = new Blob([copy.buffer], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -46,6 +47,10 @@ export function downloadFile(filename: string, content: string, type: string) {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+export function downloadFile(filename: string, content: string, type: string) {
+  downloadBytes(filename, new TextEncoder().encode(content), type);
 }
 
 /** Opens a print-ready page; the browser's "Save as PDF" makes the file. */

@@ -9,7 +9,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import PriceListImporter
-from gorbusha.features.catalog.application.sql_query import SqlRunner
+from gorbusha.features.catalog.application.sql_query import SqlRunner, StoreSqlRunner
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.infrastructure.records import (
@@ -190,19 +190,19 @@ async def test_writes_are_allowed_but_schema_changes_are_refused(
     inserted = await runner.run(
         Home.RU,
         org,
-        f"INSERT INTO vendors (id, org_id, name, normalized_name) "  # noqa: S608
+        f"INSERT INTO vendors (id, org_id, name, normalized_name) "  # noqa: S608  # nosec B608
         f"VALUES ('{vendor}', '{org}', 'Writable', 'writable')",
     )
     updated = await runner.run(
         Home.RU,
         org,
-        f"UPDATE vendors SET name = 'Writable 2', normalized_name = 'writable 2' "  # noqa: S608
+        f"UPDATE vendors SET name = 'Writable 2', normalized_name = 'writable 2' "  # noqa: S608  # nosec B608
         f"WHERE id = '{vendor}'",
     )
     deleted = await runner.run(
         Home.RU,
         org,
-        f"DELETE FROM vendors WHERE id = '{vendor}'",  # noqa: S608 — the fixture's own UUID
+        f"DELETE FROM vendors WHERE id = '{vendor}'",  # noqa: S608  # nosec B608 — the fixture's own UUID
     )
     forbidden = await runner.run(Home.RU, org, "DELETE FROM memberships")
     split = await runner.run(Home.RU, org, "SELECT 1; DROP TABLE vendors")
@@ -260,3 +260,20 @@ async def test_star_returns_the_view_columns(homes: DatabaseAccess, run_slot: Ru
     assert "sale_price" in answer.columns
     assert "purchase_price" not in answer.columns
     assert len(answer.rows[0]) == len(answer.columns)
+
+
+async def test_the_store_runner_reads_the_market_and_refuses_writes(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = await seed(homes)
+    runner = StoreSqlRunner(homes.transactions)
+
+    market = await runner.run(Home.RU, org, "SELECT count(*) FROM market_catalog")
+    write = await runner.run(Home.RU, org, "DELETE FROM market_listings")
+    internal = await runner.run(Home.RU, org, "SELECT count(*) FROM memberships")
+
+    assert market.error is None
+    assert market.rows == [[2]]
+    assert write.error is not None
+    assert internal.error == "table_not_allowed"

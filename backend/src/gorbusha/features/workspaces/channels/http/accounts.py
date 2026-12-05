@@ -1,21 +1,23 @@
 """The account-side HTTP routes: portal role, current account and team (G0.2/G0.5)."""
 
-from datetime import date, datetime
-from typing import Annotated
+from datetime import date
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, Field
 
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.pagination.page import PageParameters
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
 from gorbusha.features.workspaces.application.lifecycle import Lifecycle
 from gorbusha.features.workspaces.application.portal import Portal
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
 from gorbusha.features.workspaces.application.team import Team, TeamFacts
-from gorbusha.features.workspaces.contracts import AccountFacts, AccountKind, AccountStatus
+from gorbusha.features.workspaces.channels.http.store_directory_routes import (
+    store_directory_routes,
+)
+from gorbusha.features.workspaces.contracts import AccountFacts, AccountKind
 from gorbusha.features.workspaces.domain.accounts import JobTitle, Permission
 
 
@@ -42,9 +44,9 @@ class StoreView(BaseModel):
 
 
 class NewAccountBody(BaseModel):
-    """A supplier or a store account the signed-in person creates."""
+    """A store account the signed-in person creates; a supplier is opened by the operator."""
 
-    kind: AccountKind
+    kind: Literal["store"]
     name: str = Field(min_length=1, max_length=60)
     seats: int = Field(default=5, ge=1, le=5)
 
@@ -54,7 +56,7 @@ class NewAccountView(BaseModel):
 
     account_id: UUID
     slug: str
-    kind: AccountKind
+    kind: Literal["store"]
     name: str
 
 
@@ -95,25 +97,6 @@ class TeamView(BaseModel):
     account: AccountView
     items: list[MemberView]
     positions: list[PositionView]
-
-
-class PublicStoreOut(BaseModel):
-    """One store in the public directory, without its private contacts."""
-
-    id: UUID
-    name: str
-    city: str
-    phone: str
-    profile: str
-    status: str
-    registered_at: datetime | None
-
-
-class PublicStorePageOut(BaseModel):
-    """A page of the platform's stores."""
-
-    items: list[PublicStoreOut]
-    next_cursor: str | None
 
 
 class JobTitlePatch(BaseModel):
@@ -203,7 +186,7 @@ def build_accounts_router(
     """The portal role, the current account, its team and the platform's stores."""
     router = APIRouter(prefix="/v1", tags=["accounts"])
     _account_read_routes(router, portal, team, ports)
-    _store_directory_routes(router, directories, ports)
+    store_directory_routes(router, directories, ports)
     _account_write_routes(router, lifecycle, team, ports)
     return router
 
@@ -240,38 +223,6 @@ def _account_read_routes(
         return team_view(facts)
 
 
-def _store_directory_routes(
-    router: APIRouter, directories: StoreDirectory, ports: PortDirectory
-) -> None:
-    person_dependency = bearer_principal(ports)
-
-    @router.get("/stores")
-    async def list_stores(
-        person: Annotated[Principal, Depends(person_dependency)],
-        page: PageParameters,
-        query: Annotated[str | None, Query(max_length=120)] = None,
-        city: Annotated[str | None, Query(max_length=120)] = None,
-        status: AccountStatus | None = None,
-    ) -> PublicStorePageOut:
-        """Every store of the person's data home, for the supplier directory."""
-        found = await directories.page(person.home, page, query=query, city=city, status=status)
-        return PublicStorePageOut(
-            items=[
-                PublicStoreOut(
-                    id=item.org_id,
-                    name=item.name,
-                    city=item.city,
-                    phone=item.phone,
-                    profile=item.profile,
-                    status=item.status.value,
-                    registered_at=item.registered_at,
-                )
-                for item in found.items
-            ],
-            next_cursor=found.next_cursor,
-        )
-
-
 def _account_write_routes(
     router: APIRouter, lifecycle: Lifecycle, team: Team, ports: PortDirectory
 ) -> None:
@@ -283,7 +234,7 @@ def _account_write_routes(
     ) -> NewAccountView:
         """Create a supplier or store account with its owner and its mailbox."""
         created = await lifecycle.create(
-            TenancyScope(person.home, person.user_id), body.name, body.seats, body.kind
+            TenancyScope(person.home, person.user_id), body.name, body.seats, AccountKind(body.kind)
         )
         return NewAccountView(
             account_id=created.org_id,

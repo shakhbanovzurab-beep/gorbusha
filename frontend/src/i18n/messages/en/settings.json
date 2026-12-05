@@ -15,7 +15,8 @@
     "memory": "Memory",
     "connectors": "Connectors",
     "hotkeys": "Hotkeys",
-    "team": "Team"
+    "team": "Team",
+    "tools": "Tools"
   },
   "loadFailed": "Couldn’t load this section",
   "manage": "Manage",
@@ -136,6 +137,18 @@
       "notMeTitle": "Not your Slack account?",
       "notMeBody": "Gorbusha won’t suggest <account></account> in <space></space> again, and Leo won’t act on its messages.",
       "notMeConfirm": "It’s not me"
+    }
+  },
+  "tools": {
+    "title": "Work tools",
+    "description": "Show this tool in the sidebar and keep its pages available.",
+    "modules": {
+      "meetings": "Meetings",
+      "mail": "Mail",
+      "calendar": "Calendar",
+      "kanban": "Kanban",
+      "whiteboards": "Whiteboards",
+      "files": "Files"
     }
   }
 }

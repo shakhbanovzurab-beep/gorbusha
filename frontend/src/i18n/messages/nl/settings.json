@@ -15,7 +15,8 @@
     "memory": "Geheugen",
     "connectors": "Koppelingen",
     "hotkeys": "Sneltoetsen",
-    "team": "Team"
+    "team": "Team",
+    "tools": "Tools"
   },
   "loadFailed": "Kan dit onderdeel niet laden",
   "manage": "Beheren",
@@ -136,6 +137,18 @@
       "notMeTitle": "Niet jouw Slack-account?",
       "notMeBody": "Gorbusha stelt <account></account> in <space></space> niet meer voor, en Leo reageert niet op de berichten ervan.",
       "notMeConfirm": "Dat ben ik niet"
+    }
+  },
+  "tools": {
+    "title": "Werktools",
+    "description": "Toon dit tool in de zijbalk en houd de pagina’s beschikbaar.",
+    "modules": {
+      "meetings": "Vergaderingen",
+      "mail": "E-mail",
+      "calendar": "Agenda",
+      "kanban": "Kanban",
+      "whiteboards": "Whiteboards",
+      "files": "Bestanden"
     }
   }
 }

@@ -15,7 +15,8 @@
     "memory": "메모리",
     "connectors": "커넥터",
     "hotkeys": "단축키",
-    "team": "팀"
+    "team": "팀",
+    "tools": "도구"
   },
   "loadFailed": "이 섹션을 불러오지 못했어요",
   "manage": "관리",
@@ -136,6 +137,18 @@
       "notMeTitle": "내 Slack 계정이 아닌가요?",
       "notMeBody": "Gorbusha는 <space></space>의 <account></account> 계정을 다시 추천하지 않고, Leo도 이 계정의 메시지에 응하지 않아요.",
       "notMeConfirm": "내가 아님"
+    }
+  },
+  "tools": {
+    "title": "업무 도구",
+    "description": "이 도구를 사이드바에 표시하고 페이지를 사용할 수 있게 유지합니다.",
+    "modules": {
+      "meetings": "회의",
+      "mail": "메일",
+      "calendar": "캘린더",
+      "kanban": "칸반",
+      "whiteboards": "화이트보드",
+      "files": "파일"
     }
   }
 }

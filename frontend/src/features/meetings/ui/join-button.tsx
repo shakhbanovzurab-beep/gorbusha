@@ -15,7 +15,8 @@ export function JoinButton({
   ...props
 }: { meeting: Meeting } & Omit<ComponentProps<typeof Button>, "asChild" | "children">) {
   const t = useTranslations("meetings");
-  const href = meeting.joinUrl ? roomHrefOf(meeting.joinUrl, usePathname().startsWith("/store")) : null;
+  const path = usePathname();
+  const href = meeting.joinUrl ? roomHrefOf(meeting.joinUrl, path.startsWith("/store")) : null;
   if (!href) return null;
   if (href.startsWith("/app/meet/") || href.startsWith("/store/meet/"))
     return (

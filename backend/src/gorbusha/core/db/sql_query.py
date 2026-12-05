@@ -99,7 +99,7 @@ class SqlRunner:
                 truncate = _truncate_target(statement, self._allowed_tables)
                 if truncate is not None:
                     write = True
-                    execution = f"DELETE FROM public.{truncate}"  # noqa: S608
+                    execution = f"DELETE FROM public.{truncate}"  # noqa: S608  # nosec B608 — truncate is allowlisted
                 else:
                     plan = await session.scalar(
                         text(f"EXPLAIN (FORMAT JSON, VERBOSE true) {statement}")

@@ -22,6 +22,7 @@ from gorbusha.features.inventory.application.assortment import (
     page_of,
     totals_of,
 )
+from gorbusha.features.inventory.application.markup import read_markup
 from gorbusha.features.inventory.domain.products import (
     AssortmentItem,
     ManualDraft,
@@ -85,6 +86,7 @@ class StoreProducts:
             purchases = await self._purchases(session, org_id)
             sold = await self._sold(session, org_id)
             settings = await self._settings(session, org_id)
+            markup = await read_markup(session, org_id)
             return build_assortment(
                 tuple(
                     Purchase(
@@ -100,6 +102,7 @@ class StoreProducts:
                 ),
                 tuple(Sold(line.sku, line.quantity) for line in sold),
                 settings,
+                markup,
             )
 
     async def create_manual(self, home: Home, org_id: UUID, draft: ManualDraft) -> ProductFacts:

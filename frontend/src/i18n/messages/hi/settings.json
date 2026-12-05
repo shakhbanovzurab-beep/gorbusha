@@ -15,7 +15,8 @@
     "memory": "मेमोरी",
     "connectors": "कनेक्टर",
     "hotkeys": "शॉर्टकट",
-    "team": "टीम"
+    "team": "टीम",
+    "tools": "टूल"
   },
   "loadFailed": "यह सेक्शन लोड नहीं किया जा सका।",
   "manage": "मैनेज करें",
@@ -136,6 +137,18 @@
       "notMeTitle": "क्या यह आपका Slack खाता नहीं है?",
       "notMeBody": "Gorbusha अब <space></space> में <account></account> का सुझाव नहीं देगा, और Leo उसके मैसेज पर काम नहीं करेगा।",
       "notMeConfirm": "यह मैं नहीं हूं"
+    }
+  },
+  "tools": {
+    "title": "कार्य टूल",
+    "description": "इस टूल को साइडबार में दिखाएँ और इसके पेज उपलब्ध रखें।",
+    "modules": {
+      "meetings": "मीटिंग",
+      "mail": "मेल",
+      "calendar": "कैलेंडर",
+      "kanban": "कानबन",
+      "whiteboards": "व्हाइटबोर्ड",
+      "files": "फ़ाइलें"
     }
   }
 }

@@ -1,10 +1,9 @@
-import { ListFilter, Search, X } from "lucide-react";
+import { Combine, Download, ListFilter, Search, X } from "lucide-react";
 
 import { SortSelect } from "@/components/sort-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ProductCategory } from "@/features/prices/domain/categories";
@@ -15,17 +14,12 @@ import type { SupplierOption } from "../domain/supplier";
 import {
   EMPTY_STORE_PRODUCT_FILTERS,
   STORE_SORT_LABELS,
-  type StockFilter,
   type StoreProductFilters,
   type StoreProductSort,
 } from "../model/products";
+import { ProductsFilters } from "./products-filters";
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as ProductCategory[];
-const STOCK_OPTIONS: { key: StockFilter; label: string }[] = [
-  { key: "all", label: "Все" },
-  { key: "in", label: "В наличии" },
-  { key: "out", label: "Нет в наличии" },
-];
 
 export function ProductsToolbar({
   filters,
@@ -33,27 +27,33 @@ export function ProductsToolbar({
   sort,
   onSortChange,
   suppliers,
+  brands,
+  countries,
   found,
+  onOverlaps,
+  onExport,
 }: {
   filters: StoreProductFilters;
   onChange: (filters: StoreProductFilters) => void;
   sort: StoreProductSort;
   onSortChange: (sort: StoreProductSort) => void;
   suppliers: SupplierOption[];
+  brands: string[];
+  countries: string[];
   found: number;
+  onOverlaps: () => void;
+  onExport: () => void;
 }) {
   const active =
     (filters.suppliers.length > 0 ? 1 : 0) +
     (filters.categories.length > 0 ? 1 : 0) +
+    (filters.brands.length > 0 ? 1 : 0) +
+    (filters.countries.length > 0 ? 1 : 0) +
     (filters.stock !== "all" ? 1 : 0) +
-    (filters.minPrice !== null || filters.maxPrice !== null ? 1 : 0);
-  const supplier = filters.suppliers.length === 1 ? filters.suppliers[0] : "all";
+    (filters.minPrice !== null || filters.maxPrice !== null ? 1 : 0) +
+    (filters.minOffers > 1 ? 1 : 0) +
+    (filters.minSuppliers > 1 ? 1 : 0);
   const category = filters.categories.length === 1 ? filters.categories[0] : "all";
-  const numberValue = (value: string) => {
-    if (value === "") return null;
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -72,25 +72,6 @@ export function ProductsToolbar({
             className="ps-8"
           />
         </div>
-
-        <Select
-          value={supplier}
-          onValueChange={(value) => onChange({ ...filters, suppliers: value === "all" ? [] : [value] })}
-        >
-          <SelectTrigger className="w-48" aria-label="Поставщик">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value="all">Все поставщики</SelectItem>
-              {suppliers.map((item) => (
-                <SelectItem key={item.id} value={item.id}>
-                  {item.name}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
 
         <Select
           value={category}
@@ -121,55 +102,29 @@ export function ProductsToolbar({
               {active > 0 ? <Badge variant="secondary">{active}</Badge> : null}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-72 p-4">
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <Label className="text-xs">Цена, ₽</Label>
-                <div className="flex items-center gap-2">
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    placeholder="от"
-                    value={filters.minPrice ?? ""}
-                    onChange={(event) => onChange({ ...filters, minPrice: numberValue(event.target.value) })}
-                  />
-                  <span className="text-muted-foreground">—</span>
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    placeholder="до"
-                    value={filters.maxPrice ?? ""}
-                    onChange={(event) => onChange({ ...filters, maxPrice: numberValue(event.target.value) })}
-                  />
-                </div>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label className="text-xs">Наличие</Label>
-                <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
-                  {STOCK_OPTIONS.map((option) => (
-                    <button
-                      key={option.key}
-                      type="button"
-                      onClick={() => onChange({ ...filters, stock: option.key })}
-                      className={
-                        filters.stock === option.key
-                          ? "rounded-md bg-background px-1 py-1 font-medium text-xs shadow-xs"
-                          : "rounded-md px-1 py-1 text-muted-foreground text-xs hover:text-foreground"
-                      }
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <Button type="button" variant="outline" size="sm" onClick={() => onChange(EMPTY_STORE_PRODUCT_FILTERS)}>
-                Сбросить фильтры
-              </Button>
-            </div>
+          <PopoverContent align="start" className="w-auto p-0">
+            <ProductsFilters
+              filters={filters}
+              onChange={onChange}
+              suppliers={suppliers}
+              brands={brands}
+              countries={countries}
+            />
           </PopoverContent>
         </Popover>
 
-        <SortSelect value={sort} onChange={onSortChange} options={STORE_SORT_LABELS} className="w-48" />
+        <SortSelect value={sort} onChange={onSortChange} options={STORE_SORT_LABELS} className="w-52" />
+
+        <Button type="button" variant="outline" size="sm" onClick={onOverlaps}>
+          <Combine />
+          Пересечения
+        </Button>
+
+        <Button type="button" variant="outline" size="sm" onClick={onExport}>
+          <Download />
+          Экспорт
+        </Button>
+
         {active > 0 || filters.query ? (
           <Button type="button" variant="ghost" onClick={() => onChange(EMPTY_STORE_PRODUCT_FILTERS)}>
             <X />

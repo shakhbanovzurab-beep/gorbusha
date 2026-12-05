@@ -1,9 +1,8 @@
 import type { SqlResult, SqlRow } from "@/features/prices/domain/sql";
-import type { AgentSqlResult } from "@/lib/agent-client-actions";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 
-const NUMERIC_COLUMNS = new Set(["best_price", "offers_count", "stock", "markup", "sale_price", "margin"]);
+const NUMERIC_COLUMNS = new Set(["price", "sale_price", "stock", "offers_count", "supplier_count"]);
 
 function cellValue(column: string, value: unknown): string | number | null {
   if (value === null || value === undefined) return null;
@@ -16,8 +15,9 @@ function cellValue(column: string, value: unknown): string | number | null {
   return String(value);
 }
 
-export async function runCatalogQuery(sql: string): Promise<SqlResult> {
-  const answer = await dataOf(apiClient.POST("/v1/catalog/query", { body: { sql } }));
+/** The store's read-only SQL over the market views and the public supplier directory. */
+export async function runStoreQuery(sql: string): Promise<SqlResult> {
+  const answer = await dataOf(apiClient.POST("/v1/store/query", { body: { sql } }));
   return {
     columns: answer.columns,
     rows: answer.rows.map(
@@ -26,21 +26,5 @@ export async function runCatalogQuery(sql: string): Promise<SqlResult> {
     ),
     error: answer.error,
     ms: answer.duration_ms,
-  };
-}
-
-
-/** The agent's run snapshot as the console's result: the same conversion as a manual run. */
-export function resultFromAgent(answer: AgentSqlResult): SqlResult {
-  return {
-    columns: [...answer.columns],
-    rows: answer.rows.map(
-      (row) =>
-        Object.fromEntries(
-          answer.columns.map((column) => [column, cellValue(column, row[column])]),
-        ) as SqlRow,
-    ),
-    error: answer.error,
-    ms: answer.ms,
   };
 }

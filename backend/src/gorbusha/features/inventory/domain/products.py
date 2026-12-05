@@ -9,11 +9,38 @@ and starts from its own stock. Nothing here touches a framework or a driver.
 
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
+from enum import StrEnum
 from uuid import UUID
 
 PURCHASE = "purchase"
 MANUAL = "manual"
+ZERO = Decimal("0")
+WHOLE = Decimal("1")
+
+
+class MarkupKind(StrEnum):
+    """How the store marks a purchase up: a share or a fixed sum."""
+
+    PERCENT = "percent"
+    FIXED = "fixed"
+
+
+@dataclass(frozen=True, slots=True)
+class StoreMarkup:
+    """The store's own markup over the purchase price, before the retail price."""
+
+    kind: MarkupKind
+    value: Decimal
+
+
+def price_with_markup(purchase: Decimal, markup: StoreMarkup) -> Decimal:
+    """The retail price in whole roubles, rounded half up and never negative."""
+    if markup.kind is MarkupKind.PERCENT:
+        raw = purchase * (Decimal("1") + markup.value / Decimal("100"))
+    else:
+        raw = purchase + markup.value
+    return max(ZERO, raw.quantize(WHOLE, rounding=ROUND_HALF_UP))
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,8 +137,9 @@ def build_assortment(
     purchases: tuple[Purchase, ...],
     sold: tuple[Sold, ...],
     settings: tuple[Setting, ...],
+    markup: StoreMarkup | None = None,
 ) -> tuple[AssortmentItem, ...]:
-    """Merge the purchases, the paid sales and the store's settings into the assortment."""
+    """Merge the purchases, sales, settings and markup into the assortment."""
     sold_by_sku = {normalize_sku(line.sku): line.quantity for line in sold}
     settings_by_product = {
         setting.product_id: setting
@@ -122,7 +150,7 @@ def build_assortment(
     for line in purchases:
         by_product.setdefault(line.product_id, []).append(line)
     items = [
-        _bought(product_id, lines, sold_by_sku, settings_by_product.get(product_id))
+        _bought(product_id, lines, sold_by_sku, settings_by_product.get(product_id), markup)
         for product_id, lines in by_product.items()
     ]
     items.extend(_manual(setting, sold_by_sku) for setting in settings if setting.manual)
@@ -143,12 +171,19 @@ def _bought(
     lines: list[Purchase],
     sold_by_sku: dict[str, int],
     setting: Setting | None,
+    markup: StoreMarkup | None,
 ) -> AssortmentItem:
     latest = lines[-1]
     purchased = sum(line.quantity for line in lines)
     sku = latest.sku or ""
     sold = sold_by_sku.get(normalize_sku(sku), 0)
     adjustment = 0 if setting is None else setting.stock_adjustment
+    explicit = None if setting is None else setting.retail_price
+    retail = (
+        explicit
+        if explicit is not None
+        else (None if markup is None else price_with_markup(latest.price, markup))
+    )
     return AssortmentItem(
         id=None if setting is None else setting.id,
         product_id=product_id,
@@ -157,7 +192,7 @@ def _bought(
         supplier_name=latest.supplier_name,
         category="" if setting is None else setting.category,
         purchase_price=latest.price,
-        retail_price=None if setting is None else setting.retail_price,
+        retail_price=retail,
         purchased=purchased,
         sold=sold,
         stock_adjustment=adjustment,
