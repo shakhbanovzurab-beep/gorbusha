@@ -368,6 +368,7 @@
     "POST /v1/calendar/events",
     "POST /v1/calendar/reminders/{delivery_id}/ack",
     "POST /v1/catalog/automation/run",
+    "POST /v1/catalog/export/pdf",
     "POST /v1/catalog/exports",
     "POST /v1/catalog/markup-rules",
     "POST /v1/catalog/markup-rules/{rule_id}/toggle",
