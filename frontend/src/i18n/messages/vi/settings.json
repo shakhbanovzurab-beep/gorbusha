@@ -149,6 +149,14 @@
       "kanban": "Kanban",
       "whiteboards": "Bảng trắng",
       "files": "Tệp"
+    },
+    "moduleDescriptions": {
+      "meetings": "Cuộc gọi, ghi âm và bản ghi cuộc họp.",
+      "mail": "Email tài khoản trong một hộp thư.",
+      "calendar": "Sự kiện, cuộc họp và kế hoạch trong ngày.",
+      "kanban": "Công việc và bảng theo dự án.",
+      "whiteboards": "Bảng và sơ đồ chung.",
+      "files": "Tệp và thư mục của không gian làm việc."
     }
   }
 }

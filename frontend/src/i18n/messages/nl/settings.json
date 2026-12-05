@@ -149,6 +149,14 @@
       "kanban": "Kanban",
       "whiteboards": "Whiteboards",
       "files": "Bestanden"
+    },
+    "moduleDescriptions": {
+      "meetings": "Gesprekken, opnames en vergadertranscripties.",
+      "mail": "Accountmail in één inbox.",
+      "calendar": "Afspraken, vergaderingen en de dagplanning.",
+      "kanban": "Taken en boards per project.",
+      "whiteboards": "Gedeelde boards en diagrammen.",
+      "files": "Bestanden en mappen van de werkruimte."
     }
   }
 }

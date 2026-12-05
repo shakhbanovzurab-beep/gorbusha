@@ -149,6 +149,14 @@
       "kanban": "Kanban",
       "whiteboards": "Papan Tulis",
       "files": "File"
+    },
+    "moduleDescriptions": {
+      "meetings": "Panggilan, rekaman, dan transkrip rapat.",
+      "mail": "Email akun dalam satu kotak masuk.",
+      "calendar": "Acara, rapat, dan rencana hari.",
+      "kanban": "Tugas dan papan per proyek.",
+      "whiteboards": "Papan dan diagram bersama.",
+      "files": "File dan folder ruang kerja."
     }
   }
 }

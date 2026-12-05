@@ -149,6 +149,14 @@
       "kanban": "Kanban",
       "whiteboards": "Panolar",
       "files": "Dosyalar"
+    },
+    "moduleDescriptions": {
+      "meetings": "Aramalar, kayıt ve toplantı transkriptleri.",
+      "mail": "Hesap e-postaları tek gelen kutusunda.",
+      "calendar": "Etkinlikler, toplantılar ve günün planı.",
+      "kanban": "Projeye göre görevler ve panolar.",
+      "whiteboards": "Paylaşılan panolar ve diyagramlar.",
+      "files": "Çalışma alanı dosyaları ve klasörleri."
     }
   }
 }

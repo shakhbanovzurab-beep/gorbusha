@@ -149,6 +149,14 @@
       "kanban": "칸반",
       "whiteboards": "화이트보드",
       "files": "파일"
+    },
+    "moduleDescriptions": {
+      "meetings": "통화, 녹음 및 회의 기록.",
+      "mail": "계정 이메일을 하나의 받은편지함에.",
+      "calendar": "일정, 회의 및 하루 계획.",
+      "kanban": "프로젝트별 작업과 보드.",
+      "whiteboards": "공유 보드와 다이어그램.",
+      "files": "워크스페이스 파일과 폴더."
     }
   }
 }

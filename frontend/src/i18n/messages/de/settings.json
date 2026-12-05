@@ -149,6 +149,14 @@
       "kanban": "Kanban",
       "whiteboards": "Whiteboards",
       "files": "Dateien"
+    },
+    "moduleDescriptions": {
+      "meetings": "Anrufe, Aufnahme und Meeting-Transkripte.",
+      "mail": "Kontopost in einem Posteingang.",
+      "calendar": "Termine, Meetings und der Tagesplan.",
+      "kanban": "Aufgaben und Boards nach Projekt.",
+      "whiteboards": "Gemeinsame Boards und Diagramme.",
+      "files": "Dateien und Ordner im Workspace."
     }
   }
 }

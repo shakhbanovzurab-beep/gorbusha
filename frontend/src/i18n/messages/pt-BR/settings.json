@@ -149,6 +149,14 @@
       "kanban": "Kanban",
       "whiteboards": "Quadros",
       "files": "Arquivos"
+    },
+    "moduleDescriptions": {
+      "meetings": "Chamadas, gravação e transcrições de reuniões.",
+      "mail": "O e-mail da conta em uma única caixa de entrada.",
+      "calendar": "Eventos, reuniões e o plano do dia.",
+      "kanban": "Tarefas e quadros por projeto.",
+      "whiteboards": "Lousas e diagramas compartilhados.",
+      "files": "Arquivos e pastas do espaço de trabalho."
     }
   }
 }

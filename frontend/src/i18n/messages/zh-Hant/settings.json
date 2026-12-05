@@ -149,6 +149,14 @@
       "kanban": "看板",
       "whiteboards": "白板",
       "files": "檔案"
+    },
+    "moduleDescriptions": {
+      "meetings": "通話、錄音與會議逐字稿。",
+      "mail": "帳號郵件集中在一個收件匣。",
+      "calendar": "活動、會議與當日計畫。",
+      "kanban": "依專案整理的任務與看板。",
+      "whiteboards": "共享白板與圖表。",
+      "files": "工作空間的檔案與資料夾。"
     }
   }
 }

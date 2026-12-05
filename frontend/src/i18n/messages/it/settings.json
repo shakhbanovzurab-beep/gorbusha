@@ -149,6 +149,14 @@
       "kanban": "Kanban",
       "whiteboards": "Lavagne",
       "files": "File"
+    },
+    "moduleDescriptions": {
+      "meetings": "Chiamate, registrazione e trascrizioni delle riunioni.",
+      "mail": "L’email dell’account in un’unica casella.",
+      "calendar": "Eventi, riunioni e programma della giornata.",
+      "kanban": "Attività e bacheche per progetto.",
+      "whiteboards": "Lavagne e diagrammi condivisi.",
+      "files": "File e cartelle dello spazio di lavoro."
     }
   }
 }

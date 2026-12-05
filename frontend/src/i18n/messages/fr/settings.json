@@ -149,6 +149,14 @@
       "kanban": "Kanban",
       "whiteboards": "Tableaux blancs",
       "files": "Fichiers"
+    },
+    "moduleDescriptions": {
+      "meetings": "Appels, enregistrement et transcriptions de réunions.",
+      "mail": "Les e-mails du compte dans une seule boîte.",
+      "calendar": "Événements, réunions et programme du jour.",
+      "kanban": "Tâches et tableaux par projet.",
+      "whiteboards": "Tableaux et schémas partagés.",
+      "files": "Fichiers et dossiers de l’espace de travail."
     }
   }
 }
