@@ -67,9 +67,7 @@ function priceBuckets(rows: CatalogRow[]): Bucket[] {
   }
   return buckets;
 }
-
 const PRICE_LIST_DATE = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" });
-
 function priceListWins(rows: CatalogRow[]): PriceListWin[] {
   const found = new Map<string, PriceListWin>();
   for (const row of rows) {
@@ -87,7 +85,6 @@ function priceListWins(rows: CatalogRow[]): PriceListWin[] {
   }
   return [...found.values()].sort((left, right) => right.wins - left.wins || right.offers - left.offers).slice(0, 8);
 }
-
 function categoryRows(rows: CatalogRow[]): CategoryRow[] {
   const found = new Map<string, { products: number; margin: number; price: number }>();
   for (const row of rows) {
@@ -106,14 +103,12 @@ function categoryRows(rows: CatalogRow[]): CategoryRow[] {
     }))
     .sort((left, right) => right.products - left.products);
 }
-
 const COLOUR =
   /\b(black|blue|white|silver|gold|graphite|midnight|starlight|pink|purple|green|red|yellow|orange|burgundy|glacier|titanium|natural|desert|teal|lavender|sage|coral|beige|navy|space|gray|grey|sierra|ultramarine|alpine)\b/gi;
 const STORAGE = /\b\d+\s?(?:gb|tb)\b/gi;
 const SIZE = /\b\d+\s?mm\b/gi;
 const YEAR = /\b(?:19|20)\d{2}\b/g;
 const PART_NUMBER = /^(?=[A-Z0-9/-]{5,}$)(?=.*[A-Z])(?=.*\d)[A-Z0-9/-]+$/;
-
 /** The model behind a name: "iPhone 17 Pro 256Gb Orange" → "iPhone 17 Pro". */
 export function modelOf(name: string): string {
   const cleaned = name
