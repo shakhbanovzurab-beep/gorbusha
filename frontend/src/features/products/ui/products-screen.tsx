@@ -86,7 +86,6 @@ export function ProductsScreen() {
             focusListId={focusList?.id ?? null}
             onImport={() => setImporting(true)}
             onUpload={() => setUploading(true)}
-            onRefresh={refreshRows}
             onRowUpdated={updateRow}
           />
         </TabsContent>

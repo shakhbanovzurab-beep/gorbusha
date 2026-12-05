@@ -1,5 +1,3 @@
-import { cn } from "cn";
-
 import { Checkbox } from "@/components/ui/checkbox";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
@@ -17,7 +15,7 @@ export function CatalogCards({ rows, selected, onToggle, onOpen }: CatalogCardsP
   return (
     <div className="flex flex-col gap-2 md:hidden">
       {rows.map((row) => {
-        const { product, purchase, sale, margin, marginPercent, stock } = row;
+        const { product, purchase, stock } = row;
         return (
           <div key={product.key} className="flex flex-col gap-2 rounded-xl border bg-card p-3">
             <div className="flex items-start gap-2">
@@ -41,25 +39,10 @@ export function CatalogCards({ rows, selected, onToggle, onOpen }: CatalogCardsP
                 {integer(row.offersCount)}
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 ps-7">
-              <div className="flex flex-col">
-                <span className="text-muted-foreground text-xs">Закупка</span>
-                <span className="font-medium text-sm tabular-nums">{money(purchase)}</span>
-                <span className="truncate text-muted-foreground text-xs">{placeLabel(product.best)}</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-muted-foreground text-xs">Продажа</span>
-                <span className="font-medium text-sm tabular-nums">{money(sale)}</span>
-                <span
-                  className={cn(
-                    "text-xs tabular-nums",
-                    margin >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive",
-                  )}
-                >
-                  {margin >= 0 ? "+" : ""}
-                  {money(margin)} · {marginPercent.toFixed(0)}%
-                </span>
-              </div>
+            <div className="flex flex-col gap-0.5 ps-7">
+              <span className="text-muted-foreground text-xs">Цена</span>
+              <span className="font-medium text-sm tabular-nums">{money(purchase)}</span>
+              <span className="truncate text-muted-foreground text-xs">{placeLabel(product.best)}</span>
             </div>
             <div className="flex items-center justify-between ps-7 text-muted-foreground text-xs">
               <span>Остаток: {stockLabel(stock)}</span>

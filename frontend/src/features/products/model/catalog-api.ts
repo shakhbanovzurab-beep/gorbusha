@@ -39,7 +39,6 @@ export async function updateCatalogProduct(
     storage?: string | null;
     color?: string | null;
     purchase?: number;
-    sale?: number;
     stock?: number;
     preferredPriceListId?: string | null;
     preferredPlace?: string | null;
@@ -55,7 +54,6 @@ export async function updateCatalogProduct(
   if ("storage" in changes) body.storage = changes.storage ?? "";
   if ("color" in changes) body.color = changes.color ?? "";
   if (changes.purchase !== undefined) body.purchase = changes.purchase;
-  if (changes.sale !== undefined) body.sale = changes.sale;
   if (changes.stock !== undefined) body.stock = changes.stock;
   if ("preferredPriceListId" in changes) {
     body.preferred_price_list_id = changes.preferredPriceListId ?? null;
@@ -68,14 +66,13 @@ export async function updateCatalogProduct(
   return catalogDetailOf(detail);
 }
 
-/** Change one offer's country code or supplier; the product's listing is rebuilt. */
+/** Change one offer's country code; the product's listing is rebuilt. */
 export async function updateCatalogOffer(
   offerId: string,
-  changes: { country?: string | null; vendorId?: string },
+  changes: { country?: string | null },
 ): Promise<CatalogRow> {
   const body: CatalogOfferEditIn = {};
   if ("country" in changes) body.country = changes.country ?? null;
-  if (changes.vendorId !== undefined) body.vendor_id = changes.vendorId;
   const detail = await dataOf(
     apiClient.PATCH("/v1/catalog/offers/{offer_id}", {
       params: { path: { offer_id: offerId } },
@@ -91,11 +88,10 @@ export interface CatalogAnalyticsSummary {
   offers: number;
   suppliers: number;
   inStock: number;
-  averageMargin: number;
   savings: number;
   suppliersTop: { name: string; wins: number; offers: number }[];
   countriesTop: { code: string; wins: number; offers: number }[];
-  opportunities: { name: string; best: number; highest: number; spread: number; margin: number }[];
+  opportunities: { name: string; best: number; highest: number; spread: number }[];
 }
 
 export async function readCatalogAnalytics(): Promise<CatalogAnalyticsSummary> {
@@ -105,7 +101,6 @@ export async function readCatalogAnalytics(): Promise<CatalogAnalyticsSummary> {
     offers: out.offers,
     suppliers: out.suppliers,
     inStock: out.in_stock,
-    averageMargin: Number(out.average_margin_percent),
     savings: Number(out.savings),
     suppliersTop: out.suppliers_top.map((item) => ({
       name: item.name,
@@ -122,7 +117,6 @@ export async function readCatalogAnalytics(): Promise<CatalogAnalyticsSummary> {
       best: Number(item.best),
       highest: Number(item.highest),
       spread: Number(item.spread),
-      margin: Number(item.margin_percent),
     })),
   };
 }

@@ -5,15 +5,7 @@ import { TableCell } from "@/components/ui/table";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
 import type { ColumnKey } from "./columns";
-import { CATEGORY_LABELS, integer, markupLabel, money, placeLabel, shortDate, stockLabel } from "./format";
-
-const SOURCE_LABELS = {
-  product: "своя",
-  category: "категория",
-  supplier: "поставщик",
-  all: "общая",
-  none: "—",
-} as const;
+import { CATEGORY_LABELS, integer, money, placeLabel, shortDate, stockLabel } from "./format";
 
 /** The product name, its category and brand, with the button that opens the supplier offers. */
 export function ProductIdentityCell({
@@ -60,7 +52,7 @@ export function ProductIdentityCell({
   );
 }
 
-/** The best offer, markup, sale, margin, stock and update cells, each shown only when its column is on. */
+/** The best price, offers, stock and update cells, each shown only when its column is on. */
 export function CatalogRowCells({
   row,
   columns,
@@ -70,7 +62,7 @@ export function CatalogRowCells({
   columns: Record<ColumnKey, boolean>;
   onExpand: () => void;
 }) {
-  const { product, markup, sale, margin, marginPercent, stock } = row;
+  const { product, stock } = row;
 
   return (
     <>
@@ -85,28 +77,6 @@ export function CatalogRowCells({
           <button type="button" onClick={onExpand} className="tabular-nums hover:underline">
             {integer(row.offersCount)}
           </button>
-        </TableCell>
-      ) : null}
-      {columns.markup ? (
-        <TableCell className="px-3 text-end">
-          <div className="flex flex-col items-end gap-0.5">
-            <span className="font-medium text-sm tabular-nums">{markupLabel(markup.kind, markup.value)}</span>
-            <span className="text-muted-foreground text-xs">{SOURCE_LABELS[markup.source]}</span>
-          </div>
-        </TableCell>
-      ) : null}
-      {columns.sale ? <TableCell className="px-3 text-end font-medium tabular-nums">{money(sale)}</TableCell> : null}
-      {columns.margin ? (
-        <TableCell
-          className={cn("px-3 text-end", margin >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive")}
-        >
-          <div className="flex flex-col items-end gap-0.5">
-            <span className="font-medium text-sm tabular-nums">
-              {margin >= 0 ? "+" : ""}
-              {money(margin)}
-            </span>
-            <span className="text-muted-foreground text-xs tabular-nums">{marginPercent.toFixed(0)}%</span>
-          </div>
         </TableCell>
       ) : null}
       {columns.stock ? (

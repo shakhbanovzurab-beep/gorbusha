@@ -29,14 +29,7 @@ export function CatalogTable({
   columns,
   onOpen,
 }: CatalogTableProps) {
-  const span =
-    4 +
-    Number(columns.offers) +
-    Number(columns.markup) +
-    Number(columns.sale) +
-    Number(columns.margin) +
-    Number(columns.stock) +
-    Number(columns.updated);
+  const span = 4 + Number(columns.offers) + Number(columns.stock) + Number(columns.updated);
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
@@ -52,11 +45,8 @@ export function CatalogTable({
             </TableHead>
             <TableHead className="w-10 px-2 text-end">#</TableHead>
             <TableHead className="px-3 text-start">Товар</TableHead>
-            <TableHead className="px-3 text-start">Лучшая закупка</TableHead>
+            <TableHead className="px-3 text-start">Цена</TableHead>
             {columns.offers ? <TableHead className="px-3 text-end">Предложений</TableHead> : null}
-            {columns.markup ? <TableHead className="px-3 text-end">Наценка</TableHead> : null}
-            {columns.sale ? <TableHead className="px-3 text-end">Цена продажи</TableHead> : null}
-            {columns.margin ? <TableHead className="px-3 text-end">Маржа</TableHead> : null}
             {columns.stock ? <TableHead className="px-3 text-end">Остаток</TableHead> : null}
             {columns.updated ? <TableHead className="px-3 text-start">Обновлено</TableHead> : null}
           </TableRow>

@@ -5,8 +5,14 @@ import { useState } from "react";
 import { FileDown, FileSpreadsheet, FileText, Printer } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  ExportFieldsPicker,
+  ExportFormatPicker,
+  type ExportFormatOption,
+  ExportScopePicker,
+  type ExportScopeOption,
+} from "@/components/export-options";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -15,8 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   downloadBlob,
   downloadBytes,
@@ -26,63 +30,101 @@ import {
   toMarkdown,
 } from "@/features/prices/domain/export";
 import { toXlsx } from "@/features/prices/domain/xlsx";
-import { CATEGORY_LABELS } from "@/features/products/ui/format";
 
-import { priceWithMarkup, type StoreMarkup } from "../domain/markup";
+import type { StoreMarkup } from "../domain/markup";
 import {
   buildStoreExportTable,
   DEFAULT_STORE_EXPORT_FIELDS,
   STORE_EXPORT_FIELDS,
+  storePdfRows,
   type StoreExportField,
 } from "../model/export-table";
 import { exportStorePdf } from "../model/pdf-api";
 import type { StoreProductRow } from "../model/products";
-
 type Format = "xlsx" | "csv" | "md" | "pdf";
+type Scope = "all" | "filtered" | "selected";
 
-const FORMATS: { key: Format; label: string; icon: typeof FileText }[] = [
+const FORMATS: ExportFormatOption<Format>[] = [
   { key: "xlsx", label: "Excel", icon: FileSpreadsheet },
   { key: "csv", label: "CSV", icon: FileText },
   { key: "md", label: "Markdown", icon: FileDown },
   { key: "pdf", label: "PDF", icon: Printer },
 ];
 
-/** Exports the visible market rows with the store's markup already applied to the sale price. */
+const SCOPES: ExportScopeOption<Scope>[] = [
+  { key: "all", label: "Все" },
+  { key: "filtered", label: "Фильтр" },
+  { key: "selected", label: "Выбрано" },
+];
+
+/** Exports the market rows with the store's markup already applied to the sale price. */
 export function StoreExportDialog({
   open,
   onOpenChange,
-  rows,
+  all,
+  filtered,
+  selectedRows,
   markup,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  rows: StoreProductRow[];
+  all: StoreProductRow[];
+  filtered: StoreProductRow[];
+  selectedRows: StoreProductRow[];
   markup: StoreMarkup;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        <ExportForm rows={rows} markup={markup} onClose={() => onOpenChange(false)} />
+        <ExportForm
+          all={all}
+          filtered={filtered}
+          selectedRows={selectedRows}
+          markup={markup}
+          onClose={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
-function ExportForm({ rows, markup, onClose }: { rows: StoreProductRow[]; markup: StoreMarkup; onClose: () => void }) {
+function ExportForm({
+  all,
+  filtered,
+  selectedRows,
+  markup,
+  onClose,
+}: {
+  all: StoreProductRow[];
+  filtered: StoreProductRow[];
+  selectedRows: StoreProductRow[];
+  markup: StoreMarkup;
+  onClose: () => void;
+}) {
   const [format, setFormat] = useState<Format>("xlsx");
-  const [filename, setFilename] = useState("Каталог с наценкой");
+  const [scope, setScope] = useState<Scope>("filtered");
   const [chosen, setChosen] = useState<Set<StoreExportField>>(() => new Set(DEFAULT_STORE_EXPORT_FIELDS));
   const [busy, setBusy] = useState(false);
 
+  const toggleField = (key: StoreExportField) =>
+    setChosen((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
   const selected = STORE_EXPORT_FIELDS.filter((field) => chosen.has(field.key));
+  const source = scope === "all" ? all : scope === "selected" ? selectedRows : filtered;
   const table = buildStoreExportTable(
-    rows,
+    source,
     markup,
     selected.map((field) => field.key),
   );
+  const canExport = source.length > 0 && selected.length > 0 && !busy;
 
   const exportNow = () => {
-    const name = safeFilename(filename);
+    const name = safeFilename("Каталог с наценкой");
     if (format === "xlsx")
       downloadBytes(
         `${name}.xlsx`,
@@ -96,21 +138,7 @@ function ExportForm({ rows, markup, onClose }: { rows: StoreProductRow[]; markup
       void exportStorePdf({
         title: name,
         fields: selected.map((field) => field.key),
-        rows: rows.map((row) => {
-          const sale = priceWithMarkup(row.price, markup);
-          return {
-            sku: row.best.sku ?? "",
-            name: row.product.name,
-            brand: row.product.brand,
-            category: CATEGORY_LABELS[row.product.category],
-            supplier: row.best.supplierName,
-            country: row.best.country?.toUpperCase() ?? "",
-            purchase: row.price,
-            markup: sale - row.price,
-            sale,
-            stock: row.stock,
-          };
-        }),
+        rows: storePdfRows(source, markup),
       })
         .then((blob) => {
           downloadBlob(`${name}.pdf`, blob);
@@ -130,65 +158,40 @@ function ExportForm({ rows, markup, onClose }: { rows: StoreProductRow[]; markup
       <DialogHeader>
         <DialogTitle>Экспорт каталога</DialogTitle>
         <DialogDescription>
-          Выгружаются все найденные строки. Цена продажи уже включает наценку магазина {markup.kind === "percent" ? `${markup.value}%` : `${markup.value} ₽`}.
+          Выгружаются строки из выбранного набора.
+          <span className="block">
+            Цена продажи уже включает наценку магазина{" "}
+            {markup.kind === "percent" ? `${markup.value}%` : `${markup.value} ₽`}.
+          </span>
         </DialogDescription>
       </DialogHeader>
 
       <div className="flex flex-col gap-4">
-        <div className="flex gap-2">
-          {FORMATS.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFormat(key)}
-              className={
-                format === key
-                  ? "flex flex-1 flex-col items-center gap-1 rounded-lg border border-foreground/20 bg-muted/40 px-2 py-3 text-xs"
-                  : "flex flex-1 flex-col items-center gap-1 rounded-lg border px-2 py-3 text-muted-foreground text-xs hover:bg-muted/40"
-              }
-            >
-              <Icon className="size-4" />
-              {label}
-            </button>
-          ))}
-        </div>
+        <ExportScopePicker
+          value={scope}
+          onChange={setScope}
+          options={SCOPES.map((option) => ({
+            ...option,
+            label: `${option.label} · ${option.key === "all" ? all.length : option.key === "filtered" ? filtered.length : selectedRows.length}`,
+            disabled: option.key === "selected" && selectedRows.length === 0,
+          }))}
+        />
 
-        <div className="flex flex-col gap-2">
-          <Label className="text-xs">Поля</Label>
-          <div className="grid grid-cols-2 gap-1.5">
-            {STORE_EXPORT_FIELDS.map((field) => (
-              <label key={field.key} htmlFor={`store-export-${field.key}`} className="flex items-center gap-2 text-sm">
-                <Checkbox
-                  id={`store-export-${field.key}`}
-                  checked={chosen.has(field.key)}
-                  onCheckedChange={() =>
-                    setChosen((previous) => {
-                      const next = new Set(previous);
-                      if (next.has(field.key)) next.delete(field.key);
-                      else next.add(field.key);
-                      return next;
-                    })
-                  }
-                />
-                {field.label}
-              </label>
-            ))}
-          </div>
-        </div>
+        <ExportFormatPicker value={format} onChange={setFormat} options={FORMATS} />
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="store-export-name" className="text-xs">
-            Имя файла
-          </Label>
-          <Input id="store-export-name" value={filename} onChange={(event) => setFilename(event.target.value)} />
-        </div>
+        <ExportFieldsPicker
+          fields={STORE_EXPORT_FIELDS}
+          chosen={chosen}
+          onToggle={toggleField}
+          idPrefix="store-export"
+        />
       </div>
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
           Отмена
         </Button>
-        <Button type="button" onClick={exportNow} disabled={selected.length === 0 || rows.length === 0 || busy}>
+        <Button type="button" onClick={exportNow} disabled={!canExport}>
           {busy ? "Собираем…" : "Экспортировать"}
         </Button>
       </DialogFooter>

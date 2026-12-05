@@ -8,38 +8,25 @@ export type Kpi = {
   products: number;
   offers: number;
   inStock: number;
-  averageMargin: number;
   savings: number;
 };
 
 export type Bucket = { label: string; count: number };
 export type CountryRow = { code: string; name: string; wins: number; offers: number };
 export type ModelRow = { name: string; products: number; offers: number; averagePrice: number };
-export type CategoryRow = { name: string; products: number; averageMargin: number; averagePrice: number };
+export type CategoryRow = { name: string; products: number; averagePrice: number };
 export type StockSlice = { name: string; value: number };
-export type ScatterPoint = { name: string; price: number; margin: number; offers: number };
-export type Opportunity = { name: string; best: number; highest: number; spread: number; margin: number };
+export type Opportunity = { name: string; best: number; highest: number; spread: number };
 
 export type CatalogAnalytics = {
   kpi: Kpi;
   prices: Bucket[];
-  margins: Bucket[];
   countries: CountryRow[];
   models: ModelRow[];
   categories: CategoryRow[];
   stock: StockSlice[];
-  scatter: ScatterPoint[];
   opportunities: Opportunity[];
 };
-
-const MARGIN_BUCKETS = [
-  ["< 0%", (value: number) => value < 0],
-  ["0–10%", (value: number) => value >= 0 && value < 10],
-  ["10–20%", (value: number) => value >= 10 && value < 20],
-  ["20–30%", (value: number) => value >= 20 && value < 30],
-  ["30–50%", (value: number) => value >= 30 && value < 50],
-  ["50%+", (value: number) => value >= 50],
-] as const;
 
 const niceStep = (raw: number) => {
   const power = raw > 0 ? 10 ** Math.floor(Math.log10(raw)) : 1;
@@ -66,11 +53,10 @@ function priceBuckets(rows: CatalogRow[]): Bucket[] {
 }
 
 function categoryRows(rows: CatalogRow[]): CategoryRow[] {
-  const found = new Map<string, { products: number; margin: number; price: number }>();
+  const found = new Map<string, { products: number; price: number }>();
   for (const row of rows) {
-    const entry = found.get(row.product.category) ?? { products: 0, margin: 0, price: 0 };
+    const entry = found.get(row.product.category) ?? { products: 0, price: 0 };
     entry.products += 1;
-    entry.margin += row.marginPercent;
     entry.price += row.purchase;
     found.set(row.product.category, entry);
   }
@@ -78,7 +64,6 @@ function categoryRows(rows: CatalogRow[]): CategoryRow[] {
     .map(([name, value]) => ({
       name: CATEGORY_LABELS[name as keyof typeof CATEGORY_LABELS] ?? name,
       products: value.products,
-      averageMargin: value.products === 0 ? 0 : value.margin / value.products,
       averagePrice: value.products === 0 ? 0 : value.price / value.products,
     }))
     .sort((left, right) => right.products - left.products);
@@ -142,37 +127,22 @@ export function catalogAnalytics(rows: CatalogRow[], summary?: CatalogAnalyticsS
     .map((row) => {
       const best = row.product.best.price;
       const highest = Math.max(...row.product.offers.map((offer) => offer.price));
-      return { name: row.product.name, best, highest, spread: highest - best, margin: row.marginPercent };
+      return { name: row.product.name, best, highest, spread: highest - best };
     })
     .filter((item) => item.spread > 0);
   const inStock = rows.filter((row) => row.stock !== null && row.stock > 0).length;
-  const averageMargin = rows.length === 0 ? 0 : rows.reduce((sum, row) => sum + row.marginPercent, 0) / rows.length;
   return {
     kpi: {
       products: summary?.products ?? rows.length,
       offers: summary?.offers ?? offers.length,
       inStock: summary?.inStock ?? inStock,
-      averageMargin: summary?.averageMargin ?? averageMargin,
       savings: summary?.savings ?? spread.reduce((sum, item) => sum + item.spread, 0),
     },
     prices: priceBuckets(rows),
-    margins: MARGIN_BUCKETS.map(([label, fits]) => ({
-      label,
-      count: rows.filter((row) => fits(row.marginPercent)).length,
-    })),
     countries: (summary?.countriesTop ?? []).map((item) => ({ ...item, name: countryName(item.code) })),
     models: modelRows(rows),
     categories: categoryRows(rows),
     stock,
-    scatter: rows
-      .toSorted((left, right) => Math.abs(right.marginPercent) - Math.abs(left.marginPercent))
-      .slice(0, 250)
-      .map((row) => ({
-        name: row.product.name,
-        price: row.purchase,
-        margin: Number(row.marginPercent.toFixed(1)),
-        offers: row.offersCount,
-      })),
     opportunities: summary?.opportunities ?? spread.toSorted((left, right) => right.spread - left.spread).slice(0, 8),
   };
 }

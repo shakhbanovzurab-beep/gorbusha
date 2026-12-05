@@ -3,7 +3,6 @@ import { cn } from "cn";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import type { CatalogOffer } from "@/features/prices/domain/catalog";
 import { catalogCategoryCode, productCategoryOf } from "@/features/prices/domain/categories";
-import { priceWithMarkup } from "@/features/prices/domain/markup";
 import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
 
 import { updateCatalogOffer, updateCatalogProduct } from "../model/catalog-api";
@@ -28,7 +27,6 @@ export function CatalogExcelRow({
   onSave: (key: string, work: () => Promise<CatalogRow>) => void;
 }) {
   const key = row.product.key;
-  const sale = priceWithMarkup(offer.price, row.markup);
 
   return (
     <tr
@@ -103,7 +101,6 @@ export function CatalogExcelRow({
       <td className={cn(NUMBER, "px-2 py-1 align-middle font-medium")}>{money(offer.price)}</td>
       <td className={cn(NUMBER, "px-2 py-1 align-middle text-muted-foreground")}>{stockLabel(offer.stock)}</td>
       <td className="px-2 py-1 align-middle font-mono text-muted-foreground text-xs">{offer.sku ?? "—"}</td>
-      <td className={cn(NUMBER, "px-2 py-1 align-middle font-medium")}>{money(sale)}</td>
       <td className="whitespace-nowrap px-2 py-1 align-middle text-muted-foreground">
         {shortDate(offer.uploadedAt)}
       </td>

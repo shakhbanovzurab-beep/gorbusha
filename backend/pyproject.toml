@@ -176,7 +176,7 @@ id = "layers"
 name = "Layers: entrypoints -> composition -> features -> core"
 type = "layers"
 containers = ["gorbusha"]
-layers = ["entrypoints", "composition", "features", "core"]
+layers = ["entrypoints", "composition", "features", "core", "assets"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]

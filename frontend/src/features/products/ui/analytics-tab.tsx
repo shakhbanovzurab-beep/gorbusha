@@ -16,15 +16,9 @@ const PriceBucketsChart = lazy(() =>
 );
 const ModelChart = lazy(() => import("./analytics-charts").then((module) => ({ default: module.ModelChart })));
 const CountryChart = lazy(() => import("./analytics-charts").then((module) => ({ default: module.CountryChart })));
-const MarginBucketsChart = lazy(() =>
-  import("./analytics-charts").then((module) => ({ default: module.MarginBucketsChart })),
-);
 const CategoryChart = lazy(() => import("./analytics-charts").then((module) => ({ default: module.CategoryChart })));
 const CategoryPriceChart = lazy(() =>
   import("./analytics-charts").then((module) => ({ default: module.CategoryPriceChart })),
-);
-const PriceMarginScatter = lazy(() =>
-  import("./analytics-detail").then((module) => ({ default: module.PriceMarginScatter })),
 );
 const OpportunityTable = lazy(() =>
   import("./analytics-detail").then((module) => ({ default: module.OpportunityTable })),
@@ -56,17 +50,16 @@ export function AnalyticsTab({ rows }: { rows: CatalogRow[] }) {
     return (
       <Card className="p-8 text-center">
         <p className="font-medium">Пока нет данных для аналитики</p>
-        <p className="mt-1 text-muted-foreground text-sm">Загрузите прайсы, чтобы увидеть цены и маржу.</p>
+        <p className="mt-1 text-muted-foreground text-sm">Загрузите прайсы, чтобы увидеть цены и наличие.</p>
       </Card>
     );
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <KpiCard label="Товары" value={integer(data.kpi.products)} hint={`${integer(data.kpi.offers)} предложений`} />
         <KpiCard label="В наличии" value={integer(data.kpi.inStock)} hint="товаров с остатком" />
-        <KpiCard label="Средняя маржа" value={`${data.kpi.averageMargin.toFixed(1)}%`} hint="по текущим наценкам" />
         <KpiCard
           label="Потенциальная экономия"
           value={money(data.kpi.savings)}
@@ -101,9 +94,6 @@ export function AnalyticsTab({ rows }: { rows: CatalogRow[] }) {
             <AnalyticsCard title="Страны" hint="Откуда предложения и где чаще всего лучшая цена.">
               <CountryChart data={data.countries} />
             </AnalyticsCard>
-            <AnalyticsCard title="Маржинальность" hint="Распределение товаров по марже после наценки.">
-              <MarginBucketsChart data={data.margins} />
-            </AnalyticsCard>
             <AnalyticsCard title="Категории" hint="Где сосредоточен ассортимент.">
               <CategoryChart data={data.categories} />
             </AnalyticsCard>
@@ -112,9 +102,6 @@ export function AnalyticsTab({ rows }: { rows: CatalogRow[] }) {
             </AnalyticsCard>
             <AnalyticsCard title="Наличие" hint="Товары с остатком, без остатка и без данных.">
               <StockChart data={data.stock} />
-            </AnalyticsCard>
-            <AnalyticsCard title="Цена и маржа" hint="Каждый круг — товар; размер — число предложений.">
-              <PriceMarginScatter data={data.scatter} />
             </AnalyticsCard>
           </div>
 

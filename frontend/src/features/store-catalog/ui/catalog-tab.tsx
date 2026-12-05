@@ -70,6 +70,7 @@ export function CatalogTab() {
   const countries = useMemo(() => countryOptions(marked), [marked]);
   const visible = useMemo(() => visibleStoreRows(marked, filters, sort), [marked, filters, sort]);
   const shown = useMemo(() => visible.slice(0, limit), [visible, limit]);
+  const selectedRows = useMemo(() => marked.filter((row) => selected.has(row.rowKey)), [marked, selected]);
 
   const changeFilters = (next: StoreProductFilters) => {
     setFilters(next);
@@ -170,7 +171,9 @@ export function CatalogTab() {
       <CatalogOverlays
         selectedRow={selectedRow}
         markup={markup}
+        allRows={marked}
         rows={visible}
+        selectedRows={selectedRows}
         overlapsOpen={overlapsOpen}
         exportOpen={exportOpen}
         onCloseProduct={() => setSelectedRow(null)}

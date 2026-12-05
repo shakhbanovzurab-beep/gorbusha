@@ -46,21 +46,6 @@ export function PriceBucketsChart({ data }: { data: Bucket[] }) {
   );
 }
 
-export function MarginBucketsChart({ data }: { data: Bucket[] }) {
-  const { Bar, BarChart, CartesianGrid, XAxis, YAxis } = useRecharts();
-  return (
-    <ChartContainer config={COUNT} className="aspect-auto h-64 w-full">
-      <BarChart data={data} margin={{ top: 8, right: 8, bottom: 8, left: 0 }}>
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} interval={0} />
-        <YAxis allowDecimals={false} width={30} tickLine={false} axisLine={false} />
-        <ChartTooltip content={<ChartTooltipContent />} />
-        <Bar dataKey="count" fill="var(--color-count)" radius={[5, 5, 0, 0]} />
-      </BarChart>
-    </ChartContainer>
-  );
-}
-
 export function CategoryChart({ data }: { data: CategoryRow[] }) {
   const { Bar, BarChart, CartesianGrid, XAxis, YAxis } = useRecharts();
   return (

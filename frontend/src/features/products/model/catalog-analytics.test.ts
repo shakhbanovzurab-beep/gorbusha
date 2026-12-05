@@ -48,7 +48,7 @@ describe("catalogAnalytics", () => {
   it("counts the catalogue, its offers and its stock", () => {
     const data = catalogAnalytics([row("iPhone 15", [100, 120], ["аква", "форма"]), row("iPhone 16", [200], ["аква"])]);
 
-    expect(data.kpi).toMatchObject({ products: 2, offers: 3, inStock: 2, averageMargin: 20 });
+    expect(data.kpi).toMatchObject({ products: 2, offers: 3, inStock: 2 });
   });
 
   it("sums the spread over every product, but lists only the widest eight", () => {
@@ -85,10 +85,9 @@ describe("catalogAnalytics", () => {
   it("returns empty series for an empty catalogue", () => {
     const data = catalogAnalytics([]);
 
-    expect(data.kpi).toMatchObject({ products: 0, offers: 0, savings: 0, averageMargin: 0 });
+    expect(data.kpi).toMatchObject({ products: 0, offers: 0, savings: 0 });
     expect(data.opportunities).toEqual([]);
     expect(data.stock).toEqual([]);
-    expect(data.scatter).toEqual([]);
   });
 });
 
@@ -99,14 +98,13 @@ describe("the server summary", () => {
       offers: 7,
       suppliers: 3,
       inStock: 1,
-      averageMargin: 12.5,
       savings: 4200,
       suppliersTop: [{ name: "аква", wins: 1, offers: 5 }],
       countriesTop: [{ code: "IN", wins: 1, offers: 4 }],
-      opportunities: [{ name: "iPhone 15", best: 100, highest: 130, spread: 30, margin: 12.5 }],
+      opportunities: [{ name: "iPhone 15", best: 100, highest: 130, spread: 30 }],
     });
 
-    expect(data.kpi).toMatchObject({ offers: 7, averageMargin: 12.5, savings: 4200 });
+    expect(data.kpi).toMatchObject({ offers: 7, savings: 4200 });
     expect(data.countries).toEqual([{ code: "IN", name: "Индия", wins: 1, offers: 4 }]);
     expect(data.opportunities[0].spread).toBe(30);
   });

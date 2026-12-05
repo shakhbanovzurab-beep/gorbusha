@@ -32,7 +32,7 @@ export const EMPTY_FILTERS: CatalogFilters = {
   priceListId: null,
 };
 
-export type CatalogSort = "name" | "price-asc" | "price-desc" | "margin-desc" | "offers-desc" | "updated-desc";
+export type CatalogSort = "name" | "price-asc" | "price-desc" | "offers-desc" | "updated-desc";
 
 /** A catalogue product with the markup applied: what the table and the product card show. */
 export interface CatalogRow {
@@ -118,8 +118,6 @@ export function sortRows(rows: CatalogRow[], sort: CatalogSort): CatalogRow[] {
         return left.purchase - right.purchase;
       case "price-desc":
         return right.purchase - left.purchase;
-      case "margin-desc":
-        return right.margin - left.margin;
       case "offers-desc":
         return right.offersCount - left.offersCount;
       case "updated-desc":

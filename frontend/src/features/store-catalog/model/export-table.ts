@@ -3,6 +3,7 @@ import { CATEGORY_LABELS, money } from "@/features/products/ui/format";
 import { integer } from "@/features/store-portal/domain/format";
 
 import { priceWithMarkup, type StoreMarkup } from "../domain/markup";
+import type { PdfRowDraft } from "./pdf-api";
 import type { StoreProductRow } from "./products";
 
 export type StoreExportField =
@@ -43,6 +44,25 @@ const LABELS = Object.fromEntries(STORE_EXPORT_FIELDS.map(({ key, label }) => [k
   StoreExportField,
   string
 >;
+
+/** The rows the server PDF takes, with the store's markup already applied. */
+export function storePdfRows(rows: StoreProductRow[], markup: StoreMarkup): PdfRowDraft[] {
+  return rows.map((row) => {
+    const sale = priceWithMarkup(row.price, markup);
+    return {
+      sku: row.best.sku ?? "",
+      name: row.product.name,
+      brand: row.product.brand,
+      category: CATEGORY_LABELS[row.product.category],
+      supplier: row.best.supplierName,
+      country: row.best.country?.toUpperCase() ?? "",
+      purchase: row.price,
+      markup: sale - row.price,
+      sale,
+      stock: row.stock,
+    };
+  });
+}
 
 /** The visible rows as the file's cells, with the store's markup already applied. */
 export function buildStoreExportTable(

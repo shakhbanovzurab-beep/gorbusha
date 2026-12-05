@@ -6662,6 +6662,80 @@
         }
       }
     },
+    "/v1/catalog/export/pdf": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Export Pdf",
+        "description": "Build the supplier catalogue with the bundled DejaVu font.",
+        "operationId": "export_pdf_v1_catalog_export_pdf_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogPdfExportIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/catalog/automation": {
       "get": {
         "tags": [
@@ -37875,6 +37949,146 @@
         "title": "CatalogPageOut",
         "description": "One page of the supplier's catalogue."
       },
+      "CatalogPdfExportIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "default": "Каталог товаров"
+          },
+          "fields": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sku",
+                "name",
+                "brand",
+                "category",
+                "supplier",
+                "country",
+                "purchase",
+                "price",
+                "markup",
+                "sale",
+                "stock",
+                "offers_count",
+                "currency",
+                "updated_at"
+              ]
+            },
+            "type": "array",
+            "maxItems": 13,
+            "minItems": 1,
+            "title": "Fields"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogPdfRowIn"
+            },
+            "type": "array",
+            "maxItems": 20000,
+            "minItems": 1,
+            "title": "Rows"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "fields",
+          "rows"
+        ],
+        "title": "CatalogPdfExportIn",
+        "description": "The rows, fields and title of one supplier catalogue export."
+      },
+      "CatalogPdfRowIn": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Sku",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "brand": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Brand",
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Category",
+            "default": ""
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Country",
+            "default": ""
+          },
+          "purchase": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Purchase"
+          },
+          "offers_count": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Offers Count",
+            "default": 0
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 999999.0,
+                "minimum": -999999.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 12,
+            "title": "Currency",
+            "default": "RUB"
+          },
+          "updated_at": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Updated At",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "purchase"
+        ],
+        "title": "CatalogPdfRowIn",
+        "description": "One catalogue row as the supplier export dialog sees it."
+      },
       "CatalogProductEditIn": {
         "properties": {
           "name": {
@@ -51393,9 +51607,13 @@
                 "supplier",
                 "country",
                 "purchase",
+                "price",
                 "markup",
                 "sale",
-                "stock"
+                "stock",
+                "offers_count",
+                "currency",
+                "updated_at"
               ]
             },
             "type": "array",

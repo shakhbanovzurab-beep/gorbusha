@@ -15,9 +15,13 @@ PdfField = Literal[
     "supplier",
     "country",
     "purchase",
+    "price",
     "markup",
     "sale",
     "stock",
+    "offers_count",
+    "currency",
+    "updated_at",
 ]
 
 FIELD_LABELS: dict[PdfField, str] = {
@@ -28,22 +32,30 @@ FIELD_LABELS: dict[PdfField, str] = {
     "supplier": "Поставщик",
     "country": "Страна",
     "purchase": "Закупка",
+    "price": "Цена",
     "markup": "Наценка",
     "sale": "Продажа",
     "stock": "Остаток",
+    "offers_count": "Всего предложений",
+    "currency": "Валюта",
+    "updated_at": "Обновлено",
 }
 
 FIELD_WIDTHS: dict[PdfField, int] = {
-    "sku": 24,
-    "name": 55,
-    "brand": 22,
-    "category": 24,
-    "supplier": 30,
-    "country": 14,
-    "purchase": 20,
-    "markup": 18,
-    "sale": 20,
-    "stock": 14,
+    "sku": 22,
+    "name": 45,
+    "brand": 18,
+    "category": 20,
+    "supplier": 24,
+    "country": 15,
+    "purchase": 18,
+    "price": 18,
+    "markup": 16,
+    "sale": 18,
+    "stock": 16,
+    "offers_count": 34,
+    "currency": 15,
+    "updated_at": 20,
 }
 
 DEFAULT_FIELDS: tuple[PdfField, ...] = ("sku", "name", "brand", "category", "country", "sale")
@@ -66,6 +78,9 @@ class PdfRow:
     stock: int | None
     sku: str
     category: str = ""
+    offers_count: int = 0
+    currency: str = "RUB"
+    updated_at: str = ""
 
 
 def _money(value: Decimal) -> str:
@@ -123,10 +138,14 @@ def _columns(fields: list[PdfField]) -> list[tuple[str, str, int]]:
 
 
 def _value(row: PdfRow, field: str) -> str:
+    if field == "price":
+        return _money(row.purchase)
     if field in ("purchase", "markup", "sale"):
         return _money(getattr(row, field))
     if field == "stock":
         return "" if row.stock is None else str(row.stock)
+    if field == "offers_count":
+        return str(row.offers_count)
     if field == "country":
         return row.country.strip().upper()
     return str(getattr(row, field, ""))
@@ -163,9 +182,17 @@ def _head(pdf: FPDF, columns: list[tuple[str, str, int]]) -> None:
     pdf.set_font("DejaVu", size=8)
     pdf.set_fill_color(244, 244, 245)
     pdf.set_text_color(0, 0, 0)
-    for _, label, width in columns:
-        pdf.cell(width, 7, label, border=1, fill=True, align="C")
-    pdf.ln()
+    wrapped = [_wrap(pdf, label, width) for _, label, width in columns]
+    height = max(7.0, max(len(lines) for lines in wrapped) * 3.8 + 2)
+    x = pdf.l_margin
+    y = pdf.get_y()
+    for (_, _, width), lines in zip(columns, wrapped, strict=True):
+        pdf.rect(x, y, width, height, style="DF")
+        for index, line in enumerate(lines):
+            text_x = x + max(1.5, (width - pdf.get_string_width(line)) / 2)
+            pdf.text(text_x, y + 3.6 + index * 3.8, line)
+        x += width
+    pdf.set_xy(pdf.l_margin, y + height)
 
 
 def _line(pdf: FPDF, row: PdfRow, index: int, columns: list[tuple[str, str, int]]) -> None:

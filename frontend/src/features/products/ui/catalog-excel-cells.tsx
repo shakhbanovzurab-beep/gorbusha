@@ -99,48 +99,4 @@ export function CountryCodeCell({
   );
 }
 
-/** A percentage cell: a number, committed on blur or Enter. */
-export function MarkupCell({
-  value,
-  label,
-  onCommit,
-}: {
-  value: number;
-  label: string;
-  onCommit: (value: number) => void;
-}) {
-  const [draft, setDraft] = useState(String(round2(value)));
 
-  const commit = () => {
-    const parsed = Number(draft.replace(",", "."));
-    if (!Number.isFinite(parsed) || parsed < 0) {
-      setDraft(String(round2(value)));
-      return;
-    }
-    if (round2(parsed) === round2(value)) return;
-    onCommit(parsed);
-  };
-
-  return (
-    <input
-      type="number"
-      inputMode="decimal"
-      min={0}
-      step="0.1"
-      value={draft}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
-        if (event.key === "Escape") {
-          setDraft(String(round2(value)));
-          event.currentTarget.blur();
-        }
-      }}
-      aria-label={label}
-      className={cn(CELL, "text-end tabular-nums")}
-    />
-  );
-}
-
-const round2 = (value: number) => Math.round(value * 100) / 100;

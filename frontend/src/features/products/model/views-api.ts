@@ -13,7 +13,7 @@ export interface SavedView {
   system: boolean;
 }
 
-const SORTS: CatalogSort[] = ["name", "price-asc", "price-desc", "margin-desc", "offers-desc", "updated-desc"];
+const SORTS: CatalogSort[] = ["name", "price-asc", "price-desc", "offers-desc", "updated-desc"];
 
 /** The toolbar's state in the shape both saved views and export jobs store on the server. */
 export function filtersForApi(filters: CatalogFilters, sort: CatalogSort): Record<string, unknown> {

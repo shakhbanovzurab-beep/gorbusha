@@ -31,6 +31,7 @@ from gorbusha.features.catalog.channels.http.catalog import build_catalog_router
 from gorbusha.features.catalog.channels.http.exports import build_exports_router
 from gorbusha.features.catalog.channels.http.market import build_market_router
 from gorbusha.features.catalog.channels.http.markup import build_markup_router
+from gorbusha.features.catalog.channels.http.pdf_export import build_catalog_pdf_router
 from gorbusha.features.catalog.channels.http.query import (
     build_query_router,
     build_store_query_router,
@@ -77,6 +78,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 SavedViews(services.transactions), services.transactions, services.ports
             ),
             build_exports_router(exports, services.transactions, services.ports),
+            build_catalog_pdf_router(services.transactions, services.ports),
             build_automation_router(automation, services.transactions, services.ports),
             build_catalog_router(
                 Vendors(services.transactions),

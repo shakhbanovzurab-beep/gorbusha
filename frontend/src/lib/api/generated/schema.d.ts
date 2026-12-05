@@ -1678,6 +1678,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/export/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Pdf
+         * @description Build the supplier catalogue with the bundled DejaVu font.
+         */
+        post: operations["export_pdf_v1_catalog_export_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/catalog/automation": {
         parameters: {
             query?: never;
@@ -8852,6 +8872,68 @@ export interface components {
             facets: components["schemas"]["CatalogFacetsOut"];
         };
         /**
+         * CatalogPdfExportIn
+         * @description The rows, fields and title of one supplier catalogue export.
+         */
+        CatalogPdfExportIn: {
+            /**
+             * Title
+             * @default Каталог товаров
+             */
+            title: string;
+            /** Fields */
+            fields: ("sku" | "name" | "brand" | "category" | "supplier" | "country" | "purchase" | "price" | "markup" | "sale" | "stock" | "offers_count" | "currency" | "updated_at")[];
+            /** Rows */
+            rows: components["schemas"]["CatalogPdfRowIn"][];
+        };
+        /**
+         * CatalogPdfRowIn
+         * @description One catalogue row as the supplier export dialog sees it.
+         */
+        CatalogPdfRowIn: {
+            /**
+             * Sku
+             * @default
+             */
+            sku: string;
+            /** Name */
+            name: string;
+            /**
+             * Brand
+             * @default
+             */
+            brand: string;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
+            /** Purchase */
+            purchase: number | string;
+            /**
+             * Offers Count
+             * @default 0
+             */
+            offers_count: number;
+            /** Stock */
+            stock?: number | null;
+            /**
+             * Currency
+             * @default RUB
+             */
+            currency: string;
+            /**
+             * Updated At
+             * @default
+             */
+            updated_at: string;
+        };
+        /**
          * CatalogProductEditIn
          * @description What the Excel-like catalogue may change in a product by hand.
          */
@@ -14394,7 +14476,7 @@ export interface components {
              */
             title: string;
             /** Fields */
-            fields?: ("sku" | "name" | "brand" | "category" | "supplier" | "country" | "purchase" | "markup" | "sale" | "stock")[];
+            fields?: ("sku" | "name" | "brand" | "category" | "supplier" | "country" | "purchase" | "price" | "markup" | "sale" | "stock" | "offers_count" | "currency" | "updated_at")[];
             /** Rows */
             rows: components["schemas"]["PdfRowIn"][];
         };
@@ -22533,6 +22615,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_pdf_v1_catalog_export_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogPdfExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

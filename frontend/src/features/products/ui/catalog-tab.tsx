@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
 import { updateCatalogProduct } from "../model/catalog-api";
-import { clearProductOverride, setBulkOverrides, setProductOverride } from "../model/markup-api";
 import { CatalogBulkBar } from "./catalog-bulk-bar";
 import { CatalogEmpty } from "./catalog-empty";
 import { CatalogOverlays } from "./catalog-overlays";
@@ -24,17 +23,15 @@ interface CatalogTabProps {
   focusListId: string | null;
   onImport: () => void;
   onUpload: () => void;
-  onRefresh: () => Promise<void>;
   onRowUpdated: (row: CatalogRow, previousKey?: string) => void;
 }
 
-/** The catalogue: filters, saved views, a table with offers, import, bulk markup and export. */
+/** The catalogue: filters, saved views, a table with offers, import and export. */
 export function CatalogTab({
   rows,
   focusListId,
   onImport,
   onUpload,
-  onRefresh,
   onRowUpdated,
 }: CatalogTabProps) {
   const catalog = useCatalogFilters(rows, focusListId);
@@ -45,12 +42,9 @@ export function CatalogTab({
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportSelected, setExportSelected] = useState(false);
-  const [applyOpen, setApplyOpen] = useState(false);
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const selectedRows = rows.filter((row) => selected.has(row.product.key));
   const sheetRow = sheetKey ? (rows.find((row) => row.product.key === sheetKey) ?? null) : null;
-  const sheetOverride =
-    sheetRow?.markup.source === "product" ? { kind: sheetRow.markup.kind, value: sheetRow.markup.value } : null;
   const preferOffer = (key: string, priceListId: string | null, country: string) => {
     const current = rows.find((row) => row.product.key === key);
     const countryPreferences = { ...current?.product.countryPreferences };
@@ -92,12 +86,7 @@ export function CatalogTab({
       />
 
       {selected.size > 0 && mode === "table" ? (
-        <CatalogBulkBar
-          count={selected.size}
-          onMarkup={() => setApplyOpen(true)}
-          onExport={() => openExport(true)}
-          onClear={clear}
-        />
+        <CatalogBulkBar count={selected.size} onExport={() => openExport(true)} onClear={clear} />
       ) : null}
 
       <CatalogTabBody
@@ -133,26 +122,7 @@ export function CatalogTab({
 
       <CatalogOverlays
         sheetRow={sheetRow}
-        override={sheetOverride}
         onCloseSheet={() => setSheetKey(null)}
-        onOverride={(markup) => {
-          if (!sheetKey) return;
-          void setProductOverride(sheetKey, markup.kind, markup.value)
-            .then((row) => {
-              onRowUpdated(row, sheetKey);
-              toast.success("Индивидуальная наценка сохранена");
-            })
-            .catch(() => toast.error("Не удалось сохранить наценку"));
-        }}
-        onClearOverride={() => {
-          if (!sheetKey) return;
-          void clearProductOverride(sheetKey)
-            .then((row) => {
-              onRowUpdated(row, sheetKey);
-              toast.success("Индивидуальная наценка снята");
-            })
-            .catch(() => toast.error("Не удалось снять наценку"));
-        }}
         onPrefer={(priceListId, country) => {
           if (sheetKey) preferOffer(sheetKey, priceListId, country);
         }}
@@ -164,19 +134,6 @@ export function CatalogTab({
         selectedRows={selectedRows}
         filters={catalog.filters}
         sort={catalog.sort}
-        applyOpen={applyOpen}
-        onApplyOpenChange={setApplyOpen}
-        selectedCount={selected.size}
-        onApply={(markup) => {
-          const keys = [...selected];
-          void setBulkOverrides(keys, markup.kind, markup.value)
-            .then(() => {
-              toast.success(`Наценка применена: ${keys.length}`);
-              clear();
-              return onRefresh();
-            })
-            .catch(() => toast.error("Не удалось применить наценку"));
-        }}
         saveViewOpen={saveViewOpen}
         onSaveViewOpenChange={setSaveViewOpen}
         onSaveView={(name) => {

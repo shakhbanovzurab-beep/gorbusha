@@ -10,7 +10,9 @@ import { ProductSheet } from "./product-sheet";
 export function CatalogOverlays({
   selectedRow,
   markup,
+  allRows,
   rows,
+  selectedRows,
   overlapsOpen,
   exportOpen,
   onCloseProduct,
@@ -20,7 +22,9 @@ export function CatalogOverlays({
 }: {
   selectedRow: StoreProductRow | null;
   markup: StoreMarkup;
+  allRows: StoreProductRow[];
   rows: StoreProductRow[];
+  selectedRows: StoreProductRow[];
   overlapsOpen: boolean;
   exportOpen: boolean;
   onCloseProduct: () => void;
@@ -37,7 +41,14 @@ export function CatalogOverlays({
         rows={rows}
         onOpen={onOpenProduct}
       />
-      <StoreExportDialog open={exportOpen} onOpenChange={onExportOpenChange} rows={rows} markup={markup} />
+      <StoreExportDialog
+        open={exportOpen}
+        onOpenChange={onExportOpenChange}
+        all={allRows}
+        filtered={rows}
+        selectedRows={selectedRows}
+        markup={markup}
+      />
     </>
   );
 }
