@@ -118,12 +118,19 @@ async def _dadata_client(settings: IdentitySettings) -> AsyncIterator[DadataClie
         )
 
 
+def _runtime(services: CoreServices) -> tuple[IdentitySettings, Directory, PasswordHasher]:
+    settings = services.settings.features.get(IdentitySettings)
+    return (
+        settings,
+        Directory(services.transactions, services.cache),
+        PasswordHasher(settings.identity_password_hash_rounds),
+    )
+
+
 @asynccontextmanager
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Open the password pool and the captcha; build the routes, the sweeps and the ports."""
-    settings = services.settings.features.get(IdentitySettings)
-    directory = Directory(services.transactions, services.cache)
-    hasher = PasswordHasher(settings.identity_password_hash_rounds)
+    settings, directory, hasher = _runtime(services)
     keys = settings.token_keys()
     codec = TokenCodec(keys)
     directory_key = settings.identity_directory_hmac_key.get_secret_value().encode()

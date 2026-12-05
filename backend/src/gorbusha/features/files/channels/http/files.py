@@ -10,6 +10,7 @@ envelope: `file_not_found`, `folder_not_found`, `upload_count`, `upload_not_clai
 `workspace_suspended`.
 """
 
+from collections.abc import Callable
 from datetime import datetime
 from http import HTTPStatus
 from typing import Annotated
@@ -175,7 +176,12 @@ def build_files_router(
     manager, downloads, transfers = services
     router = APIRouter(prefix="/v1/files", tags=["files"])
     signed_in = bearer_principal(ports)
+    _file_routes(router, manager, signed_in)
+    _file_transfer_routes(router, manager, downloads, transfers, signed_in)
+    return router
 
+
+def _file_routes(router: APIRouter, manager: FileManager, signed_in: Callable[..., object]) -> None:
     @router.get("")
     async def list_files(
         principal: Annotated[Principal, Depends(signed_in)],
@@ -216,6 +222,14 @@ def build_files_router(
         await manager.delete(principal, file_id)
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
+
+def _file_transfer_routes(
+    router: APIRouter,
+    manager: FileManager,
+    downloads: Downloads,
+    transfers: FileTransfers,
+    signed_in: Callable[..., object],
+) -> None:
     @router.post("/{file_id}/copy", status_code=HTTPStatus.CREATED)
     async def copy_file(
         principal: Annotated[Principal, Depends(signed_in)],
@@ -247,8 +261,6 @@ def build_files_router(
         """Hand a file shared in a workspace over to it; it leaves My files and other workspaces."""
         await transfers.transfer(principal, file_id, body.workspace_id)
         return Response(status_code=HTTPStatus.NO_CONTENT)
-
-    return router
 
 
 def build_folders_router(folders: Folders, ports: PortDirectory) -> APIRouter:

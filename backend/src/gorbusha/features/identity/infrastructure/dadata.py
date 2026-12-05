@@ -81,30 +81,47 @@ class DadataClient:
 
 
 def _facts(data: dict[str, Any]) -> CompanyFacts:
-    name = data.get("name") or {}
-    address = data.get("address") or {}
-    address_data = address.get("data") or {}
-    management = data.get("management") or {}
+    name = _mapping(data, "name")
+    address = _mapping(data, "address")
+    address_data = _mapping(address, "data")
     individual = str(data.get("type") or "") == "INDIVIDUAL"
     return CompanyFacts(
-        name=clip(str(name.get("short_with_opf") or name.get("short") or ""), MAX_NAME),
-        legal_name=clip(str(name.get("full_with_opf") or name.get("full") or ""), MAX_LEGAL_NAME),
-        inn=str(data.get("inn") or ""),
-        kpp=str(data.get("kpp") or ""),
+        name=clip(_first(name, "short_with_opf", "short"), MAX_NAME),
+        legal_name=clip(_first(name, "full_with_opf", "full"), MAX_LEGAL_NAME),
+        inn=_text(data, "inn"),
+        kpp=_text(data, "kpp"),
         # У ИП вместо ОГРН — ОГРНИП, и КПП нет.
-        ogrn=str(data.get("ogrn") or data.get("ogrnip") or ""),
-        address=clip(str(address.get("value") or ""), MAX_ADDRESS),
-        city=clip(str(address_data.get("city") or ""), MAX_CITY),
+        ogrn=_first(data, "ogrn", "ogrnip"),
+        address=clip(_text(address, "value"), MAX_ADDRESS),
+        city=clip(_text(address_data, "city"), MAX_CITY),
         phone="",
         email="",
-        contact_name=(
-            _person_name(data)
-            if individual
-            else clip(str(management.get("name") or ""), MAX_CONTACT)
-        ),
-        status=str((data.get("state") or {}).get("status") or ""),
+        contact_name=_contact(data, individual=individual),
+        status=_text(_mapping(data, "state"), "status"),
         legal=not individual,
     )
+
+
+def _mapping(data: dict[str, Any], key: str) -> dict[str, Any]:
+    value = data.get(key)
+    return value if isinstance(value, dict) else {}
+
+
+def _text(data: dict[str, Any], key: str) -> str:
+    return str(data.get(key) or "")
+
+
+def _first(data: dict[str, Any], *keys: str) -> str:
+    for key in keys:
+        if value := data.get(key):
+            return str(value)
+    return ""
+
+
+def _contact(data: dict[str, Any], *, individual: bool) -> str:
+    if individual:
+        return _person_name(data)
+    return clip(_text(_mapping(data, "management"), "name"), MAX_CONTACT)
 
 
 def _person_name(data: dict[str, Any]) -> str:

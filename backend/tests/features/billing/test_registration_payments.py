@@ -147,15 +147,16 @@ class FakeAccounts:
 
     activated: list[tuple[Home, UUID, UUID, UUID]] = field(default_factory=list)
 
-    async def create(
+    async def create(  # noqa: PLR0913, PLR0917 — the port's signature
         self,
         session: AsyncSession,
         user_id: UUID,
         account_id: UUID,
         kind: AccountKind,
         company: CompanyDetails,
+        status: str = "pending",
     ) -> CreatedAccount:
-        del session, user_id, account_id, kind, company
+        del session, user_id, account_id, kind, company, status
         raise AssertionError("the payment never creates an account")
 
     async def provision(

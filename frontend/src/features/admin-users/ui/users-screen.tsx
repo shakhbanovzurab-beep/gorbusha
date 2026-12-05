@@ -1,7 +1,11 @@
 "use client";
 
+import { useState } from "react";
+
 import { cn } from "cn";
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -9,6 +13,7 @@ import { Link, useRouter } from "@/lib/navigation";
 
 import { ACCOUNT_KIND_FILTERS, type AccountKindFilter } from "../domain/kind";
 import { userSearchOf } from "../domain/search";
+import { CreateSupplierDialog } from "./create-supplier-dialog";
 import { UsersResults } from "./users-results";
 
 /**
@@ -18,6 +23,7 @@ import { UsersResults } from "./users-results";
 export function UsersScreen({ query, kind }: { query: string; kind: AccountKindFilter }) {
   const router = useRouter();
   const search = userSearchOf(query);
+  const [creating, setCreating] = useState(false);
 
   const hrefFor = (next: AccountKindFilter) => {
     const params = new URLSearchParams();
@@ -63,6 +69,10 @@ export function UsersScreen({ query, kind }: { query: string; kind: AccountKindF
               </Link>
             ))}
           </nav>
+          <Button type="button" size="sm" onClick={() => setCreating(true)}>
+            <Plus />
+            Добавить поставщика
+          </Button>
         </div>
 
         <search className="max-w-xl">
@@ -88,6 +98,7 @@ export function UsersScreen({ query, kind }: { query: string; kind: AccountKindF
         </search>
         <UsersResults search={search} typed={query.trim().length > 0} kind={kind} />
       </CardContent>
+      <CreateSupplierDialog open={creating} onOpenChange={setCreating} />
     </Card>
   );
 }

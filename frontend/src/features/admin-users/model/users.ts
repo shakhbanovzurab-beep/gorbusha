@@ -1,7 +1,14 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { actOnAccount, listUsers, readUser, searchUsers } from "../api/users-api";
+import {
+  actOnAccount,
+  createSupplier,
+  listUsers,
+  readUser,
+  searchUsers,
+  type SupplierDraft,
+} from "../api/users-api";
 import type { AccountAction, AdminUser, AdminUserCard } from "../domain/contract";
 import type { UserSearch } from "../domain/search";
 
@@ -28,6 +35,23 @@ export function useUserSearch(search: UserSearch | null, directory: boolean) {
 /** Карточка аккаунта. Права и состояние читаются при каждом открытии: блокировка видна сразу. */
 export function useUserCard(id: string) {
   return useQuery({ queryKey: cardKey(id), queryFn: () => readUser(id), refetchOnWindowFocus: true });
+}
+
+/** The operator creates a supplier login; the directory is re-read after it. */
+export function useCreateSupplier() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (draft: SupplierDraft) => createSupplier(draft),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: USERS_KEY });
+      toast.success("Поставщик создан", {
+        description: "Передайте владельцу email и пароль: вход уже подтверждён.",
+      });
+    },
+    onError: (error: unknown) => {
+      toast.error("Не удалось создать поставщика", { description: String(error) });
+    },
+  });
 }
 
 const DONE: Record<AccountAction, { title: string; description: string }> = {

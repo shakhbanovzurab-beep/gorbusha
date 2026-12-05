@@ -148,13 +148,14 @@ REGISTRATION_ACCOUNTS: PortKey[RegistrationAccounts] = PortKey("workspaces.regis
 class RegistrationAccounts(Protocol):
     """Creates the pending account of a confirmed registration and activates it after payment."""
 
-    async def create(
+    async def create(  # noqa: PLR0913, PLR0917 — the registration and the operator share it
         self,
         session: AsyncSession,
         user_id: UUID,
         account_id: UUID,
         kind: AccountKind,
         company: CompanyDetails,
+        status: str = "pending",
     ) -> CreatedAccount:
         """Write the account, its owner membership and its kind profile in the caller's session."""
         ...

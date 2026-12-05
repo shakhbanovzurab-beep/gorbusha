@@ -255,3 +255,21 @@ async def test_the_supplier_head_sets_the_minimum_order(homes: DatabaseAccess) -
         TenancyScope(Home.RU, owner, org), read_only=True
     ) as session:
         assert (await session.get(SupplierProfile, org)).min_order == 50_000  # type: ignore[union-attr]
+
+
+async def test_tool_modules_are_shared_by_the_account(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    owner, buyer = uuid.uuid4(), uuid.uuid4()
+    await seed(homes, owner, buyer)
+    team = services(homes)
+
+    initial = await team.tool_modules(principal(owner), "supplier")
+    saved = await team.set_tool_modules(principal(owner), "supplier", {"mail": False})
+    read = await team.tool_modules(principal(buyer), "supplier")
+
+    assert all(initial.values())
+    assert saved["mail"] is False
+    assert saved["calendar"] is True
+    assert read["mail"] is False

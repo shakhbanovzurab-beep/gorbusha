@@ -31,14 +31,17 @@ const STORAGE_PREFIX = "gorbusha.modules.v1";
 /** A panel's own choice: the supplier cabinet and the shop keep separate toggles. */
 export const modulesStorageKey = (panel: ModulePanel): string => `${STORAGE_PREFIX}.${panel}`;
 
+export function normalizeModules(value: unknown): ModuleToggles {
+  if (typeof value !== "object" || value === null) return ALL_MODULES_ENABLED;
+  return Object.fromEntries(
+    MODULES.map((key) => [key, (value as Record<string, unknown>)[key] !== false]),
+  ) as ModuleToggles;
+}
+
 export function parseModules(raw: string | null): ModuleToggles {
   if (raw === null) return ALL_MODULES_ENABLED;
   try {
-    const value: unknown = JSON.parse(raw);
-    if (typeof value !== "object" || value === null) return ALL_MODULES_ENABLED;
-    return Object.fromEntries(
-      MODULES.map((key) => [key, (value as Record<string, unknown>)[key] !== false]),
-    ) as ModuleToggles;
+    return normalizeModules(JSON.parse(raw));
   } catch {
     return ALL_MODULES_ENABLED;
   }

@@ -101,7 +101,7 @@ def country_flag(code: str) -> str:
     return "".join(chr(0x1F1E6 + ord(letter) - ord("A")) for letter in value)
 
 
-def product_card(  # noqa: C901 — one branch per optional line of the card
+def product_card(
     product: ShopProduct,
     *,
     favorite: bool = False,
@@ -109,6 +109,18 @@ def product_card(  # noqa: C901 — one branch per optional line of the card
     selected_country: str | None = None,
     back: str = "catalog",
 ) -> tuple[str, BotKeyboard]:
+    lines = _card_lines(product, selected_country)
+    rows = _card_rows(
+        product,
+        favorite=favorite,
+        added=added,
+        selected_country=selected_country,
+        back=back,
+    )
+    return "\n".join(lines), tuple(tuple(row) for row in rows)
+
+
+def _card_lines(product: ShopProduct, selected_country: str | None) -> list[str]:
     lines = [f"<b>{escape(product.name)}</b>"]
     if product.brand:
         lines.append(escape(product.brand))
@@ -129,6 +141,17 @@ def product_card(  # noqa: C901 — one branch per optional line of the card
         lines.append(f"Артикул: <code>{escape(product.sku)}</code>")
     lines.append(f"Цена: <b>{money(product.price)} ₽</b>")
     lines.append("В наличии" if product.stock > 0 else "Нет в наличии")
+    return lines
+
+
+def _card_rows(
+    product: ShopProduct,
+    *,
+    favorite: bool,
+    added: bool,
+    selected_country: str | None,
+    back: str,
+) -> list[list[BotButton]]:
     rows: list[list[BotButton]] = []
     if len(product.countries) > 1:
         rows.append(
@@ -155,7 +178,7 @@ def product_card(  # noqa: C901 — one branch per optional line of the card
     else:
         rows.append([BotButton("В избранное", data=f"fav:+:{product.ref}")])
     rows.append([BotButton("← Назад", data=back)])
-    return "\n".join(lines), tuple(tuple(row) for row in rows)
+    return rows
 
 
 def favorites(products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:

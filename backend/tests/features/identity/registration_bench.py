@@ -142,15 +142,16 @@ class RegistrationBench:
 class NoopRegistrationAccounts:
     """A registration without workspaces tables; identity's tests only need the port."""
 
-    async def create(
+    async def create(  # noqa: PLR0913, PLR0917 — the port's signature
         self,
         session: object,
         user_id: UUID,
         account_id: UUID,
         kind: AccountKind,
         company: CompanyDetails,
+        status: str = "pending",
     ) -> CreatedAccount:
-        del session, user_id, kind, company
+        del session, user_id, kind, company, status
         return CreatedAccount(account_id, "company")
 
     async def provision(
@@ -301,7 +302,7 @@ async def registration_bench(
             transactions,
             (services.directory, DIRECTORY_KEY),
             (markers, outbox),
-            (admin, limiter, ports),
+            (admin, limiter, ports, hasher),
         ),
         build_deletion_router(
             Deletions(transactions, markers, outbox, mail.port), ports, limiter, COOKIES

@@ -4,9 +4,11 @@ from gorbusha.core.features import CoreServices, FeatureParts
 from gorbusha.features.identity.application.account_counts import AccountCountsReader
 from gorbusha.features.identity.application.account_states import AccountStates
 from gorbusha.features.identity.application.admin_access import AdminAccess, AdminCredentials
+from gorbusha.features.identity.application.admin_suppliers import AdminSuppliers
 from gorbusha.features.identity.application.admin_users import AdminUsers
 from gorbusha.features.identity.application.operator_journal import OperatorJournal
 from gorbusha.features.identity.channels.http.admin_session import build_admin_session_router
+from gorbusha.features.identity.channels.http.admin_suppliers import build_admin_suppliers_router
 from gorbusha.features.identity.channels.http.admin_users import build_admin_users_router
 from gorbusha.features.identity.channels.http.cookies import CookiePolicy
 from gorbusha.features.identity.contracts import ADMIN_GATE, OPERATOR_AUDIT
@@ -43,6 +45,14 @@ def admin_parts(
     lookup = directory[0]
     users = AdminUsers(services.transactions, directory, services.ai_spend.reports, services.ports)
     states = AccountStates(services.transactions, lookup, markers, services.outbox)
+    suppliers = AdminSuppliers(
+        services.transactions,
+        lookup,
+        hasher,
+        directory[1],
+        services.outbox,
+        services.ports,
+    )
     return FeatureParts(
         http_routers=(
             build_admin_session_router(
@@ -52,6 +62,7 @@ def admin_parts(
                 services.settings.calendar.business_time_zone,
             ),
             build_admin_users_router(users, states, services.ports),
+            build_admin_suppliers_router(suppliers, services.ports),
         ),
         provides=(
             ADMIN_GATE.bind(admin),

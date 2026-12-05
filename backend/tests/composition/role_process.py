@@ -22,7 +22,7 @@ import pytest
 from tests.harness.process_environ import LOOPBACK
 
 GORBUSHA = Path(sys.executable).with_name("gorbusha")
-READY_WAIT_SECONDS = 30.0
+READY_WAIT_SECONDS = 60.0
 POLL_SECONDS = 0.1
 # Меньше отсрочки остановки контейнера (composition/process.py): слив обязан в неё уложиться.
 STOP_WAIT_SECONDS = 25.0

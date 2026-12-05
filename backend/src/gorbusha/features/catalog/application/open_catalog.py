@@ -71,50 +71,7 @@ class OpenCatalogService:
         filters: OpenProductFilter,
     ) -> OpenProductPage:
         size = max(1, min(filters.limit, MAX_LIMIT))
-        supplier_conditions: list[Any] = []
-        if kind == "supplier":
-            supplier_conditions.append(MARKET.c.supplier_id == org_id)
-        elif filters.supplier_id is not None:
-            supplier_conditions.append(MARKET.c.supplier_id == filters.supplier_id)
-        ranked = (
-            select(
-                MARKET.c.listing_id,
-                MARKET.c.catalog_product_id,
-                MARKET.c.product_key,
-                MARKET.c.name,
-                MARKET.c.brand,
-                MARKET.c.sale_price,
-                MARKET.c.currency,
-                MARKET.c.stock,
-                MARKET.c.sku,
-                MARKET.c.supplier_id,
-                MARKET.c.supplier_name,
-                MARKET.c.updated_at,
-                MARKET.c.category,
-                (
-                    sa.select(ProductOffer.place_code)
-                    .where(
-                        ProductOffer.org_id == MARKET.c.supplier_id,
-                        ProductOffer.product_id == MARKET.c.catalog_product_id,
-                        ProductOffer.place_kind == "country",
-                        ProductOffer.place_code.is_not(None),
-                    )
-                    .order_by(ProductOffer.price, ProductOffer.id)
-                    .limit(1)
-                    .correlate(MARKET)
-                    .scalar_subquery()
-                    .label("country")
-                ),
-                func.row_number()
-                .over(
-                    partition_by=MARKET.c.product_key,
-                    order_by=(MARKET.c.sale_price, MARKET.c.listing_id),
-                )
-                .label("rank"),
-            )
-            .where(*supplier_conditions)
-            .subquery("ranked")
-        )
+        ranked = _ranked(kind, org_id, filters)
         conditions = _conditions(ranked, filters)
         async with self._transactions.begin(
             TenancyScope(home, org_id=org_id), read_only=True
@@ -489,6 +446,54 @@ class OpenCatalogService:
                     ),
                 )
             return OpenStock(sku, listing.stock, listing.updated_at)
+
+
+def _ranked(kind: str, org_id: UUID, filters: OpenProductFilter) -> Subquery:
+    """The market rows with one best offer per product, before the filters."""
+    supplier_conditions: list[Any] = []
+    if kind == "supplier":
+        supplier_conditions.append(MARKET.c.supplier_id == org_id)
+    elif filters.supplier_id is not None:
+        supplier_conditions.append(MARKET.c.supplier_id == filters.supplier_id)
+    return (
+        select(
+            MARKET.c.listing_id,
+            MARKET.c.catalog_product_id,
+            MARKET.c.product_key,
+            MARKET.c.name,
+            MARKET.c.brand,
+            MARKET.c.sale_price,
+            MARKET.c.currency,
+            MARKET.c.stock,
+            MARKET.c.sku,
+            MARKET.c.supplier_id,
+            MARKET.c.supplier_name,
+            MARKET.c.updated_at,
+            MARKET.c.category,
+            (
+                sa.select(ProductOffer.place_code)
+                .where(
+                    ProductOffer.org_id == MARKET.c.supplier_id,
+                    ProductOffer.product_id == MARKET.c.catalog_product_id,
+                    ProductOffer.place_kind == "country",
+                    ProductOffer.place_code.is_not(None),
+                )
+                .order_by(ProductOffer.price, ProductOffer.id)
+                .limit(1)
+                .correlate(MARKET)
+                .scalar_subquery()
+                .label("country")
+            ),
+            func.row_number()
+            .over(
+                partition_by=MARKET.c.product_key,
+                order_by=(MARKET.c.sale_price, MARKET.c.listing_id),
+            )
+            .label("rank"),
+        )
+        .where(*supplier_conditions)
+        .subquery("ranked")
+    )
 
 
 def _conditions(ranked: Subquery, filters: OpenProductFilter) -> list[Any]:

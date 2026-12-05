@@ -19,19 +19,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { countryName } from "@/features/prices/domain/places";
 import {
+  downloadBlob,
   downloadBytes,
   downloadFile,
-  type ExportTable,
-  printTable,
   safeFilename,
   toCsv,
   toMarkdown,
 } from "@/features/prices/domain/export";
 import { toXlsx } from "@/features/prices/domain/xlsx";
-import { CATEGORY_LABELS, money } from "@/features/products/ui/format";
-import { integer } from "@/features/store-portal/domain/format";
 
 import { priceWithMarkup, type StoreMarkup } from "../domain/markup";
+import { buildStoreExportTable, type StoreExportField } from "../model/export-table";
+import { exportStorePdf } from "../model/pdf-api";
 import type { StoreProductRow } from "../model/products";
 
 type Format = "xlsx" | "csv" | "md" | "pdf";
@@ -43,7 +42,7 @@ const FORMATS: { key: Format; label: string; icon: typeof FileText }[] = [
   { key: "pdf", label: "PDF", icon: Printer },
 ];
 
-const FIELDS = [
+const FIELDS: { key: StoreExportField; label: string }[] = [
   { key: "name", label: "Товар" },
   { key: "brand", label: "Бренд" },
   { key: "category", label: "Категория" },
@@ -54,7 +53,7 @@ const FIELDS = [
   { key: "sale", label: "Цена с наценкой" },
   { key: "stock", label: "Остаток" },
   { key: "sku", label: "Артикул" },
-] as const;
+];
 
 /** Exports the visible market rows with the store's markup already applied to the sale price. */
 export function StoreExportDialog({
@@ -81,37 +80,14 @@ function ExportForm({ rows, markup, onClose }: { rows: StoreProductRow[]; markup
   const [format, setFormat] = useState<Format>("xlsx");
   const [filename, setFilename] = useState("Каталог с наценкой");
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(FIELDS.map((field) => field.key)));
+  const [busy, setBusy] = useState(false);
 
   const selected = FIELDS.filter((field) => chosen.has(field.key));
-  const table: ExportTable = {
-    headers: selected.map((field) => field.label),
-    rows: rows.map((row) =>
-      selected.map((field) => {
-        switch (field.key) {
-          case "name":
-            return row.product.name;
-          case "brand":
-            return row.product.brand;
-          case "category":
-            return CATEGORY_LABELS[row.product.category];
-          case "supplier":
-            return row.best.supplierName;
-          case "country":
-            return row.best.country ? countryName(row.best.country) : "";
-          case "purchase":
-            return money(row.price);
-          case "markup":
-            return money(priceWithMarkup(row.price, markup) - row.price);
-          case "sale":
-            return money(priceWithMarkup(row.price, markup));
-          case "stock":
-            return row.stock === null ? "—" : integer(row.stock);
-          default:
-            return row.best.sku ?? "";
-        }
-      }),
-    ),
-  };
+  const table = buildStoreExportTable(
+    rows,
+    markup,
+    selected.map((field) => field.key),
+  );
 
   const exportNow = () => {
     const name = safeFilename(filename);
@@ -123,8 +99,32 @@ function ExportForm({ rows, markup, onClose }: { rows: StoreProductRow[]; markup
       );
     else if (format === "csv") downloadFile(`${name}.csv`, toCsv(table), "text/csv;charset=utf-8");
     else if (format === "md") downloadFile(`${name}.md`, toMarkdown(table), "text/markdown;charset=utf-8");
-    else printTable(table, name);
-    toast.success(format === "pdf" ? "Открылась печать — сохраните как PDF" : "Файл сформирован");
+    else {
+      setBusy(true);
+      void exportStorePdf({
+        title: name,
+        rows: rows.slice(0, 1000).map((row) => ({
+          name: row.product.name,
+          brand: row.product.brand,
+          supplier: row.best.supplierName,
+          country: row.best.country ? countryName(row.best.country) : "",
+          purchase: row.price,
+          markup: priceWithMarkup(row.price, markup) - row.price,
+          sale: priceWithMarkup(row.price, markup),
+          stock: row.stock,
+          sku: row.best.sku ?? "",
+        })),
+      })
+        .then((blob) => {
+          downloadBlob(`${name}.pdf`, blob);
+          toast.success("PDF сформирован на сервере");
+          onClose();
+        })
+        .catch(() => toast.error("Не удалось сформировать PDF"))
+        .finally(() => setBusy(false));
+      return;
+    }
+    toast.success("Файл сформирован");
     onClose();
   };
 
@@ -191,8 +191,8 @@ function ExportForm({ rows, markup, onClose }: { rows: StoreProductRow[]; markup
         <Button type="button" variant="outline" onClick={onClose}>
           Отмена
         </Button>
-        <Button type="button" onClick={exportNow} disabled={selected.length === 0 || rows.length === 0}>
-          Экспортировать
+        <Button type="button" onClick={exportNow} disabled={selected.length === 0 || rows.length === 0 || busy}>
+          {busy ? "Собираем…" : "Экспортировать"}
         </Button>
       </DialogFooter>
     </>

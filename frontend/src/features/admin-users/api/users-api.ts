@@ -26,6 +26,20 @@ export async function readUser(id: string): Promise<AdminUserCard> {
   return card as AdminUserCard;
 }
 
+export interface SupplierDraft {
+  email: string;
+  password: string;
+  full_name: string;
+  company_name: string;
+  home: "ru" | "eu";
+}
+
+/** The operator opens a supplier login and its account; no email code is involved. */
+export async function createSupplier(draft: SupplierDraft): Promise<{ account_id: string; slug: string }> {
+  const answer = await dataOf(apiClient.POST("/v1/admin/suppliers", { body: draft }));
+  return answer as { account_id: string; slug: string };
+}
+
 /** Block or unblock the person's account; the answer is 204 and one audit record. */
 export async function actOnAccount(
   accountId: string,

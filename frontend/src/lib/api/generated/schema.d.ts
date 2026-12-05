@@ -788,6 +788,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Supplier
+         * @description Create a supplier account without an email code; the operator hands over the password.
+         */
+        post: operations["create_supplier_v1_admin_suppliers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/users/{user_id}/transfers": {
         parameters: {
             query?: never;
@@ -901,6 +921,30 @@ export interface paths {
          */
         get: operations["account_team_v1_account_team_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Tool Modules
+         * @description The work tools switched off for the account, on every device.
+         */
+        get: operations["read_tool_modules_v1_account_tools_get"];
+        /**
+         * Change Tool Modules
+         * @description Store the account's tool switches for every device and member.
+         */
+        put: operations["change_tool_modules_v1_account_tools_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2260,6 +2304,26 @@ export interface paths {
          */
         put: operations["change_markup_v1_store_markup_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/store/export/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Pdf
+         * @description Build the catalogue with the bundled DejaVu font and return the file.
+         */
+        post: operations["export_pdf_v1_store_export_pdf_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14320,6 +14384,55 @@ export interface components {
             currency: string;
         };
         /**
+         * PdfExportIn
+         * @description The rows and the title of one catalogue export.
+         */
+        PdfExportIn: {
+            /**
+             * Title
+             * @default Каталог с наценкой
+             */
+            title: string;
+            /** Rows */
+            rows: components["schemas"]["PdfRowIn"][];
+        };
+        /**
+         * PdfRowIn
+         * @description One visible market row as the store export dialog sees it.
+         */
+        PdfRowIn: {
+            /** Name */
+            name: string;
+            /**
+             * Brand
+             * @default
+             */
+            brand: string;
+            /**
+             * Supplier
+             * @default
+             */
+            supplier: string;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
+            /** Purchase */
+            purchase: number | string;
+            /** Markup */
+            markup: number | string;
+            /** Sale */
+            sale: number | string;
+            /** Stock */
+            stock?: number | null;
+            /**
+             * Sku
+             * @default
+             */
+            sku: string;
+        };
+        /**
          * PendingView
          * @description The pending account a returning person finishes paying for.
          */
@@ -17355,6 +17468,39 @@ export interface components {
             fresh_at: string | null;
         };
         /**
+         * SupplierCreateIn
+         * @description The login the operator gives the supplier and the company it opens.
+         */
+        SupplierCreateIn: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+            /** Full Name */
+            full_name: string;
+            /** Company Name */
+            company_name: string;
+            /**
+             * Home
+             * @default ru
+             * @enum {string}
+             */
+            home: "ru" | "eu";
+        };
+        /**
+         * SupplierCreatedOut
+         * @description The account the operator just opened.
+         */
+        SupplierCreatedOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Slug */
+            slug: string;
+        };
+        /**
          * SupplierDashboardOut
          * @description The supplier dashboard's contract.
          */
@@ -18426,6 +18572,26 @@ export interface components {
             token_type: string;
             /** Csrf Token */
             csrf_token?: string | null;
+        };
+        /**
+         * ToolModulesPatch
+         * @description The full set of switches to store.
+         */
+        ToolModulesPatch: {
+            /** Modules */
+            modules: {
+                [key: string]: boolean;
+            };
+        };
+        /**
+         * ToolModulesView
+         * @description The account's work-tool switches; a missing tool is on.
+         */
+        ToolModulesView: {
+            /** Modules */
+            modules: {
+                [key: string]: boolean;
+            };
         };
         /**
          * TopUpAnswer
@@ -20511,6 +20677,41 @@ export interface operations {
             };
         };
     };
+    create_supplier_v1_admin_suppliers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                shosai_admin?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierCreatedOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     request_transfer_v1_admin_users__user_id__transfers_post: {
         parameters: {
             query?: never;
@@ -20696,6 +20897,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_tool_modules_v1_account_tools_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolModulesView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_tool_modules_v1_account_tools_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolModulesPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolModulesView"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
@@ -23738,6 +24007,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreMarkupOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_pdf_v1_store_export_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PdfExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

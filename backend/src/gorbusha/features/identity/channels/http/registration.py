@@ -25,6 +25,7 @@ from gorbusha.features.identity.application.registration import (
 )
 from gorbusha.features.identity.application.verification import Verification
 from gorbusha.features.identity.channels.http.cookies import CookiePolicy, set_session_cookies
+from gorbusha.features.identity.domain.company import CompanyFacts
 from gorbusha.features.identity.domain.registration import RegistrationConsents
 from gorbusha.features.identity.domain.sessions import new_csrf_token
 
@@ -139,18 +140,7 @@ def build_registration_router(
         inn: Annotated[str, Query(pattern=r"^(?:[0-9]{10}|[0-9]{12})$")],
     ) -> CompanyLookupAnswer:
         """Resolve the company behind an INN for the form's autofill."""
-        found = await registration.company(inn)
-        return CompanyLookupAnswer(
-            name=found.name,
-            legal_name=found.legal_name,
-            inn=found.inn,
-            kpp=found.kpp,
-            ogrn=found.ogrn,
-            address=found.address,
-            city=found.city,
-            contact_name=found.contact_name,
-            status=found.status,
-        )
+        return _company_answer(await registration.company(inn))
 
     @router.post(
         "",
@@ -161,24 +151,7 @@ def build_registration_router(
         body: RegistrationRequest, client: Annotated[ClientFacts, Depends(client_facts)]
     ) -> RegistrationStartedResponse:
         """Mail a 6-digit code to the address; the answer is the same for a taken address."""
-        form = RegistrationForm(
-            email=body.email,
-            password=body.password,
-            full_name=body.full_name,
-            account_kind=body.account_kind,
-            inn=body.inn,
-            phone=body.phone,
-            country=body.country,
-            language=body.language,
-            consents=RegistrationConsents(
-                personal_data=body.consents.personal_data,
-                cross_border=body.consents.cross_border,
-                marketing=body.consents.marketing,
-            ),
-            captcha_token=body.captcha_token,
-            timezone=body.timezone,
-        )
-        return _started(await registration.start(form, client))
+        return _started(await registration.start(_form(body), client))
 
     @router.post(
         "/verify",
@@ -214,6 +187,40 @@ def build_registration_router(
         return _started(await registration.resend(body.registration_id))
 
     return router
+
+
+def _form(body: RegistrationRequest) -> RegistrationForm:
+    return RegistrationForm(
+        email=body.email,
+        password=body.password,
+        full_name=body.full_name,
+        account_kind=body.account_kind,
+        inn=body.inn,
+        phone=body.phone,
+        country=body.country,
+        language=body.language,
+        consents=RegistrationConsents(
+            personal_data=body.consents.personal_data,
+            cross_border=body.consents.cross_border,
+            marketing=body.consents.marketing,
+        ),
+        captcha_token=body.captcha_token,
+        timezone=body.timezone,
+    )
+
+
+def _company_answer(found: CompanyFacts) -> CompanyLookupAnswer:
+    return CompanyLookupAnswer(
+        name=found.name,
+        legal_name=found.legal_name,
+        inn=found.inn,
+        kpp=found.kpp,
+        ogrn=found.ogrn,
+        address=found.address,
+        city=found.city,
+        contact_name=found.contact_name,
+        status=found.status,
+    )
 
 
 def _started(started: RegistrationStarted) -> RegistrationStartedResponse:

@@ -306,29 +306,47 @@ async def _with_offers(
     by_item: dict[tuple[UUID, UUID], list[Sequence[Any]]] = {}
     for offer_row in rows:
         by_item.setdefault((offer_row[2], offer_row[1]), []).append(offer_row)
-    found: dict[tuple[UUID, UUID], tuple[MarketOfferFacts, ...]] = {}
-    for item in items:
-        places: dict[tuple[Any, Any, Any], list[Sequence[Any]]] = {}
-        for place_row in by_item.get((item.catalog_product_id, item.supplier.id), ()):
-            places.setdefault((place_row[6], place_row[7], place_row[8]), []).append(place_row)
-        chosen: list[MarketOfferFacts] = []
-        for (kind, code, _emoji), offers_in_place in places.items():
-            preference = item.country_preferences.get(code) if kind == "country" else None
-            selected_group = offers_in_place
-            if preference:
-                matching = [row for row in offers_in_place if str(row[10]) == preference]
-                if matching:
-                    selected_group = matching
-            best = min(
-                selected_group,
-                key=lambda row: (0 if row[4] is not None and row[4] > 0 else 1, row[3], row[0]),
-            )
-            chosen.append(_offer(best))
-        chosen.sort(key=lambda offer: (offer.country or offer.category_emoji or "", offer.price))
-        found[(item.catalog_product_id, item.supplier.id)] = tuple(chosen)
     return tuple(
-        replace(item, offers=found.get((item.catalog_product_id, item.supplier.id), ()))
+        replace(
+            item,
+            offers=_chosen_offers(
+                item, by_item.get((item.catalog_product_id, item.supplier.id), ())
+            ),
+        )
         for item in items
+    )
+
+
+def _chosen_offers(
+    item: MarketRowFacts, rows: Sequence[Sequence[Any]]
+) -> tuple[MarketOfferFacts, ...]:
+    """One offer per place, honouring the supplier's country preference."""
+    places: dict[tuple[Any, Any, Any], list[Sequence[Any]]] = {}
+    for row in rows:
+        places.setdefault((row[6], row[7], row[8]), []).append(row)
+    chosen = [
+        _offer(_best_offer(item, kind, code, offers_in_place))
+        for (kind, code, _emoji), offers_in_place in places.items()
+    ]
+    chosen.sort(key=lambda offer: (offer.country or offer.category_emoji or "", offer.price))
+    return tuple(chosen)
+
+
+def _best_offer(
+    item: MarketRowFacts,
+    kind: object,
+    code: object,
+    offers_in_place: list[Sequence[Any]],
+) -> Sequence[Any]:
+    preference = item.country_preferences.get(str(code)) if kind == "country" else None
+    selected = offers_in_place
+    if preference:
+        matching = [row for row in offers_in_place if str(row[10]) == preference]
+        if matching:
+            selected = matching
+    return min(
+        selected,
+        key=lambda row: (0 if row[4] is not None and row[4] > 0 else 1, row[3], row[0]),
     )
 
 

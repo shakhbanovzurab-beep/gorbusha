@@ -112,6 +112,18 @@ class SupplierMinOrderPatch(BaseModel):
     min_order: int = Field(ge=0, le=100_000_000)
 
 
+class ToolModulesView(BaseModel):
+    """The account's work-tool switches; a missing tool is on."""
+
+    modules: dict[str, bool]
+
+
+class ToolModulesPatch(BaseModel):
+    """The full set of switches to store."""
+
+    modules: dict[str, bool]
+
+
 class OwnershipTransfer(BaseModel):
     membership_id: UUID
 
@@ -222,6 +234,14 @@ def _account_read_routes(
         facts = await team.read(person, portal_role)
         return team_view(facts)
 
+    @router.get("/account/tools")
+    async def read_tool_modules(
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: PortalRoleHeader = None,
+    ) -> ToolModulesView:
+        """The work tools switched off for the account, on every device."""
+        return ToolModulesView(modules=await team.tool_modules(person, portal_role))
+
 
 def _account_write_routes(
     router: APIRouter, lifecycle: Lifecycle, team: Team, ports: PortDirectory
@@ -241,6 +261,17 @@ def _account_write_routes(
             slug=created.slug,
             kind=body.kind,
             name=body.name,
+        )
+
+    @router.put("/account/tools")
+    async def change_tool_modules(
+        body: ToolModulesPatch,
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: PortalRoleHeader = None,
+    ) -> ToolModulesView:
+        """Store the account's tool switches for every device and member."""
+        return ToolModulesView(
+            modules=await team.set_tool_modules(person, portal_role, body.modules)
         )
 
     @router.patch("/account/min-order")

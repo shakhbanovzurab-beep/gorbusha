@@ -49,7 +49,7 @@ groups:
           runbook: docs/runbooks/alerts.md#database-pool-busy
 
       - alert: ProviderSlotsExhausted
-        expr: sum by (provider) (increase(shosai_ai_provider_slots_total{decision=~"full|refused"}[15m])) > 0
+        expr: sum by (provider) (rate(shosai_ai_provider_slots_total{decision=~"full|refused"}[15m])) > 0
         labels:
           severity: ticket
         annotations:

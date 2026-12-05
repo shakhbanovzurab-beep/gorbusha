@@ -6,12 +6,12 @@ account is used, supplier first. Reads show the account and its active members; 
 require the `team` permission and go through the existing membership rules.
 """
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
@@ -37,8 +37,10 @@ from gorbusha.features.workspaces.domain.accounts import (
     permissions_of,
 )
 from gorbusha.features.workspaces.domain.memberships import MembershipState
+from gorbusha.features.workspaces.domain.tools import normalize_tool_modules
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
+    Organization,
     SupplierProfile,
 )
 
@@ -91,6 +93,36 @@ class Team:
             TenancyScope(principal.home, principal.user_id), read_only=True
         ) as session:
             return await self._ports.get(ACCOUNT_READER).memberships(session, principal.user_id)
+
+    async def tool_modules(self, principal: Principal, role_hint: str | None) -> dict[str, bool]:
+        """The account's switched-off work tools, shared by every device of its members."""
+        membership = await self.current(principal, role_hint)
+        async with self._transactions.begin(
+            TenancyScope(principal.home, principal.user_id, membership.org_id), read_only=True
+        ) as session:
+            raw = await session.scalar(
+                select(Organization.tool_modules).where(Organization.id == membership.org_id)
+            )
+        return normalize_tool_modules(raw)
+
+    async def set_tool_modules(
+        self,
+        principal: Principal,
+        role_hint: str | None,
+        modules: Mapping[str, bool],
+    ) -> dict[str, bool]:
+        """Store the account's tool map; a member with the cabinet right may change it."""
+        membership = await self.require(principal, role_hint, Permission.CABINET)
+        clean = normalize_tool_modules(modules)
+        async with self._transactions.begin(
+            TenancyScope(principal.home, principal.user_id, membership.org_id)
+        ) as session:
+            await session.execute(
+                update(Organization)
+                .where(Organization.id == membership.org_id)
+                .values(tool_modules=clean)
+            )
+        return clean
 
     async def read(self, principal: Principal, role_hint: str | None) -> TeamFacts:
         """The account and its active members."""

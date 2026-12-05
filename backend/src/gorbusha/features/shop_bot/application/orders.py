@@ -120,58 +120,7 @@ class ShopOrders:
     ) -> OrderFacts:
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
-            cart = await session.scalar(
-                select(ShopCart)
-                .where(
-                    ShopCart.account_id == account_id,
-                    ShopCart.customer_id == customer.id,
-                    ShopCart.status == "open",
-                )
-                .with_for_update()
-            )
-            if cart is None:
-                raise AppError("shop_cart_empty", HTTPStatus.CONFLICT)
-            items = list(
-                await session.scalars(select(ShopCartItem).where(ShopCartItem.cart_id == cart.id))
-            )
-            if not items:
-                raise AppError("shop_cart_empty", HTTPStatus.CONFLICT)
-            number = await _number(session)
-            order = ShopOrder(
-                id=new_id(),
-                account_id=account_id,
-                number=number,
-                customer_id=customer.id,
-                status=OrderStatus.NEW.value,
-                customer_name=checkout.name[:120],
-                phone=checkout.phone[:32],
-                telegram_user_id=customer.telegram_user_id,
-                address=checkout.address[:500],
-                comment=checkout.comment[:1000],
-                total=sum((item.price * item.quantity for item in items), Decimal("0")),
-                currency="RUB",
-                created_at=now,
-                updated_at=now,
-            )
-            session.add(order)
-            await session.flush()
-            for item in items:
-                session.add(
-                    ShopOrderItem(
-                        id=new_id(),
-                        order_id=order.id,
-                        account_id=account_id,
-                        sku=item.sku,
-                        name=item.name,
-                        price=item.price,
-                        quantity=item.quantity,
-                        currency=item.currency,
-                        created_at=now,
-                    )
-                )
-            cart.status = "ordered"
-            cart.updated_at = now
-            await session.flush()
+            order, items = await _write_order(session, account_id, customer, checkout, now)
             if self._outbox is not None:
                 await self._outbox.add(
                     session,
@@ -183,29 +132,37 @@ class ShopOrders:
                     ),
                 )
             facts = await _facts(session, order)
+        await self._mirror(home, account_id, order, items, shop_name)
+        return facts
+
+    async def _mirror(
+        self,
+        home: Home,
+        account_id: UUID,
+        order: ShopOrder,
+        items: list[ShopCartItem],
+        shop_name: str,
+    ) -> None:
+        """Mirror the request into Sales -> API; a mirror failure keeps the order."""
         intake = self._intake
         if intake is None and self._ports is not None:
             try:
                 intake = self._ports.get(ORDER_INTAKE)
             except LookupError:
                 intake = None
-        if intake is not None:
-            try:
-                platform_order_id = await intake.record(
-                    home,
-                    account_id,
-                    _incoming(order, items, shop_name),
-                )
-                async with self._transactions.begin(
-                    TenancyScope(home, org_id=account_id)
-                ) as session:
-                    row = await session.get(ShopOrder, order.id)
-                    if row is not None:
-                        row.platform_order_id = platform_order_id
-                        row.updated_at = datetime.now(UTC)
-            except Exception as error:  # noqa: BLE001 — the buyer's order stands even if the mirror fails
-                log.warning("Заявка не попала в Продажи -> API", error=str(error)[:200])
-        return facts
+        if intake is None:
+            return
+        try:
+            platform_order_id = await intake.record(
+                home, account_id, _incoming(order, items, shop_name)
+            )
+            async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+                row = await session.get(ShopOrder, order.id)
+                if row is not None:
+                    row.platform_order_id = platform_order_id
+                    row.updated_at = datetime.now(UTC)
+        except Exception as error:  # noqa: BLE001 — the buyer's order stands even if the mirror fails
+            log.warning("Заявка не попала в Продажи -> API", error=str(error)[:200])
 
     async def list(
         self,
@@ -380,6 +337,66 @@ def _order(order: ShopOrder, items: list[ShopOrderItem]) -> OrderFacts:
             for item in items
         ),
     )
+
+
+async def _write_order(
+    session: AsyncSession,
+    account_id: UUID,
+    customer: CustomerFacts,
+    checkout: Checkout,
+    now: datetime,
+) -> tuple[ShopOrder, list[ShopCartItem]]:
+    """Take the open cart, turn it into an order and mark the cart ordered."""
+    cart = await session.scalar(
+        select(ShopCart)
+        .where(
+            ShopCart.account_id == account_id,
+            ShopCart.customer_id == customer.id,
+            ShopCart.status == "open",
+        )
+        .with_for_update()
+    )
+    if cart is None:
+        raise AppError("shop_cart_empty", HTTPStatus.CONFLICT)
+    items = list(await session.scalars(select(ShopCartItem).where(ShopCartItem.cart_id == cart.id)))
+    if not items:
+        raise AppError("shop_cart_empty", HTTPStatus.CONFLICT)
+    order = ShopOrder(
+        id=new_id(),
+        account_id=account_id,
+        number=await _number(session),
+        customer_id=customer.id,
+        status=OrderStatus.NEW.value,
+        customer_name=checkout.name[:120],
+        phone=checkout.phone[:32],
+        telegram_user_id=customer.telegram_user_id,
+        address=checkout.address[:500],
+        comment=checkout.comment[:1000],
+        total=sum((item.price * item.quantity for item in items), Decimal("0")),
+        currency="RUB",
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(order)
+    await session.flush()
+    for item in items:
+        session.add(
+            ShopOrderItem(
+                id=new_id(),
+                order_id=order.id,
+                account_id=account_id,
+                sku=item.sku,
+                name=item.name,
+                price=item.price,
+                quantity=item.quantity,
+                currency=item.currency,
+                created_at=now,
+            )
+        )
+    cart.status = "ordered"
+    cart.updated_at = now
+    await session.flush()
+    return order, items
 
 
 def _incoming(

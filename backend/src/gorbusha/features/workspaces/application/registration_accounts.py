@@ -56,13 +56,14 @@ class RegistrationAccountsService:
         self._audit = audit
         self._ports = ports
 
-    async def create(
+    async def create(  # noqa: PLR0913, PLR0917 — the registration and the operator share it
         self,
         session: AsyncSession,
         user_id: UUID,
         account_id: UUID,
         kind: AccountKind,
         company: CompanyDetails,
+        status: str = "pending",
     ) -> CreatedAccount:
         """Write the account, its owner membership and its kind profile in the caller's session."""
         membership_id = new_id()
@@ -72,7 +73,7 @@ class RegistrationAccountsService:
             update(Organization)
             .where(Organization.id == account_id)
             .values(
-                status="pending",
+                status=status,
                 legal_name=company.legal_name,
                 inn=company.inn,
                 kpp=company.kpp,

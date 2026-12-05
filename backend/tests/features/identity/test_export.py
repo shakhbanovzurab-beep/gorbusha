@@ -18,16 +18,21 @@ from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.account_data import AgentAccountData
 from gorbusha.features.billing.application.account_data import BillingAccountData
+from gorbusha.features.calendar.application.account_data import CalendarAccountData
 from gorbusha.features.capture.application.account_data import CaptureAccountData
+from gorbusha.features.catalog.application.account_data import CatalogAccountData
 from gorbusha.features.connectors.application.account_data import ConnectorsAccountData
 from gorbusha.features.files.application.account_data import FilesAccountData
 from gorbusha.features.identity.application.account_data import IdentityAccountData
 from gorbusha.features.identity.application.export_runner import ExportRunner
 from gorbusha.features.meetings.application.account_data import MeetingsAccountData
 from gorbusha.features.memory.application.account_data import MemoryAccountData
+from gorbusha.features.messaging.application.account_data import MessagingAccountData
 from gorbusha.features.notes.application.account_data import NotesAccountData
+from gorbusha.features.orders.application.account_data import OrdersAccountData
 from gorbusha.features.studio.application.account_data import StudioAccountData
 from gorbusha.features.tasks.application.account_data import TasksAccountData
+from gorbusha.features.whiteboards.application.account_data import WhiteboardsAccountData
 from gorbusha.features.workspaces.application.account_data import WorkspacesAccountData
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.storage.adapters import slot_storage
@@ -76,6 +81,11 @@ def runner_of(
             ACCOUNT_DATA_HANDLERS.bind(MeetingsAccountData(homes.transactions)),
             ACCOUNT_DATA_HANDLERS.bind(StudioAccountData(homes.transactions)),
             ACCOUNT_DATA_HANDLERS.bind(ConnectorsAccountData(homes.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(homes.transactions, objects)),
+            ACCOUNT_DATA_HANDLERS.bind(OrdersAccountData(homes.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(MessagingAccountData(homes.transactions, ports)),
+            ACCOUNT_DATA_HANDLERS.bind(CalendarAccountData(homes.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(WhiteboardsAccountData(homes.transactions)),
         ]
     )
     return ExportRunner(homes.transactions, ports, (objects, uploads), bench.services.email)

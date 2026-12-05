@@ -25,7 +25,7 @@ from sqlalchemy import (
     text,
     true,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase
@@ -117,6 +117,8 @@ class Organization(ModelBase):
     members_can_invite: Mapped[bool] = mapped_column(Boolean, server_default=true())
     sharing_reviewed: Mapped[bool] = mapped_column(Boolean, server_default=false())
     join_domain: Mapped[str | None] = mapped_column(Text)
+    # Выключенные рабочие инструменты; пустой объект — все включены (ADR 0083).
+    tool_modules: Mapped[dict[str, bool]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     suspension_reason: Mapped[str | None] = mapped_column(Text)
     suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     erase_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -96,42 +96,51 @@ class NamedProduct(Protocol):
     def brand(self) -> str: ...
 
 
-def family_of(product: NamedProduct) -> str:  # noqa: C901, PLR0911 — one branch per line
+def family_of(product: NamedProduct) -> str:
     """The family a product belongs to: the line a buyer chooses before the variant."""
     name = product.name.strip()
     brand = product.brand.strip()
-    lower_name = name.casefold()
-    if brand.casefold() == "apple" or re.match(
-        r"^(?:Apple\s+)?(?:iPhone|MacBook|iPad|AirPods|Watch)\b", name, re.IGNORECASE
-    ):
-        if found := IPHONE.search(name):
-            if found.group("line"):
-                return f"iPhone {found.group('line').title()}"
-            generation = found.group("gen")
-            variant = found.group("variant")
-            return f"iPhone {generation}" + (f" {variant}" if variant else "")
-        if found := MACBOOK.search(name):
-            size = f" {found.group('size')}" if found.group("size") else ""
-            return f"MacBook {found.group('line').title()}{size}"
-        if found := IPAD.search(name):
-            if found.group("plain"):
-                return "iPad"
-            line = found.group("line")
-            if line is None:
-                return "iPad"
-            size = f" {found.group('size')}" if found.group("size") else ""
-            return f"iPad {line.title()}{size}"
-        if found := AIRPODS.search(name):
-            return "AirPods" + (f" {found.group('line').title()}" if found.group("line") else "")
-        if WATCH.search(name):
-            return "Apple Watch"
+    if _is_apple(name, brand):
+        found = _apple_family(name)
+        if found:
+            return found
     folded = brand.casefold()
     if folded in BRAND_FAMILIES:
         return BRAND_FAMILIES[folded]
+    lower_name = name.casefold()
     for prefix, family in NAME_FAMILIES:
         if lower_name.startswith(prefix):
             return family
     return brand or "Другое"
+
+
+def _is_apple(name: str, brand: str) -> bool:
+    return brand.casefold() == "apple" or bool(
+        re.match(r"^(?:Apple\s+)?(?:iPhone|MacBook|iPad|AirPods|Watch)\b", name, re.IGNORECASE)
+    )
+
+
+def _apple_family(name: str) -> str:  # noqa: PLR0911 — one branch per Apple line
+    if found := IPHONE.search(name):
+        if found.group("line"):
+            return f"iPhone {found.group('line').title()}"
+        generation = found.group("gen")
+        variant = found.group("variant")
+        return f"iPhone {generation}" + (f" {variant}" if variant else "")
+    if found := MACBOOK.search(name):
+        size = f" {found.group('size')}" if found.group("size") else ""
+        return f"MacBook {found.group('line').title()}{size}"
+    if found := IPAD.search(name):
+        line = found.group("line")
+        if found.group("plain") or line is None:
+            return "iPad"
+        size = f" {found.group('size')}" if found.group("size") else ""
+        return f"iPad {line.title()}{size}"
+    if found := AIRPODS.search(name):
+        return "AirPods" + (f" {found.group('line').title()}" if found.group("line") else "")
+    if WATCH.search(name):
+        return "Apple Watch"
+    return ""
 
 
 def details_of(product: NamedProduct) -> Details:
