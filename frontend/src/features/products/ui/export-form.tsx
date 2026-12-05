@@ -7,10 +7,10 @@ import { toast } from "sonner";
 
 import {
   ExportFieldsPicker,
-  ExportFormatPicker,
   type ExportFormatOption,
-  ExportScopePicker,
+  ExportFormatPicker,
   type ExportScopeOption,
+  ExportScopePicker,
 } from "@/components/export-options";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -25,7 +25,7 @@ import {
   waitForCatalogExport,
 } from "../model/exports-api";
 import { exportCatalogPdf } from "../model/pdf-api";
-import { EXPORT_FIELDS as FIELDS, type ExportFieldKey } from "./export-fields";
+import { type ExportFieldKey, EXPORT_FIELDS as FIELDS } from "./export-fields";
 import { CATEGORY_LABELS, shortDate } from "./format";
 
 export type { ExportFormat, ExportScope };
@@ -76,12 +76,11 @@ export function ExportForm({
 }) {
   const [format, setFormat] = useState<Format>("xlsx");
   const [scope, setScope] = useState<ExportScope>(initialScope ?? "filtered");
-  const [fields, setFields] = useState<Set<ExportFieldKey>>(
-    new Set(["name", "brand", "purchase", "country"]),
-  );
+  const [fields, setFields] = useState<Set<ExportFieldKey>>(new Set(["name", "brand", "purchase", "country"]));
   const [busy, setBusy] = useState(false);
 
   const source = rowsForScope(scope, all, filtered, selected);
+  const counts = { all: all.length, filtered: filtered.length, selected: selected.length };
   const canExport = source.length > 0 && fields.size > 0 && !busy;
 
   const exportNow = () => {
@@ -145,8 +144,8 @@ export function ExportForm({
       <DialogHeader>
         <DialogTitle>Экспорт товаров</DialogTitle>
         <DialogDescription>
-          Файл собирается на сервере. Ссылка на скачивание живёт 15 минут. Excel выгружает каждое предложение
-          из прайс-листа отдельной строкой — у товара с 11 предложениями будет 11 строк.
+          Файл собирается на сервере. Ссылка на скачивание живёт 15 минут. Excel выгружает каждое предложение из
+          прайс-листа отдельной строкой — у товара с 11 предложениями будет 11 строк.
         </DialogDescription>
       </DialogHeader>
 
@@ -156,7 +155,7 @@ export function ExportForm({
           onChange={setScope}
           options={SCOPE_OPTIONS.map((option) => ({
             ...option,
-            label: `${option.label} · ${option.key === "all" ? all.length : option.key === "filtered" ? filtered.length : selected.length}`,
+            label: `${option.label} · ${counts[option.key]}`,
             disabled: option.key === "selected" && selected.length === 0,
           }))}
         />

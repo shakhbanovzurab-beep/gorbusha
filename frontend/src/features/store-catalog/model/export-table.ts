@@ -31,14 +31,7 @@ export const STORE_EXPORT_FIELDS: { key: StoreExportField; label: string }[] = [
   { key: "stock", label: "Остаток" },
 ];
 
-export const DEFAULT_STORE_EXPORT_FIELDS: StoreExportField[] = [
-  "sku",
-  "name",
-  "brand",
-  "category",
-  "country",
-  "sale",
-];
+export const DEFAULT_STORE_EXPORT_FIELDS: StoreExportField[] = ["sku", "name", "brand", "category", "country", "sale"];
 
 const LABELS = Object.fromEntries(STORE_EXPORT_FIELDS.map(({ key, label }) => [key, label])) as Record<
   StoreExportField,

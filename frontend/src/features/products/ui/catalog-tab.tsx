@@ -27,13 +27,7 @@ interface CatalogTabProps {
 }
 
 /** The catalogue: filters, saved views, a table with offers, import and export. */
-export function CatalogTab({
-  rows,
-  focusListId,
-  onImport,
-  onUpload,
-  onRowUpdated,
-}: CatalogTabProps) {
+export function CatalogTab({ rows, focusListId, onImport, onUpload, onRowUpdated }: CatalogTabProps) {
   const catalog = useCatalogFilters(rows, focusListId);
   const { selected, allSelected, toggle, toggleAll, clear } = useCatalogSelection(catalog.visible);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());

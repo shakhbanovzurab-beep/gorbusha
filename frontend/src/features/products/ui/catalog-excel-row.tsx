@@ -1,7 +1,7 @@
 import { cn } from "cn";
 
-import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import type { CatalogOffer } from "@/features/prices/domain/catalog";
+import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import { catalogCategoryCode, productCategoryOf } from "@/features/prices/domain/categories";
 import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
 
@@ -101,9 +101,7 @@ export function CatalogExcelRow({
       <td className={cn(NUMBER, "px-2 py-1 align-middle font-medium")}>{money(offer.price)}</td>
       <td className={cn(NUMBER, "px-2 py-1 align-middle text-muted-foreground")}>{stockLabel(offer.stock)}</td>
       <td className="px-2 py-1 align-middle font-mono text-muted-foreground text-xs">{offer.sku ?? "—"}</td>
-      <td className="whitespace-nowrap px-2 py-1 align-middle text-muted-foreground">
-        {shortDate(offer.uploadedAt)}
-      </td>
+      <td className="whitespace-nowrap px-2 py-1 align-middle text-muted-foreground">{shortDate(offer.uploadedAt)}</td>
     </tr>
   );
 }

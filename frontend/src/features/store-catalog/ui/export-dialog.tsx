@@ -7,10 +7,10 @@ import { toast } from "sonner";
 
 import {
   ExportFieldsPicker,
-  ExportFormatPicker,
   type ExportFormatOption,
-  ExportScopePicker,
+  ExportFormatPicker,
   type ExportScopeOption,
+  ExportScopePicker,
 } from "@/components/export-options";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,11 +36,12 @@ import {
   buildStoreExportTable,
   DEFAULT_STORE_EXPORT_FIELDS,
   STORE_EXPORT_FIELDS,
-  storePdfRows,
   type StoreExportField,
+  storePdfRows,
 } from "../model/export-table";
 import { exportStorePdf } from "../model/pdf-api";
 import type { StoreProductRow } from "../model/products";
+
 type Format = "xlsx" | "csv" | "md" | "pdf";
 type Scope = "all" | "filtered" | "selected";
 
@@ -115,7 +116,9 @@ function ExportForm({
     });
 
   const selected = STORE_EXPORT_FIELDS.filter((field) => chosen.has(field.key));
-  const source = scope === "all" ? all : scope === "selected" ? selectedRows : filtered;
+  const sources = { all, filtered, selected: selectedRows };
+  const counts = { all: all.length, filtered: filtered.length, selected: selectedRows.length };
+  const source = sources[scope];
   const table = buildStoreExportTable(
     source,
     markup,
@@ -126,11 +129,7 @@ function ExportForm({
   const exportNow = () => {
     const name = safeFilename("Каталог с наценкой");
     if (format === "xlsx")
-      downloadBytes(
-        `${name}.xlsx`,
-        toXlsx(table),
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      );
+      downloadBytes(`${name}.xlsx`, toXlsx(table), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     else if (format === "csv") downloadFile(`${name}.csv`, toCsv(table), "text/csv;charset=utf-8");
     else if (format === "md") downloadFile(`${name}.md`, toMarkdown(table), "text/markdown;charset=utf-8");
     else {
@@ -172,7 +171,7 @@ function ExportForm({
           onChange={setScope}
           options={SCOPES.map((option) => ({
             ...option,
-            label: `${option.label} · ${option.key === "all" ? all.length : option.key === "filtered" ? filtered.length : selectedRows.length}`,
+            label: `${option.label} · ${counts[option.key]}`,
             disabled: option.key === "selected" && selectedRows.length === 0,
           }))}
         />

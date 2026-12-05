@@ -67,10 +67,7 @@ export async function updateCatalogProduct(
 }
 
 /** Change one offer's country code; the product's listing is rebuilt. */
-export async function updateCatalogOffer(
-  offerId: string,
-  changes: { country?: string | null },
-): Promise<CatalogRow> {
+export async function updateCatalogOffer(offerId: string, changes: { country?: string | null }): Promise<CatalogRow> {
   const body: CatalogOfferEditIn = {};
   if ("country" in changes) body.country = changes.country ?? null;
   const detail = await dataOf(

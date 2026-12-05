@@ -35,12 +35,7 @@ export function CatalogOverlays({
   return (
     <>
       <ProductSheet row={selectedRow} markup={markup} onClose={onCloseProduct} />
-      <OverlapsDialog
-        open={overlapsOpen}
-        onOpenChange={onOverlapsOpenChange}
-        rows={rows}
-        onOpen={onOpenProduct}
-      />
+      <OverlapsDialog open={overlapsOpen} onOpenChange={onOverlapsOpenChange} rows={rows} onOpen={onOpenProduct} />
       <StoreExportDialog
         open={exportOpen}
         onOpenChange={onExportOpenChange}
