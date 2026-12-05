@@ -2,7 +2,6 @@ import { cn } from "cn";
 
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import type { CatalogOffer } from "@/features/prices/domain/catalog";
-import type { Supplier } from "@/features/prices/domain/contracts";
 import { catalogCategoryCode, productCategoryOf } from "@/features/prices/domain/categories";
 import { priceWithMarkup } from "@/features/prices/domain/markup";
 import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
@@ -20,7 +19,6 @@ export function CatalogExcelRow({
   index,
   saving,
   broken,
-  suppliers,
   onSave,
 }: {
   row: CatalogRow;
@@ -28,15 +26,11 @@ export function CatalogExcelRow({
   index: number;
   saving: boolean;
   broken: boolean;
-  suppliers: Supplier[];
   onSave: (key: string, work: () => Promise<CatalogRow>) => void;
 }) {
   const key = row.product.key;
   const sale = priceWithMarkup(offer.price, row.markup);
   const margin = sale - offer.price;
-  const vendorOptions = suppliers.some((item) => item.id === offer.supplierId)
-    ? suppliers
-    : [{ id: offer.supplierId, name: offer.supplierName }, ...suppliers];
 
   return (
     <tr
@@ -102,23 +96,9 @@ export function CatalogExcelRow({
         />
       </td>
       <td className="px-1 py-1 align-middle">
-        <select
-          value={offer.supplierId}
-          aria-label={`Поставщик: ${row.product.name}, ${offer.country ?? "без страны"}`}
-          onChange={(event) => onSave(key, () => updateCatalogOffer(offer.id, { vendorId: event.target.value }))}
-          className={cn(CELL, "cursor-pointer")}
-        >
-          {vendorOptions.map((supplier) => (
-            <option key={supplier.id} value={supplier.id}>
-              {supplier.name}
-            </option>
-          ))}
-        </select>
-      </td>
-      <td className="px-1 py-1 align-middle">
         <CountryCodeCell
           value={offer.country}
-          label={`Страна: ${row.product.name}, ${offer.supplierName}`}
+          label={`Страна: ${row.product.name}`}
           onCommit={(country) => onSave(key, () => updateCatalogOffer(offer.id, { country }))}
         />
       </td>

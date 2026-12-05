@@ -1,7 +1,7 @@
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { ChartTooltipContent } from "@/components/ui/chart-tooltip";
 
-import type { StockSlice, SupplierWin } from "../model/catalog-analytics";
+import type { PriceListWin, StockSlice } from "../model/catalog-analytics";
 import { useRecharts } from "./recharts-provider";
 
 const WINS: ChartConfig = {
@@ -15,7 +15,7 @@ const STOCK: ChartConfig = {
 };
 const STOCK_COLORS = ["var(--chart-1)", "var(--chart-4)", "var(--chart-3)"];
 
-export function SupplierWinsChart({ data }: { data: SupplierWin[] }) {
+export function PriceListWinsChart({ data }: { data: PriceListWin[] }) {
   const { Bar, BarChart, CartesianGrid, Legend, XAxis, YAxis } = useRecharts();
   return (
     <ChartContainer config={WINS} className="aspect-auto h-64 w-full">

@@ -13,8 +13,8 @@ import { countryName } from "@/features/prices/domain/places";
 import { countryFlag, money, shortDate, stockLabel } from "./format";
 
 /**
- * Every offer for one product, grouped by country. A country's supplier is chosen on its
- * own radio group, so one model can come from Japan by one supplier and from India by another.
+ * Every offer for one product, grouped by country. A country's price list is chosen on its
+ * own radio group, so one model can come from Japan by one list and from India by another.
  */
 export function ProductOffers({
   offers,
@@ -78,7 +78,7 @@ function OfferGroup({
             <TableHead className="w-10 px-3 text-start">
               <span className="sr-only">Витрина</span>
             </TableHead>
-            <TableHead className="px-3 text-start">Поставщик</TableHead>
+            <TableHead className="px-3 text-start">Прайс-лист</TableHead>
             <TableHead className="px-3 text-end">Закупка</TableHead>
             <TableHead className="px-3 text-end">Остаток</TableHead>
             <TableHead className="px-3 text-start">Артикул</TableHead>
@@ -95,14 +95,14 @@ function OfferGroup({
                     name={group}
                     checked={offer.priceListId === selected}
                     onChange={() => onPrefer(offer.priceListId, country)}
-                    aria-label={`Показывать магазинам: ${offer.supplierName}`}
+                    aria-label={`Показывать магазинам: прайс-лист от ${shortDate(offer.uploadedAt)}`}
                     className="size-4 accent-primary"
                   />
                 ) : null}
               </TableCell>
               <TableCell className="px-3">
                 <span className="flex items-center gap-2">
-                  <span className="truncate">{offer.supplierName}</span>
+                  <span className="truncate">Прайс-лист от {shortDate(offer.uploadedAt)}</span>
                   {offer.priceListId === selected ? (
                     <Badge variant="secondary" className="gap-1">
                       <Star className="size-3 text-emerald-600" aria-hidden="true" />

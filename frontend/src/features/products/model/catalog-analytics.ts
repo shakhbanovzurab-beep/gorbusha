@@ -7,14 +7,14 @@ import { CATEGORY_LABELS } from "./category-labels";
 export type Kpi = {
   products: number;
   offers: number;
-  suppliers: number;
+  priceLists: number;
   inStock: number;
   averageMargin: number;
   savings: number;
 };
 
 export type Bucket = { label: string; count: number };
-export type SupplierWin = { name: string; wins: number; offers: number };
+export type PriceListWin = { name: string; wins: number; offers: number };
 export type CountryRow = { code: string; name: string; wins: number; offers: number };
 export type ModelRow = { name: string; products: number; offers: number; averagePrice: number };
 export type CategoryRow = { name: string; products: number; averageMargin: number; averagePrice: number };
@@ -26,7 +26,7 @@ export type CatalogAnalytics = {
   kpi: Kpi;
   prices: Bucket[];
   margins: Bucket[];
-  suppliers: SupplierWin[];
+  priceLists: PriceListWin[];
   countries: CountryRow[];
   models: ModelRow[];
   categories: CategoryRow[];
@@ -68,15 +68,21 @@ function priceBuckets(rows: CatalogRow[]): Bucket[] {
   return buckets;
 }
 
-function supplierWins(rows: CatalogRow[]): SupplierWin[] {
-  const found = new Map<string, SupplierWin>();
+const PRICE_LIST_DATE = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" });
+
+function priceListWins(rows: CatalogRow[]): PriceListWin[] {
+  const found = new Map<string, PriceListWin>();
   for (const row of rows) {
     for (const offer of row.product.offers) {
-      const entry = found.get(offer.supplierName) ?? { name: offer.supplierName, wins: 0, offers: 0 };
+      const entry = found.get(offer.priceListId) ?? {
+        name: `Прайс-лист от ${PRICE_LIST_DATE.format(new Date(offer.uploadedAt))}`,
+        wins: 0,
+        offers: 0,
+      };
       entry.offers += 1;
-      found.set(offer.supplierName, entry);
+      found.set(offer.priceListId, entry);
     }
-    const best = found.get(row.product.best.supplierName);
+    const best = found.get(row.product.best.priceListId);
     if (best) best.wins += 1;
   }
   return [...found.values()].sort((left, right) => right.wins - left.wins || right.offers - left.offers).slice(0, 8);
@@ -147,7 +153,7 @@ function modelRows(rows: CatalogRow[]): ModelRow[] {
 
 /**
  * The charts in the products' Analytics tab. Rows give the distribution, the server summary adds what
- * only the full set of offers knows: real offer totals, supplier wins and the widest price spreads.
+ * only the full set of offers knows: real offer totals and the widest price spreads.
  */
 export function catalogAnalytics(rows: CatalogRow[], summary?: CatalogAnalyticsSummary | null): CatalogAnalytics {
   const offers = rows.flatMap((row) => row.product.offers);
@@ -170,7 +176,7 @@ export function catalogAnalytics(rows: CatalogRow[], summary?: CatalogAnalyticsS
     kpi: {
       products: summary?.products ?? rows.length,
       offers: summary?.offers ?? offers.length,
-      suppliers: summary?.suppliers ?? new Set(offers.map((offer) => offer.supplierId)).size,
+      priceLists: new Set(offers.map((offer) => offer.priceListId)).size,
       inStock: summary?.inStock ?? inStock,
       averageMargin: summary?.averageMargin ?? averageMargin,
       savings: summary?.savings ?? spread.reduce((sum, item) => sum + item.spread, 0),
@@ -180,7 +186,7 @@ export function catalogAnalytics(rows: CatalogRow[], summary?: CatalogAnalyticsS
       label,
       count: rows.filter((row) => fits(row.marginPercent)).length,
     })),
-    suppliers: summary?.suppliersTop ?? supplierWins(rows),
+    priceLists: priceListWins(rows),
     countries: (summary?.countriesTop ?? []).map((item) => ({ ...item, name: countryName(item.code) })),
     models: modelRows(rows),
     categories: categoryRows(rows),

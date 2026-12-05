@@ -18,6 +18,15 @@ const MODULE_LABEL_KEYS = {
   files: "tools.modules.files",
 } as const satisfies Record<ModuleKey, string>;
 
+const MODULE_DESCRIPTION_KEYS = {
+  meetings: "tools.moduleDescriptions.meetings",
+  mail: "tools.moduleDescriptions.mail",
+  calendar: "tools.moduleDescriptions.calendar",
+  kanban: "tools.moduleDescriptions.kanban",
+  whiteboards: "tools.moduleDescriptions.whiteboards",
+  files: "tools.moduleDescriptions.files",
+} as const satisfies Record<ModuleKey, string>;
+
 /** Settings › Tools: which work tools the panel shows and lets the person open. */
 export function ToolsSection() {
   const t = useTranslations("settings");
@@ -34,7 +43,7 @@ export function ToolsSection() {
           checked={modules[key]}
           onCheckedChange={(enabled) => setModuleEnabled(modulePanel, key, enabled)}
           title={t(MODULE_LABEL_KEYS[key])}
-          description={t("tools.description")}
+          description={t(MODULE_DESCRIPTION_KEYS[key])}
         />
       ))}
     </SettingsGroup>

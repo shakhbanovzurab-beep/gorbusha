@@ -77,9 +77,7 @@ export function CatalogRowCells({
       <TableCell className="px-3">
         <div className="flex flex-col gap-0.5">
           <span className="font-medium text-sm tabular-nums">{money(product.best.price)}</span>
-          <span className="truncate text-muted-foreground text-xs">
-            {product.best.supplierName} · {placeLabel(product.best)}
-          </span>
+          <span className="truncate text-muted-foreground text-xs">{placeLabel(product.best)}</span>
         </div>
       </TableCell>
       {columns.offers ? (

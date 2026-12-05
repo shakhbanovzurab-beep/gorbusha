@@ -149,6 +149,14 @@
       "kanban": "Kanban",
       "whiteboards": "Whiteboards",
       "files": "Files"
+    },
+    "moduleDescriptions": {
+      "meetings": "Calls, recording and meeting transcripts.",
+      "mail": "Account email in one inbox.",
+      "calendar": "Events, meetings and the day’s plan.",
+      "kanban": "Tasks and boards by project.",
+      "whiteboards": "Shared boards and diagrams.",
+      "files": "Workspace files and folders."
     }
   }
 }

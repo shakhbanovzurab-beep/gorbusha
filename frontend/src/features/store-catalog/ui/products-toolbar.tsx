@@ -8,7 +8,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ProductCategory } from "@/features/prices/domain/categories";
 import { CATEGORY_LABELS } from "@/features/products/ui/format";
-import { integer } from "@/features/store-portal/domain/format";
 
 import type { SupplierOption } from "../domain/supplier";
 import {
@@ -29,7 +28,6 @@ export function ProductsToolbar({
   suppliers,
   brands,
   countries,
-  found,
   onOverlaps,
   onExport,
 }: {
@@ -40,7 +38,6 @@ export function ProductsToolbar({
   suppliers: SupplierOption[];
   brands: string[];
   countries: string[];
-  found: number;
   onOverlaps: () => void;
   onExport: () => void;
 }) {
@@ -132,7 +129,6 @@ export function ProductsToolbar({
           </Button>
         ) : null}
       </div>
-      <p className="text-muted-foreground text-xs">Найдено {integer(found)} товаров</p>
     </div>
   );
 }

@@ -28,7 +28,6 @@ const tabOf = (raw: string | null): TabValue | null =>
 
 /** The products centre: one catalogue over every price list, its analytics, imports and exports. */
 export function ProductsScreen() {
-  const suppliers = usePricesStore((state) => state.suppliers);
   const load = usePricesStore((state) => state.load);
   const rows = useCatalogStore((state) => state.rows);
   const loadCatalog = useCatalogStore((state) => state.load);
@@ -84,7 +83,6 @@ export function ProductsScreen() {
           <CatalogTab
             key={focusList ? `${focusList.id}:${focusList.nonce}` : "all"}
             rows={rows}
-            suppliers={suppliers}
             focusListId={focusList?.id ?? null}
             onImport={() => setImporting(true)}
             onUpload={() => setUploading(true)}

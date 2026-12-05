@@ -1,7 +1,6 @@
 import { X } from "lucide-react";
 
 import type { CatalogFilters } from "@/features/prices/domain/catalog-view";
-import type { Supplier } from "@/features/prices/domain/contracts";
 import { usePricesStore } from "@/features/prices/model/prices-store";
 
 import { CATEGORY_LABELS, integer, money } from "./format";
@@ -10,14 +9,12 @@ interface ActiveFiltersProps {
   filters: CatalogFilters;
   onChange: (filters: CatalogFilters) => void;
   onReset: () => void;
-  suppliers: Supplier[];
 }
 
 /** The filters currently applied, each removable, so the table never hides rows for an unseen reason. */
-export function ActiveFilters({ filters, onChange, onReset, suppliers }: ActiveFiltersProps) {
+export function ActiveFilters({ filters, onChange, onReset }: ActiveFiltersProps) {
   const priceLists = usePricesStore((state) => state.priceLists);
   const chips: { key: string; label: string; remove: () => void }[] = [];
-  const supplierNames = new Map(suppliers.map((supplier) => [supplier.id, supplier.name]));
   const list = priceLists.find((item) => item.id === filters.priceListId);
   if (list)
     chips.push({ key: "list", label: list.file_name, remove: () => onChange({ ...filters, priceListId: null }) });
@@ -26,12 +23,6 @@ export function ActiveFilters({ filters, onChange, onReset, suppliers }: ActiveF
       key: `cat-${category}`,
       label: CATEGORY_LABELS[category as keyof typeof CATEGORY_LABELS],
       remove: () => onChange({ ...filters, categories: filters.categories.filter((item) => item !== category) }),
-    });
-  for (const id of filters.suppliers)
-    chips.push({
-      key: `sup-${id}`,
-      label: supplierNames.get(id) ?? id,
-      remove: () => onChange({ ...filters, suppliers: filters.suppliers.filter((item) => item !== id) }),
     });
   if (filters.stock !== "all")
     chips.push({

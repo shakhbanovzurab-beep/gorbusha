@@ -162,12 +162,12 @@ function ProductSheetBody({
           </div>
           <p className="text-muted-foreground text-xs">
             Сейчас: {markupLabel(row.markup.kind, row.markup.value)} · {override ? "своя наценка" : "по правилам"}.
-            Индивидуальная наценка важнее правил категории и поставщика.
+            Индивидуальная наценка важнее правил категории и прайс-листа.
           </p>
         </section>
 
         <section className="flex flex-col gap-2">
-          <h3 className="font-medium text-sm">Предложения поставщиков</h3>
+          <h3 className="font-medium text-sm">Предложения из прайс-листов</h3>
           <ProductOffers
             offers={row.product.offers}
             countryPreferences={row.product.countryPreferences}
@@ -181,7 +181,7 @@ function ProductSheetBody({
             {history.map((offer) => (
               <li key={offer.uploadedAt} className="flex items-center justify-between gap-3 px-3 py-2">
                 <span className="text-muted-foreground">{shortDate(offer.uploadedAt)}</span>
-                <span className="truncate">{offer.supplierName}</span>
+                <span className="truncate text-muted-foreground">{offer.sku ?? "Прайс-лист"}</span>
                 <span className="font-medium tabular-nums">{money(offer.price)}</span>
               </li>
             ))}

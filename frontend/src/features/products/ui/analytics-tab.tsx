@@ -29,12 +29,12 @@ const PriceMarginScatter = lazy(() =>
 const OpportunityTable = lazy(() =>
   import("./analytics-detail").then((module) => ({ default: module.OpportunityTable })),
 );
-const SupplierWinsChart = lazy(() =>
-  import("./analytics-offer-charts").then((module) => ({ default: module.SupplierWinsChart })),
+const PriceListWinsChart = lazy(() =>
+  import("./analytics-offer-charts").then((module) => ({ default: module.PriceListWinsChart })),
 );
 const StockChart = lazy(() => import("./analytics-offer-charts").then((module) => ({ default: module.StockChart })));
 
-/** The catalogue's analytical view: prices, models, countries, suppliers and where the spread is. */
+/** The catalogue's analytical view: prices, models, countries, price lists and where the spread is. */
 export function AnalyticsTab({ rows }: { rows: CatalogRow[] }) {
   const [summary, setSummary] = useState<CatalogAnalyticsSummary | null>(null);
   const [failed, setFailed] = useState(false);
@@ -59,7 +59,7 @@ export function AnalyticsTab({ rows }: { rows: CatalogRow[] }) {
     return (
       <Card className="p-8 text-center">
         <p className="font-medium">Пока нет данных для аналитики</p>
-        <p className="mt-1 text-muted-foreground text-sm">Загрузите прайсы, чтобы увидеть цены, маржу и поставщиков.</p>
+        <p className="mt-1 text-muted-foreground text-sm">Загрузите прайсы, чтобы увидеть цены, маржу и прайс-листы.</p>
       </Card>
     );
   }
@@ -68,7 +68,7 @@ export function AnalyticsTab({ rows }: { rows: CatalogRow[] }) {
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <KpiCard label="Товары" value={integer(data.kpi.products)} hint={`${integer(data.kpi.offers)} предложений`} />
-        <KpiCard label="Поставщики" value={integer(data.kpi.suppliers)} hint="в объединённом каталоге" />
+        <KpiCard label="Прайс-листы" value={integer(data.kpi.priceLists)} hint="в объединённом каталоге" />
         <KpiCard label="В наличии" value={integer(data.kpi.inStock)} hint="товаров с остатком" />
         <KpiCard label="Средняя маржа" value={`${data.kpi.averageMargin.toFixed(1)}%`} hint="по текущим наценкам" />
         <KpiCard
@@ -114,8 +114,8 @@ export function AnalyticsTab({ rows }: { rows: CatalogRow[] }) {
             <AnalyticsCard title="Средняя закупка по категориям" hint="Сколько в среднем стоит товар из категории.">
               <CategoryPriceChart data={data.categories} />
             </AnalyticsCard>
-            <AnalyticsCard title="Кто выигрывает по цене" hint="Поставщики, чьё предложение оказалось лучшим.">
-              <SupplierWinsChart data={data.suppliers} />
+            <AnalyticsCard title="Кто выигрывает по цене" hint="Прайс-листы, чьё предложение оказалось лучшим.">
+              <PriceListWinsChart data={data.priceLists} />
             </AnalyticsCard>
             <AnalyticsCard title="Наличие" hint="Товары с остатком, без остатка и без данных.">
               <StockChart data={data.stock} />

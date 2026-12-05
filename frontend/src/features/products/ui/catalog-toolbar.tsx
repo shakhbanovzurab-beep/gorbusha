@@ -8,7 +8,6 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdow
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { CatalogFilters, CatalogSort } from "@/features/prices/domain/catalog-view";
-import type { Supplier } from "@/features/prices/domain/contracts";
 
 import type { SavedView } from "../model/views-store";
 import { ActiveFilters } from "./active-filters";
@@ -25,7 +24,6 @@ interface CatalogToolbarProps {
   onFiltersChange: (filters: CatalogFilters) => void;
   sort: CatalogSort;
   onSortChange: (sort: CatalogSort) => void;
-  suppliers: Supplier[];
   views: SavedView[];
   activeViewId: string | null;
   onViewChange: (id: string) => void;
@@ -47,7 +45,6 @@ export function CatalogToolbar({
   onFiltersChange,
   sort,
   onSortChange,
-  suppliers,
   views,
   activeViewId,
   onViewChange,
@@ -64,7 +61,6 @@ export function CatalogToolbar({
 }: CatalogToolbarProps) {
   const activeFilters =
     (filters.categories.length > 0 ? 1 : 0) +
-    (filters.suppliers.length > 0 ? 1 : 0) +
     (filters.stock !== "all" ? 1 : 0) +
     (filters.minPrice !== null || filters.maxPrice !== null ? 1 : 0) +
     (filters.minOffers > 1 ? 1 : 0) +
@@ -82,8 +78,8 @@ export function CatalogToolbar({
             type="search"
             value={filters.query}
             onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
-            placeholder="Поиск по товару, артикулу или поставщику"
-            aria-label="Поиск по товару, артикулу или поставщику"
+            placeholder="Поиск по товару, бренду или артикулу"
+            aria-label="Поиск по товару, бренду или артикулу"
             className="ps-8"
           />
         </div>
@@ -108,18 +104,13 @@ export function CatalogToolbar({
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-auto p-0">
-            <CatalogFiltersPanel
-              filters={filters}
-              onChange={onFiltersChange}
-              suppliers={suppliers}
-              onReset={onResetFilters}
-            />
+            <CatalogFiltersPanel filters={filters} onChange={onFiltersChange} onReset={onResetFilters} />
           </PopoverContent>
         </Popover>
 
         {mode === "table" ? <ColumnsMenu columns={columns} onChange={onColumnsChange} /> : null}
 
-        <fieldset className="flex items-center rounded-lg border p-0.5">
+        <fieldset className="flex h-8 items-center rounded-lg border p-0.5">
           <legend className="sr-only">Вид каталога</legend>
           {[
             { value: "table" as const, label: "Таблица", icon: Table2 },
@@ -132,8 +123,8 @@ export function CatalogToolbar({
               aria-pressed={mode === value}
               className={
                 mode === value
-                  ? "flex items-center gap-1.5 rounded-md bg-background px-2.5 py-1 font-medium text-sm shadow-xs"
-                  : "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-muted-foreground text-sm hover:text-foreground"
+                  ? "flex h-full items-center gap-1.5 rounded-md bg-background px-2.5 font-medium text-sm shadow-xs"
+                  : "flex h-full items-center gap-1.5 rounded-md px-2.5 text-muted-foreground text-sm hover:text-foreground"
               }
             >
               <Icon className="size-4" aria-hidden="true" />
@@ -164,12 +155,7 @@ export function CatalogToolbar({
 
       {activeFilters > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
-          <ActiveFilters
-            filters={filters}
-            onChange={onFiltersChange}
-            onReset={onResetFilters}
-            suppliers={suppliers}
-          />
+          <ActiveFilters filters={filters} onChange={onFiltersChange} onReset={onResetFilters} />
         </div>
       ) : null}
     </div>

@@ -7,7 +7,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CatalogFilters, StockFilter } from "@/features/prices/domain/catalog-view";
 import type { ProductCategory } from "@/features/prices/domain/categories";
-import type { Supplier } from "@/features/prices/domain/contracts";
 import { usePricesStore } from "@/features/prices/model/prices-store";
 
 import { CATEGORY_LABELS } from "./format";
@@ -15,7 +14,6 @@ import { CATEGORY_LABELS } from "./format";
 interface CatalogFiltersPanelProps {
   filters: CatalogFilters;
   onChange: (filters: CatalogFilters) => void;
-  suppliers: Supplier[];
   onReset: () => void;
 }
 
@@ -29,15 +27,14 @@ const STOCK_OPTIONS: { key: StockFilter; label: string }[] = [
 const toggle = <T,>(list: T[], value: T): T[] =>
   list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 
-/** The filter panel behind the toolbar button: price list, category, supplier, stock, price and offers. */
-export function CatalogFiltersPanel({ filters, onChange, suppliers, onReset }: CatalogFiltersPanelProps) {
+/** The filter panel behind the toolbar button: price list, category, stock, price and offers. */
+export function CatalogFiltersPanel({ filters, onChange, onReset }: CatalogFiltersPanelProps) {
   const priceLists = usePricesStore((state) => state.priceLists);
   const numberValue = (event: ChangeEvent<HTMLInputElement>) => {
     const parsed = Number(event.target.value);
     return event.target.value === "" || Number.isNaN(parsed) ? null : parsed;
   };
   const selectedCategories = new Set(filters.categories);
-  const selectedSuppliers = new Set(filters.suppliers);
 
   return (
     <div className="flex max-h-[70vh] w-80 flex-col gap-4 overflow-y-auto p-4">
@@ -76,19 +73,6 @@ export function CatalogFiltersPanel({ filters, onChange, suppliers, onReset }: C
             </label>
           ))}
         </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label className="text-xs">Поставщик</Label>
-        {suppliers.map((supplier) => (
-          <label key={supplier.id} className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={selectedSuppliers.has(supplier.id)}
-              onCheckedChange={() => onChange({ ...filters, suppliers: toggle(filters.suppliers, supplier.id) })}
-            />
-            {supplier.name}
-          </label>
-        ))}
       </div>
 
       <div className="flex flex-col gap-1.5">

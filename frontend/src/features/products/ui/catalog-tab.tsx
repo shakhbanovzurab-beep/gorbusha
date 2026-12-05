@@ -6,7 +6,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
-import type { Supplier } from "@/features/prices/domain/contracts";
 
 import { updateCatalogProduct } from "../model/catalog-api";
 import { clearProductOverride, setBulkOverrides, setProductOverride } from "../model/markup-api";
@@ -22,7 +21,6 @@ import { useCatalogSelection } from "./use-catalog-selection";
 
 interface CatalogTabProps {
   rows: CatalogRow[];
-  suppliers: Supplier[];
   focusListId: string | null;
   onImport: () => void;
   onUpload: () => void;
@@ -30,10 +28,9 @@ interface CatalogTabProps {
   onRowUpdated: (row: CatalogRow, previousKey?: string) => void;
 }
 
-/** The catalogue: filters, saved views, a table with supplier offers, import, bulk markup and export. */
+/** The catalogue: filters, saved views, a table with offers, import, bulk markup and export. */
 export function CatalogTab({
   rows,
-  suppliers,
   focusListId,
   onImport,
   onUpload,
@@ -77,7 +74,6 @@ export function CatalogTab({
         onFiltersChange={catalog.changeFilters}
         sort={catalog.sort}
         onSortChange={catalog.changeSort}
-        suppliers={suppliers}
         views={catalog.views}
         activeViewId={catalog.activeViewId}
         onViewChange={catalog.applyView}
@@ -108,7 +104,6 @@ export function CatalogTab({
         filtered={catalog.filtered}
         visible={catalog.visible}
         mode={mode}
-        suppliers={suppliers}
         selected={selected}
         allSelected={allSelected}
         onToggleAll={toggleAll}

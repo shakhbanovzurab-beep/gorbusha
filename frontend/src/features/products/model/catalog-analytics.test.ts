@@ -45,16 +45,16 @@ const row = (name: string, prices: number[], supplierNames: string[], marginPerc
 };
 
 describe("catalogAnalytics", () => {
-  it("counts the catalogue, its offers and suppliers", () => {
+  it("counts the catalogue, its offers and price lists", () => {
     const data = catalogAnalytics([row("iPhone 15", [100, 120], ["аква", "форма"]), row("iPhone 16", [200], ["аква"])]);
 
-    expect(data.kpi).toMatchObject({ products: 2, offers: 3, suppliers: 2, inStock: 2, averageMargin: 20 });
+    expect(data.kpi).toMatchObject({ products: 2, offers: 3, priceLists: 3, inStock: 2, averageMargin: 20 });
   });
 
   it("sums the spread over every product, but lists only the widest eight", () => {
     const rows = [
       ...Array.from({ length: 10 }, (_, index) => row(`Телефон ${index}`, [100, 200], ["аква", "форма"])),
-      row("Один поставщик", [300], ["аква"]),
+      row("Один прайс", [300], ["аква"]),
     ];
 
     const data = catalogAnalytics(rows);
@@ -85,7 +85,7 @@ describe("catalogAnalytics", () => {
   it("returns empty series for an empty catalogue", () => {
     const data = catalogAnalytics([]);
 
-    expect(data.kpi).toMatchObject({ products: 0, offers: 0, suppliers: 0, savings: 0, averageMargin: 0 });
+    expect(data.kpi).toMatchObject({ products: 0, offers: 0, priceLists: 0, savings: 0, averageMargin: 0 });
     expect(data.opportunities).toEqual([]);
     expect(data.stock).toEqual([]);
     expect(data.scatter).toEqual([]);
@@ -106,8 +106,9 @@ describe("the server summary", () => {
       opportunities: [{ name: "iPhone 15", best: 100, highest: 130, spread: 30, margin: 12.5 }],
     });
 
-    expect(data.kpi).toMatchObject({ offers: 7, suppliers: 3, averageMargin: 12.5, savings: 4200 });
-    expect(data.suppliers).toEqual([{ name: "аква", wins: 1, offers: 5 }]);
+    expect(data.kpi).toMatchObject({ offers: 7, priceLists: 1, averageMargin: 12.5, savings: 4200 });
+    expect(data.priceLists[0]).toMatchObject({ wins: 1, offers: 1 });
+    expect(data.priceLists[0]?.name).toContain("Прайс-лист от");
     expect(data.countries).toEqual([{ code: "IN", name: "Индия", wins: 1, offers: 4 }]);
     expect(data.opportunities[0].spread).toBe(30);
   });

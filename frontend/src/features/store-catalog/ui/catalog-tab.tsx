@@ -126,7 +126,6 @@ export function CatalogTab() {
         suppliers={suppliers}
         brands={brands}
         countries={countries}
-        found={visible.length}
         onOverlaps={() => setOverlapsOpen(true)}
         onExport={() => setExportOpen(true)}
       />

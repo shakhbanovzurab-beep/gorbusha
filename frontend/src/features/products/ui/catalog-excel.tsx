@@ -5,23 +5,20 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
-import type { Supplier } from "@/features/prices/domain/contracts";
 
 import { CatalogExcelHead } from "./catalog-excel-head";
 import { CatalogExcelRow } from "./catalog-excel-row";
 
 /**
- * The catalogue as an Excel-like sheet: one line per supplier offer, so a product with
+ * The catalogue as an Excel-like sheet: one line per offer, so a product with
  * 11 offers across countries takes 11 lines. The product's own cells repeat on every line
- * and stay editable; the offer's supplier, country, purchase, stock and SKU are read-only.
+ * and stay editable; the offer's country, purchase, stock and SKU are read-only.
  */
 export function CatalogExcel({
   rows,
-  suppliers,
   onRowUpdated,
 }: {
   rows: CatalogRow[];
-  suppliers: Supplier[];
   onRowUpdated: (row: CatalogRow, previousKey?: string) => void;
 }) {
   const [saving, setSaving] = useState<Set<string>>(new Set());
@@ -54,7 +51,7 @@ export function CatalogExcel({
   return (
     <div className="flex flex-col gap-2">
       <div className="overflow-auto rounded-xl border bg-card">
-        <table className="w-full min-w-[1640px] border-collapse text-sm">
+        <table className="w-full min-w-[1400px] border-collapse text-sm">
           <CatalogExcelHead />
           <tbody>
             {lines.map(({ row, offer }, index) => (
@@ -65,7 +62,6 @@ export function CatalogExcel({
                 index={index}
                 saving={saving.has(row.product.key)}
                 broken={broken.has(row.product.key)}
-                suppliers={suppliers}
                 onSave={save}
               />
             ))}
@@ -75,7 +71,7 @@ export function CatalogExcel({
       <p className="text-muted-foreground text-xs">
         Excel-режим показывает каждое предложение отдельной строкой: товар с 11 предложениями занимает 11 строк.
         Название, бренд, категория, память, цвет и наценка — общие для товара и сохраняются при уходе из ячейки.
-        Поставщик, страна, закупка, остаток и артикул показаны по конкретному предложению.
+        Страна, закупка, остаток и артикул показаны по конкретному предложению.
       </p>
     </div>
   );

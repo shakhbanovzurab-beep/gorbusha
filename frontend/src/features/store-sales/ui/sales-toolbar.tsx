@@ -78,7 +78,7 @@ export function SalesToolbar({
         ) : null}
       </div>
 
-      <div className="flex items-center gap-0.5 overflow-x-auto rounded-lg border bg-muted/50 p-0.5">
+      <div className="flex h-8 items-center gap-0.5 overflow-x-auto rounded-lg border bg-muted/50 p-0.5">
         {[{ key: "all" as const, label: "Все каналы" }, ...SALE_CHANNELS].map((option) => (
           <button
             key={option.key}
@@ -86,8 +86,8 @@ export function SalesToolbar({
             onClick={() => onChange({ ...filters, channel: option.key as SaleChannelFilter })}
             className={
               filters.channel === option.key
-                ? "flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-background px-3 font-medium text-sm shadow-xs"
-                : "flex h-7 shrink-0 items-center gap-1.5 rounded-md px-3 text-muted-foreground text-sm hover:text-foreground"
+                ? "flex h-full shrink-0 items-center gap-1.5 rounded-md bg-background px-3 font-medium text-sm shadow-xs"
+                : "flex h-full shrink-0 items-center gap-1.5 rounded-md px-3 text-muted-foreground text-sm hover:text-foreground"
             }
           >
             {option.label}

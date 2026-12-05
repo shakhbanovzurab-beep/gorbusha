@@ -20,7 +20,6 @@ export function filtersForApi(filters: CatalogFilters, sort: CatalogSort): Recor
   return {
     query: filters.query || null,
     categories: filters.categories,
-    vendors: filters.suppliers,
     stock: filters.stock,
     min_price: filters.minPrice,
     max_price: filters.maxPrice,
@@ -48,7 +47,6 @@ export function filtersFromApi(
     filters: {
       query: typeof raw.query === "string" ? raw.query : "",
       categories: stringList(raw.categories),
-      suppliers: stringList(raw.vendors),
       stock: stock === "in" || stock === "out" ? stock : "all",
       minOffers: typeof raw.min_offers === "number" ? raw.min_offers : 1,
       minPrice: numberOrNull(raw.min_price),

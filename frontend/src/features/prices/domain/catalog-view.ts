@@ -15,7 +15,6 @@ export type StockFilter = "all" | "in" | "out";
 export interface CatalogFilters {
   query: string;
   categories: string[];
-  suppliers: string[];
   stock: StockFilter;
   minOffers: number;
   minPrice: number | null;
@@ -26,7 +25,6 @@ export interface CatalogFilters {
 export const EMPTY_FILTERS: CatalogFilters = {
   query: "",
   categories: [],
-  suppliers: [],
   stock: "all",
   minOffers: 1,
   minPrice: null,
@@ -91,10 +89,8 @@ export function overlapVendorsOf(offers: CatalogOffer[]): number {
 export function filterRows(rows: CatalogRow[], filters: CatalogFilters): CatalogRow[] {
   const needle = filters.query.trim().toLocaleLowerCase();
   const categories = new Set(filters.categories);
-  const suppliers = new Set(filters.suppliers);
   return rows.filter(({ product, purchase, stock, offersCount }) => {
     if (categories.size > 0 && !categories.has(product.category)) return false;
-    if (suppliers.size > 0 && !product.offers.some((offer) => suppliers.has(offer.supplierId))) return false;
     if (filters.priceListId && !product.offers.some((offer) => offer.priceListId === filters.priceListId)) return false;
     if (offersCount < filters.minOffers) return false;
     if (filters.minPrice !== null && purchase < filters.minPrice) return false;
@@ -107,7 +103,6 @@ export function filterRows(rows: CatalogRow[], filters: CatalogFilters): Catalog
       product.brand.toLocaleLowerCase().includes(needle) ||
       product.offers.some(
         (offer) =>
-          offer.supplierName.toLocaleLowerCase().includes(needle) ||
           offer.sku?.toLocaleLowerCase().includes(needle) ||
           offer.country?.toLocaleLowerCase().includes(needle) ||
           (offer.country !== null && countryName(offer.country).toLocaleLowerCase().includes(needle)),

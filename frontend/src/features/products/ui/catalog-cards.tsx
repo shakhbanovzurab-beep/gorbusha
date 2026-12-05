@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
-import { CATEGORY_LABELS, integer, money, shortDate, stockLabel } from "./format";
+import { CATEGORY_LABELS, integer, money, placeLabel, shortDate, stockLabel } from "./format";
 
 interface CatalogCardsProps {
   rows: CatalogRow[];
@@ -45,7 +45,7 @@ export function CatalogCards({ rows, selected, onToggle, onOpen }: CatalogCardsP
               <div className="flex flex-col">
                 <span className="text-muted-foreground text-xs">Закупка</span>
                 <span className="font-medium text-sm tabular-nums">{money(purchase)}</span>
-                <span className="truncate text-muted-foreground text-xs">{product.best.supplierName}</span>
+                <span className="truncate text-muted-foreground text-xs">{placeLabel(product.best)}</span>
               </div>
               <div className="flex flex-col">
                 <span className="text-muted-foreground text-xs">Продажа</span>
