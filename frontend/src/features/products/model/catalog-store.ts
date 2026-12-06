@@ -4,6 +4,8 @@ import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
 import { listCatalog } from "./catalog-api";
 
+let catalogLoadId = 0;
+
 interface CatalogState {
   rows: CatalogRow[];
   loaded: boolean;
@@ -18,15 +20,19 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   loaded: false,
   load: async () => {
     if (get().loaded) return;
+    const id = ++catalogLoadId;
     let first = true;
     await listCatalog(100, (page) => {
+      if (id !== catalogLoadId) return;
       set((state) => ({ rows: first ? page : [...state.rows, ...page], loaded: true }));
       first = false;
     });
   },
   refresh: async () => {
+    const id = ++catalogLoadId;
     let first = true;
     await listCatalog(100, (page) => {
+      if (id !== catalogLoadId) return;
       set((state) => ({ rows: first ? page : [...state.rows, ...page], loaded: true }));
       first = false;
     });
