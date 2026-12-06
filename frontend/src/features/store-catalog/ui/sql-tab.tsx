@@ -2,22 +2,26 @@
 
 import { useCallback, useMemo, useState } from "react";
 
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2, Network } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { money, integer, shortDate } from "@/features/products/ui/format";
-import { SqlExportDialog } from "@/features/products/ui/sql-export-dialog";
-import { SqlTableMenu } from "@/features/products/ui/sql-table-menu";
 import type { SqlResult } from "@/features/prices/domain/sql";
 import { sqlErrorMessage } from "@/features/prices/domain/sql";
+import { integer, money, shortDate } from "@/features/products/ui/format";
+import { SqlExportDialog } from "@/features/products/ui/sql-export-dialog";
+import { SqlTableMenu } from "@/features/products/ui/sql-table-menu";
 import { lazyComponent } from "@/lib/lazy-component";
 
 import { runStoreQuery } from "../model/sql-api";
+import { ErDiagramDialog } from "./er-dialog";
 
-const SqlEditor = lazyComponent(() => import("@/features/products/ui/sql-editor").then((module) => ({ default: module.SqlEditor })), {
-  loading: () => <div className="h-52 animate-pulse rounded-lg border bg-muted/30" />,
-});
+const SqlEditor = lazyComponent(
+  () => import("@/features/products/ui/sql-editor").then((module) => ({ default: module.SqlEditor })),
+  {
+    loading: () => <div className="h-52 animate-pulse rounded-lg border bg-muted/30" />,
+  },
+);
 
 const EXAMPLES = [
   "SELECT name, brand, sale_price, supplier_name, supplier_count\nFROM market_catalog\nWHERE sale_price < 50000\nORDER BY sale_price\nLIMIT 20",
@@ -38,6 +42,7 @@ export function StoreSqlTab() {
   const [result, setResult] = useState<SqlResult | null>(null);
   const [running, setRunning] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [erOpen, setErOpen] = useState(false);
 
   const resultRows = useMemo(() => (result?.rows ?? []).map((row, position) => ({ id: `${position}`, row })), [result]);
 
@@ -56,7 +61,15 @@ export function StoreSqlTab() {
           value={query}
           onChange={setQuery}
           onRun={() => runText(query)}
-          action={<SqlTableMenu tables={TABLES} onPick={(table) => setQuery(`SELECT * FROM ${table}\nLIMIT 20`)} />}
+          action={
+            <>
+              <Button type="button" variant="outline" size="xs" onClick={() => setErOpen(true)}>
+                <Network />
+                ER-диаграмма
+              </Button>
+              <SqlTableMenu tables={TABLES} onPick={(table) => setQuery(`SELECT * FROM ${table}\nLIMIT 20`)} />
+            </>
+          }
         />
         <div className="flex flex-wrap items-center gap-2">
           {EXAMPLES.map((example, index) => (
@@ -79,19 +92,25 @@ export function StoreSqlTab() {
         </div>
       ) : null}
 
-      {!running && result ? <QueryResult result={result} resultRows={resultRows} onExport={() => setExportOpen(true)} /> : null}
+      {!running && result ? (
+        <QueryResult result={result} resultRows={resultRows} onExport={() => setExportOpen(true)} />
+      ) : null}
 
       {result && !result.error ? (
         <SqlExportDialog open={exportOpen} onOpenChange={setExportOpen} columns={result.columns} rows={result.rows} />
       ) : null}
+
+      <ErDiagramDialog open={erOpen} onOpenChange={setErOpen} />
     </div>
   );
 }
 
 function SqlCell({ column, value }: { column: string; value: string | number | null }) {
   if (value === null) return <span className="text-muted-foreground">null</span>;
-  if (column === "sale_price" || column === "price") return <span className="whitespace-nowrap tabular-nums">{money(Number(value))}</span>;
-  if (column === "updated_at" || column === "uploaded_at") return <span className="whitespace-nowrap">{shortDate(String(value))}</span>;
+  if (column === "sale_price" || column === "price")
+    return <span className="whitespace-nowrap tabular-nums">{money(Number(value))}</span>;
+  if (column === "updated_at" || column === "uploaded_at")
+    return <span className="whitespace-nowrap">{shortDate(String(value))}</span>;
   if (typeof value === "number") return <span className="tabular-nums">{integer(value)}</span>;
   return <span className="whitespace-nowrap">{String(value)}</span>;
 }

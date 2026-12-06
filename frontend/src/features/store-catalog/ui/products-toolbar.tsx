@@ -91,6 +91,8 @@ export function ProductsToolbar({
           </SelectContent>
         </Select>
 
+        <SortSelect value={sort} onChange={onSortChange} options={STORE_SORT_LABELS} className="w-52" />
+
         <Popover>
           <PopoverTrigger asChild>
             <Button type="button" variant="outline" size="sm">
@@ -109,8 +111,6 @@ export function ProductsToolbar({
             />
           </PopoverContent>
         </Popover>
-
-        <SortSelect value={sort} onChange={onSortChange} options={STORE_SORT_LABELS} className="w-52" />
 
         <Button type="button" variant="outline" size="sm" onClick={onOverlaps}>
           <Combine />

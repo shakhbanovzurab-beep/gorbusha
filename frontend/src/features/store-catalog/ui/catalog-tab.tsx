@@ -49,7 +49,7 @@ export function CatalogTab() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [bulkQuantity, setBulkQuantity] = useState(1);
-  const [limit, setLimit] = useState(80);
+  const [limit, setLimit] = useState(100);
   const [overlapsOpen, setOverlapsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState<StoreProductRow | null>(null);
@@ -75,7 +75,7 @@ export function CatalogTab() {
   const changeFilters = (next: StoreProductFilters) => {
     setFilters(next);
     setSelected(new Set());
-    setLimit(80);
+    setLimit(100);
   };
   const toggle = (key: string, checked: boolean) =>
     setSelected((current) => {
@@ -162,9 +162,7 @@ export function CatalogTab() {
           onQuantity={(key, quantity) => setQuantities((current) => ({ ...current, [key]: quantity }))}
           onAdd={addRow}
           onOpen={setSelectedRow}
-          onSelectAll={() => setSelected(new Set(visible.map((row) => row.rowKey)))}
-          onClearSelection={() => setSelected(new Set())}
-          onShowMore={() => setLimit((value) => value + 80)}
+          onShowMore={() => setLimit((value) => value + 100)}
         />
       )}
 
