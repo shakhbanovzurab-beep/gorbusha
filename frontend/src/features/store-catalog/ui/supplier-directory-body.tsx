@@ -2,8 +2,6 @@ import type { ReactNode } from "react";
 
 import { Factory } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-
 import type { SupplierProfile } from "../domain/supplier";
 import { SupplierCard } from "./supplier-card";
 
@@ -11,15 +9,11 @@ import { SupplierCard } from "./supplier-card";
 export function SupplierDirectoryBody({
   loading,
   suppliers,
-  visible,
   onOpen,
-  onReset,
 }: {
   loading: boolean;
   suppliers: SupplierProfile[];
-  visible: SupplierProfile[];
   onOpen: (supplier: SupplierProfile) => void;
-  onReset: () => void;
 }) {
   let content: ReactNode;
   if (loading && suppliers.length === 0) {
@@ -30,29 +24,20 @@ export function SupplierDirectoryBody({
         ))}
       </div>
     );
-  } else if (visible.length === 0) {
+  } else if (suppliers.length === 0) {
     content = (
       <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
         <Factory className="size-8 text-muted-foreground" aria-hidden="true" />
         <div>
-          <p className="font-medium">{suppliers.length === 0 ? "Поставщиков пока нет" : "Поставщики не найдены"}</p>
-          <p className="text-muted-foreground text-sm">
-            {suppliers.length === 0
-              ? "Как только поставщик загрузит прайс, он появится здесь."
-              : "Измените запрос или сбросьте фильтры."}
-          </p>
+          <p className="font-medium">Поставщиков пока нет</p>
+          <p className="text-muted-foreground text-sm">Как только поставщик загрузит прайс, он появится здесь.</p>
         </div>
-        {suppliers.length > 0 ? (
-          <Button type="button" variant="outline" onClick={onReset}>
-            Сбросить фильтры
-          </Button>
-        ) : null}
       </div>
     );
   } else {
     content = (
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {visible.map((supplier) => (
+        {suppliers.map((supplier) => (
           <SupplierCard key={supplier.id} supplier={supplier} onOpen={onOpen} />
         ))}
       </div>
