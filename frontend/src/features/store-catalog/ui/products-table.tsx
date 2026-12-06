@@ -70,6 +70,7 @@ export function ProductsTable({
       columns={tracks}
       rowKey={(row) => row.rowKey}
       ariaLabel="Товары рынка"
+      estimateSize={48}
       onRowClick={onOpen}
       rowClassName={(row) => (selected.has(row.rowKey) ? "bg-muted/40" : undefined)}
       renderCells={(row) => {
@@ -87,21 +88,21 @@ export function ProductsTable({
               />
             </VirtualCell>
             <VirtualCell>
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <p className="truncate font-medium text-sm">{row.product.name}</p>
-                <p className="truncate text-muted-foreground text-xs">
+              <div className="flex min-w-0 items-baseline gap-1.5">
+                <span className="min-w-0 truncate font-medium text-sm">{row.product.name}</span>
+                <span className="hidden min-w-0 truncate text-muted-foreground text-xs 2xl:inline">
                   {CATEGORY_LABELS[row.product.category]} · {row.product.brand} · {integer(row.offersCount)} предл.
-                </p>
+                </span>
               </div>
             </VirtualCell>
             <VirtualCell>
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-sm">{row.best.supplierName}</span>
-                <span className="truncate text-muted-foreground text-xs">{placeLabel(row.best)}</span>
+              <div className="flex min-w-0 items-baseline gap-1.5">
+                <span className="min-w-0 truncate text-sm">{row.best.supplierName}</span>
+                <span className="min-w-0 truncate text-muted-foreground text-xs">{placeLabel(row.best)}</span>
               </div>
             </VirtualCell>
             <VirtualCell align="end">
-              <div className="flex flex-col items-end gap-0.5">
+              <div className="flex items-center justify-end gap-1.5">
                 <span className="font-medium text-sm tabular-nums">{money(row.price)}</span>
                 {row.supplierCount > 1 ? (
                   <Badge variant="secondary" className="h-5 px-1.5 font-normal text-[11px]">

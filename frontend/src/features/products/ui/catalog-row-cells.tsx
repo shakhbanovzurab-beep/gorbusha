@@ -23,30 +23,28 @@ export function ProductIdentityCell({
 }) {
   return (
     <VirtualCell>
-      <div className="flex min-w-0 items-start gap-1.5">
+      <div className="flex min-w-0 items-center gap-1.5">
         <button
           type="button"
           onClick={onExpand}
           aria-expanded={open}
           aria-label={open ? "Скрыть предложения" : "Показать предложения"}
-          className="mt-0.5 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
         </button>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <button
-            type="button"
-            onClick={onOpen}
-            className="max-w-full truncate text-start font-medium text-sm hover:underline"
-          >
-            {product.name}
-          </button>
-          {showBrand ? (
-            <span className="truncate text-muted-foreground text-xs">
-              {CATEGORY_LABELS[product.category]} · {product.brand}
-            </span>
-          ) : null}
-        </div>
+        <button
+          type="button"
+          onClick={onOpen}
+          className="min-w-0 truncate text-start font-medium text-sm hover:underline"
+        >
+          {product.name}
+        </button>
+        {showBrand ? (
+          <span className="hidden min-w-0 truncate text-muted-foreground text-xs xl:inline">
+            {CATEGORY_LABELS[product.category]} · {product.brand}
+          </span>
+        ) : null}
       </div>
     </VirtualCell>
   );
@@ -67,7 +65,7 @@ export function CatalogRowCells({
   return (
     <>
       <VirtualCell>
-        <div className="flex flex-col gap-0.5">
+        <div className="flex min-w-0 items-baseline gap-1.5">
           <span className="font-medium text-sm tabular-nums">{money(product.best.price)}</span>
           <span className="truncate text-muted-foreground text-xs">{placeLabel(product.best)}</span>
         </div>

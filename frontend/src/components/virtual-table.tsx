@@ -77,13 +77,13 @@ export function VirtualTable<Row>({
               <col key={column.key} style={{ width: column.width }} />
             ))}
           </colgroup>
-          <thead ref={headerRef} className="sticky top-0 z-10 bg-background">
-            <tr className="border-b bg-muted/30">
+          <thead ref={headerRef} className="sticky top-0 z-10 bg-muted/60 backdrop-blur">
+            <tr className="border-b">
               {columns.map((column) => (
                 <th
                   key={column.key}
                   className={cn(
-                    "h-10 px-3 text-start align-middle font-medium text-foreground text-xs",
+                    "px-2 py-2 text-start align-middle font-medium text-muted-foreground text-xs uppercase tracking-wide",
                     column.align === "end" && "text-end",
                     column.align === "center" && "text-center",
                   )}
@@ -130,7 +130,8 @@ export function VirtualTable<Row>({
                       : undefined
                   }
                   className={cn(
-                    "border-b border-border/60 transition-colors hover:bg-muted/40",
+                    "border-b transition-colors hover:bg-muted/40",
+                    virtualRow.index % 2 === 1 && "bg-muted/20",
                     rowClassName?.(row),
                     onRowClick && "cursor-pointer focus-visible:bg-muted/40 focus-visible:outline-none",
                   )}
@@ -167,7 +168,7 @@ export function VirtualCell({
   className?: string;
 }) {
   return (
-    <td className={cn("px-3 py-3 align-middle", className)}>
+    <td className={cn("px-2 py-1.5 align-middle", className)}>
       <div
         className={cn(
           "flex min-w-0 items-center",

@@ -55,6 +55,7 @@ export function CatalogTable({
       columns={tracks}
       rowKey={(row) => row.product.key}
       ariaLabel="Каталог товаров"
+      estimateSize={44}
       expanded={(row) => expanded.has(row.product.key)}
       rowClassName={(row) => (selected.has(row.product.key) ? "bg-muted/40" : undefined)}
       renderCells={(row, index) => (
