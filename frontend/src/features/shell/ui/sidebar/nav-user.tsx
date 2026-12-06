@@ -93,6 +93,9 @@ function UserPanelItems({ panel }: { panel: Panel }) {
             <Settings />
             {t("userMenu.settings")}
           </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
           <DropdownMenuItem asChild>
             <Link href="/store/support">
               <LifeBuoy />
