@@ -60,8 +60,14 @@ export function CatalogTab() {
     let first = true;
     void listMarket(100, (page) => {
       if (id !== loadId.current) return;
-      setRows((current) => (first ? page : [...current, ...page]));
-      first = false;
+      // Ветка первого ответа не должна жить внутри state-updater: React может выполнить
+      // updater позже, когда `first` уже сброшен, и тогда два ответа складываются вдвое.
+      if (first) {
+        first = false;
+        setRows(page);
+        return;
+      }
+      setRows((current) => [...current, ...page]);
     }).catch(() => undefined);
   }, []);
   useEffect(() => {

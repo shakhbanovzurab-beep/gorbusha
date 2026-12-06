@@ -1,10 +1,27 @@
-import { create } from "zustand";
+import { create, type StoreApi } from "zustand";
 
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
 import { listCatalog } from "./catalog-api";
 
 let catalogLoadId = 0;
+
+/** One load; the first answer replaces, later pages append, and a stale run is ignored. */
+async function loadRows(set: StoreApi<CatalogState>["setState"]): Promise<void> {
+  const id = ++catalogLoadId;
+  let first = true;
+  await listCatalog(100, (page) => {
+    if (id !== catalogLoadId) return;
+    // Ветка первого ответа — вне state-updater: React может выполнить его позже, когда
+    // `first` уже сброшен, и два ответа сложатся вдвое.
+    if (first) {
+      first = false;
+      set({ rows: page, loaded: true });
+      return;
+    }
+    set((state) => ({ rows: [...state.rows, ...page], loaded: true }));
+  });
+}
 
 interface CatalogState {
   rows: CatalogRow[];
@@ -20,22 +37,10 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   loaded: false,
   load: async () => {
     if (get().loaded) return;
-    const id = ++catalogLoadId;
-    let first = true;
-    await listCatalog(100, (page) => {
-      if (id !== catalogLoadId) return;
-      set((state) => ({ rows: first ? page : [...state.rows, ...page], loaded: true }));
-      first = false;
-    });
+    await loadRows(set);
   },
   refresh: async () => {
-    const id = ++catalogLoadId;
-    let first = true;
-    await listCatalog(100, (page) => {
-      if (id !== catalogLoadId) return;
-      set((state) => ({ rows: first ? page : [...state.rows, ...page], loaded: true }));
-      first = false;
-    });
+    await loadRows(set);
   },
   updateRow: (row, previousKey) => {
     set((state) => {

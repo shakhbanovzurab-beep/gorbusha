@@ -28,8 +28,8 @@ interface VirtualTableProps<Row> {
 
 /**
  * A table that keeps a fixed header and mounts only the rows in and around the viewport.
- * Each product is one `<tbody>` with its main row and optional details, so the measured
- * height includes an open offer list and no row pushes the virtual positions out of step.
+ * The visible rows are normal table rows between two height spacers; each product is one
+ * `<tbody>` with its main row and optional details, so an open offer list is measured with it.
  */
 export function VirtualTable<Row>({
   rows,
@@ -58,7 +58,6 @@ export function VirtualTable<Row>({
     scrollMargin,
     getItemKey: (index) => rowKey(rows[index]),
   });
-  const tracks = columns.map((column) => column.width).join(" ");
   const virtualRows = virtualizer.getVirtualItems();
   const first = virtualRows[0];
   const last = virtualRows.at(-1);
@@ -79,14 +78,14 @@ export function VirtualTable<Row>({
             ))}
           </colgroup>
           <thead ref={headerRef} className="sticky top-0 z-10 bg-card">
-            <tr className="grid" style={{ gridTemplateColumns: tracks }}>
+            <tr className="border-b bg-muted/40">
               {columns.map((column) => (
                 <th
                   key={column.key}
                   className={cn(
-                    "flex h-10 items-center px-3 font-medium text-foreground text-xs",
-                    column.align === "end" && "justify-end text-end",
-                    column.align === "center" && "justify-center text-center",
+                    "h-10 px-3 text-start align-middle font-medium text-foreground text-xs",
+                    column.align === "end" && "text-end",
+                    column.align === "center" && "text-center",
                   )}
                 >
                   {column.header}
@@ -94,21 +93,16 @@ export function VirtualTable<Row>({
               ))}
             </tr>
           </thead>
-          <tbody aria-hidden="true" className="block" style={{ height: topSpacer }}>
-            <tr className="block">
-              <td className="block" colSpan={columns.length} />
+          <tbody aria-hidden="true">
+            <tr style={{ height: topSpacer }}>
+              <td colSpan={columns.length} />
             </tr>
           </tbody>
           {virtualRows.map((virtualRow) => {
             const row = rows[virtualRow.index];
             const details = renderDetails?.(row);
             return (
-              <tbody
-                key={virtualRow.key}
-                ref={virtualizer.measureElement}
-                data-index={virtualRow.index}
-                className="block"
-              >
+              <tbody key={virtualRow.key} ref={virtualizer.measureElement} data-index={virtualRow.index}>
                 <tr
                   tabIndex={onRowClick ? 0 : -1}
                   onClick={
@@ -136,27 +130,24 @@ export function VirtualTable<Row>({
                       : undefined
                   }
                   className={cn(
-                    "grid border-b transition-colors hover:bg-muted/50",
+                    "border-b transition-colors hover:bg-muted/50",
                     rowClassName?.(row),
                     onRowClick && "cursor-pointer focus-visible:bg-muted/40 focus-visible:outline-none",
                   )}
-                  style={{ gridTemplateColumns: tracks }}
                 >
                   {renderCells(row, virtualRow.index)}
                 </tr>
                 {expanded?.(row) && details ? (
-                  <tr className="block">
-                    <td className="block" colSpan={columns.length}>
-                      {details}
-                    </td>
+                  <tr>
+                    <td colSpan={columns.length}>{details}</td>
                   </tr>
                 ) : null}
               </tbody>
             );
           })}
-          <tbody aria-hidden="true" className="block" style={{ height: bottomSpacer }}>
-            <tr className="block">
-              <td className="block" colSpan={columns.length} />
+          <tbody aria-hidden="true">
+            <tr style={{ height: bottomSpacer }}>
+              <td colSpan={columns.length} />
             </tr>
           </tbody>
         </table>
@@ -176,15 +167,16 @@ export function VirtualCell({
   className?: string;
 }) {
   return (
-    <td
-      className={cn(
-        "flex min-w-0 items-center px-3 py-3",
-        align === "end" && "justify-end text-end",
-        align === "center" && "justify-center text-center",
-        className,
-      )}
-    >
-      {children}
+    <td className={cn("px-3 py-3 align-middle", className)}>
+      <div
+        className={cn(
+          "flex min-w-0 items-center",
+          align === "end" && "justify-end text-end",
+          align === "center" && "justify-center text-center",
+        )}
+      >
+        {children}
+      </div>
     </td>
   );
 }
