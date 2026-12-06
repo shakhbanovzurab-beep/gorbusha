@@ -13,7 +13,7 @@ type MarketRowOut = components["schemas"]["MarketRowOut"];
 type MarketSupplierOut = components["schemas"]["MarketSupplierOut"];
 
 /** The whole market: the API pages at 100, the store screen slices and filters locally. */
-export async function listMarket(limit = 100): Promise<StoreProductRow[]> {
+export async function listMarket(limit = 100, onPage?: (rows: StoreProductRow[]) => void): Promise<StoreProductRow[]> {
   const rows: StoreProductRow[] = [];
   let cursor: string | undefined;
   do {
@@ -22,7 +22,9 @@ export async function listMarket(limit = 100): Promise<StoreProductRow[]> {
         params: { query: cursor === undefined ? { limit } : { limit, cursor } },
       }),
     );
-    rows.push(...page.items.flatMap(rowsOf));
+    const pageRows = page.items.flatMap(rowsOf);
+    rows.push(...pageRows);
+    onPage?.(pageRows);
     cursor = page.next_cursor ?? undefined;
   } while (cursor !== undefined);
   return rows;
@@ -60,6 +62,7 @@ function rowsOf(row: MarketRowOut): StoreProductRow[] {
       key: row.key,
       name: row.name,
       brand: row.brand,
+      storage: row.storage,
       category: row.category as ProductCategory,
       offers,
       best: offer,

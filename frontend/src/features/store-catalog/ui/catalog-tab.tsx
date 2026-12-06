@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PackageSearch } from "lucide-react";
 import { toast } from "sonner";
@@ -53,11 +53,16 @@ export function CatalogTab() {
   const [overlapsOpen, setOverlapsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState<StoreProductRow | null>(null);
+  const loadId = useRef(0);
 
   const refresh = useCallback(() => {
-    void listMarket()
-      .then(setRows)
-      .catch(() => undefined);
+    const id = ++loadId.current;
+    let first = true;
+    void listMarket(100, (page) => {
+      if (id !== loadId.current) return;
+      setRows((current) => (first ? page : [...current, ...page]));
+      first = false;
+    }).catch(() => undefined);
   }, []);
   useEffect(() => {
     refresh();

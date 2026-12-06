@@ -7,12 +7,21 @@ import { Combine } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { modelOf } from "@/features/products/model/catalog-analytics";
 import { money } from "@/features/products/ui/format";
 import { integer } from "@/features/store-portal/domain/format";
 
 import type { StoreProductRow } from "../model/products";
 
-/** Products whose offers differ between suppliers: where choosing another supplier wins the most. */
+interface Overlap {
+  row: StoreProductRow;
+  suppliers: number;
+  min: number;
+  max: number;
+  spread: number;
+}
+
+/** Products whose same model, storage and country are offered by more than one supplier. */
 export function OverlapsDialog({
   open,
   onOpenChange,
@@ -24,13 +33,36 @@ export function OverlapsDialog({
   rows: StoreProductRow[];
   onOpen: (row: StoreProductRow) => void;
 }) {
-  const overlaps = useMemo(
-    () =>
-      rows
-        .filter((row) => row.supplierCount > 1 || row.offerSpread > 0)
-        .toSorted((left, right) => right.offerSpread - left.offerSpread),
-    [rows],
-  );
+  const overlaps = useMemo(() => {
+    const groups = new Map<string, { row: StoreProductRow; suppliers: Set<string>; prices: number[] }>();
+    for (const row of rows) {
+      const country = row.best.country ?? "none";
+      const storage =
+        row.product.storage ??
+        row.product.name
+          .match(/\b\d+\s?(?:GB|TB)\b/i)?.[0]
+          ?.replace(/\s+/g, " ")
+          .toUpperCase() ??
+        "";
+      const key = `${row.product.brand}|${modelOf(row.product.name)}|${storage}|${country}`;
+      const group = groups.get(key);
+      if (group) {
+        group.suppliers.add(row.best.supplierId);
+        group.prices.push(row.price);
+        if (row.price < group.row.price) group.row = row;
+      } else {
+        groups.set(key, { row, suppliers: new Set([row.best.supplierId]), prices: [row.price] });
+      }
+    }
+    return [...groups.values()]
+      .filter((group) => group.suppliers.size > 1)
+      .map((group): Overlap => {
+        const min = Math.min(...group.prices);
+        const max = Math.max(...group.prices);
+        return { row: group.row, suppliers: group.suppliers.size, min, max, spread: max - min };
+      })
+      .toSorted((left, right) => right.spread - left.spread);
+  }, [rows]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -41,7 +73,8 @@ export function OverlapsDialog({
             Пересечения поставщиков
           </DialogTitle>
           <DialogDescription>
-            Товары, которые есть у нескольких поставщиков. Чем больше разброс цен, тем выгоднее сравнить предложения.
+            Одна модель, память и страна у нескольких поставщиков. Чем больше разброс цен, тем выгоднее сравнить
+            предложения.
           </DialogDescription>
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -56,25 +89,20 @@ export function OverlapsDialog({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {overlaps.map((row) => {
-                const prices = row.product.offers.map((offer) => offer.price);
-                const min = Math.min(...prices);
-                const max = Math.max(...prices);
-                return (
-                  <TableRow key={row.rowKey} className="cursor-pointer" onClick={() => onOpen(row)}>
-                    <TableCell className="max-w-80 px-3 py-2">
-                      <p className="truncate font-medium text-sm">{row.product.name}</p>
-                      <p className="truncate text-muted-foreground text-xs">{row.product.brand}</p>
-                    </TableCell>
-                    <TableCell className="px-3 text-end tabular-nums">{money(min)}</TableCell>
-                    <TableCell className="px-3 text-end tabular-nums">{money(max)}</TableCell>
-                    <TableCell className="px-3 text-end tabular-nums">
-                      <Badge variant="secondary">{money(row.offerSpread)}</Badge>
-                    </TableCell>
-                    <TableCell className="px-3 text-center tabular-nums">{integer(row.supplierCount)}</TableCell>
-                  </TableRow>
-                );
-              })}
+              {overlaps.map((overlap) => (
+                <TableRow key={overlap.row.rowKey} className="cursor-pointer" onClick={() => onOpen(overlap.row)}>
+                  <TableCell className="max-w-80 px-3 py-2">
+                    <p className="truncate font-medium text-sm">{overlap.row.product.name}</p>
+                    <p className="truncate text-muted-foreground text-xs">{overlap.row.product.brand}</p>
+                  </TableCell>
+                  <TableCell className="px-3 text-end tabular-nums">{money(overlap.min)}</TableCell>
+                  <TableCell className="px-3 text-end tabular-nums">{money(overlap.max)}</TableCell>
+                  <TableCell className="px-3 text-end tabular-nums">
+                    <Badge variant="secondary">{money(overlap.spread)}</Badge>
+                  </TableCell>
+                  <TableCell className="px-3 text-center tabular-nums">{integer(overlap.suppliers)}</TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </div>

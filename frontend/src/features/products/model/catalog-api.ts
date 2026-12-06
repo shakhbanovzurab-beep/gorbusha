@@ -9,7 +9,7 @@ import { catalogDetailOf, catalogRowOf } from "./catalog-mappers";
 type CatalogProductEditIn = components["schemas"]["CatalogProductEditIn"];
 type CatalogOfferEditIn = components["schemas"]["CatalogOfferEditIn"];
 
-export async function listCatalog(limit = 100): Promise<CatalogRow[]> {
+export async function listCatalog(limit = 100, onPage?: (rows: CatalogRow[]) => void): Promise<CatalogRow[]> {
   const rows: CatalogRow[] = [];
   let cursor: string | undefined;
   do {
@@ -18,7 +18,9 @@ export async function listCatalog(limit = 100): Promise<CatalogRow[]> {
         params: { query: cursor === undefined ? { limit } : { limit, cursor } },
       }),
     );
-    rows.push(...page.items.map(catalogRowOf));
+    const pageRows = page.items.map(catalogRowOf);
+    rows.push(...pageRows);
+    onPage?.(pageRows);
     cursor = page.next_cursor ?? undefined;
   } while (cursor !== undefined);
   return rows;

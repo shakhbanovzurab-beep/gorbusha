@@ -13,16 +13,23 @@ interface CatalogState {
   updateRow: (row: CatalogRow, previousKey?: string) => void;
 }
 
-export const useCatalogStore = create<CatalogState>((set) => ({
+export const useCatalogStore = create<CatalogState>((set, get) => ({
   rows: [],
   loaded: false,
   load: async () => {
-    const rows = await listCatalog();
-    set({ rows, loaded: true });
+    if (get().loaded) return;
+    let first = true;
+    await listCatalog(100, (page) => {
+      set((state) => ({ rows: first ? page : [...state.rows, ...page], loaded: true }));
+      first = false;
+    });
   },
   refresh: async () => {
-    const rows = await listCatalog();
-    set({ rows });
+    let first = true;
+    await listCatalog(100, (page) => {
+      set((state) => ({ rows: first ? page : [...state.rows, ...page], loaded: true }));
+      first = false;
+    });
   },
   updateRow: (row, previousKey) => {
     set((state) => {
