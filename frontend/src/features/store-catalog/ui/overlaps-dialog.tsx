@@ -16,6 +16,8 @@ import type { StoreProductRow } from "../model/products";
 interface Overlap {
   row: StoreProductRow;
   suppliers: number;
+  names: string[];
+  country: string;
   min: number;
   max: number;
   spread: number;
@@ -34,7 +36,10 @@ export function OverlapsDialog({
   onOpen: (row: StoreProductRow) => void;
 }) {
   const overlaps = useMemo(() => {
-    const groups = new Map<string, { row: StoreProductRow; suppliers: Set<string>; prices: number[] }>();
+    const groups = new Map<
+      string,
+      { row: StoreProductRow; suppliers: Map<string, string>; country: string; prices: number[] }
+    >();
     for (const row of rows) {
       const country = row.best.country ?? "none";
       const storage =
@@ -47,11 +52,16 @@ export function OverlapsDialog({
       const key = `${row.product.brand}|${modelOf(row.product.name)}|${storage}|${country}`;
       const group = groups.get(key);
       if (group) {
-        group.suppliers.add(row.best.supplierId);
+        group.suppliers.set(row.best.supplierId, row.best.supplierName);
         group.prices.push(row.price);
         if (row.price < group.row.price) group.row = row;
       } else {
-        groups.set(key, { row, suppliers: new Set([row.best.supplierId]), prices: [row.price] });
+        groups.set(key, {
+          row,
+          suppliers: new Map([[row.best.supplierId, row.best.supplierName]]),
+          country,
+          prices: [row.price],
+        });
       }
     }
     return [...groups.values()]
@@ -59,7 +69,16 @@ export function OverlapsDialog({
       .map((group): Overlap => {
         const min = Math.min(...group.prices);
         const max = Math.max(...group.prices);
-        return { row: group.row, suppliers: group.suppliers.size, min, max, spread: max - min };
+        const names = [...group.suppliers.values()].sort((left, right) => left.localeCompare(right, "ru"));
+        return {
+          row: group.row,
+          suppliers: names.length,
+          names,
+          country: group.country,
+          min,
+          max,
+          spread: max - min,
+        };
       })
       .toSorted((left, right) => right.spread - left.spread);
   }, [rows]);
@@ -93,7 +112,9 @@ export function OverlapsDialog({
                 <TableRow key={overlap.row.rowKey} className="cursor-pointer" onClick={() => onOpen(overlap.row)}>
                   <TableCell className="max-w-80 px-3 py-2">
                     <p className="truncate font-medium text-sm">{overlap.row.product.name}</p>
-                    <p className="truncate text-muted-foreground text-xs">{overlap.row.product.brand}</p>
+                    <p className="truncate text-muted-foreground text-xs">
+                      {overlap.country === "none" ? "Без страны" : overlap.country} · {overlap.names.join(" · ")}
+                    </p>
                   </TableCell>
                   <TableCell className="px-3 text-end tabular-nums">{money(overlap.min)}</TableCell>
                   <TableCell className="px-3 text-end tabular-nums">{money(overlap.max)}</TableCell>
