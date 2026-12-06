@@ -1,13 +1,5 @@
 {
   "answers": "Yanıtlar",
-  "model": {
-    "title": "Model",
-    "description": "Otomatik seçenek her görev için uygun bir model seçer. En gelişmiş modeller, bu modellere ayrılan haftalık token sınırınızdan düşer (bkz. Kullanım).",
-    "label": "Leo modeli",
-    "auto": "Otomatik",
-    "autoHint": "Leo her görev için seçer",
-    "gone": "Seçilen model artık planınızda yok, bu yüzden modeli Leo kendisi seçiyor."
-  },
   "language": {
     "title": "Yanıt dili",
     "description": "Otomatik seçenekte Leo arayüz dilinde yanıt verir.",
@@ -30,8 +22,6 @@
     "voiceMode": "Sesli mod",
     "voiceModeHint": "Leo ile sesli konuşma. Kapatırsanız mikrofon arayüzden kaldırılır.",
     "knowledgeSearch": "Bilgi bankasında arama",
-    "knowledgeSearchHint": "Leo için seçtiğiniz dosyalarda ve kaynaklarda yanıt arar.",
-    "connectedSearch": "Bağlı hizmetlerde arama",
-    "connectedSearchHint": "Google Drive ve Notion gibi bağlı hizmetlerde arama yapar."
+    "knowledgeSearchHint": "Leo için seçtiğiniz dosyalarda ve kaynaklarda yanıt arar."
   }
 }

@@ -1,13 +1,5 @@
 {
   "answers": "Antwoorden",
-  "model": {
-    "title": "Model",
-    "description": "Met Automatisch kiest Leo per taak een passend model. De krachtigste modellen gebruiken je aparte wekelijkse tokens daarvoor (zie Gebruik).",
-    "label": "Leo-model",
-    "auto": "Automatisch",
-    "autoHint": "Leo kiest per taak",
-    "gone": "Het gekozen model zit niet meer in je abonnement, dus Leo kiest zelf het model."
-  },
   "language": {
     "title": "Antwoordtaal",
     "description": "Met Automatisch antwoordt Leo in de taal van de interface.",
@@ -30,8 +22,6 @@
     "voiceMode": "Spraakmodus",
     "voiceModeHint": "Hardop met Leo praten. Als je dit uitzet, verdwijnt de microfoon uit de interface.",
     "knowledgeSearch": "Zoeken in kennis",
-    "knowledgeSearchHint": "Zoek naar antwoorden in de bestanden en bronnen die je voor Leo hebt gekozen.",
-    "connectedSearch": "Zoeken in gekoppelde diensten",
-    "connectedSearchHint": "Zoek in gekoppelde diensten, zoals Google Drive en Notion."
+    "knowledgeSearchHint": "Zoek naar antwoorden in de bestanden en bronnen die je voor Leo hebt gekozen."
   }
 }

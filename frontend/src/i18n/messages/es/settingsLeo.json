@@ -1,13 +1,5 @@
 {
   "answers": "Respuestas",
-  "model": {
-    "title": "Modelo",
-    "description": "Automático elige un modelo adecuado para cada tarea. Los modelos de vanguardia usan tus tokens semanales de vanguardia (consulta Uso).",
-    "label": "Modelo de Leo",
-    "auto": "Automático",
-    "autoHint": "Leo elige según la tarea",
-    "gone": "El modelo elegido ya no está en tu plan, así que Leo elige el modelo por sí mismo."
-  },
   "language": {
     "title": "Idioma de las respuestas",
     "description": "Automático responde en el idioma de la interfaz.",
@@ -30,8 +22,6 @@
     "voiceMode": "Modo de voz",
     "voiceModeHint": "Hablar con Leo en voz alta. Si lo desactivas, el micrófono desaparece de la interfaz.",
     "knowledgeSearch": "Búsqueda en Conocimiento",
-    "knowledgeSearchHint": "Busca respuestas en los archivos y las fuentes que elegiste para Leo.",
-    "connectedSearch": "Búsqueda en servicios conectados",
-    "connectedSearchHint": "Busca en los servicios conectados, como Google Drive y Notion."
+    "knowledgeSearchHint": "Busca respuestas en los archivos y las fuentes que elegiste para Leo."
   }
 }

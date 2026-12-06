@@ -1,13 +1,5 @@
 {
   "answers": "Answers",
-  "model": {
-    "title": "Model",
-    "description": "Auto picks a fitting model for each task. Frontier models use your weekly frontier tokens (see Usage).",
-    "label": "Leo model",
-    "auto": "Auto",
-    "autoHint": "Leo picks per task",
-    "gone": "The chosen model is no longer on your plan, so Leo picks the model itself."
-  },
   "language": {
     "title": "Response language",
     "description": "Auto answers in the language of the interface.",
@@ -30,8 +22,6 @@
     "voiceMode": "Voice mode",
     "voiceModeHint": "Talking to Leo out loud. Switching it off removes the microphone from the interface.",
     "knowledgeSearch": "Knowledge search",
-    "knowledgeSearchHint": "Look for answers in the files and sources you chose for Leo.",
-    "connectedSearch": "Search in connected services",
-    "connectedSearchHint": "Search connected services, such as Google Drive and Notion."
+    "knowledgeSearchHint": "Look for answers in the files and sources you chose for Leo."
   }
 }

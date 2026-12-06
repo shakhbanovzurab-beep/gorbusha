@@ -1,13 +1,5 @@
 {
   "answers": "Câu trả lời",
-  "model": {
-    "title": "Mô hình",
-    "description": "Tự động sẽ chọn mô hình phù hợp cho từng việc. Mô hình hàng đầu dùng token hằng tuần dành cho mô hình hàng đầu của bạn (xem Mức sử dụng).",
-    "label": "Mô hình của Leo",
-    "auto": "Tự động",
-    "autoHint": "Leo chọn theo từng việc",
-    "gone": "Mô hình đã chọn không còn trong gói của bạn, nên Leo tự chọn mô hình."
-  },
   "language": {
     "title": "Ngôn ngữ trả lời",
     "description": "Tự động sẽ trả lời bằng ngôn ngữ của giao diện.",
@@ -30,8 +22,6 @@
     "voiceMode": "Chế độ giọng nói",
     "voiceModeHint": "Trò chuyện thành tiếng với Leo. Khi tắt, micrô sẽ được gỡ khỏi giao diện.",
     "knowledgeSearch": "Tìm kiếm kiến thức",
-    "knowledgeSearchHint": "Tìm câu trả lời trong các tệp và nguồn bạn đã chọn cho Leo.",
-    "connectedSearch": "Tìm kiếm trong dịch vụ đã kết nối",
-    "connectedSearchHint": "Tìm kiếm trong các dịch vụ đã kết nối, chẳng hạn Google Drive và Notion."
+    "knowledgeSearchHint": "Tìm câu trả lời trong các tệp và nguồn bạn đã chọn cho Leo."
   }
 }

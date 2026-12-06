@@ -1,13 +1,5 @@
 {
   "answers": "답변",
-  "model": {
-    "title": "모델",
-    "description": "자동을 선택하면 작업마다 알맞은 모델을 골라요. 최상위 모델은 주간 최상위 모델 토큰을 사용해요(사용량 참고).",
-    "label": "Leo 모델",
-    "auto": "자동",
-    "autoHint": "Leo가 작업마다 선택",
-    "gone": "선택한 모델이 더 이상 플랜에 없어서 Leo가 직접 모델을 골라요."
-  },
   "language": {
     "title": "답변 언어",
     "description": "자동을 선택하면 인터페이스 언어로 답변해요.",
@@ -30,8 +22,6 @@
     "voiceMode": "음성 모드",
     "voiceModeHint": "Leo와 소리 내어 대화해요. 끄면 인터페이스에서 마이크가 사라져요.",
     "knowledgeSearch": "지식 검색",
-    "knowledgeSearchHint": "Leo용으로 선택한 파일과 소스에서 답을 찾아요.",
-    "connectedSearch": "연결된 서비스 검색",
-    "connectedSearchHint": "Google Drive, Notion 등 연결된 서비스에서 검색해요."
+    "knowledgeSearchHint": "Leo용으로 선택한 파일과 소스에서 답을 찾아요."
   }
 }

@@ -10,7 +10,6 @@ import { saveLeoSettings } from "../../model/leo-settings";
 import { MemorySection } from "../memory/memory-section";
 import { SettingSwitch } from "../setting-switch";
 import { SettingsGroup, SettingsRow } from "../settings-row";
-import { LeoModelRow } from "./leo-model-row";
 
 export function LeoSection({ settings }: { settings: LeoSettings }) {
   const t = useTranslations("settingsLeo");
@@ -20,7 +19,6 @@ export function LeoSection({ settings }: { settings: LeoSettings }) {
   return (
     <div className="flex flex-col gap-6">
       <SettingsGroup title={t("answers")}>
-        <LeoModelRow settings={settings} />
         <SettingsRow title={t("length.title")} description={t("length.description")}>
           <ToggleGroup
             type="single"
@@ -64,13 +62,6 @@ export function LeoSection({ settings }: { settings: LeoSettings }) {
             onCheckedChange={(checked) => save({ voice_mode: checked })}
             title={t("advanced.voiceMode")}
             description={t("advanced.voiceModeHint")}
-          />
-          <SettingSwitch
-            id="setting-connected_services_search"
-            checked={settings.connected_services_search}
-            onCheckedChange={(checked) => save({ connected_services_search: checked })}
-            title={t("advanced.connectedSearch")}
-            description={t("advanced.connectedSearchHint")}
           />
         </div>
       </section>

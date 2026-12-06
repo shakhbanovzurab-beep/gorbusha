@@ -1,13 +1,5 @@
 {
   "answers": "Jawaban",
-  "model": {
-    "title": "Model",
-    "description": "Otomatis memilih model yang sesuai untuk setiap tugas. Model tercanggih memakai token model tercanggih mingguan Anda (lihat Penggunaan).",
-    "label": "Model Leo",
-    "auto": "Otomatis",
-    "autoHint": "Leo memilih per tugas",
-    "gone": "Model yang dipilih tidak lagi ada di paket Anda, jadi Leo memilih modelnya sendiri."
-  },
   "language": {
     "title": "Bahasa jawaban",
     "description": "Otomatis menjawab dalam bahasa antarmuka.",
@@ -30,8 +22,6 @@
     "voiceMode": "Mode suara",
     "voiceModeHint": "Berbicara dengan Leo secara lisan. Jika dinonaktifkan, mikrofon dihilangkan dari antarmuka.",
     "knowledgeSearch": "Pencarian pengetahuan",
-    "knowledgeSearchHint": "Cari jawaban di file dan sumber yang Anda pilih untuk Leo.",
-    "connectedSearch": "Pencarian di layanan terhubung",
-    "connectedSearchHint": "Cari di layanan yang terhubung, seperti Google Drive dan Notion."
+    "knowledgeSearchHint": "Cari jawaban di file dan sumber yang Anda pilih untuk Leo."
   }
 }

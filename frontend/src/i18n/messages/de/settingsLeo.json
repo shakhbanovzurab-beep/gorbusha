@@ -1,13 +1,5 @@
 {
   "answers": "Antworten",
-  "model": {
-    "title": "Modell",
-    "description": "Automatisch wählt für jede Aufgabe ein passendes Modell. Spitzenmodelle verbrauchen deine wöchentlichen Tokens für Spitzenmodelle (siehe Nutzung).",
-    "label": "Leo-Modell",
-    "auto": "Automatisch",
-    "autoHint": "Leo wählt je nach Aufgabe",
-    "gone": "Das gewählte Modell ist nicht mehr in deinem Tarif, daher wählt Leo das Modell selbst."
-  },
   "language": {
     "title": "Antwortsprache",
     "description": "Automatisch antwortet in der Sprache der Oberfläche.",
@@ -30,8 +22,6 @@
     "voiceMode": "Sprachmodus",
     "voiceModeHint": "Sprich laut mit Leo. Wenn du ihn ausschaltest, verschwindet das Mikrofon aus der Oberfläche.",
     "knowledgeSearch": "Wissenssuche",
-    "knowledgeSearchHint": "Suche nach Antworten in den Dateien und Quellen, die du für Leo ausgewählt hast.",
-    "connectedSearch": "Suche in verbundenen Diensten",
-    "connectedSearchHint": "Durchsuche verbundene Dienste wie Google Drive und Notion."
+    "knowledgeSearchHint": "Suche nach Antworten in den Dateien und Quellen, die du für Leo ausgewählt hast."
   }
 }

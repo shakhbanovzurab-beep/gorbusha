@@ -1,13 +1,5 @@
 {
   "answers": "回答",
-  "model": {
-    "title": "モデル",
-    "description": "自動では、タスクごとに適したモデルが選ばれます。最先端モデルは週ごとの最先端モデル用トークンを消費します（使用量を参照）。",
-    "label": "Leo のモデル",
-    "auto": "自動",
-    "autoHint": "Leo がタスクごとに選択",
-    "gone": "選択したモデルは現在のプランで使えなくなったため、Leo がモデルを自動で選びます。"
-  },
   "language": {
     "title": "回答の言語",
     "description": "自動では、インターフェースと同じ言語で回答します。",
@@ -30,8 +22,6 @@
     "voiceMode": "音声モード",
     "voiceModeHint": "Leo と声で会話します。オフにすると、インターフェースからマイクが表示されなくなります。",
     "knowledgeSearch": "ナレッジ検索",
-    "knowledgeSearchHint": "Leo 用に選んだファイルやソースから回答を探します。",
-    "connectedSearch": "接続済みサービスの検索",
-    "connectedSearchHint": "Google Drive や Notion など、接続済みのサービスを検索します。"
+    "knowledgeSearchHint": "Leo 用に選んだファイルやソースから回答を探します。"
   }
 }

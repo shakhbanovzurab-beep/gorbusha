@@ -1,13 +1,5 @@
 {
   "answers": "Risposte",
-  "model": {
-    "title": "Modello",
-    "description": "Con Automatico, Leo sceglie il modello più adatto a ogni attività. I modelli di frontiera usano i tuoi token settimanali per i modelli di frontiera (vedi Utilizzo).",
-    "label": "Modello di Leo",
-    "auto": "Automatico",
-    "autoHint": "Leo sceglie in base all’attività",
-    "gone": "Il modello scelto non è più nel tuo piano, quindi Leo sceglie il modello da solo."
-  },
   "language": {
     "title": "Lingua delle risposte",
     "description": "Con Automatica, Leo risponde nella lingua dell’interfaccia.",
@@ -30,8 +22,6 @@
     "voiceMode": "Modalità vocale",
     "voiceModeHint": "Parla con Leo a voce. Se la disattivi, il microfono sparisce dall’interfaccia.",
     "knowledgeSearch": "Ricerca nella conoscenza",
-    "knowledgeSearchHint": "Cerca le risposte nei file e nelle fonti che hai scelto per Leo.",
-    "connectedSearch": "Ricerca nei servizi collegati",
-    "connectedSearchHint": "Cerca nei servizi collegati, come Google Drive e Notion."
+    "knowledgeSearchHint": "Cerca le risposte nei file e nelle fonti che hai scelto per Leo."
   }
 }

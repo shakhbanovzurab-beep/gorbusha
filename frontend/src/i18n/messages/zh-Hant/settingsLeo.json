@@ -1,13 +1,5 @@
 {
   "answers": "回答",
-  "model": {
-    "title": "模型",
-    "description": "「自動」會為每項任務挑選合適的模型。頂尖模型會使用你每週的頂尖模型 Token（請見「用量」）。",
-    "label": "Leo 模型",
-    "auto": "自動",
-    "autoHint": "由 Leo 依任務挑選",
-    "gone": "你選擇的模型已不在你的方案中，因此改由 Leo 自行選擇模型。"
-  },
   "language": {
     "title": "回答語言",
     "description": "「自動」會以介面語言回答。",
@@ -30,8 +22,6 @@
     "voiceMode": "語音模式",
     "voiceModeHint": "以語音和 Leo 對話。關閉後，介面中的麥克風就會移除。",
     "knowledgeSearch": "知識庫搜尋",
-    "knowledgeSearchHint": "在你為 Leo 選擇的檔案和來源中尋找答案。",
-    "connectedSearch": "搜尋已連接的服務",
-    "connectedSearchHint": "搜尋已連接的服務，例如 Google Drive 和 Notion。"
+    "knowledgeSearchHint": "在你為 Leo 選擇的檔案和來源中尋找答案。"
   }
 }

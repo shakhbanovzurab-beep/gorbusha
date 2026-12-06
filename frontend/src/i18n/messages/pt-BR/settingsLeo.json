@@ -1,13 +1,5 @@
 {
   "answers": "Respostas",
-  "model": {
-    "title": "Modelo",
-    "description": "O modo Automático escolhe um modelo adequado para cada tarefa. Os modelos de ponta usam seus tokens semanais de modelos de ponta (veja Uso).",
-    "label": "Modelo do Leo",
-    "auto": "Automático",
-    "autoHint": "O Leo escolhe a cada tarefa",
-    "gone": "O modelo escolhido não está mais no seu plano, então o Leo escolhe o modelo sozinho."
-  },
   "language": {
     "title": "Idioma das respostas",
     "description": "No modo Automático, o Leo responde no idioma da interface.",
@@ -30,8 +22,6 @@
     "voiceMode": "Modo de voz",
     "voiceModeHint": "Falar com o Leo em voz alta. Ao desativar, o microfone some da interface.",
     "knowledgeSearch": "Pesquisa no conhecimento",
-    "knowledgeSearchHint": "Buscar respostas nos arquivos e fontes que você escolheu para o Leo.",
-    "connectedSearch": "Pesquisa em serviços conectados",
-    "connectedSearchHint": "Pesquisar em serviços conectados, como Google Drive e Notion."
+    "knowledgeSearchHint": "Buscar respostas nos arquivos e fontes que você escolheu para o Leo."
   }
 }

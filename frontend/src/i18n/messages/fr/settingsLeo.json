@@ -1,13 +1,5 @@
 {
   "answers": "Réponses",
-  "model": {
-    "title": "Modèle",
-    "description": "En mode automatique, Leo choisit un modèle adapté à chaque tâche. Les modèles de pointe utilisent votre quota hebdomadaire de jetons dédié (voir Utilisation).",
-    "label": "Modèle de Leo",
-    "auto": "Automatique",
-    "autoHint": "Leo choisit selon la tâche",
-    "gone": "Le modèle choisi ne fait plus partie de votre forfait : Leo choisit lui-même le modèle."
-  },
   "language": {
     "title": "Langue des réponses",
     "description": "En mode automatique, Leo répond dans la langue de l’interface.",
@@ -30,8 +22,6 @@
     "voiceMode": "Mode vocal",
     "voiceModeHint": "Parlez à Leo à voix haute. Si vous le désactivez, le micro disparaît de l’interface.",
     "knowledgeSearch": "Recherche dans les connaissances",
-    "knowledgeSearchHint": "Leo cherche des réponses dans les fichiers et sources que vous lui avez choisis.",
-    "connectedSearch": "Recherche dans les services connectés",
-    "connectedSearchHint": "Leo cherche dans les services connectés, comme Google Drive et Notion."
+    "knowledgeSearchHint": "Leo cherche des réponses dans les fichiers et sources que vous lui avez choisis."
   }
 }
