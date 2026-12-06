@@ -69,7 +69,7 @@ export function VirtualTable<Row>({
   }, []);
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
+    <div className="min-w-0">
       <div ref={scrollRef} className="max-h-[70vh] overflow-auto overscroll-contain">
         <table aria-label={ariaLabel} className="w-full min-w-[860px] table-fixed">
           <colgroup>
@@ -77,8 +77,8 @@ export function VirtualTable<Row>({
               <col key={column.key} style={{ width: column.width }} />
             ))}
           </colgroup>
-          <thead ref={headerRef} className="sticky top-0 z-10 bg-card">
-            <tr className="border-b bg-muted/40">
+          <thead ref={headerRef} className="sticky top-0 z-10 bg-background">
+            <tr className="border-b bg-muted/30">
               {columns.map((column) => (
                 <th
                   key={column.key}
@@ -130,7 +130,7 @@ export function VirtualTable<Row>({
                       : undefined
                   }
                   className={cn(
-                    "border-b transition-colors hover:bg-muted/50",
+                    "border-b border-border/60 transition-colors hover:bg-muted/40",
                     rowClassName?.(row),
                     onRowClick && "cursor-pointer focus-visible:bg-muted/40 focus-visible:outline-none",
                   )}
