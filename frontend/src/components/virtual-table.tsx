@@ -23,6 +23,7 @@ interface VirtualTableProps<Row> {
   onRowClick?: (row: Row) => void;
   rowClassName?: (row: Row) => string | undefined;
   estimateSize?: number;
+  minWidth?: string;
   ariaLabel: string;
 }
 
@@ -42,6 +43,7 @@ export function VirtualTable<Row>({
   onRowClick,
   rowClassName,
   estimateSize = 64,
+  minWidth = "860px",
   ariaLabel,
 }: VirtualTableProps<Row>) {
   "use no memo";
@@ -72,7 +74,7 @@ export function VirtualTable<Row>({
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
       <div className="overflow-x-auto">
-        <table aria-label={ariaLabel} className="w-full min-w-[860px] table-fixed">
+        <table aria-label={ariaLabel} className="w-full table-fixed" style={{ minWidth }}>
           <colgroup>
             {columns.map((column) => (
               <col key={column.key} style={{ width: column.width }} />
