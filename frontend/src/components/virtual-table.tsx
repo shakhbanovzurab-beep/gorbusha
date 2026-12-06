@@ -2,7 +2,7 @@
 
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "cn";
 
 export interface VirtualTableColumn {
@@ -27,9 +27,10 @@ interface VirtualTableProps<Row> {
 }
 
 /**
- * A table that keeps a fixed header and mounts only the rows in and around the viewport.
- * The visible rows are normal table rows between two height spacers; each product is one
- * `<tbody>` with its main row and optional details, so an open offer list is measured with it.
+ * A table that keeps the page's own scroll and mounts only the rows in and around the
+ * viewport. Visible rows are normal table rows between two height spacers; each product is
+ * one `<tbody>` with its main row and optional details, so an open offer list is measured
+ * with its content. Nothing scrolls inside a fixed-height window.
  */
 export function VirtualTable<Row>({
   rows,
@@ -44,15 +45,13 @@ export function VirtualTable<Row>({
   ariaLabel,
 }: VirtualTableProps<Row>) {
   "use no memo";
-  const scrollRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLTableSectionElement>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
   // Библиотека намеренно держит изменяемый измеритель вне модели React Compiler;
   // это её устройство, а не ошибка: остальные компоненты компилятор оптимизирует.
   // react-doctor-disable-next-line react-hooks-js/incompatible-library
-  const virtualizer = useVirtualizer({
+  const virtualizer = useWindowVirtualizer({
     count: rows.length,
-    getScrollElement: () => scrollRef.current,
     estimateSize: () => estimateSize,
     overscan: 12,
     scrollMargin,
@@ -65,25 +64,27 @@ export function VirtualTable<Row>({
   const bottomSpacer = last === undefined ? 0 : Math.max(0, virtualizer.getTotalSize() - last.end);
 
   useLayoutEffect(() => {
-    setScrollMargin(headerRef.current?.offsetHeight || 40);
+    const tableHeader = headerRef.current;
+    if (tableHeader === null) return;
+    setScrollMargin(Math.max(0, tableHeader.getBoundingClientRect().bottom + window.scrollY));
   }, []);
 
   return (
-    <div className="min-w-0">
-      <div ref={scrollRef} className="max-h-[70vh] overflow-auto overscroll-contain">
+    <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="overflow-x-auto">
         <table aria-label={ariaLabel} className="w-full min-w-[860px] table-fixed">
           <colgroup>
             {columns.map((column) => (
               <col key={column.key} style={{ width: column.width }} />
             ))}
           </colgroup>
-          <thead ref={headerRef} className="sticky top-0 z-10 bg-muted/60 backdrop-blur">
-            <tr className="border-b">
+          <thead ref={headerRef} className="sticky top-0 z-10 bg-card">
+            <tr className="bg-muted/40">
               {columns.map((column) => (
                 <th
                   key={column.key}
                   className={cn(
-                    "px-2 py-2 text-start align-middle font-medium text-muted-foreground text-xs uppercase tracking-wide",
+                    "h-10 px-3 text-start align-middle font-medium text-foreground text-xs",
                     column.align === "end" && "text-end",
                     column.align === "center" && "text-center",
                   )}
@@ -130,8 +131,7 @@ export function VirtualTable<Row>({
                       : undefined
                   }
                   className={cn(
-                    "border-b transition-colors hover:bg-muted/40",
-                    virtualRow.index % 2 === 1 && "bg-muted/20",
+                    "border-b transition-colors hover:bg-muted/50",
                     rowClassName?.(row),
                     onRowClick && "cursor-pointer focus-visible:bg-muted/40 focus-visible:outline-none",
                   )}
@@ -168,7 +168,7 @@ export function VirtualCell({
   className?: string;
 }) {
   return (
-    <td className={cn("px-2 py-1.5 align-middle", className)}>
+    <td className={cn("px-3 py-3 align-middle", className)}>
       <div
         className={cn(
           "flex min-w-0 items-center",
