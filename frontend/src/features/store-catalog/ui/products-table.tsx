@@ -1,5 +1,3 @@
-import { ShoppingCart } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { VirtualCell, VirtualTable, type VirtualTableColumn } from "@/components/virtual-table";
@@ -22,7 +20,6 @@ interface ProductsTableProps {
 
 const TRACKS: VirtualTableColumn[] = [
   { key: "index", header: "#", width: "72px", align: "end" },
-  { key: "sku", header: "Артикул", width: "95px" },
   { key: "name", header: "Название", width: "auto" },
   { key: "brand", header: "Бренд", width: "80px" },
   { key: "category", header: "Категория", width: "110px" },
@@ -33,7 +30,7 @@ const TRACKS: VirtualTableColumn[] = [
   { key: "purchase", header: "Закупка", width: "90px", align: "end" },
   { key: "sale", header: "Продажа", width: "90px", align: "end" },
   { key: "quantity", header: "Кол-во", width: "120px", align: "center" },
-  { key: "stock", header: "Остаток", width: "120px", align: "end" },
+  { key: "stock", header: "Остаток", width: "170px", align: "end" },
 ];
 
 /** The market table: one offer per row, the columns the store works in. */
@@ -72,7 +69,7 @@ export function ProductsTable({
       columns={columns}
       rowKey={(row) => row.rowKey}
       ariaLabel="Товары рынка"
-      minWidth="1400px"
+      minWidth="1380px"
       onRowClick={onOpen}
       rowClassName={(row) => (selected.has(row.rowKey) ? "bg-muted/40" : undefined)}
       renderCells={(row, index) => {
@@ -92,9 +89,6 @@ export function ProductsTable({
                 />
                 <span>{index + 1}</span>
               </span>
-            </VirtualCell>
-            <VirtualCell>
-              <span className="truncate font-mono text-muted-foreground text-xs">{row.best.sku ?? "—"}</span>
             </VirtualCell>
             <VirtualCell>
               <span className="truncate font-medium text-sm">{row.product.name}</span>
@@ -138,13 +132,12 @@ export function ProductsTable({
                 </span>
                 <Button
                   type="button"
-                  size="icon-xs"
-                  variant="outline"
+                  size="sm"
                   onClick={() => onAdd(row, quantity)}
                   disabled={!orderable}
-                  aria-label={`Добавить ${row.product.name} в заказ`}
+                  aria-label={`Заказать ${row.product.name}`}
                 >
-                  <ShoppingCart />
+                  Заказать
                 </Button>
               </span>
             </VirtualCell>
