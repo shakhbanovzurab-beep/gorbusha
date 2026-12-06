@@ -167,6 +167,13 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   its category. No payment, photographs or multilingual copy in v1. Details:
   [ADR 0081](../adr/0081-telegram-shop-bot.md) and the
   [slice README](../../backend/src/gorbusha/features/shop_bot/README.md).
+- **Bulk catalogue loading (ADR 0089) is implemented in the working tree.** `/api/v2/catalog/bulk`
+  and `/api/v2/catalog/market/bulk` return the whole view in one gzipped body prepared from one
+  repeatable-read state; the snapshot is versioned in the LRU cache, checked against a PostgreSQL
+  fingerprint on every read, and rebuilt after a committed price-list import. The cabinet tries the
+  bulk endpoint first, falls back to the page loop, and renders both catalogues through
+  TanStack Virtual. Measured on 2 929 products: cold HTTP 0.47–0.55 s, warm 12–19 ms, 124–186 KB
+  gzip; tables mount 21 virtual rows instead of 2 929.
 - Backend gates: Python Doctor **96** (four pre-existing findings outside `shop_bot`), mypy strict **no issues**, Ruff format/lint clean, import-linter
   **9 contracts kept**, tests for core/config, core/email, core/db, entrypoints, composition, architecture,
   model-facing text and workspaces **pass**.

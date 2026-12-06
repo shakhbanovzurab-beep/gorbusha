@@ -1,8 +1,8 @@
 import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { VirtualTable, type VirtualTableColumn } from "@/components/virtual-table";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
-import { CatalogRowView } from "./catalog-row";
+import { CatalogRowDetails, CatalogRowMainCells } from "./catalog-row";
 import type { ColumnKey } from "./columns";
 
 interface CatalogTableProps {
@@ -17,7 +17,7 @@ interface CatalogTableProps {
   onOpen: (key: string) => void;
 }
 
-/** The catalogue table: one row per product, expandable into every supplier's offer. */
+/** The catalogue table: virtualized rows, expandable into every supplier's offer. */
 export function CatalogTable({
   rows,
   selected,
@@ -29,45 +29,47 @@ export function CatalogTable({
   columns,
   onOpen,
 }: CatalogTableProps) {
-  const span = 4 + Number(columns.offers) + Number(columns.stock) + Number(columns.updated);
+  const tracks: VirtualTableColumn[] = [
+    {
+      key: "select",
+      header: (
+        <Checkbox
+          checked={allSelected}
+          onCheckedChange={(checked) => onToggleAll(checked === true)}
+          aria-label="Выбрать все"
+        />
+      ),
+      width: "40px",
+    },
+    { key: "index", header: "#", width: "40px", align: "end" },
+    { key: "product", header: "Товар", width: "auto" },
+    { key: "price", header: "Цена", width: "16%" },
+    ...(columns.offers ? [{ key: "offers", header: "Предложений", width: "10%", align: "end" } as const] : []),
+    ...(columns.stock ? [{ key: "stock", header: "Остаток", width: "10%", align: "end" } as const] : []),
+    ...(columns.updated ? [{ key: "updated", header: "Обновлено", width: "14%", align: "start" } as const] : []),
+  ];
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
-      <Table className="min-w-[860px]">
-        <TableHeader className="sticky top-0 z-10 bg-card">
-          <TableRow className="bg-muted/40">
-            <TableHead className="w-10 px-3">
-              <Checkbox
-                checked={allSelected}
-                onCheckedChange={(checked) => onToggleAll(checked === true)}
-                aria-label="Выбрать все"
-              />
-            </TableHead>
-            <TableHead className="w-10 px-2 text-end">#</TableHead>
-            <TableHead className="px-3 text-start">Товар</TableHead>
-            <TableHead className="px-3 text-start">Цена</TableHead>
-            {columns.offers ? <TableHead className="px-3 text-end">Предложений</TableHead> : null}
-            {columns.stock ? <TableHead className="px-3 text-end">Остаток</TableHead> : null}
-            {columns.updated ? <TableHead className="px-3 text-start">Обновлено</TableHead> : null}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row, index) => (
-            <CatalogRowView
-              key={row.product.key}
-              row={row}
-              index={index + 1}
-              open={expanded.has(row.product.key)}
-              selected={selected.has(row.product.key)}
-              columns={columns}
-              span={span}
-              onToggle={onToggle}
-              onExpand={onExpand}
-              onOpen={onOpen}
-            />
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <VirtualTable
+      rows={rows}
+      columns={tracks}
+      rowKey={(row) => row.product.key}
+      ariaLabel="Каталог товаров"
+      expanded={(row) => expanded.has(row.product.key)}
+      rowClassName={(row) => (selected.has(row.product.key) ? "bg-muted/40" : undefined)}
+      renderCells={(row, index) => (
+        <CatalogRowMainCells
+          row={row}
+          index={index + 1}
+          open={expanded.has(row.product.key)}
+          selected={selected.has(row.product.key)}
+          columns={columns}
+          onToggle={onToggle}
+          onExpand={onExpand}
+          onOpen={onOpen}
+        />
+      )}
+      renderDetails={(row) => <CatalogRowDetails row={row} />}
+    />
   );
 }

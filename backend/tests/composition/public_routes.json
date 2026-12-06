@@ -58,6 +58,8 @@
     "DELETE /v1/tasks/{task_id}/timer",
     "DELETE /v1/tasks/{task_id}/values/{sticker_id}",
     "DELETE /v1/whiteboards/{board_id}",
+    "GET /api/v2/catalog/bulk",
+    "GET /api/v2/catalog/market/bulk",
     "GET /email/{name}",
     "GET /v1/access/role",
     "GET /v1/account",

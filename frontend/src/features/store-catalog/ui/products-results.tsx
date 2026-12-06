@@ -36,7 +36,7 @@ export function ProductsResults({
     <>
       <div className="hidden md:block">
         <ProductsTable
-          rows={shown}
+          rows={visible}
           selected={selected}
           allSelected={allSelected}
           quantities={quantities}
@@ -58,7 +58,7 @@ export function ProductsResults({
       />
 
       {visible.length > shown.length ? (
-        <div className="flex justify-center">
+        <div className="flex justify-center md:hidden">
           <Button type="button" variant="outline" size="sm" onClick={onShowMore}>
             Показать ещё
           </Button>

@@ -51,6 +51,9 @@ SCOPE_STATEMENT: Final = text(SCOPE_SETTINGS)
 # Текст повторяет SCOPE_SETTINGS дословно: semgrep пропускает в text() только литерал; совпадение
 # держит тест tests/core/db/test_transactions.py.
 OPERATOR_SETTING: Final = text("SELECT set_config('app.operator', 'on', true)")
+# Снимок каталога читает строки, правила и отпечаток одним состоянием: без этого между
+# запросами одной транзакции мог бы пройти чужой импорт и опубликовать смесь двух версий.
+REPEATABLE_STATEMENT: Final = text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
 SWEEP_SCOPE_STATEMENT: Final = text(
     "SELECT set_config('statement_timeout', :statement_timeout, true), "
     "set_config('transaction_read_only', :read_only, true), "
@@ -106,6 +109,7 @@ class HomeTransactions:
         read_only: bool = False,
         sweep: bool = False,
         operator: bool = False,
+        repeatable: bool = False,
     ) -> AsyncIterator[AsyncSession]:
         """A session in a transaction of the scope's home; commit on exit, rollback on error.
 
@@ -113,7 +117,9 @@ class HomeTransactions:
         every tenant's rows (ADR 0053 point 2); only the workers' and the scheduler's profiles
         allow it, and the agent's engineer command for reading only, so a request handler can
         never open one. `operator` marks an admin session for tables whose operator policy
-        reads `app_operator()`; the route has already checked the admin cookie.
+        reads `app_operator()`; the route has already checked the admin cookie. `repeatable`
+        reads every statement of the transaction from one snapshot; it costs nothing when the
+        transaction runs one statement, so only multi-statement reads ask for it.
         """
         profile = self._databases.profile
         if sweep and not profile.sweeps:
@@ -127,6 +133,9 @@ class HomeTransactions:
         started = time.perf_counter()
         async with factory() as session, session.begin():
             await self._acquire(session, scope.home)
+            if repeatable:
+                # До первого запроса транзакции: после SCOPE_STATEMENT PostgreSQL уже откажет.
+                await session.execute(REPEATABLE_STATEMENT)
             values = self._scope_values(scope, read_only=read_only)
             if sweep:
                 await session.execute(SWEEP_SCOPE_STATEMENT, {**values, "role": SWEEPER_ROLE})

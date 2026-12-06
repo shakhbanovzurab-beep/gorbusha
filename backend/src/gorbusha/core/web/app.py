@@ -21,6 +21,7 @@ from fastapi.telemetry import TelemetryConfig
 from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 
 from gorbusha.core.config.sections import WebSettings
 from gorbusha.core.web.boundary import RequestBoundary
@@ -78,6 +79,9 @@ def build_http_app(
     app.add_middleware(
         RequestBoundary, metrics=HttpMetrics(telemetry.registry), templates=templates
     )
+    # Самый внешний слой: JSON каталога и ответы API жмутся и без edge (локальный запуск,
+    # прямые вызовы), а готовый gzip снимка middleware узнаёт по Content-Encoding и не жмёт дважды.
+    app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
     return app
 
 

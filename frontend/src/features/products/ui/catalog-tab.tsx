@@ -29,7 +29,7 @@ interface CatalogTabProps {
 /** The catalogue: filters, saved views, a table with offers, import and export. */
 export function CatalogTab({ rows, focusListId, onImport, onUpload, onRowUpdated }: CatalogTabProps) {
   const catalog = useCatalogFilters(rows, focusListId);
-  const { selected, allSelected, toggle, toggleAll, clear } = useCatalogSelection(catalog.visible);
+  const { selected, allSelected, toggle, toggleAll, clear } = useCatalogSelection(catalog.filtered);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const { mode, changeMode } = useCatalogMode();
   const [columns, setColumns] = useState<Record<ColumnKey, boolean>>(DEFAULT_COLUMNS);
@@ -107,7 +107,7 @@ export function CatalogTab({ rows, focusListId, onImport, onUpload, onRowUpdated
       />
 
       {catalog.hasMore && mode === "table" ? (
-        <div className="flex justify-center">
+        <div className="flex justify-center md:hidden">
           <Button type="button" variant="outline" size="sm" onClick={catalog.showMore}>
             Показать ещё
           </Button>

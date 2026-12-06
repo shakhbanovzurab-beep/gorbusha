@@ -4955,6 +4955,202 @@
         }
       }
     },
+    "/api/v2/catalog/bulk": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Supplier Bulk",
+        "description": "Every product of the supplier's catalogue, gzipped when the client asks.",
+        "operationId": "supplier_bulk_api_v2_catalog_bulk_get",
+        "parameters": [
+          {
+            "name": "accept-encoding",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Encoding"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-None-Match"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogBulkOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/catalog/market/bulk": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Market Bulk",
+        "description": "Every supplier offer of the store's market, gzipped when the client asks.",
+        "operationId": "market_bulk_api_v2_catalog_market_bulk_get",
+        "parameters": [
+          {
+            "name": "accept-encoding",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Encoding"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-None-Match"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketBulkOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/catalog/markup-rules": {
       "get": {
         "tags": [
@@ -37774,6 +37970,31 @@
         "title": "CatalogAutomationOut",
         "description": "The account's recalculation settings."
       },
+      "CatalogBulkOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogRowOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CatalogTotalsOut"
+          },
+          "facets": {
+            "$ref": "#/components/schemas/CatalogFacetsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "totals",
+          "facets"
+        ],
+        "title": "CatalogBulkOut",
+        "description": "Every product of the supplier's catalogue in one body."
+      },
       "CatalogDetailOut": {
         "properties": {
           "best_offer_id": {
@@ -47176,6 +47397,31 @@
         ],
         "title": "MapNodeOut",
         "description": "A node of the mind map in pre-order: the root has no parent."
+      },
+      "MarketBulkOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketRowOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/MarketTotalsOut"
+          },
+          "facets": {
+            "$ref": "#/components/schemas/MarketFacetsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "totals",
+          "facets"
+        ],
+        "title": "MarketBulkOut",
+        "description": "Every supplier offer of the store market in one body."
       },
       "MarketCategoryFacetOut": {
         "properties": {

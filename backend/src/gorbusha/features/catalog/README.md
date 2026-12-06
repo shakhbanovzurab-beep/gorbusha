@@ -39,3 +39,20 @@ The package plan is [docs/gorbusha/07-G1-CATALOG.md](../../../../../docs/gorbush
 
 Purchase prices and markup never leave the supplier's catalogue; the market endpoint selects only sale
 prices, stock and the supplier profile.
+
+## Bulk catalogue (ADR 0089)
+
+`GET /api/v2/catalog/bulk` and `GET /api/v2/catalog/market/bulk` return the whole view
+in one gzipped body. The body is prepared from one `REPEATABLE READ` transaction and kept
+in the LRU cache under `catalog.bulk.v1`, with a version, generation time and a fingerprint
+of PostgreSQL in a header line. Every read checks the fingerprint; a mismatch, a miss or
+a cache outage rebuilds from PostgreSQL, and the response reports `cache` or `database`.
+A single `SET` switches the complete version atomically. The price-list parse task
+rebuilds both snapshots after a committed import; a rebuild failure never fails the
+import. The page endpoints stay for filtered and paginated reads.
+
+The supplier read joins listings with one offer projection instead of running correlated
+counts per product; the market read selects `market_catalog_bulk`, which omits the page
+view's two per-row counts and has them folded once. Both set `enable_nestloop = off` for
+the bulk transaction. The cabinet loads the bulk endpoint first and falls back to the page
+loop if the deployment does not serve it; the tables render through `@tanstack/react-virtual`.

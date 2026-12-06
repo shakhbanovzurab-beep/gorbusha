@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
-import { TableCell } from "@/components/ui/table";
+import { VirtualCell } from "@/components/virtual-table";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
 import type { ColumnKey } from "./columns";
@@ -22,8 +22,8 @@ export function ProductIdentityCell({
   onOpen: () => void;
 }) {
   return (
-    <TableCell className="px-3 py-3">
-      <div className="flex items-start gap-1.5">
+    <VirtualCell>
+      <div className="flex min-w-0 items-start gap-1.5">
         <button
           type="button"
           onClick={onExpand}
@@ -48,7 +48,7 @@ export function ProductIdentityCell({
           ) : null}
         </div>
       </div>
-    </TableCell>
+    </VirtualCell>
   );
 }
 
@@ -66,26 +66,28 @@ export function CatalogRowCells({
 
   return (
     <>
-      <TableCell className="px-3">
+      <VirtualCell>
         <div className="flex flex-col gap-0.5">
           <span className="font-medium text-sm tabular-nums">{money(product.best.price)}</span>
           <span className="truncate text-muted-foreground text-xs">{placeLabel(product.best)}</span>
         </div>
-      </TableCell>
+      </VirtualCell>
       {columns.offers ? (
-        <TableCell className="px-3 text-end">
+        <VirtualCell align="end">
           <button type="button" onClick={onExpand} className="tabular-nums hover:underline">
             {integer(row.offersCount)}
           </button>
-        </TableCell>
+        </VirtualCell>
       ) : null}
       {columns.stock ? (
-        <TableCell className={cn("px-3 text-end tabular-nums", stock === 0 && "text-destructive")}>
-          {stockLabel(stock)}
-        </TableCell>
+        <VirtualCell align="end" className={cn(stock === 0 && "text-destructive")}>
+          <span className="tabular-nums">{stockLabel(stock)}</span>
+        </VirtualCell>
       ) : null}
       {columns.updated ? (
-        <TableCell className="whitespace-nowrap px-3 text-muted-foreground">{shortDate(product.updatedAt)}</TableCell>
+        <VirtualCell className="text-muted-foreground">
+          <span className="whitespace-nowrap">{shortDate(product.updatedAt)}</span>
+        </VirtualCell>
       ) : null}
     </>
   );

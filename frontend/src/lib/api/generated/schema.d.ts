@@ -1358,6 +1358,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/catalog/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier Bulk
+         * @description Every product of the supplier's catalogue, gzipped when the client asks.
+         */
+        get: operations["supplier_bulk_api_v2_catalog_bulk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/catalog/market/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Market Bulk
+         * @description Every supplier offer of the store's market, gzipped when the client asks.
+         */
+        get: operations["market_bulk_api_v2_catalog_market_bulk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/catalog/markup-rules": {
         parameters: {
             query?: never;
@@ -8808,6 +8848,16 @@ export interface components {
             notify_new_vendors: boolean;
         };
         /**
+         * CatalogBulkOut
+         * @description Every product of the supplier's catalogue in one body.
+         */
+        CatalogBulkOut: {
+            /** Items */
+            items: components["schemas"]["CatalogRowOut"][];
+            totals: components["schemas"]["CatalogTotalsOut"];
+            facets: components["schemas"]["CatalogFacetsOut"];
+        };
+        /**
          * CatalogDetailOut
          * @description A product and every offer of it.
          */
@@ -12635,6 +12685,16 @@ export interface components {
             depth: number;
             /** Label */
             label: string;
+        };
+        /**
+         * MarketBulkOut
+         * @description Every supplier offer of the store market in one body.
+         */
+        MarketBulkOut: {
+            /** Items */
+            items: components["schemas"]["MarketRowOut"][];
+            totals: components["schemas"]["MarketTotalsOut"];
+            facets: components["schemas"]["MarketFacetsOut"];
         };
         /**
          * MarketCategoryFacetOut
@@ -21913,6 +21973,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MailSendAnswer"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supplier_bulk_api_v2_catalog_bulk_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "accept-encoding"?: string | null;
+                "If-None-Match"?: string | null;
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogBulkOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_bulk_api_v2_catalog_market_bulk_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "accept-encoding"?: string | null;
+                "If-None-Match"?: string | null;
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketBulkOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

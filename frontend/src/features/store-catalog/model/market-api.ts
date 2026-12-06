@@ -12,14 +12,29 @@ type MarketOfferOut = components["schemas"]["MarketOfferOut"];
 type MarketRowOut = components["schemas"]["MarketRowOut"];
 type MarketSupplierOut = components["schemas"]["MarketSupplierOut"];
 
-/** The whole market: the API pages at 100, the store screen slices and filters locally. */
+/**
+ * The whole market: one bulk request when the backend serves it, the page loop otherwise.
+ * The store screen still slices and filters locally, as it always did.
+ */
 export async function listMarket(limit = 100, onPage?: (rows: StoreProductRow[]) => void): Promise<StoreProductRow[]> {
+  try {
+    const bulk = await dataOf(apiClient.GET("/api/v2/catalog/market/bulk", { headers: { "X-Portal-Role": "store" } }));
+    const rows = bulk.items.flatMap(rowsOf);
+    onPage?.(rows);
+    return rows;
+  } catch {
+    return listMarketPages(limit, onPage);
+  }
+}
+
+async function listMarketPages(limit: number, onPage?: (rows: StoreProductRow[]) => void): Promise<StoreProductRow[]> {
   const rows: StoreProductRow[] = [];
   let cursor: string | undefined;
   do {
     const page = await dataOf(
       apiClient.GET("/v1/catalog/market", {
         params: { query: cursor === undefined ? { limit } : { limit, cursor } },
+        headers: { "X-Portal-Role": "store" },
       }),
     );
     const pageRows = page.items.flatMap(rowsOf);
@@ -32,7 +47,7 @@ export async function listMarket(limit = 100, onPage?: (rows: StoreProductRow[])
 
 /** The real supplier directory: only suppliers that currently have goods in the market. */
 export async function listMarketSuppliers(): Promise<SupplierProfile[]> {
-  const page = await dataOf(apiClient.GET("/v1/catalog/market/suppliers"));
+  const page = await dataOf(apiClient.GET("/v1/catalog/market/suppliers", { headers: { "X-Portal-Role": "store" } }));
   return page.items.map(supplierOf);
 }
 

@@ -1,6 +1,7 @@
 """The catalogue's side of an order: quotes, reservations and stock (G2.2)."""
 
 from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
@@ -93,12 +94,15 @@ class MarketStockService:
 
     async def consume(self, home: Home, supplier_org_id: UUID, lines: Mapping[UUID, int]) -> None:
         """Deliver the held stock: decrement stock and the reservation together."""
+        now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(home, org_id=supplier_org_id)) as session:
             for row in (await self._locked(session, supplier_org_id, lines)).values():
                 quantity = lines[row.product_id]
                 row.reserved_stock = max(0, row.reserved_stock - quantity)
                 if row.stock is not None:
                     row.stock = max(0, row.stock - quantity)
+                # Отпечаток снимка видит доставку: витрина не держит старый остаток.
+                row.updated_at = now
 
     @staticmethod
     async def _locked(

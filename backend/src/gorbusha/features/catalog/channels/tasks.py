@@ -3,6 +3,7 @@
 from typing import Any
 
 from gorbusha.core.tasks.declaration import TaskHandler
+from gorbusha.features.catalog.application.bulk_snapshot import CatalogSnapshots
 from gorbusha.features.catalog.application.exports import CatalogExports
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.application.recompute import RecomputeListings
@@ -20,6 +21,7 @@ def task_handlers(
     importer: PriceListImporter,
     recompute: RecomputeListings,
     exports: CatalogExports,
+    snapshots: CatalogSnapshots,
 ) -> tuple[TaskHandler[Any], ...]:
     """The handlers of catalog's tasks in this process."""
 
@@ -27,6 +29,9 @@ def task_handlers(
         if payload.org_id is None:
             return
         await importer.run(payload.home, payload.org_id, payload.price_list_id, payload.file_key)
+        # Импорт уже зафиксирован: снимок перестраивается из нового состояния, а его
+        # сбой не отменяет импорт — следующий читатель соберёт снимок сам.
+        await snapshots.after_import(payload.home, payload.org_id)
 
     async def rebuild(payload: RecomputePayload) -> None:
         await recompute.run(payload)

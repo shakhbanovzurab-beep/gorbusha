@@ -12,6 +12,7 @@ from gorbusha.features.catalog.application.account_data import (
     CatalogAccountData,
 )
 from gorbusha.features.catalog.application.automation import Automation
+from gorbusha.features.catalog.application.bulk_snapshot import CatalogSnapshots
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.exports import CatalogExports
 from gorbusha.features.catalog.application.importer import PriceListImporter
@@ -27,6 +28,7 @@ from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.application.views import SavedViews
 from gorbusha.features.catalog.channels.agent_tools import CATALOG_TOOLS, catalog_tools
 from gorbusha.features.catalog.channels.http.automation import build_automation_router
+from gorbusha.features.catalog.channels.http.bulk import HttpBulkSerializer, build_bulk_router
 from gorbusha.features.catalog.channels.http.catalog import build_catalog_router
 from gorbusha.features.catalog.channels.http.exports import build_exports_router
 from gorbusha.features.catalog.channels.http.market import build_market_router
@@ -46,6 +48,7 @@ from gorbusha.features.catalog.infrastructure.analytics_reader import (
     CATALOG_ANALYTICS_READER,
 )
 from gorbusha.features.catalog.infrastructure.records import CATALOG_MODELS
+from gorbusha.features.catalog.infrastructure.snapshot_metrics import SnapshotMetrics
 from gorbusha.features.files.contracts import UPLOADS
 
 
@@ -57,8 +60,16 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     exports = CatalogExports(services.transactions, services.objects, services.tasks)
     automation = Automation(services.transactions, services.tasks)
     markup = Markup(services.transactions, services.tasks, services.outbox)
+    snapshots = CatalogSnapshots(
+        services.transactions,
+        services.cache,
+        services.locks,
+        HttpBulkSerializer(),
+        SnapshotMetrics(services.registry),
+    )
     yield FeatureParts(
         http_routers=(
+            build_bulk_router(snapshots, services.transactions, services.ports),
             build_markup_router(
                 markup,
                 reads,
@@ -90,7 +101,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ),
         ),
         task_handlers=task_handlers(
-            importer, RecomputeListings(services.transactions, services.outbox), exports
+            importer,
+            RecomputeListings(services.transactions, services.outbox),
+            exports,
+            snapshots,
         ),
         agent_tools=catalog_tools(
             services.transactions,

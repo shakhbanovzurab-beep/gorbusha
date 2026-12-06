@@ -92,14 +92,14 @@ export function CatalogTab() {
   const toggleAllShown = (checked: boolean) =>
     setSelected((current) => {
       const next = new Set(current);
-      for (const row of shown) {
+      for (const row of visible) {
         if (!availableForOrder(row)) continue;
         if (checked) next.add(row.rowKey);
         else next.delete(row.rowKey);
       }
       return next;
     });
-  const orderableShown = shown.filter(availableForOrder);
+  const orderableShown = visible.filter(availableForOrder);
   const allShownSelected = orderableShown.length > 0 && orderableShown.every((row) => selected.has(row.rowKey));
 
   const addRow = (row: StoreProductRow, quantity: number) => {

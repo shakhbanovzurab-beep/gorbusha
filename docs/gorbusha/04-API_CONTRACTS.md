@@ -134,6 +134,7 @@ shows the latest import runs and row errors.
 | Method | Path | Body / query | Response |
 |---|---|---|---|
 | GET | `/v1/catalog/products` | `?q=&categories=&vendors=&stock=all|in|out&min_price=&max_price=&min_offers=&price_list_id=&sort=name|price-asc|price-desc|margin-desc|offers-desc|updated-desc&cursor=&limit=` | `CatalogPage {items: CatalogRow[], next_cursor, totals}` |
+| GET | `/api/v2/catalog/bulk` | — (gzip negotiated) | `CatalogBulk {items: CatalogRow[], totals, facets}`; `ETag`, `X-Catalog-Snapshot-Version`, `-Age`, `-Source`, `-Items` |
 | GET | `/v1/catalog/products/{key}` | — | `CatalogProductDetail {product, offers, markup, purchase, sale, margin, history}` |
 | POST | `/v1/catalog/products/{key}/override` | `{kind: percent|fixed, value}` | `CatalogRow` |
 | DELETE | `/v1/catalog/products/{key}/override` | — | `CatalogRow` |
@@ -149,6 +150,7 @@ stock, sku, uploaded_at}`. **No store may call this route.**
 | Method | Path | Body / query | Response |
 |---|---|---|---|
 | GET | `/v1/catalog/market` | `?q=&suppliers=&categories=&stock=all|in|out&min_price=&max_price=&sort=name|price-asc|price-desc|offers-desc|stock-desc|updated-desc&cursor=&limit=` | `MarketPage {items: MarketRow[], next_cursor, totals}` |
+| GET | `/api/v2/catalog/market/bulk` | — (gzip negotiated) | `MarketBulk {items: MarketRow[], totals, facets}`; same snapshot headers |
 | GET | `/v1/catalog/market/{product_id}` | — | `MarketProduct {product, offers: MarketOffer[], supplier}` |
 | GET | `/v1/catalog/market/facets` | `?q=&suppliers=&categories=` | `{categories: Facet[], suppliers: Facet[], price: {min,max}}` |
 | GET | `/v1/catalog/market/suppliers` | — | `{items: MarketSupplier[]}` (real directory with range and terms) |

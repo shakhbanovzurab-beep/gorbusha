@@ -9,13 +9,29 @@ import { catalogDetailOf, catalogRowOf } from "./catalog-mappers";
 type CatalogProductEditIn = components["schemas"]["CatalogProductEditIn"];
 type CatalogOfferEditIn = components["schemas"]["CatalogOfferEditIn"];
 
+/**
+ * The whole catalogue: one bulk request when the backend serves it, the page loop otherwise.
+ * The interface stays the same for callers; the fallback keeps older deployments working.
+ */
 export async function listCatalog(limit = 100, onPage?: (rows: CatalogRow[]) => void): Promise<CatalogRow[]> {
+  try {
+    const bulk = await dataOf(apiClient.GET("/api/v2/catalog/bulk", { headers: { "X-Portal-Role": "supplier" } }));
+    const rows = bulk.items.map(catalogRowOf);
+    onPage?.(rows);
+    return rows;
+  } catch {
+    return listCatalogPages(limit, onPage);
+  }
+}
+
+async function listCatalogPages(limit: number, onPage?: (rows: CatalogRow[]) => void): Promise<CatalogRow[]> {
   const rows: CatalogRow[] = [];
   let cursor: string | undefined;
   do {
     const page = await dataOf(
       apiClient.GET("/v1/catalog/products", {
         params: { query: cursor === undefined ? { limit } : { limit, cursor } },
+        headers: { "X-Portal-Role": "supplier" },
       }),
     );
     const pageRows = page.items.map(catalogRowOf);

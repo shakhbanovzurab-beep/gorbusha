@@ -43,7 +43,7 @@ export function CatalogTabBody({
     <>
       <div className="hidden md:block">
         <CatalogTable
-          rows={visible}
+          rows={filtered}
           selected={selected}
           allSelected={allSelected}
           onToggleAll={onToggleAll}
