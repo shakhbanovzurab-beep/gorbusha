@@ -31,7 +31,7 @@ import { ProductsResults } from "./products-results";
 import { ProductsStats } from "./products-stats";
 import { ProductsToolbar } from "./products-toolbar";
 
-/** The market tab: every supplier's goods, marked up, filtered and selected for a purchase draft. */
+/** The market page: every supplier's goods, marked up, filtered and selected for a purchase draft. */
 export function CatalogTab() {
   const [rows, setRows] = useState<StoreProductRow[]>([]);
   const addItems = useStoreOrdersStore((state) => state.addItems);

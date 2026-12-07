@@ -16,6 +16,7 @@ import {
   type StoreProductFilters,
   type StoreProductSort,
 } from "../model/products";
+import { StoreMarkupControl } from "./markup-control";
 import { ProductsFilters } from "./products-filters";
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as ProductCategory[];
@@ -116,6 +117,8 @@ export function ProductsToolbar({
           <Combine />
           Пересечения
         </Button>
+
+        <StoreMarkupControl />
 
         <Button type="button" variant="outline" size="sm" onClick={onExport}>
           <Download />
