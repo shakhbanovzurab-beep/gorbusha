@@ -1,16 +1,16 @@
 import { Boxes, Clock, MapPin, MessageSquare, Star } from "lucide-react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { ComplaintButton } from "@/features/complaints/ui/complaint-button";
 import type { ProductCategory } from "@/features/prices/domain/categories";
 import { CATEGORY_LABELS, money, shortDate, stockLabel } from "@/features/products/ui/format";
 import { initials, integer } from "@/features/store-portal/domain/format";
 import { Link } from "@/lib/navigation";
 
 import { SUPPLIER_STATUS_LABELS, SUPPLIER_STATUS_STYLE, type SupplierProfile } from "../domain/supplier";
-import { ComplaintButton } from "@/features/complaints/ui/complaint-button";
-
 import type { SupplierSheetProduct } from "./supplier-sheet";
 
 /** The partner's name, status, rating and city. */
@@ -18,9 +18,14 @@ export function SupplierHeader({ supplier }: { supplier: SupplierProfile }) {
   return (
     <SheetHeader className="gap-3 border-b p-5 pe-12">
       <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted font-semibold text-muted-foreground text-sm">
-          {initials(supplier.name)}
-        </span>
+        <Avatar className="size-11 rounded-xl">
+          {supplier.avatarUrl ? (
+            <AvatarImage src={supplier.avatarUrl} alt="" className="rounded-xl object-cover" />
+          ) : null}
+          <AvatarFallback className="rounded-xl font-semibold text-muted-foreground text-sm">
+            {initials(supplier.name)}
+          </AvatarFallback>
+        </Avatar>
         <div className="min-w-0">
           <SheetTitle className="truncate">{supplier.name}</SheetTitle>
           {supplier.city ? <SheetDescription className="truncate">{supplier.city}</SheetDescription> : null}
@@ -147,12 +152,7 @@ export function SupplierActions({ supplierId, supplierName }: { supplierId: stri
             Написать
           </Link>
         </Button>
-        <ComplaintButton
-          className="w-full"
-          targetType="supplier"
-          targetId={supplierId}
-          targetName={supplierName}
-        />
+        <ComplaintButton className="w-full" targetType="supplier" targetId={supplierId} targetName={supplierName} />
       </div>
       <Button asChild className="w-full">
         <Link href={`/store/products?supplier=${supplierId}`}>

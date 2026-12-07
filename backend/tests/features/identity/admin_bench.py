@@ -49,9 +49,7 @@ def admin_routers(
     users = AdminUsers(transactions, directory, SpendReports(transactions, MOSCOW), ports)
     states = AccountStates(transactions, directory[0], markers, outbox)
     transfers = Transfers(transactions, directory[0], outbox, ports, allowed=False)
-    suppliers = AdminSuppliers(
-        transactions, directory[0], hasher, directory[1], outbox, ports
-    )
+    suppliers = AdminSuppliers(transactions, directory[0], hasher, directory[1], outbox, ports)
     return (
         build_admin_session_router(admin, ports, (limiter, COOKIES), MOSCOW.zone_name),
         build_admin_users_router(users, states, ports),

@@ -16,6 +16,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest, page_of
+from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.market_query import (
     CODEC,
     MARKET,
@@ -24,6 +25,10 @@ from gorbusha.features.catalog.application.market_query import (
     filters_of,
     page_statement,
     position_of,
+)
+from gorbusha.features.catalog.application.market_suppliers import (
+    MarketSupplierFacts,
+    supplier_directory,
 )
 
 
@@ -61,25 +66,6 @@ class MarketRowFacts:
     updated_at: datetime
     country_preferences: dict[str, str | None] = field(default_factory=dict)
     offers: tuple[MarketOfferFacts, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class MarketSupplierFacts:
-    """One supplier of the store's directory with its range and terms."""
-
-    id: UUID
-    name: str
-    city: str
-    status: str
-    rating: Decimal | None
-    delivery_days: int | None
-    min_order: int | None
-    products: int
-    offers: int
-    min_price: Decimal | None
-    max_price: Decimal | None
-    categories: tuple[str, ...]
-    updated_at: datetime | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,8 +148,9 @@ class MarketDetailFacts:
 class MarketReads:
     """Reads the market view; the route checks that the caller is a store."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: HomeTransactions, ports: PortDirectory | None = None) -> None:
         self._transactions = transactions
+        self._ports = ports
 
     async def rows(
         self, home: Home, filters: MarketFilters, request: PageRequest
@@ -195,49 +182,7 @@ class MarketReads:
 
     async def suppliers(self, home: Home) -> tuple[MarketSupplierFacts, ...]:
         """The real supplier directory: every active supplier that has market rows."""
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
-            rows = await session.execute(
-                select(
-                    MARKET.c.supplier_id,
-                    MARKET.c.supplier_name,
-                    MARKET.c.supplier_city,
-                    MARKET.c.supplier_status,
-                    func.max(MARKET.c.supplier_rating),
-                    func.max(MARKET.c.delivery_days),
-                    func.max(MARKET.c.min_order),
-                    func.count(),
-                    func.coalesce(func.sum(MARKET.c.offers_count), 0),
-                    func.min(MARKET.c.sale_price),
-                    func.max(MARKET.c.sale_price),
-                    func.array_agg(func.distinct(MARKET.c.category)),
-                    func.max(MARKET.c.updated_at),
-                )
-                .group_by(
-                    MARKET.c.supplier_id,
-                    MARKET.c.supplier_name,
-                    MARKET.c.supplier_city,
-                    MARKET.c.supplier_status,
-                )
-                .order_by(MARKET.c.supplier_name)
-            )
-        return tuple(
-            MarketSupplierFacts(
-                id=row[0],
-                name=row[1],
-                city=row[2] or "",
-                status=row[3],
-                rating=row[4],
-                delivery_days=row[5],
-                min_order=row[6],
-                products=int(row[7]),
-                offers=int(row[8]),
-                min_price=row[9],
-                max_price=row[10],
-                categories=tuple(sorted(row[11] or ())),
-                updated_at=row[12],
-            )
-            for row in rows
-        )
+        return await supplier_directory(home, self._transactions, self._ports)
 
     async def detail(self, home: Home, listing_id: UUID) -> MarketDetailFacts:
         """One supplier's market product with its offers."""

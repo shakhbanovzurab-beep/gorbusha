@@ -1,5 +1,7 @@
 import { cn } from "cn";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
 const PALETTES = [
   "from-sky-500 to-blue-600",
   "from-violet-500 to-purple-600",
@@ -23,18 +25,26 @@ const initialsOf = (name: string) =>
     .join("")
     .toUpperCase();
 
-/** A store's gradient avatar with an online dot, in the chat list and the chat header. */
-export function ChatAvatar({ name, online, className }: { name: string; online: boolean; className?: string }) {
+/** A counterpart's uploaded avatar, or its gradient initials, with an online dot. */
+export function ChatAvatar({
+  name,
+  online,
+  src,
+  className,
+}: {
+  name: string;
+  online: boolean;
+  src?: string | null;
+  className?: string;
+}) {
   return (
-    <span
-      className={cn(
-        "relative flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-medium text-white text-xs",
-        paletteOf(name),
-        className,
-      )}
-      aria-hidden="true"
-    >
-      {initialsOf(name)}
+    <span className={cn("relative inline-flex size-10 shrink-0", className)} aria-hidden="true">
+      <Avatar className="size-full">
+        {src ? <AvatarImage src={src} alt="" className="object-cover" /> : null}
+        <AvatarFallback className={cn("bg-gradient-to-br font-medium text-white text-xs", paletteOf(name))}>
+          {initialsOf(name)}
+        </AvatarFallback>
+      </Avatar>
       {online ? (
         <span className="absolute end-0 bottom-0 size-3 rounded-full border-2 border-card bg-emerald-500" />
       ) : null}

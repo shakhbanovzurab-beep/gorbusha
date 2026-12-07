@@ -40768,6 +40768,17 @@
           "blocked": {
             "type": "boolean",
             "title": "Blocked"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
           }
         },
         "type": "object",
@@ -40778,7 +40789,8 @@
           "online",
           "unread",
           "pinned",
-          "blocked"
+          "blocked",
+          "avatar_url"
         ],
         "title": "CounterpartOut",
         "description": "The other account, with this account's unread, pin and block state."
@@ -47956,6 +47968,17 @@
               }
             ],
             "title": "Updated At"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
           }
         },
         "type": "object",
@@ -47972,7 +47995,8 @@
           "min_price",
           "max_price",
           "categories",
-          "updated_at"
+          "updated_at",
+          "avatar_url"
         ],
         "title": "MarketSupplierOut",
         "description": "One supplier of the store's directory."
@@ -54268,6 +54292,17 @@
               }
             ],
             "title": "Registered At"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
           }
         },
         "type": "object",
@@ -54278,7 +54313,8 @@
           "phone",
           "profile",
           "status",
-          "registered_at"
+          "registered_at",
+          "avatar_url"
         ],
         "title": "PublicStoreOut",
         "description": "One store of the public directory."

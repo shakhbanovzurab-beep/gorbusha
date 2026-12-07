@@ -25,6 +25,12 @@ from gorbusha.core.events.domain_event import EventCode
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
+from gorbusha.features.workspaces.contracts.directory import (
+    PublicStore as PublicStore,
+)
+from gorbusha.features.workspaces.contracts.directory import (
+    StoreDirectoryReader as StoreDirectoryReader,
+)
 from gorbusha.features.workspaces.domain.access import (
     AccessLevel,
     Audience,
@@ -240,27 +246,6 @@ class PublicAccountReader(Protocol):
 
     async def public_account(self, session: AsyncSession, org_id: UUID) -> PublicAccount | None:
         """The account's public fields, or None when it does not exist."""
-        ...
-
-
-@dataclass(frozen=True, slots=True)
-class PublicStore:
-    """One store's public fields, as the supplier directory lists them."""
-
-    org_id: UUID
-    status: AccountStatus
-    name: str
-    city: str
-    phone: str
-    profile: str
-    registered_at: datetime | None
-
-
-class StoreDirectoryReader(Protocol):
-    """Every store of the home, through the owner's SECURITY DEFINER function."""
-
-    async def public_stores(self, session: AsyncSession) -> tuple[PublicStore, ...]:
-        """The public fields of every active store of the transaction's home."""
         ...
 
 

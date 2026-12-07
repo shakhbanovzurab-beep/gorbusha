@@ -64,6 +64,13 @@ class Countries:
         del session
         return dict.fromkeys(user_ids, "Person")
 
+    async def avatar_urls(
+        self, home: Home, user_ids: Collection[UUID]
+    ) -> Mapping[UUID, str | None]:
+        """The test's people have no photos."""
+        del home
+        return dict.fromkeys(user_ids, None)
+
 
 @dataclass(frozen=True, slots=True)
 class PeopleBench:

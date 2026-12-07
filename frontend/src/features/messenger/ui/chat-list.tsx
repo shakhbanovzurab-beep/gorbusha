@@ -103,7 +103,7 @@ export function ChatList({
                           chat.id === activeId ? "bg-muted" : "hover:bg-muted/60",
                         )}
                       >
-                        <ChatAvatar name={chat.name} online={chat.online && !chat.blocked} />
+                        <ChatAvatar name={chat.name} online={chat.online && !chat.blocked} src={chat.avatarUrl} />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
                             <span className="truncate font-medium text-sm">{chat.name}</span>

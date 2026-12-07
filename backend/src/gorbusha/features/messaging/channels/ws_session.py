@@ -33,7 +33,8 @@ from gorbusha.core.web.sockets import (
 )
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.identity.contracts.sockets import socket_principal
-from gorbusha.features.messaging.application.conversations import Actor, Conversations
+from gorbusha.features.messaging.application.conversation_models import Actor
+from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.application.messages import (
     FromFile,
     FromUpload,
@@ -44,11 +45,7 @@ from gorbusha.features.messaging.application.presence import Presence
 from gorbusha.features.messaging.application.realtime import MessageTopics, channel
 from gorbusha.features.messaging.application.tickets import Tickets
 from gorbusha.features.messaging.domain.messages import MessageKind
-from gorbusha.features.workspaces.contracts import (
-    ACCOUNT_READER,
-    Permission,
-    choose_account,
-)
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER, Permission, choose_account
 
 ROUTE = "/v1/ws/messaging"
 FRAME_MAX = 64 * 1024

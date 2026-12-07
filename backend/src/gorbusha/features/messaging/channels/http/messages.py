@@ -10,7 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.messaging.application.conversations import Actor, Conversations
+from gorbusha.features.messaging.application.conversation_models import Actor
+from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.application.messages import (
     AttachmentSource,
     FromFile,

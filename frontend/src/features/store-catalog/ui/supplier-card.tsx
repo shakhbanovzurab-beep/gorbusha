@@ -1,5 +1,6 @@
 import { Boxes, ChevronRight, Clock, MapPin, Star } from "lucide-react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,9 +22,14 @@ export function SupplierCard({
   return (
     <Card className="group flex flex-col gap-4 p-5 shadow-xs transition-colors hover:border-foreground/20">
       <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted font-semibold text-muted-foreground text-sm">
-          {initials(supplier.name)}
-        </span>
+        <Avatar className="size-11 rounded-xl">
+          {supplier.avatarUrl ? (
+            <AvatarImage src={supplier.avatarUrl} alt="" className="rounded-xl object-cover" />
+          ) : null}
+          <AvatarFallback className="rounded-xl font-semibold text-muted-foreground text-sm">
+            {initials(supplier.name)}
+          </AvatarFallback>
+        </Avatar>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="truncate font-semibold">{supplier.name}</h2>

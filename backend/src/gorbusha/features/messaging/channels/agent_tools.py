@@ -27,11 +27,11 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.messaging.application.conversations import (
+from gorbusha.features.messaging.application.conversation_models import (
     Actor,
     ConversationQuery,
-    Conversations,
 )
+from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.application.messages import (
     IncomingMessage,
     MessagePage,

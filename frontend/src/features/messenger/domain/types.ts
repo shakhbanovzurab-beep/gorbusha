@@ -38,6 +38,7 @@ export interface Chat {
   accountId: string;
   name: string;
   phone: string;
+  avatarUrl?: string | null;
   online: boolean;
   unread: number;
   pinned: boolean;

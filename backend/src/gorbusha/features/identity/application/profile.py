@@ -23,6 +23,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.i18n.locales import normalize_language
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.errors import StorageRejectedError, StorageUnavailableError
 from gorbusha.core.storage.port import Disposition, ObjectStorage
 from gorbusha.features.identity.application import registration_errors as errors
@@ -171,6 +172,17 @@ class Profiles:
             select(User.id, User.display_name, User.full_name).where(User.id.in_(list(user_ids)))
         )
         return {user_id: display or full for user_id, display, full in rows}
+
+    async def avatar_urls(
+        self, home: Home, user_ids: Collection[UUID]
+    ) -> Mapping[UUID, str | None]:
+        """A short-lived link to each person's uploaded avatar, or None when there is none."""
+        wanted = tuple(dict.fromkeys(user_ids))
+        if not wanted:
+            return {}
+        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+            users = list(await session.scalars(select(User).where(User.id.in_(wanted))))
+        return {user.id: await self.avatar_url(home, user) for user in users}
 
     async def _point(self, principal: Principal, key: str | None) -> ProfileView:
         async with self._transactions.begin(principal.scope()) as session:

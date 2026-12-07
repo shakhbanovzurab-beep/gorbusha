@@ -9934,6 +9934,8 @@ export interface components {
             pinned: boolean;
             /** Blocked */
             blocked: boolean;
+            /** Avatar Url */
+            avatar_url: string | null;
         };
         /**
          * CountryStatOut
@@ -12900,6 +12902,8 @@ export interface components {
             categories: string[];
             /** Updated At */
             updated_at: string | null;
+            /** Avatar Url */
+            avatar_url: string | null;
         };
         /**
          * MarketTotalsOut
@@ -15426,6 +15430,8 @@ export interface components {
             status: string;
             /** Registered At */
             registered_at: string | null;
+            /** Avatar Url */
+            avatar_url: string | null;
         };
         /**
          * PublicStorePageOut

@@ -24,6 +24,7 @@ from gorbusha.features.identity.contracts import (
     AUTHENTICATOR,
     AccountProfileReader,
 )
+from gorbusha.features.identity.contracts.avatars import AVATAR_URLS, AvatarUrlReader
 from gorbusha.features.messaging.application.attachment_releases import (
     MessageAttachmentReleases,
 )
@@ -36,90 +37,19 @@ from gorbusha.features.messaging.infrastructure.records import Conversation
 from gorbusha.features.workspaces.contracts import (
     ACCOUNT_READER,
     PUBLIC_ACCOUNT_READER,
-    AccountFacts,
-    AccountKind,
-    AccountMembership,
     AccountReader,
-    AccountStatus,
-    Permission,
-    PublicAccount,
     PublicAccountReader,
     Viewer,
 )
-from gorbusha.features.workspaces.domain.accounts import JobTitle
+from gorbusha.features.workspaces.contracts.batches import (
+    ACCOUNT_OWNERS,
+    PUBLIC_ACCOUNTS,
+    AccountOwnersReader,
+    PublicAccountsReader,
+)
 from tests.features.billing.people_bench import BearerOfTheTest
+from tests.features.messaging.readers import Accounts, Profiles
 from tests.harness.database_access import DatabaseAccess
-
-
-class Accounts:
-    """The accounts a test names, as the workspace reader answers them."""
-
-    def __init__(self) -> None:
-        self.known: dict[uuid.UUID, AccountFacts] = {}
-        self.by_user: dict[uuid.UUID, set[uuid.UUID]] = {}
-
-    def add(self, name: str, kind: AccountKind, phone: str = "+7 000") -> uuid.UUID:
-        org_id = uuid.uuid4()
-        self.known[org_id] = AccountFacts(
-            org_id=org_id,
-            kind=kind,
-            status=AccountStatus.ACTIVE,
-            name=name,
-            legal_name=name,
-            city="Москва",
-            address="",
-            contact_name=name,
-            phone=phone,
-            email="",
-            since=None,
-            plan_id=None,
-            supplier=None,
-            store=None,
-        )
-        return org_id
-
-    def join(self, user_id: uuid.UUID, org_id: uuid.UUID) -> None:
-        """The person is the head of this account."""
-        self.by_user.setdefault(user_id, set()).add(org_id)
-
-    async def account(self, session: object, org_id: uuid.UUID) -> AccountFacts | None:
-        del session
-        return self.known.get(org_id)
-
-    async def public_account(self, session: object, org_id: uuid.UUID) -> PublicAccount | None:
-        del session
-        facts = self.known.get(org_id)
-        if facts is None:
-            return None
-        return PublicAccount(facts.org_id, facts.kind, facts.status, facts.name, facts.phone)
-
-    async def memberships(
-        self, session: object, user_id: uuid.UUID
-    ) -> tuple[AccountMembership, ...]:
-        del session
-        return tuple(
-            AccountMembership(
-                org_id=org_id,
-                membership_id=uuid.uuid4(),
-                kind=self.known[org_id].kind,
-                status=AccountStatus.ACTIVE,
-                job_title=JobTitle.HEAD,
-                is_owner=True,
-                permissions=frozenset(Permission),
-            )
-            for org_id in sorted(self.by_user.get(user_id, set()))
-        )
-
-
-class Profiles:
-    """Every person is addressed by the name the test gave them."""
-
-    def __init__(self) -> None:
-        self.names_by_id: dict[uuid.UUID, str] = {}
-
-    async def names(self, session: object, user_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]:
-        del session
-        return {user_id: self.names_by_id.get(user_id, "Собеседник") for user_id in user_ids}
 
 
 class Held:
@@ -272,8 +202,11 @@ async def messaging(homes: DatabaseAccess) -> Messaging:
     ports.install(
         [
             ACCOUNT_READER.bind(cast("AccountReader", accounts)),
+            ACCOUNT_OWNERS.bind(cast("AccountOwnersReader", accounts)),
             PUBLIC_ACCOUNT_READER.bind(cast("PublicAccountReader", accounts)),
+            PUBLIC_ACCOUNTS.bind(cast("PublicAccountsReader", accounts)),
             ACCOUNT_PROFILE_READER.bind(cast("AccountProfileReader", profiles)),
+            AVATAR_URLS.bind(cast("AvatarUrlReader", profiles)),
             HELD_OBJECTS.bind(cast("HeldObjects", held)),
             AUTHENTICATOR.bind(BearerOfTheTest()),
         ]

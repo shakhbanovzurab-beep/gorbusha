@@ -77,7 +77,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 services.ports,
             ),
             build_market_router(
-                MarketReads(services.transactions), services.transactions, services.ports
+                MarketReads(services.transactions, services.ports),
+                services.transactions,
+                services.ports,
             ),
             build_query_router(
                 SqlRunner(services.transactions), services.transactions, services.ports

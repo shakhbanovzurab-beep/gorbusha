@@ -2,6 +2,7 @@
 
 import { MapPin, MessageSquare, Phone } from "lucide-react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -34,9 +35,14 @@ export function StoreDirectorySheet({
           <>
             <SheetHeader className="gap-3 border-b p-5">
               <div className="flex items-center gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted font-medium text-muted-foreground text-sm">
-                  {initials(store.name)}
-                </span>
+                <Avatar className="size-11 rounded-xl">
+                  {store.avatar_url ? (
+                    <AvatarImage src={store.avatar_url} alt="" className="rounded-xl object-cover" />
+                  ) : null}
+                  <AvatarFallback className="rounded-xl font-medium text-muted-foreground text-sm">
+                    {initials(store.name)}
+                  </AvatarFallback>
+                </Avatar>
                 <div className="min-w-0">
                   <SheetTitle className="truncate">{store.name}</SheetTitle>
                   <SheetDescription className="truncate">{store.city || "Город не указан"}</SheetDescription>

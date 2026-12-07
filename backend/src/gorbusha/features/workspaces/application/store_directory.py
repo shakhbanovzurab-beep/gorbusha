@@ -6,7 +6,7 @@ city filters and cursor pagination are applied here; the directory is small (tho
 stores), so one public read serves a page.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -17,11 +17,13 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts.avatars import AVATAR_URLS
 from gorbusha.features.workspaces.contracts import (
     STORE_DIRECTORY_READER,
     AccountStatus,
     PublicStore,
 )
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_OWNERS
 
 
 class StorePosition(BaseModel):
@@ -61,6 +63,16 @@ class StoreDirectory:
         """A page of stores, filtered by the directory's search and facets."""
         async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
             found = await self._ports.get(STORE_DIRECTORY_READER).public_stores(session)
+            owners = await self._ports.get(ACCOUNT_OWNERS).owners(
+                session, [item.org_id for item in found]
+            )
+        avatars = await self._ports.get(AVATAR_URLS).avatar_urls(home, tuple(owners.values()))
+        found = tuple(
+            replace(
+                item, avatar_url=avatars.get(owners[item.org_id]) if item.org_id in owners else None
+            )
+            for item in found
+        )
         stores = sorted(
             (item for item in found if _matches(item, query, city, status)),
             key=_position,

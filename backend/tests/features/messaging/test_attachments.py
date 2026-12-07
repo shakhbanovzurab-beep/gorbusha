@@ -7,7 +7,7 @@ import pytest
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.messaging.application.conversations import Actor
+from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.messages import (
     FromFile,
     FromUpload,

@@ -23,12 +23,12 @@ from gorbusha.features.files.contracts.held_objects import (
 from gorbusha.features.messaging.application.attachment_releases import (
     MessageAttachmentReleases,
 )
-from gorbusha.features.messaging.application.conversations import Actor
+from gorbusha.features.messaging.application.conversation_facts import find_conversation
+from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.facts import (
     MessageFacts,
     MessagePageFacts,
     MessageScope,
-    find_conversation,
     linked,
     message_facts,
     peer_read,

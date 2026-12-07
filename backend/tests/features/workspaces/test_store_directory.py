@@ -1,13 +1,16 @@
 """The public store directory a supplier sees (owner's rule, 2026-11-26)."""
 
 import uuid
+from collections.abc import Collection
 
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts.avatars import AVATAR_URLS
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
 from gorbusha.features.workspaces.contracts import STORE_DIRECTORY_READER
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_OWNERS
 from gorbusha.features.workspaces.domain.accounts import (
     AccountKind,
     AccountStatus,
@@ -55,10 +58,33 @@ async def seed_store(
     return org
 
 
+class Avatars:
+    """Every owner has a profile photo, as the directory should show it."""
+
+    async def avatar_urls(
+        self, home: Home, user_ids: Collection[uuid.UUID]
+    ) -> dict[uuid.UUID, str | None]:
+        del home
+        return {user_id: f"https://files.test/{user_id}.png" for user_id in user_ids}
+
+    async def names(self, session: object, user_ids: object) -> dict[uuid.UUID, str]:
+        del session, user_ids
+        return {}
+
+    async def profile(self, session: object, user_id: uuid.UUID) -> None:
+        del session, user_id
+
+
 def directory(homes: DatabaseAccess) -> StoreDirectory:
     """The directory over the real public function."""
     ports = PortDirectory()
-    ports.install([STORE_DIRECTORY_READER.bind(AccountDirectory())])
+    ports.install(
+        [
+            STORE_DIRECTORY_READER.bind(AccountDirectory()),
+            ACCOUNT_OWNERS.bind(AccountDirectory()),
+            AVATAR_URLS.bind(Avatars()),
+        ]
+    )
     return StoreDirectory(homes.transactions, ports)
 
 
@@ -87,6 +113,7 @@ async def test_the_directory_lists_every_store_and_filters_it(
     assert [item.name for item in first.items] == [f"Directory Alpha {marker}"]
     assert first.items[0].status is AccountStatus.ACTIVE
     assert first.items[0].profile == "Розница у метро"
+    assert first.items[0].avatar_url is not None
 
     second = await found.page(
         Home.RU,

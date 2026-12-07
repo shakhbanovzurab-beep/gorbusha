@@ -20,10 +20,13 @@ from gorbusha.features.catalog.application.market_reads import (
     MarketPageFacts,
     MarketReads,
     MarketRowFacts,
-    MarketSupplierFacts,
     SupplierFacts,
 )
 from gorbusha.features.catalog.channels.http.access import AccountAccess, require_store
+from gorbusha.features.catalog.channels.http.market_suppliers_out import (
+    MarketSupplierList,
+    directory_supplier_out,
+)
 
 
 class MarketQuery(BaseModel):
@@ -50,30 +53,6 @@ class SupplierOut(BaseModel):
     delivery_days: int | None
     min_order: int | None
     status: str
-
-
-class MarketSupplierOut(BaseModel):
-    """One supplier of the store's directory."""
-
-    id: UUID
-    name: str
-    city: str
-    status: str
-    rating: Decimal | None
-    delivery_days: int | None
-    min_order: int | None
-    products: int
-    offers: int
-    min_price: Decimal | None
-    max_price: Decimal | None
-    categories: list[str]
-    updated_at: datetime | None
-
-
-class MarketSupplierList(BaseModel):
-    """The real supplier directory."""
-
-    items: list[MarketSupplierOut]
 
 
 class MarketOfferOut(BaseModel):
@@ -192,24 +171,6 @@ def supplier_out(facts: SupplierFacts) -> SupplierOut:
         delivery_days=facts.delivery_days,
         min_order=facts.min_order,
         status=facts.status,
-    )
-
-
-def directory_supplier_out(facts: MarketSupplierFacts) -> MarketSupplierOut:
-    return MarketSupplierOut(
-        id=facts.id,
-        name=facts.name,
-        city=facts.city,
-        status=facts.status,
-        rating=facts.rating,
-        delivery_days=facts.delivery_days,
-        min_order=facts.min_order,
-        products=facts.products,
-        offers=facts.offers,
-        min_price=facts.min_price,
-        max_price=facts.max_price,
-        categories=list(facts.categories),
-        updated_at=facts.updated_at,
     )
 
 

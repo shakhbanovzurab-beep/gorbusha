@@ -40,7 +40,7 @@ export function ForwardDialog({
                 onClick={() => onForward(chat.id)}
                 className="flex items-center gap-3 rounded-xl px-2.5 py-2 text-start transition-colors hover:bg-muted"
               >
-                <ChatAvatar name={chat.name} online={chat.online && !chat.blocked} />
+                <ChatAvatar name={chat.name} online={chat.online && !chat.blocked} src={chat.avatarUrl} />
                 <span className="min-w-0 flex-1 truncate font-medium text-sm">{chat.name}</span>
                 <Forward className="size-4 text-muted-foreground" aria-hidden="true" />
               </button>

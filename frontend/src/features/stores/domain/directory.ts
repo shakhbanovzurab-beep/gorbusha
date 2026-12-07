@@ -9,6 +9,7 @@ export interface StoreDirectoryItem {
   profile: string;
   status: StoreStatus;
   registered_at: string | null;
+  avatar_url: string | null;
 }
 
 /** A page of the platform's stores. */

@@ -2,7 +2,6 @@
 
 import base64
 import binascii
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
@@ -12,14 +11,17 @@ from sqlalchemy import ColumnElement, Select, and_, case, delete, func, or_, sel
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.messaging.application.facts import (
+from gorbusha.features.messaging.application.conversation_facts import (
     ConversationFacts,
     conversation_facts,
     find_conversation,
+)
+from gorbusha.features.messaging.application.conversation_models import (
+    Actor,
+    ConversationQuery,
 )
 from gorbusha.features.messaging.application.presence import PresenceReader
 from gorbusha.features.messaging.application.realtime import MessageTopics
@@ -41,25 +43,6 @@ from gorbusha.features.workspaces.contracts import (
 )
 
 MAX_LIMIT = 100
-
-
-@dataclass(frozen=True, slots=True)
-class Actor:
-    """Who acts: the home, the account and the person."""
-
-    home: Home
-    org_id: UUID
-    user_id: UUID
-    kind: AccountKind
-
-
-@dataclass(frozen=True, slots=True)
-class ConversationQuery:
-    """The list's search and keyset page."""
-
-    query: str | None = None
-    limit: int = 100
-    cursor: str | None = None
 
 
 class Conversations:
@@ -110,9 +93,7 @@ class Conversations:
             )
             if len(rows) > min(query.limit, MAX_LIMIT):
                 rows = rows[: min(query.limit, MAX_LIMIT)]
-            facts = await conversation_facts(
-                session, rows, actor.org_id, actor.user_id, self._presence
-            )
+            facts = await conversation_facts(session, rows, actor, self._presence, self._ports)
         ordered = sorted(facts, key=lambda item: not item.pinned)
         return tuple(ordered)
 
@@ -122,9 +103,7 @@ class Conversations:
             TenancyScope(actor.home, actor.user_id, actor.org_id), read_only=True
         ) as session:
             row = await find_conversation(session, actor.org_id, conversation_id)
-            [facts] = await conversation_facts(
-                session, [row], actor.org_id, actor.user_id, self._presence
-            )
+            [facts] = await conversation_facts(session, [row], actor, self._presence, self._ports)
         return facts
 
     async def create(self, actor: Actor, counterpart_id: UUID) -> ConversationFacts:

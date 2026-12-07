@@ -66,6 +66,7 @@ function supplierOf(row: MarketSupplierOut): SupplierProfile {
     maxPrice: row.max_price === null ? null : Number(row.max_price),
     categories: row.categories.map((category) => productCategoryOf(category)),
     updatedAt: row.updated_at,
+    avatarUrl: row.avatar_url ?? null,
   };
 }
 

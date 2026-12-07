@@ -6,9 +6,9 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+from gorbusha.features.messaging.application.conversation_facts import ConversationFacts
 from gorbusha.features.messaging.application.facts import (
     AttachmentFacts,
-    ConversationFacts,
     MessageFacts,
     MessagePageFacts,
 )
@@ -24,6 +24,7 @@ class CounterpartOut(BaseModel):
     unread: int
     pinned: bool
     blocked: bool
+    avatar_url: str | None
 
 
 class LastMessageOut(BaseModel):
@@ -95,6 +96,7 @@ def conversation_out(facts: ConversationFacts) -> ConversationOut:
             unread=facts.counterpart.unread,
             pinned=facts.counterpart.pinned,
             blocked=facts.counterpart.blocked,
+            avatar_url=facts.counterpart.avatar_url,
         ),
         last_message=(
             None

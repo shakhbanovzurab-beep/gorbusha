@@ -13,7 +13,7 @@ backend/src/gorbusha/features/calendar/application/events.py:618
 backend/src/gorbusha/features/calendar/channels/agent_tools.py:496
 backend/src/gorbusha/features/catalog/application/catalog_reads.py:733
 backend/src/gorbusha/features/catalog/application/importer.py:706
-backend/src/gorbusha/features/catalog/application/market_reads.py:411
+backend/src/gorbusha/features/catalog/application/market_reads.py:356
 backend/src/gorbusha/features/catalog/application/markup.py:315
 backend/src/gorbusha/features/catalog/application/open_catalog.py:667
 backend/src/gorbusha/features/catalog/application/price_lists.py:385
@@ -36,7 +36,6 @@ backend/src/gorbusha/features/mail/channels/http/messages.py:309
 backend/src/gorbusha/features/meetings/application/recording.py:916
 backend/src/gorbusha/features/meetings/infrastructure/livekit_server.py:310
 backend/src/gorbusha/features/messaging/application/conversations.py:307
-backend/src/gorbusha/features/messaging/application/facts.py:387
 backend/src/gorbusha/features/messaging/application/messages.py:685
 backend/src/gorbusha/features/messaging/channels/agent_tools.py:438
 backend/src/gorbusha/features/messaging/channels/ws_session.py:348

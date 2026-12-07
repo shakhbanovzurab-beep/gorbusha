@@ -31,6 +31,11 @@ from gorbusha.features.workspaces.domain.accounts import (
     permissions_of,
 )
 from gorbusha.features.workspaces.domain.memberships import MembershipState
+from gorbusha.features.workspaces.infrastructure.account_batches import (
+    owners_by_org,
+    public_account_by_id,
+    public_accounts_by_id,
+)
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
@@ -47,28 +52,17 @@ class AccountDirectory(AccountReader):
 
     async def public_account(self, session: AsyncSession, org_id: UUID) -> PublicAccount | None:
         """One account's public fields, across tenants; RLS does not hide it here."""
-        row = (
-            (
-                await session.execute(
-                    text(
-                        "SELECT account_id, kind, status, name, phone "
-                        "FROM workspaces_public_account(:org_id)"
-                    ),
-                    {"org_id": org_id},
-                )
-            )
-            .mappings()
-            .one_or_none()
-        )
-        if row is None:
-            return None
-        return PublicAccount(
-            org_id=UUID(str(row["account_id"])),
-            kind=AccountKind(str(row["kind"])),
-            status=AccountStatus(str(row["status"])),
-            name=str(row["name"]),
-            phone=str(row["phone"]),
-        )
+        return await public_account_by_id(session, org_id)
+
+    async def public_accounts(
+        self, session: AsyncSession, org_ids: Collection[UUID]
+    ) -> Mapping[UUID, PublicAccount]:
+        """The public fields of these accounts in one read; missing accounts are absent."""
+        return await public_accounts_by_id(session, org_ids)
+
+    async def owners(self, session: AsyncSession, org_ids: Collection[UUID]) -> Mapping[UUID, UUID]:
+        """The owner person of each account, in one read; an ownerless account is absent."""
+        return await owners_by_org(session, org_ids)
 
     async def public_stores(self, session: AsyncSession) -> tuple[PublicStore, ...]:
         """The public fields of every active store of the transaction's home."""

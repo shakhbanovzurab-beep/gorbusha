@@ -1,5 +1,7 @@
 import { CalendarDays, MapPin, Phone } from "lucide-react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
 import type { StoreDirectoryItem } from "../domain/directory";
 import { date, initials } from "./format";
 import { StoreStatusBadge } from "./status-badge";
@@ -23,9 +25,14 @@ export function StoreDirectoryGrid({
           className="flex aspect-square min-h-0 cursor-pointer flex-col overflow-hidden rounded-xl border bg-card p-4 text-start transition-colors hover:border-foreground/20 hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted font-medium text-muted-foreground text-xs">
-              {initials(store.name)}
-            </span>
+            <Avatar className="size-10 rounded-lg">
+              {store.avatar_url ? (
+                <AvatarImage src={store.avatar_url} alt="" className="rounded-lg object-cover" />
+              ) : null}
+              <AvatarFallback className="rounded-lg font-medium text-muted-foreground text-xs">
+                {initials(store.name)}
+              </AvatarFallback>
+            </Avatar>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{store.name}</span>
               <span className="mt-0.5 flex items-center gap-1 truncate text-muted-foreground text-xs">

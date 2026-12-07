@@ -44,6 +44,7 @@ from gorbusha.features.identity.contracts import (
     CONSENT_READER,
     IDENTITY_EVENTS,
 )
+from gorbusha.features.identity.contracts.avatars import AVATAR_URLS
 from gorbusha.features.identity.deletion_wiring import deletion_parts
 from gorbusha.features.identity.domain.export import EXPORT_PREFIX
 from gorbusha.features.identity.emails.password_reset import RESET_LINK_MAIL
@@ -196,6 +197,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                     AUTHENTICATOR.bind(authenticator),
                     CONSENT_READER.bind(journal),
                     ACCOUNT_PROFILE_READER.bind(profiles),
+                    AVATAR_URLS.bind(profiles),
                 ),
             )
             extra = _account_data_parts(

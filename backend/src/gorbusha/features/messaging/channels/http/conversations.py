@@ -10,11 +10,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.messaging.application.conversations import (
+from gorbusha.features.messaging.application.conversation_models import (
     Actor,
     ConversationQuery,
-    Conversations,
 )
+from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.channels.http.access import (
     MessagingAccess,
     require_member,

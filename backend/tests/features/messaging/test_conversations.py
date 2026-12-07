@@ -6,7 +6,7 @@ import pytest
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
-from gorbusha.features.messaging.application.conversations import (
+from gorbusha.features.messaging.application.conversation_models import (
     Actor,
     ConversationQuery,
 )
@@ -39,6 +39,25 @@ async def test_opening_the_same_conversation_twice_returns_one_row(
     assert first.id == second.id
     assert (first.counterpart.account_id, first.counterpart.name) == (supplier_org, "Поставщик")
     assert (second.counterpart.account_id, second.counterpart.name) == (store_org, "Техномир")
+
+
+async def test_the_list_shows_the_live_account_name_and_avatar(
+    messaging: Messaging, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store_org = messaging.accounts.add("Техномир", AccountKind.STORE, "+7 495 1")
+    supplier_org = messaging.accounts.add("Старое имя", AccountKind.SUPPLIER, "+7 812 2")
+    store_user, supplier_owner = uuid.uuid4(), uuid.uuid4()
+    messaging.accounts.join(store_user, store_org)
+    messaging.accounts.join(supplier_owner, supplier_org)
+    conversation = await messaging.conversation(store_org, supplier_org, store_user)
+    messaging.accounts.rename(supplier_org, "Новое имя")
+    messaging.profiles.avatars[supplier_owner] = "https://files.test/supplier.png"
+
+    found = await messaging.conversations.get(store(store_org, store_user), conversation)
+
+    assert found.counterpart.name == "Новое имя"
+    assert found.counterpart.avatar_url == "https://files.test/supplier.png"
 
 
 async def test_two_suppliers_do_not_open_a_direct_conversation(

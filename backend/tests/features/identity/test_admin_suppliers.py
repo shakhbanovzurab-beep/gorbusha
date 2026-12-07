@@ -30,9 +30,7 @@ async def test_the_operator_creates_a_supplier_that_can_sign_in(
                 "home": "ru",
             },
         )
-        login = await bench.http.post(
-            "/v1/auth/login", json={"email": EMAIL, "password": PASSWORD}
-        )
+        login = await bench.http.post("/v1/auth/login", json={"email": EMAIL, "password": PASSWORD})
 
     assert created.status_code == 201, created.text
     assert login.status_code == 200, login.text

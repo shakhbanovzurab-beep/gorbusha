@@ -146,6 +146,7 @@ export function conversationOf(row: ConversationRow): Chat {
     accountId: row.counterpart.account_id,
     name: row.counterpart.name,
     phone: row.counterpart.phone,
+    avatarUrl: row.counterpart.avatar_url ?? null,
     online: row.counterpart.online,
     unread: row.counterpart.unread,
     pinned: row.counterpart.pinned,

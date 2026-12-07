@@ -40,9 +40,7 @@ class CatalogPdfExportIn(BaseModel):
     rows: Annotated[list[CatalogPdfRowIn], Field(min_length=1, max_length=20000)]
 
 
-def build_catalog_pdf_router(
-    transactions: HomeTransactions, ports: PortDirectory
-) -> APIRouter:
+def build_catalog_pdf_router(transactions: HomeTransactions, ports: PortDirectory) -> APIRouter:
     """The PDF is rendered here, with the font in the image, and never in the browser."""
     router = APIRouter(prefix="/v1/catalog", tags=["catalog"])
     dependency = require_prices(transactions, ports)

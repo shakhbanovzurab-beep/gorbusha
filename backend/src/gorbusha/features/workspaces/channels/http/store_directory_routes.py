@@ -24,6 +24,7 @@ class PublicStoreOut(BaseModel):
     profile: str
     status: str
     registered_at: datetime | None
+    avatar_url: str | None
 
 
 class PublicStorePageOut(BaseModel):
@@ -59,6 +60,7 @@ def store_directory_routes(
                     profile=item.profile,
                     status=item.status.value,
                     registered_at=item.registered_at,
+                    avatar_url=item.avatar_url,
                 )
                 for item in found.items
             ],

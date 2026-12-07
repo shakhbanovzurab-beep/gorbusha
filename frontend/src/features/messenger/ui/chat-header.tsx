@@ -28,7 +28,12 @@ export function ChatHeader({ chat, onBack }: { chat: Chat; onBack: () => void })
       <Button type="button" variant="ghost" size="icon-sm" onClick={onBack} className="lg:hidden" aria-label="Назад">
         <ChevronLeft />
       </Button>
-      <ChatAvatar name={chat.name} online={chat.online && !chat.blocked} className="size-11 text-sm" />
+      <ChatAvatar
+        name={chat.name}
+        online={chat.online && !chat.blocked}
+        src={chat.avatarUrl}
+        className="size-11 text-sm"
+      />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 truncate font-medium">
           <span className="truncate">{chat.name}</span>

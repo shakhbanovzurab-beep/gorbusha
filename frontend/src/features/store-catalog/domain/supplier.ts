@@ -16,6 +16,7 @@ export interface SupplierProfile {
   maxPrice: number | null;
   categories: string[];
   updatedAt: string | null;
+  avatarUrl: string | null;
 }
 
 export type SupplierOption = Pick<SupplierProfile, "id" | "name">;

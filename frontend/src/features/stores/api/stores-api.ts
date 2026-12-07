@@ -24,5 +24,17 @@ export async function listStores(
       },
     }),
   );
-  return page as StoreDirectoryPage;
+  return {
+    items: page.items.map((item) => ({
+      id: item.id,
+      name: item.name,
+      city: item.city,
+      phone: item.phone,
+      profile: item.profile,
+      status: item.status as StoreStatus,
+      registered_at: item.registered_at,
+      avatar_url: item.avatar_url ?? null,
+    })),
+    next_cursor: page.next_cursor ?? null,
+  };
 }

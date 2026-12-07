@@ -11,6 +11,7 @@ const conversation: ConversationRow = {
     account_id: "a-2",
     name: "Поставщик",
     phone: "+7 812",
+    avatar_url: null,
     online: true,
     unread: 2,
     pinned: true,
