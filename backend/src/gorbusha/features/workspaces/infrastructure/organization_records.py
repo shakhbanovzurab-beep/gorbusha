@@ -107,6 +107,7 @@ class Organization(ModelBase):
     city: Mapped[str] = mapped_column(Text, server_default="")
     address: Mapped[str] = mapped_column(Text, server_default="")
     contact_name: Mapped[str] = mapped_column(Text, server_default="")
+    avatar_key: Mapped[str | None] = mapped_column(Text)
     phone: Mapped[str] = mapped_column(Text, server_default="")
     email: Mapped[str] = mapped_column(Text, server_default="")
     since: Mapped[date | None] = mapped_column(Date)

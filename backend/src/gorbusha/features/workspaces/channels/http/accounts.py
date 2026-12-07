@@ -1,23 +1,33 @@
 """The account-side HTTP routes: portal role, current account and team (G0.2/G0.5)."""
 
-from datetime import date
+from http import HTTPStatus
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, Field
+from starlette.requests import Request
 
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.media.avatars import MAX_AVATAR_BYTES
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
 from gorbusha.features.workspaces.application.lifecycle import Lifecycle
 from gorbusha.features.workspaces.application.portal import Portal
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
-from gorbusha.features.workspaces.application.team import Team, TeamFacts
+from gorbusha.features.workspaces.application.team import Team
+from gorbusha.features.workspaces.channels.http.account_views import (
+    AccountView,
+    TeamView,
+    account_view,
+    team_view,
+)
 from gorbusha.features.workspaces.channels.http.store_directory_routes import (
     store_directory_routes,
 )
-from gorbusha.features.workspaces.contracts import AccountFacts, AccountKind
+from gorbusha.features.workspaces.contracts import AccountKind
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATARS
 from gorbusha.features.workspaces.domain.accounts import JobTitle, Permission
 
 
@@ -27,20 +37,6 @@ class PortalAccessView(BaseModel):
     role: str
     roles: list[str]
     home: str
-
-
-class SupplierView(BaseModel):
-    specialization: str
-    description: str
-    rating: float
-    delivery_days: int
-    min_order: int
-    tags: list[str]
-    directory_status: str
-
-
-class StoreView(BaseModel):
-    profile: str
 
 
 class NewAccountBody(BaseModel):
@@ -58,45 +54,6 @@ class NewAccountView(BaseModel):
     slug: str
     kind: Literal["store"]
     name: str
-
-
-class AccountView(BaseModel):
-    account_id: UUID
-    kind: str
-    status: str
-    name: str
-    legal_name: str
-    city: str
-    address: str
-    contact_name: str
-    phone: str
-    email: str
-    since: date | None
-    plan_id: UUID | None
-    supplier: SupplierView | None
-    store: StoreView | None
-
-
-class MemberView(BaseModel):
-    membership_id: UUID
-    user_id: UUID
-    full_name: str
-    email: str | None
-    job_title: str
-    permissions: list[str]
-    is_owner: bool
-    is_you: bool
-
-
-class PositionView(BaseModel):
-    job_title: str
-    permissions: list[str]
-
-
-class TeamView(BaseModel):
-    account: AccountView
-    items: list[MemberView]
-    positions: list[PositionView]
 
 
 class JobTitlePatch(BaseModel):
@@ -128,64 +85,18 @@ class OwnershipTransfer(BaseModel):
     membership_id: UUID
 
 
-def account_view(account: AccountFacts) -> AccountView:
-    return AccountView(
-        account_id=account.org_id,
-        kind=account.kind.value,
-        status=account.status.value,
-        name=account.name,
-        legal_name=account.legal_name,
-        city=account.city,
-        address=account.address,
-        contact_name=account.contact_name,
-        phone=account.phone,
-        email=account.email,
-        since=account.since,
-        plan_id=account.plan_id,
-        supplier=(
-            SupplierView(
-                specialization=account.supplier.specialization,
-                description=account.supplier.description,
-                rating=float(account.supplier.rating),
-                delivery_days=account.supplier.delivery_days,
-                min_order=account.supplier.min_order,
-                tags=list(account.supplier.tags),
-                directory_status=account.supplier.directory_status.value,
-            )
-            if account.supplier is not None
-            else None
-        ),
-        store=StoreView(profile=account.store.profile) if account.store is not None else None,
-    )
-
-
-def team_view(facts: TeamFacts) -> TeamView:
-    return TeamView(
-        account=account_view(facts.account),
-        items=[
-            MemberView(
-                membership_id=item.membership_id,
-                user_id=item.user_id,
-                full_name=item.full_name,
-                email=item.email,
-                job_title=item.job_title.value,
-                permissions=sorted(permission.value for permission in item.permissions),
-                is_owner=item.is_owner,
-                is_you=item.is_you,
-            )
-            for item in facts.members
-        ],
-        positions=[
-            PositionView(
-                job_title=title.value,
-                permissions=sorted(permission.value for permission in permissions),
-            )
-            for title, permissions in facts.positions
-        ],
-    )
-
-
 PortalRoleHeader = Annotated[str | None, Header(alias="X-Portal-Role")]
+
+
+AVATAR_BODY = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            media: {"schema": {"type": "string", "format": "binary"}}
+            for media in ("image/png", "image/jpeg", "image/webp")
+        },
+    }
+}
 
 
 def build_accounts_router(
@@ -223,7 +134,8 @@ def _account_read_routes(
     ) -> AccountView:
         """The account the current panel works in."""
         facts = await team.read(person, portal_role)
-        return account_view(facts.account)
+        avatars = ports.get(ACCOUNT_AVATARS)
+        return account_view(facts.account, await avatars.url(person.home, facts.account.avatar_key))
 
     @router.get("/account/team")
     async def account_team(
@@ -232,7 +144,8 @@ def _account_read_routes(
     ) -> TeamView:
         """The active members of the current account and the position matrix."""
         facts = await team.read(person, portal_role)
-        return team_view(facts)
+        avatars = ports.get(ACCOUNT_AVATARS)
+        return team_view(facts, await avatars.url(person.home, facts.account.avatar_key))
 
     @router.get("/account/tools")
     async def read_tool_modules(
@@ -281,7 +194,34 @@ def _account_write_routes(
         portal_role: PortalRoleHeader = None,
     ) -> AccountView:
         """The supplier's head sets the least order the store may place."""
-        return account_view(await team.change_min_order(person, portal_role, body.min_order))
+        account = await team.change_min_order(person, portal_role, body.min_order)
+        avatars = ports.get(ACCOUNT_AVATARS)
+        return account_view(account, await avatars.url(person.home, account.avatar_key))
+
+    @router.put("/account/avatar", openapi_extra=AVATAR_BODY)
+    async def set_account_avatar(
+        request: Request,
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: PortalRoleHeader = None,
+    ) -> AccountView:
+        """Replace the account's avatar with the image in the body."""
+        facts = await team.read(person, portal_role)
+        avatars = ports.get(ACCOUNT_AVATARS)
+        url = await avatars.set(
+            person.home, facts.account.org_id, person.user_id, await _body(request)
+        )
+        return account_view(facts.account, url)
+
+    @router.delete("/account/avatar")
+    async def remove_account_avatar(
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: PortalRoleHeader = None,
+    ) -> AccountView:
+        """Remove the account's avatar."""
+        facts = await team.read(person, portal_role)
+        avatars = ports.get(ACCOUNT_AVATARS)
+        await avatars.clear(person.home, facts.account.org_id, person.user_id)
+        return account_view(facts.account)
 
     @router.patch("/account/team/{membership_id}", status_code=204)
     async def change_job_title(
@@ -312,3 +252,13 @@ def _account_write_routes(
     ) -> None:
         """The owner hands the account to an active member."""
         await team.transfer_ownership(person, portal_role, body.membership_id)
+
+
+async def _body(request: Request) -> bytes:
+    """The request body, refused as soon as it grows past the avatar limit."""
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > MAX_AVATAR_BYTES:
+            raise AppError("avatar_too_large", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+    return bytes(data)

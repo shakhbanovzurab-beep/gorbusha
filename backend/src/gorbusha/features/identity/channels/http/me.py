@@ -14,13 +14,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.requests import Request
 
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.media.avatars import MAX_AVATAR_BYTES
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.application.account_cards import AccountCards
 from gorbusha.features.identity.application.profile import ProfileChange, Profiles, ProfileView
 from gorbusha.features.identity.application.registration import ClientFacts
 from gorbusha.features.identity.channels.http.registration import client_facts
 from gorbusha.features.identity.contracts import Principal, bearer_principal
-from gorbusha.features.identity.domain.avatars import MAX_AVATAR_BYTES
 from gorbusha.features.identity.domain.registration import ConsentKind
 from gorbusha.features.workspaces.contracts import AccountBrief
 

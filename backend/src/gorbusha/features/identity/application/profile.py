@@ -24,12 +24,12 @@ from gorbusha.core.i18n.locales import normalize_language
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.media.avatars import AvatarProblem, check_avatar
 from gorbusha.core.storage.errors import StorageRejectedError, StorageUnavailableError
 from gorbusha.core.storage.port import Disposition, ObjectStorage
 from gorbusha.features.identity.application import registration_errors as errors
 from gorbusha.features.identity.application.registration import ClientFacts
 from gorbusha.features.identity.contracts import AccountProfile, ConsentChanged, Principal
-from gorbusha.features.identity.domain.avatars import AvatarProblem, check_avatar
 from gorbusha.features.identity.domain.profile import (
     SWITCHABLE,
     WORK_ROLES,

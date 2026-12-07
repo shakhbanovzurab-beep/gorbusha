@@ -52,7 +52,7 @@ async def test_the_list_shows_the_live_account_name_and_avatar(
     messaging.accounts.join(supplier_owner, supplier_org)
     conversation = await messaging.conversation(store_org, supplier_org, store_user)
     messaging.accounts.rename(supplier_org, "Новое имя")
-    messaging.profiles.avatars[supplier_owner] = "https://files.test/supplier.png"
+    messaging.accounts.avatars[supplier_org] = "https://files.test/supplier.png"
 
     found = await messaging.conversations.get(store(store_org, store_user), conversation)
 

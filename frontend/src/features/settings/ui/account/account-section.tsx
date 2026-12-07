@@ -24,7 +24,7 @@ export function AccountSection({ me }: { me: Me }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <AvatarEditor me={me} />
+      <AvatarEditor me={me} role={role} />
       <Separator />
       <SettingsGroup>
         <SettingsRow title={t("profile.fullName")} htmlFor="settings-full-name">

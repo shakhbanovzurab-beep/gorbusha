@@ -42,9 +42,9 @@ from gorbusha.features.workspaces.contracts import (
     Viewer,
 )
 from gorbusha.features.workspaces.contracts.batches import (
-    ACCOUNT_OWNERS,
+    ACCOUNT_AVATAR_URLS,
     PUBLIC_ACCOUNTS,
-    AccountOwnersReader,
+    AccountAvatarReader,
     PublicAccountsReader,
 )
 from tests.features.billing.people_bench import BearerOfTheTest
@@ -202,7 +202,7 @@ async def messaging(homes: DatabaseAccess) -> Messaging:
     ports.install(
         [
             ACCOUNT_READER.bind(cast("AccountReader", accounts)),
-            ACCOUNT_OWNERS.bind(cast("AccountOwnersReader", accounts)),
+            ACCOUNT_AVATAR_URLS.bind(cast("AccountAvatarReader", accounts)),
             PUBLIC_ACCOUNT_READER.bind(cast("PublicAccountReader", accounts)),
             PUBLIC_ACCOUNTS.bind(cast("PublicAccountsReader", accounts)),
             ACCOUNT_PROFILE_READER.bind(cast("AccountProfileReader", profiles)),

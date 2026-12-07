@@ -206,6 +206,7 @@ class AccountFacts:
     store: StoreFacts | None
     created_at: datetime | None = None
     slug: str = ""
+    avatar_key: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -28,7 +28,7 @@ export async function saveSettings(patch: SettingsPatch, t: SettingsWords) {
 }
 
 /** Why the browser couldn't prepare the photo, in the interface language; the server's own words otherwise. */
-function avatarProblem(error: unknown, t: SettingsWords, locale: string) {
+export function avatarProblem(error: unknown, t: SettingsWords, locale: string) {
   if (!(error instanceof AvatarError)) return errorMessage(error);
   if (error.problem === "tooLarge") return t("avatar.tooLarge", { size: formatBytes(locale, AVATAR_INPUT_MAX_BYTES) });
   return t(`avatar.${error.problem}`);

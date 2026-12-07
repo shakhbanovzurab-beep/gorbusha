@@ -1012,6 +1012,30 @@ export interface paths {
         patch: operations["change_min_order_v1_account_min_order_patch"];
         trace?: never;
     };
+    "/v1/account/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Account Avatar
+         * @description Replace the account's avatar with the image in the body.
+         */
+        put: operations["set_account_avatar_v1_account_avatar_put"];
+        post?: never;
+        /**
+         * Remove Account Avatar
+         * @description Remove the account's avatar.
+         */
+        delete: operations["remove_account_avatar_v1_account_avatar_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/account/team/{membership_id}": {
         parameters: {
             query?: never;
@@ -7673,6 +7697,8 @@ export interface components {
             plan_id: string | null;
             supplier: components["schemas"]["SupplierView"] | null;
             store: components["schemas"]["StoreView"] | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
         };
         /**
          * ActionItemOut
@@ -21222,6 +21248,76 @@ export interface operations {
                 "application/json": components["schemas"]["SupplierMinOrderPatch"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_account_avatar_v1_account_avatar_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_account_avatar_v1_account_avatar_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

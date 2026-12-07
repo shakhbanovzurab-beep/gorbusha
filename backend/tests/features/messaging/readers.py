@@ -23,6 +23,7 @@ class Accounts:
         self.known: dict[uuid.UUID, AccountFacts] = {}
         self.by_user: dict[uuid.UUID, set[uuid.UUID]] = {}
         self.owner_of: dict[uuid.UUID, uuid.UUID] = {}
+        self.avatars: dict[uuid.UUID, str] = {}
 
     def add(self, name: str, kind: AccountKind, phone: str = "+7 000") -> uuid.UUID:
         org_id = uuid.uuid4()
@@ -82,6 +83,10 @@ class Accounts:
     ) -> dict[uuid.UUID, uuid.UUID]:
         del session
         return {org_id: self.owner_of[org_id] for org_id in org_ids if org_id in self.owner_of}
+
+    async def urls(self, home: Home, org_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str | None]:
+        del home
+        return {org_id: self.avatars.get(org_id) for org_id in org_ids}
 
     async def memberships(
         self, session: object, user_id: uuid.UUID

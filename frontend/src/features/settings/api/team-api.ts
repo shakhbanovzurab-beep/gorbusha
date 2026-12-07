@@ -24,6 +24,21 @@ export async function readTeam(role: PortalScope | null): Promise<TeamView> {
   return dataOf(apiClient.GET("/v1/account/team", headed(role)));
 }
 
+export function putAccountAvatar(role: PortalScope, image: Blob): Promise<AccountView> {
+  return dataOf(
+    apiClient.PUT("/v1/account/avatar", {
+      ...headed(role),
+      body: image as never,
+      bodySerializer: (body: unknown) => body as Blob,
+      headers: { "content-type": image.type },
+    }),
+  );
+}
+
+export function deleteAccountAvatar(role: PortalScope): Promise<AccountView> {
+  return dataOf(apiClient.DELETE("/v1/account/avatar", headed(role)));
+}
+
 export async function changeMinOrder(role: PortalScope | null, minOrder: number): Promise<AccountView> {
   return dataOf(
     apiClient.PATCH("/v1/account/min-order", {

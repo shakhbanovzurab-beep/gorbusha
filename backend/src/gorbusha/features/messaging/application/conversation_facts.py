@@ -10,7 +10,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts.avatars import AVATAR_URLS
 from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.presence import PresenceReader
 from gorbusha.features.messaging.infrastructure.records import (
@@ -21,7 +20,7 @@ from gorbusha.features.messaging.infrastructure.records import (
     Message,
     MessagePin,
 )
-from gorbusha.features.workspaces.contracts.batches import ACCOUNT_OWNERS, PUBLIC_ACCOUNTS
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS, PUBLIC_ACCOUNTS
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,8 +100,7 @@ async def conversation_facts(
     others = tuple({_counterpart(row, org_id) for row in rows})
     online = await presence.online(org_id, set(others))
     accounts = await ports.get(PUBLIC_ACCOUNTS).public_accounts(session, others)
-    owners = await ports.get(ACCOUNT_OWNERS).owners(session, others)
-    avatars = await ports.get(AVATAR_URLS).avatar_urls(home, tuple(owners.values()))
+    avatars = await ports.get(ACCOUNT_AVATAR_URLS).urls(home, others)
     return tuple(
         ConversationFacts(
             id=row.id,
@@ -127,7 +125,7 @@ async def conversation_facts(
                 unread=unread.get(row.id, 0),
                 pinned=pins.get(row.id, False),
                 blocked=blocks.get(row.id, False),
-                avatar_url=avatars.get(owners[other]) if other in owners else None,
+                avatar_url=avatars.get(other),
             ),
             last_message=_last(row, org_id),
             pinned_message_id=row.pinned_message_id,

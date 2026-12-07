@@ -13,8 +13,7 @@ from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.market_query import MARKET
-from gorbusha.features.identity.contracts.avatars import AVATAR_URLS
-from gorbusha.features.workspaces.contracts.batches import ACCOUNT_OWNERS
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,39 +41,36 @@ async def supplier_directory(
 ) -> tuple[MarketSupplierFacts, ...]:
     """The real supplier directory: every active supplier that has market rows."""
     async with transactions.begin(TenancyScope(home), read_only=True) as session:
-        rows = await session.execute(
-            select(
-                MARKET.c.supplier_id,
-                MARKET.c.supplier_name,
-                MARKET.c.supplier_city,
-                MARKET.c.supplier_status,
-                func.max(MARKET.c.supplier_rating),
-                func.max(MARKET.c.delivery_days),
-                func.max(MARKET.c.min_order),
-                func.count(),
-                func.coalesce(func.sum(MARKET.c.offers_count), 0),
-                func.min(MARKET.c.sale_price),
-                func.max(MARKET.c.sale_price),
-                func.array_agg(func.distinct(MARKET.c.category)),
-                func.max(MARKET.c.updated_at),
+        rows = (
+            await session.execute(
+                select(
+                    MARKET.c.supplier_id,
+                    MARKET.c.supplier_name,
+                    MARKET.c.supplier_city,
+                    MARKET.c.supplier_status,
+                    func.max(MARKET.c.supplier_rating),
+                    func.max(MARKET.c.delivery_days),
+                    func.max(MARKET.c.min_order),
+                    func.count(),
+                    func.coalesce(func.sum(MARKET.c.offers_count), 0),
+                    func.min(MARKET.c.sale_price),
+                    func.max(MARKET.c.sale_price),
+                    func.array_agg(func.distinct(MARKET.c.category)),
+                    func.max(MARKET.c.updated_at),
+                )
+                .group_by(
+                    MARKET.c.supplier_id,
+                    MARKET.c.supplier_name,
+                    MARKET.c.supplier_city,
+                    MARKET.c.supplier_status,
+                )
+                .order_by(MARKET.c.supplier_name)
             )
-            .group_by(
-                MARKET.c.supplier_id,
-                MARKET.c.supplier_name,
-                MARKET.c.supplier_city,
-                MARKET.c.supplier_status,
-            )
-            .order_by(MARKET.c.supplier_name)
-        )
-        owners = (
-            await ports.get(ACCOUNT_OWNERS).owners(session, [row[0] for row in rows])
-            if ports is not None
-            else {}
-        )
-    if ports is None:
-        avatars: Mapping[UUID, str | None] = {}
-    else:
-        avatars = await ports.get(AVATAR_URLS).avatar_urls(home, tuple(owners.values()))
+        ).all()
+        supplier_ids = [row[0] for row in rows]
+    avatars: Mapping[UUID, str | None] = (
+        await ports.get(ACCOUNT_AVATAR_URLS).urls(home, supplier_ids) if ports is not None else {}
+    )
     return tuple(
         MarketSupplierFacts(
             id=row[0],
@@ -90,7 +86,7 @@ async def supplier_directory(
             max_price=row[10],
             categories=tuple(sorted(row[11] or ())),
             updated_at=row[12],
-            avatar_url=avatars.get(owners[row[0]]) if row[0] in owners else None,
+            avatar_url=avatars.get(row[0]),
         )
         for row in rows
     )

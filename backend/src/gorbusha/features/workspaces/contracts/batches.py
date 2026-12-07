@@ -1,4 +1,4 @@
-"""Batch reads of public accounts and their owners for cross-tenant directories."""
+"""Batch reads of public accounts and account avatars for cross-tenant directories."""
 
 from collections.abc import Collection, Mapping
 from typing import Final, Protocol
@@ -6,6 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.features.workspaces.contracts import PublicAccount
 
@@ -20,13 +21,30 @@ class PublicAccountsReader(Protocol):
         ...
 
 
-class AccountOwnersReader(Protocol):
-    """The owner person of accounts, through the owner's SECURITY DEFINER function."""
+class AccountAvatarReader(Protocol):
+    """The account's uploaded avatar, as a short-lived public link."""
 
-    async def owners(self, session: AsyncSession, org_ids: Collection[UUID]) -> Mapping[UUID, UUID]:
-        """The owner person of each account, in one read; an ownerless account is absent."""
+    async def urls(self, home: Home, org_ids: Collection[UUID]) -> Mapping[UUID, str | None]:
+        """A link to each account's avatar, or None when it has none."""
+        ...
+
+
+class AccountAvatarService(AccountAvatarReader, Protocol):
+    """The current account's avatar, changed from its settings."""
+
+    async def set(self, home: Home, org_id: UUID, user_id: UUID, data: bytes) -> str | None:
+        """Store a checked image as the account's avatar and return its link."""
+        ...
+
+    async def clear(self, home: Home, org_id: UUID, user_id: UUID) -> None:
+        """Remove the account's avatar."""
+        ...
+
+    async def url(self, home: Home, key: str | None) -> str | None:
+        """A link to the stored avatar, or None."""
         ...
 
 
 PUBLIC_ACCOUNTS: Final = PortKey[PublicAccountsReader]("workspaces.public_accounts")
-ACCOUNT_OWNERS: Final = PortKey[AccountOwnersReader]("workspaces.account_owners")
+ACCOUNT_AVATARS: Final = PortKey[AccountAvatarService]("workspaces.account_avatars")
+ACCOUNT_AVATAR_URLS: Final = PortKey[AccountAvatarReader]("workspaces.account_avatar_urls")

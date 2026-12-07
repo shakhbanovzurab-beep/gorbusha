@@ -1,5 +1,6 @@
 {
   "api": [
+    "DELETE /v1/account/avatar",
     "DELETE /v1/account/team/invitations/{invitation_id}",
     "DELETE /v1/account/team/{membership_id}",
     "DELETE /v1/admin/agent/threads/{thread_id}",
@@ -465,6 +466,7 @@
     "POST /v1/whiteboards",
     "POST /v1/whiteboards/{board_id}/duplicate",
     "POST /v1/ws/tickets",
+    "PUT /v1/account/avatar",
     "PUT /v1/account/tools",
     "PUT /v1/admin/ai-models/defaults/{role}",
     "PUT /v1/agent/messages/{message_id}/feedback",

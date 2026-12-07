@@ -13,9 +13,9 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.media.avatars import AvatarFormat, AvatarProblem, check_avatar
 from gorbusha.features.identity.application.profile import Profiles
 from gorbusha.features.identity.channels.agent_tools import NoArguments, account_tools
-from gorbusha.features.identity.domain.avatars import AvatarFormat, AvatarProblem, check_avatar
 from gorbusha.features.identity.infrastructure.consents import ConsentJournal
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,

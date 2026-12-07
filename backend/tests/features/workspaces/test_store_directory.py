@@ -7,10 +7,9 @@ from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts.avatars import AVATAR_URLS
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
 from gorbusha.features.workspaces.contracts import STORE_DIRECTORY_READER
-from gorbusha.features.workspaces.contracts.batches import ACCOUNT_OWNERS
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS
 from gorbusha.features.workspaces.domain.accounts import (
     AccountKind,
     AccountStatus,
@@ -59,13 +58,11 @@ async def seed_store(
 
 
 class Avatars:
-    """Every owner has a profile photo, as the directory should show it."""
+    """Every account has a photo, as the directory should show it."""
 
-    async def avatar_urls(
-        self, home: Home, user_ids: Collection[uuid.UUID]
-    ) -> dict[uuid.UUID, str | None]:
+    async def urls(self, home: Home, org_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str | None]:
         del home
-        return {user_id: f"https://files.test/{user_id}.png" for user_id in user_ids}
+        return {org_id: f"https://files.test/{org_id}.png" for org_id in org_ids}
 
     async def names(self, session: object, user_ids: object) -> dict[uuid.UUID, str]:
         del session, user_ids
@@ -81,8 +78,7 @@ def directory(homes: DatabaseAccess) -> StoreDirectory:
     ports.install(
         [
             STORE_DIRECTORY_READER.bind(AccountDirectory()),
-            ACCOUNT_OWNERS.bind(AccountDirectory()),
-            AVATAR_URLS.bind(Avatars()),
+            ACCOUNT_AVATAR_URLS.bind(Avatars()),
         ]
     )
     return StoreDirectory(homes.transactions, ports)

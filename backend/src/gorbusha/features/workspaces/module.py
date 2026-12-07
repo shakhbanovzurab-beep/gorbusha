@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.workspaces.application.account_avatars import AccountAvatars
 from gorbusha.features.workspaces.application.account_data import OWNER, WorkspacesAccountData
 from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.application.admin_accounts import AdminAccounts
@@ -48,7 +49,11 @@ from gorbusha.features.workspaces.contracts import (
     STORE_DIRECTORY_READER,
     WORKSPACE_READER,
 )
-from gorbusha.features.workspaces.contracts.batches import ACCOUNT_OWNERS, PUBLIC_ACCOUNTS
+from gorbusha.features.workspaces.contracts.batches import (
+    ACCOUNT_AVATAR_URLS,
+    ACCOUNT_AVATARS,
+    PUBLIC_ACCOUNTS,
+)
 from gorbusha.features.workspaces.contracts.events import (
     AccessChanged,
     KnowledgeItemAdded,
@@ -116,6 +121,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         )
     )
     admin_accounts = AdminAccounts(services.transactions, audit)
+    avatars = AccountAvatars(services.transactions, services.objects)
     directories = StoreDirectory(services.transactions, services.ports)
     lifecycle = Lifecycle(services.transactions, services.outbox, audit, services.ports)
     checks = (
@@ -146,7 +152,8 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ACCESS_POLICY.bind(policy),
             ACCOUNT_ACCESS.bind(policy),
             ACCOUNT_READER.bind(AccountDirectory()),
-            ACCOUNT_OWNERS.bind(AccountDirectory()),
+            ACCOUNT_AVATARS.bind(avatars),
+            ACCOUNT_AVATAR_URLS.bind(avatars),
             ACCOUNT_MODERATION.bind(admin_accounts),
             PUBLIC_ACCOUNT_READER.bind(AccountDirectory()),
             PUBLIC_ACCOUNTS.bind(AccountDirectory()),
