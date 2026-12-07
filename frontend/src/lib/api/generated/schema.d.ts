@@ -16992,12 +16992,32 @@ export interface components {
             period: components["schemas"]["StorePeriod"];
             /** Points */
             points: components["schemas"]["AnalyticsPointOut"][];
+            /** Revenue Points */
+            revenue_points: components["schemas"]["AnalyticsPointOut"][];
+            /** Profit Points */
+            profit_points: components["schemas"]["AnalyticsPointOut"][];
             /** Total */
             total: string;
             /** Previous */
             previous: string;
             /** Delta */
             delta: number | null;
+            /** Revenue */
+            revenue: string;
+            /** Revenue Delta */
+            revenue_delta: number | null;
+            /** Profit */
+            profit: string;
+            /** Profit Delta */
+            profit_delta: number | null;
+            /** Sales */
+            sales: number;
+            /** Sales Delta */
+            sales_delta: number | null;
+            /** Active Products */
+            active_products: number;
+            /** Pending Positions */
+            pending_positions: number;
             /** Active Orders */
             active_orders: number;
             /** Shipped Orders */
@@ -17012,11 +17032,31 @@ export interface components {
             out_of_stock: number;
             /** Top Suppliers */
             top_suppliers: components["schemas"]["AnalyticsPartnerOut"][];
+            /** Top Products */
+            top_products: components["schemas"]["StoreDashboardProductOut"][];
+            /** Top Brands */
+            top_brands: components["schemas"]["AnalyticsCategoryOut"][];
             /** Categories */
             categories: components["schemas"]["StoreCategoryOut"][];
             /** Recent */
             recent: components["schemas"]["StoreRecentOrderOut"][];
             attention: components["schemas"]["StoreAttentionOut"];
+        };
+        /**
+         * StoreDashboardProductOut
+         * @description One product of the store's paid sales.
+         */
+        StoreDashboardProductOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Sku */
+            sku: string | null;
+            /** Quantity */
+            quantity: number;
+            /** Amount */
+            amount: string;
         };
         /**
          * StoreMarkupIn

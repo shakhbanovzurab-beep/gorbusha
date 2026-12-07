@@ -57986,6 +57986,20 @@
             "type": "array",
             "title": "Points"
           },
+          "revenue_points": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsPointOut"
+            },
+            "type": "array",
+            "title": "Revenue Points"
+          },
+          "profit_points": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsPointOut"
+            },
+            "type": "array",
+            "title": "Profit Points"
+          },
           "total": {
             "type": "string",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -58006,6 +58020,61 @@
               }
             ],
             "title": "Delta"
+          },
+          "revenue": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Revenue"
+          },
+          "revenue_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Delta"
+          },
+          "profit": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Profit"
+          },
+          "profit_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Delta"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "sales_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Delta"
+          },
+          "active_products": {
+            "type": "integer",
+            "title": "Active Products"
+          },
+          "pending_positions": {
+            "type": "integer",
+            "title": "Pending Positions"
           },
           "active_orders": {
             "type": "integer",
@@ -58039,6 +58108,20 @@
             "type": "array",
             "title": "Top Suppliers"
           },
+          "top_products": {
+            "items": {
+              "$ref": "#/components/schemas/StoreDashboardProductOut"
+            },
+            "type": "array",
+            "title": "Top Products"
+          },
+          "top_brands": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsCategoryOut"
+            },
+            "type": "array",
+            "title": "Top Brands"
+          },
           "categories": {
             "items": {
               "$ref": "#/components/schemas/StoreCategoryOut"
@@ -58061,9 +58144,19 @@
         "required": [
           "period",
           "points",
+          "revenue_points",
+          "profit_points",
           "total",
           "previous",
           "delta",
+          "revenue",
+          "revenue_delta",
+          "profit",
+          "profit_delta",
+          "sales",
+          "sales_delta",
+          "active_products",
+          "pending_positions",
           "active_orders",
           "shipped_orders",
           "draft_orders",
@@ -58071,12 +58164,56 @@
           "average_order",
           "out_of_stock",
           "top_suppliers",
+          "top_products",
+          "top_brands",
           "categories",
           "recent",
           "attention"
         ],
         "title": "StoreDashboardOut",
         "description": "The store dashboard's contract."
+      },
+      "StoreDashboardProductOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "sku",
+          "quantity",
+          "amount"
+        ],
+        "title": "StoreDashboardProductOut",
+        "description": "One product of the store's paid sales."
       },
       "StoreMarkupIn": {
         "properties": {

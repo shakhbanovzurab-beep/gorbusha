@@ -8,16 +8,15 @@ import { onAgentClientAction } from "@/lib/agent-client-actions";
 
 import { type StorePeriod, useStoreDashboard } from "../model/report";
 import { applyStoreDashboardAction, loadStoreWidgets, type StoreWidgets, saveStoreWidgets } from "../model/widgets";
-import { AttentionCard } from "./attention-card";
-import { CategoryCard } from "./category-card";
-import { DashboardStats } from "./dashboard-stats";
+import { StoreDashboardBreakdowns } from "./dashboard-breakdowns";
+import { StoreDashboardKpis } from "./dashboard-kpis";
 import { StorePeriodTabs } from "./period-tabs";
-import { RecentOrders } from "./recent-orders";
-import { SpendCard } from "./spend-card";
-import { TopSuppliers } from "./top-suppliers";
+import { StoreRevenueProfitCard } from "./revenue-profit-card";
 import { StoreWidgetSettings } from "./widget-settings";
 
-/** The shop's dashboard: purchasing volume, orders with suppliers and what needs attention today. */
+const PAGE = "flex min-h-[calc(100dvh-3rem)] w-full flex-col gap-4 p-4 pb-20 md:p-6 md:pb-24";
+
+/** The shop's dashboard: revenue and profit, its operating numbers and three breakdowns. */
 export function DashboardScreen() {
   const [period, setPeriod] = useState<StorePeriod>("30");
   const [widgets, setWidgets] = useState<StoreWidgets>(() => loadStoreWidgets());
@@ -61,29 +60,20 @@ export function DashboardScreen() {
 
   return (
     <Page>
-      {widgets.spend ? (
-        <SpendCard report={dashboard.data} controls={toolbar} />
+      {widgets.chart ? (
+        <StoreRevenueProfitCard report={dashboard.data} controls={toolbar} />
       ) : (
         <div className="flex justify-end">{toolbar}</div>
       )}
-      {widgets.stats ? <DashboardStats report={dashboard.data} /> : null}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {widgets.top_suppliers ? <TopSuppliers report={dashboard.data} /> : null}
-        {widgets.store_categories ? <CategoryCard report={dashboard.data} /> : null}
-        {widgets.attention ? <AttentionCard report={dashboard.data} /> : null}
-        {widgets.recent ? (
-          <div className="md:col-span-2">
-            <RecentOrders report={dashboard.data} />
-          </div>
-        ) : null}
-      </div>
+      {widgets.kpis ? <StoreDashboardKpis report={dashboard.data} /> : null}
+      <StoreDashboardBreakdowns report={dashboard.data} widgets={widgets} />
     </Page>
   );
 }
 
 function Page({ toolbar, children }: { toolbar?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6">
+    <div className={PAGE}>
       <h1 className="sr-only">Дашборд</h1>
       {toolbar}
       {children}

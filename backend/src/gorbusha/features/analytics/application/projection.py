@@ -17,6 +17,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.projection_lists import (
     attach_recent,
+    attach_sales,
     brand_amounts,
 )
 from gorbusha.features.analytics.application.projection_lists import (
@@ -66,6 +67,9 @@ class _Aggregate:
     products: dict[UUID, dict[str, Any]] = field(default_factory=dict)
     categories: dict[str, Decimal] = field(default_factory=dict)
     brands: dict[str, Decimal] = field(default_factory=dict)
+    sales_products: dict[str, dict[str, Any]] = field(default_factory=dict)
+    sale_brands: dict[str, Decimal] = field(default_factory=dict)
+    positions: int = 0
     recent: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -134,6 +138,9 @@ class AnalyticsProjector:
             _attach_categories(suppliers, categories)
             for aggregate in suppliers.values():
                 aggregate.brands = brand_amounts(aggregate.products, dict(brands))
+            sale_lines = await self._ports.get(SALES_ANALYTICS).lines_between(session, start, end)
+            sku_brands = await catalog.brands_for_skus(session, {line.sku for line in sale_lines})
+            attach_sales(stores, sale_lines, sku_brands)
             attach_recent(stores, orders)
             current = await self._current_statuses(session, stores, suppliers)
             drafts = await self._ports.get(ORDERS_ANALYTICS).draft_counts(session, stores)
@@ -220,6 +227,8 @@ def _group(
         supplier.orders += 1
         supplier.amount += order.amount
         supplier.cost += order.cost
+        if status not in ("delivered", "cancelled"):
+            store.positions += sum(item.quantity for item in order.items)
         _partner(supplier.partners, order.store_org_id, order.store_name, order.amount)
         _partner(store.partners, order.supplier_org_id, order.supplier_name, order.amount)
         for item in order.items:
@@ -273,6 +282,8 @@ def _account_rows(
                 day=context.day,
                 orders=aggregate.orders,
                 draft_orders=context.drafts.get(account, 0),
+                sales=0 if totals is None else totals.count,
+                pending_positions=aggregate.positions,
                 revenue=revenue,
                 purchases=aggregate.amount,
                 average_order=_average(aggregate.amount, aggregate.orders),
@@ -283,8 +294,8 @@ def _account_rows(
                 status_counts=dict(context.current.get(account, {})),
                 top_stores=[],
                 top_categories=[],
-                top_products=[],
-                top_brands=[],
+                top_products=_products(aggregate.sales_products),
+                top_brands=_categories(aggregate.sale_brands),
                 top_suppliers=_top(aggregate.partners),
                 recent_orders=aggregate.recent,
                 catalog_categories=[
@@ -307,6 +318,8 @@ def _account_rows(
                 day=context.day,
                 orders=aggregate.orders,
                 draft_orders=0,
+                sales=0,
+                pending_positions=0,
                 revenue=aggregate.amount,
                 purchases=Decimal(),
                 average_order=_average(aggregate.amount, aggregate.orders),

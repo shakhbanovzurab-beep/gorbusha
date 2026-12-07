@@ -11,10 +11,21 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.store import StoreDashboard, StoreDashboardReads
 from gorbusha.features.analytics.channels.http.access import AnalyticsAccess, require_store
 from gorbusha.features.analytics.channels.http.supplier import (
+    AnalyticsCategoryOut,
     AnalyticsPartnerOut,
     AnalyticsPointOut,
 )
 from gorbusha.features.analytics.domain.windows import StorePeriod
+
+
+class StoreDashboardProductOut(BaseModel):
+    """One product of the store's paid sales."""
+
+    key: str
+    name: str
+    sku: str | None
+    quantity: int
+    amount: Decimal
 
 
 class StoreCategoryOut(BaseModel):
@@ -48,9 +59,19 @@ class StoreDashboardOut(BaseModel):
 
     period: StorePeriod
     points: list[AnalyticsPointOut]
+    revenue_points: list[AnalyticsPointOut]
+    profit_points: list[AnalyticsPointOut]
     total: Decimal
     previous: Decimal
     delta: float | None
+    revenue: Decimal
+    revenue_delta: float | None
+    profit: Decimal
+    profit_delta: float | None
+    sales: int
+    sales_delta: float | None
+    active_products: int
+    pending_positions: int
     active_orders: int
     shipped_orders: int
     draft_orders: int
@@ -58,6 +79,8 @@ class StoreDashboardOut(BaseModel):
     average_order: Decimal
     out_of_stock: int
     top_suppliers: list[AnalyticsPartnerOut]
+    top_products: list[StoreDashboardProductOut]
+    top_brands: list[AnalyticsCategoryOut]
     categories: list[StoreCategoryOut]
     recent: list[StoreRecentOrderOut]
     attention: StoreAttentionOut
@@ -68,9 +91,23 @@ def dashboard_of(facts: StoreDashboard) -> StoreDashboardOut:
     return StoreDashboardOut(
         period=facts.period,
         points=[AnalyticsPointOut(day=point.day, amount=point.amount) for point in facts.points],
+        revenue_points=[
+            AnalyticsPointOut(day=point.day, amount=point.amount) for point in facts.revenue_points
+        ],
+        profit_points=[
+            AnalyticsPointOut(day=point.day, amount=point.amount) for point in facts.profit_points
+        ],
         total=facts.total,
         previous=facts.previous,
         delta=facts.delta,
+        revenue=facts.revenue,
+        revenue_delta=facts.revenue_delta,
+        profit=facts.profit,
+        profit_delta=facts.profit_delta,
+        sales=facts.sales,
+        sales_delta=facts.sales_delta,
+        active_products=facts.active_products,
+        pending_positions=facts.pending_positions,
         active_orders=facts.active_orders,
         shipped_orders=facts.shipped_orders,
         draft_orders=facts.draft_orders,
@@ -78,6 +115,11 @@ def dashboard_of(facts: StoreDashboard) -> StoreDashboardOut:
         average_order=facts.average_order,
         out_of_stock=facts.out_of_stock,
         top_suppliers=[AnalyticsPartnerOut(**_partner(row)) for row in facts.top_suppliers],
+        top_products=[_product(row) for row in facts.top_products],
+        top_brands=[
+            AnalyticsCategoryOut(key=str(row["key"]), amount=Decimal(str(row["amount"])))
+            for row in facts.top_brands
+        ],
         categories=[_category(row) for row in facts.categories],
         recent=[_recent(row) for row in facts.recent],
         attention=StoreAttentionOut(
@@ -127,4 +169,14 @@ def _recent(row: dict[str, Any]) -> StoreRecentOrderOut:
         amount=Decimal(str(row.get("amount", 0))),
         status=str(row.get("status", "")),
         created_at=str(row.get("created_at", "")),
+    )
+
+
+def _product(row: dict[str, Any]) -> StoreDashboardProductOut:
+    return StoreDashboardProductOut(
+        key=str(row.get("id", row.get("name", ""))),
+        name=str(row.get("name", "")),
+        sku=None if row.get("sku") is None else str(row["sku"]),
+        quantity=int(row.get("quantity", 0)),
+        amount=Decimal(str(row.get("amount", 0))),
     )

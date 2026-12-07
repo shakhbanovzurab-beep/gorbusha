@@ -8,8 +8,12 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.features.sales.contracts.analytics import SalesAnalytics, StoreSalesTotals
-from gorbusha.features.sales.infrastructure.records import Sale
+from gorbusha.features.sales.contracts.analytics import (
+    SalesAnalytics,
+    StoreSaleLine,
+    StoreSalesTotals,
+)
+from gorbusha.features.sales.infrastructure.records import Sale, SaleItem
 
 
 class SalesAnalyticsReader(SalesAnalytics):
@@ -38,6 +42,36 @@ class SalesAnalyticsReader(SalesAnalytics):
             )
             for org_id, count, revenue, margin in rows
         }
+
+    async def lines_between(
+        self, session: AsyncSession, start: datetime, end: datetime
+    ) -> tuple[StoreSaleLine, ...]:
+        rows = await session.execute(
+            select(
+                Sale.org_id,
+                SaleItem.sku,
+                SaleItem.name,
+                func.coalesce(func.sum(SaleItem.quantity), 0),
+                func.coalesce(func.sum(SaleItem.price * SaleItem.quantity), 0),
+            )
+            .join(SaleItem, SaleItem.sale_id == Sale.id)
+            .where(
+                Sale.status == "paid",
+                Sale.occurred_at >= start,
+                Sale.occurred_at < end,
+            )
+            .group_by(Sale.org_id, SaleItem.sku, SaleItem.name)
+        )
+        return tuple(
+            StoreSaleLine(
+                org_id=org_id,
+                sku=str(sku),
+                name=str(name),
+                quantity=int(quantity),
+                revenue=Decimal(str(revenue)),
+            )
+            for org_id, sku, name, quantity, revenue in rows
+        )
 
 
 SALES_ANALYTICS_READER = SalesAnalyticsReader()

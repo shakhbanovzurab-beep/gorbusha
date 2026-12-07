@@ -13,6 +13,17 @@ from gorbusha.core.ports.keys import PortKey
 
 
 @dataclass(frozen=True, slots=True)
+class StoreSaleLine:
+    """One product line of a store's paid sales in a window."""
+
+    org_id: UUID
+    sku: str
+    name: str
+    quantity: int
+    revenue: Decimal
+
+
+@dataclass(frozen=True, slots=True)
 class StoreSalesTotals:
     """Paid consumer sales of one store in a window and their margin."""
 
@@ -28,6 +39,12 @@ class SalesAnalytics(Protocol):
         self, session: AsyncSession, start: datetime, end: datetime
     ) -> Mapping[UUID, StoreSalesTotals]:
         """Paid sales of each store whose sale moment falls in the window."""
+        ...
+
+    async def lines_between(
+        self, session: AsyncSession, start: datetime, end: datetime
+    ) -> tuple[StoreSaleLine, ...]:
+        """The paid sale lines of every store in the window, by product."""
         ...
 
 

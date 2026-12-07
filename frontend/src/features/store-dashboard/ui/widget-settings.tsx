@@ -3,12 +3,11 @@ import { DashboardWidgetSettings } from "@/components/dashboard-widget-settings"
 import { DEFAULT_STORE_WIDGETS, type StoreWidgets } from "../model/widgets";
 
 const WIDGETS: { key: keyof StoreWidgets; label: string }[] = [
-  { key: "spend", label: "Закупки" },
-  { key: "stats", label: "Показатели" },
-  { key: "top_suppliers", label: "Топ поставщиков" },
-  { key: "store_categories", label: "Категории каталога" },
-  { key: "attention", label: "Требует внимания" },
-  { key: "recent", label: "Последние заказы" },
+  { key: "chart", label: "График выручки и прибыли" },
+  { key: "kpis", label: "Показатели" },
+  { key: "products", label: "Топ-10 товаров" },
+  { key: "brands", label: "Бренды" },
+  { key: "suppliers", label: "Закупки у поставщиков" },
 ];
 
 /** Chooses which cards the shop dashboard shows; the choice is kept in this browser. */

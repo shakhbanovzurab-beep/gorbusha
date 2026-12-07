@@ -1,6 +1,6 @@
 """The ranked lists the daily projection stores (G6.1)."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
@@ -20,7 +20,7 @@ def categories(categories: dict[str, Decimal]) -> list[dict[str, Any]]:
     ]
 
 
-def products(products: dict[UUID, dict[str, Any]]) -> list[dict[str, Any]]:
+def products(products: Mapping[Any, dict[str, Any]]) -> list[dict[str, Any]]:
     """The ten products sold for the most, by amount."""
     return sorted(products.values(), key=lambda row: (-row["amount"], row["name"]))[:10]
 
@@ -71,3 +71,26 @@ def attach_recent(stores: dict[UUID, Any], orders: Sequence[Any]) -> None:
     for aggregate in stores.values():
         aggregate.recent.sort(key=lambda row: row["created_at"], reverse=True)
         del aggregate.recent[5:]
+
+
+def attach_sales(
+    stores: dict[UUID, Any],
+    lines: Sequence[Any],
+    brands: Mapping[str, str],
+) -> None:
+    """Fold paid sale lines into each store's product and brand rows."""
+    for line in lines:
+        store = stores.get(line.org_id)
+        if store is None:
+            continue
+        key = line.sku or line.name
+        product = store.sales_products.setdefault(
+            key,
+            {"id": key, "name": line.name, "sku": line.sku or None, "quantity": 0, "amount": 0.0},
+        )
+        product["quantity"] += int(line.quantity)
+        product["amount"] += float(line.revenue)
+        brand = brands.get(line.sku) or "Без бренда"
+        store.sale_brands[brand] = store.sale_brands.get(brand, Decimal()) + Decimal(
+            str(line.revenue)
+        )

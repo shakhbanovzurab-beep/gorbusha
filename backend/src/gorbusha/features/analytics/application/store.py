@@ -13,9 +13,11 @@ from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.supplier import Point
 from gorbusha.features.analytics.domain.windows import StorePeriod, Window, store_window
 from gorbusha.features.analytics.infrastructure.records import AccountDaily
+from gorbusha.features.workspaces.contracts.batches import PUBLIC_ACCOUNTS
 
 ACTIVE = ("sent", "processing", "packed")
 
@@ -35,9 +37,19 @@ class StoreDashboard:
 
     period: StorePeriod
     points: tuple[Point, ...]
+    revenue_points: tuple[Point, ...]
+    profit_points: tuple[Point, ...]
     total: Decimal
     previous: Decimal
     delta: float | None
+    revenue: Decimal
+    revenue_delta: float | None
+    profit: Decimal
+    profit_delta: float | None
+    sales: int
+    sales_delta: float | None
+    active_products: int
+    pending_positions: int
     active_orders: int
     shipped_orders: int
     draft_orders: int
@@ -45,6 +57,8 @@ class StoreDashboard:
     average_order: Decimal
     out_of_stock: int
     top_suppliers: tuple[dict[str, Any], ...]
+    top_products: tuple[dict[str, Any], ...]
+    top_brands: tuple[dict[str, Any], ...]
     categories: tuple[dict[str, Any], ...]
     recent: tuple[dict[str, Any], ...]
     attention: Attention
@@ -53,9 +67,15 @@ class StoreDashboard:
 class StoreDashboardReads:
     """Reads one store's days; the route shapes the contract."""
 
-    def __init__(self, transactions: HomeTransactions, business: BusinessCalendar) -> None:
+    def __init__(
+        self,
+        transactions: HomeTransactions,
+        business: BusinessCalendar,
+        ports: PortDirectory | None = None,
+    ) -> None:
         self._transactions = transactions
         self._business = business
+        self._ports = ports
 
     async def read(
         self, home: Home, account_id: UUID, period: StorePeriod, today: date | None = None
@@ -79,18 +99,46 @@ class StoreDashboardReads:
         latest = current[-1] if current else None
         total = sum((row.purchases for row in current), Decimal())
         before = sum((row.purchases for row in previous), Decimal())
+        revenue = sum((row.revenue for row in current), Decimal())
+        before_revenue = sum((row.revenue for row in previous), Decimal())
+        profit = sum((row.margin for row in current), Decimal())
+        before_profit = sum((row.margin for row in previous), Decimal())
+        sales = sum(row.sales for row in current)
+        before_sales = sum(row.sales for row in previous)
         orders = sum(row.orders for row in current)
         statuses = _status_counts(latest)
         shipped = statuses.get("shipped", 0)
         draft = _number(latest, "draft_orders")
         out_of_stock = _number(latest, "out_of_stock")
         suppliers = _merged(current, "top_suppliers", "amount")
+        if self._ports is not None and suppliers:
+            ids = {UUID(str(item["id"])) for item in suppliers if "id" in item}
+            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+                live = await self._ports.get(PUBLIC_ACCOUNTS).public_accounts(session, ids)
+            suppliers = tuple(
+                {**item, "name": live[UUID(str(item["id"]))].name}
+                if "id" in item and UUID(str(item["id"])) in live
+                else item
+                for item in suppliers
+            )
         return StoreDashboard(
             period=period,
-            points=_points(current, window.start, window.end, period),
+            points=_points(current, window.start, window.end, period, "purchases"),
+            revenue_points=_points(current, window.start, window.end, period, "revenue"),
+            profit_points=_points(current, window.start, window.end, period, "margin"),
             total=total,
             previous=before,
             delta=_delta(total, before),
+            revenue=revenue,
+            revenue_delta=_delta(revenue, before_revenue),
+            profit=profit,
+            profit_delta=_delta(profit, before_profit),
+            sales=sales,
+            sales_delta=_delta(Decimal(sales), Decimal(before_sales)),
+            active_products=max(
+                0, _number(latest, "catalog_products") - _number(latest, "out_of_stock")
+            ),
+            pending_positions=_number(latest, "pending_positions"),
             active_orders=sum(statuses.get(status, 0) for status in ACTIVE),
             shipped_orders=shipped,
             draft_orders=draft,
@@ -98,6 +146,8 @@ class StoreDashboardReads:
             average_order=_average(total, orders),
             out_of_stock=out_of_stock,
             top_suppliers=suppliers,
+            top_products=_merged(current, "top_products", "amount"),
+            top_brands=_merged(current, "top_brands", "amount"),
             categories=_items(latest, "catalog_categories"),
             recent=_items(latest, "recent_orders"),
             attention=Attention(drafts=draft, shipped=shipped, out_of_stock=out_of_stock),
@@ -131,9 +181,9 @@ def _status_counts(latest: AccountDaily | None) -> dict[str, int]:
 
 
 def _points(
-    rows: Sequence[AccountDaily], start: date, end: date, period: StorePeriod
+    rows: Sequence[AccountDaily], start: date, end: date, period: StorePeriod, field: str
 ) -> tuple[Point, ...]:
-    by_day = {row.day: row.purchases for row in rows}
+    by_day = {row.day: getattr(row, field) for row in rows}
     if period is StorePeriod.ALL:
         first = min(by_day) if by_day else end
         months: dict[date, Decimal] = {}

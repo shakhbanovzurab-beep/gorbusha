@@ -57,7 +57,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 services.ports,
             ),
             build_store_router(
-                StoreDashboardReads(services.transactions, business),
+                StoreDashboardReads(services.transactions, business, services.ports),
                 services.transactions,
                 services.ports,
             ),

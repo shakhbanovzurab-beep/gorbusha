@@ -61,6 +61,8 @@ class AccountDaily(ModelBase):
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     orders: Mapped[int] = _counter()
     draft_orders: Mapped[int] = _counter()
+    sales: Mapped[int] = _counter()
+    pending_positions: Mapped[int] = _counter()
     revenue: Mapped[Decimal] = _money()
     purchases: Mapped[Decimal] = _money()
     average_order: Mapped[Decimal] = _money()

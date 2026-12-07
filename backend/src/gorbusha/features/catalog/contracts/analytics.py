@@ -64,6 +64,12 @@ class CatalogAnalytics(Protocol):
         """The brand of each product id."""
         ...
 
+    async def brands_for_skus(
+        self, session: AsyncSession, skus: Collection[str]
+    ) -> Mapping[str, str]:
+        """The brand each SKU belongs to, where a catalogue offer names it."""
+        ...
+
     async def market_snapshot(self, session: AsyncSession) -> MarketSnapshot:
         """Every active supplier's listings, as a store reads the market."""
         ...

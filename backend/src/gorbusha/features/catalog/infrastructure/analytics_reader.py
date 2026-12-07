@@ -17,6 +17,7 @@ from gorbusha.features.catalog.infrastructure.records import (
     CatalogProduct,
     MarketListing,
     PriceList,
+    ProductOffer,
 )
 
 
@@ -102,6 +103,24 @@ class CatalogAnalyticsReader(CatalogAnalytics):
             )
         )
         return {product_id: brand for product_id, brand in rows}
+
+    async def brands_for_skus(
+        self, session: AsyncSession, skus: Collection[str]
+    ) -> Mapping[str, str]:
+        wanted = tuple({sku for sku in skus if sku})
+        if not wanted:
+            return {}
+        rows = await session.execute(
+            select(ProductOffer.sku, CatalogProduct.brand)
+            .join(CatalogProduct, CatalogProduct.id == ProductOffer.product_id)
+            .where(ProductOffer.sku.in_(wanted))
+            .distinct()
+        )
+        found: dict[str, str] = {}
+        for sku, brand in rows:
+            if sku:
+                found.setdefault(str(sku), str(brand))
+        return found
 
     async def market_snapshot(self, session: AsyncSession) -> MarketSnapshot:
         totals = (

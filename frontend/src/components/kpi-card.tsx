@@ -1,0 +1,55 @@
+import type { ReactNode } from "react";
+
+import { cn } from "cn";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+
+import { Card } from "@/components/ui/card";
+
+const PERCENT = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
+
+/** A dashboard number with its caption and note. */
+export function KpiCard({
+  label,
+  value,
+  note,
+  accent,
+}: {
+  label: string;
+  value: string;
+  note: ReactNode;
+  accent?: boolean;
+}) {
+  return (
+    <Card className="gap-1.5 p-5 shadow-xs">
+      <p className="text-muted-foreground text-sm">{label}</p>
+      <p
+        className={cn(
+          "font-semibold text-3xl tabular-nums tracking-tight",
+          accent && "text-orange-500 dark:text-orange-400",
+        )}
+      >
+        {value}
+      </p>
+      <div className="min-h-5">{note}</div>
+    </Card>
+  );
+}
+
+/** A green/red change against the previous period, or a dash without history. */
+export function KpiDelta({ value }: { value: number | null }) {
+  if (value === null) return <span className="text-muted-foreground text-xs">—</span>;
+  const positive = value >= 0;
+  const Icon = positive ? ArrowUpRight : ArrowDownRight;
+  return (
+    <span
+      className={cn(
+        "flex items-center gap-0.5 font-medium text-sm",
+        positive ? "text-emerald-600 dark:text-emerald-400" : "text-destructive",
+      )}
+    >
+      <Icon className="size-4" aria-hidden="true" />
+      {positive ? "+" : ""}
+      {PERCENT.format(value)}%
+    </span>
+  );
+}

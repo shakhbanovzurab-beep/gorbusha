@@ -18,9 +18,19 @@ export interface RecentPurchase {
 
 export interface DashboardReport {
   points: { label: string; amount: number }[];
+  revenuePoints: { label: string; amount: number }[];
+  profitPoints: { label: string; amount: number }[];
   spend: number;
   previousSpend: number;
   spendDelta: number;
+  revenue: number;
+  revenueDelta: number | null;
+  profit: number;
+  profitDelta: number | null;
+  sales: number;
+  salesDelta: number | null;
+  activeProducts: number;
+  pendingPositions: number;
   activeOrders: number;
   shippedOrders: number;
   draftOrders: number;
@@ -28,6 +38,8 @@ export interface DashboardReport {
   averageOrder: number;
   outOfStock: number;
   topSuppliers: { name: string; amount: number; orders: number }[];
+  topProducts: { key: string; name: string; sku: string | null; quantity: number; amount: number }[];
+  topBrands: { key: string; amount: number }[];
   categories: { key: string; count: number }[];
   recent: RecentPurchase[];
 }
@@ -64,9 +76,25 @@ export function reportOf(raw: Raw, period: StorePeriod): DashboardReport {
       label: formatter.format(new Date(`${point.day}T00:00:00`)),
       amount: Number(point.amount),
     })),
+    revenuePoints: raw.revenue_points.map((point) => ({
+      label: formatter.format(new Date(`${point.day}T00:00:00`)),
+      amount: Number(point.amount),
+    })),
+    profitPoints: raw.profit_points.map((point) => ({
+      label: formatter.format(new Date(`${point.day}T00:00:00`)),
+      amount: Number(point.amount),
+    })),
     spend: Number(raw.total),
     previousSpend: Number(raw.previous),
     spendDelta: raw.delta ?? 0,
+    revenue: Number(raw.revenue),
+    revenueDelta: raw.revenue_delta,
+    profit: Number(raw.profit),
+    profitDelta: raw.profit_delta,
+    sales: raw.sales,
+    salesDelta: raw.sales_delta,
+    activeProducts: raw.active_products,
+    pendingPositions: raw.pending_positions,
     activeOrders: raw.active_orders,
     shippedOrders: raw.shipped_orders,
     draftOrders: raw.draft_orders,
@@ -78,6 +106,14 @@ export function reportOf(raw: Raw, period: StorePeriod): DashboardReport {
       amount: Number(row.amount),
       orders: row.orders,
     })),
+    topProducts: raw.top_products.map((row) => ({
+      key: row.key,
+      name: row.name,
+      sku: row.sku ?? null,
+      quantity: row.quantity,
+      amount: Number(row.amount),
+    })),
+    topBrands: raw.top_brands.map((row) => ({ key: row.key, amount: Number(row.amount) })),
     categories: raw.categories.map((row) => ({ key: row.key, count: row.count })),
     recent: raw.recent.map((row) => ({
       id: row.id,

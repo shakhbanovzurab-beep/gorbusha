@@ -1,33 +1,34 @@
-import type { AgentDashboardAction, DashboardWidgetKey } from "@/lib/agent-client-actions";
+import type { AgentDashboardAction } from "@/lib/agent-client-actions";
 
 /** Which cards of the shop dashboard are shown; the choice lives in this browser. */
 export type StoreWidgets = {
-  spend: boolean;
-  stats: boolean;
-  top_suppliers: boolean;
-  store_categories: boolean;
-  attention: boolean;
-  recent: boolean;
+  chart: boolean;
+  kpis: boolean;
+  products: boolean;
+  brands: boolean;
+  suppliers: boolean;
 };
 
 export const DEFAULT_STORE_WIDGETS: StoreWidgets = {
-  spend: true,
-  stats: true,
-  top_suppliers: true,
-  store_categories: true,
-  attention: true,
-  recent: true,
+  chart: true,
+  kpis: true,
+  products: true,
+  brands: true,
+  suppliers: true,
 };
 
-const STORAGE_KEY = "gorbusha.store-dashboard.widgets.v1";
-const KEYS: readonly DashboardWidgetKey[] = [
-  "spend",
-  "stats",
-  "top_suppliers",
-  "store_categories",
-  "attention",
-  "recent",
-];
+const STORAGE_KEY = "gorbusha.store-dashboard.widgets.v2";
+const KEYS = Object.keys(DEFAULT_STORE_WIDGETS) as (keyof StoreWidgets)[];
+const AGENT_KEYS: Record<string, (keyof StoreWidgets)[]> = {
+  spend: ["chart"],
+  stats: ["kpis"],
+  kpis: ["kpis"],
+  top_suppliers: ["suppliers"],
+  store_categories: ["brands"],
+  products: ["products"],
+  attention: ["kpis"],
+  recent: ["kpis"],
+};
 
 export function loadStoreWidgets(): StoreWidgets {
   try {
@@ -51,14 +52,14 @@ export function saveStoreWidgets(widgets: StoreWidgets) {
 export function applyStoreDashboardAction(action: AgentDashboardAction): StoreWidgets {
   const current = loadStoreWidgets();
   const next = { ...current };
-  const chosen = action.widgets.filter((key): key is keyof StoreWidgets => KEYS.includes(key));
+  const chosen = new Set(action.widgets.flatMap((key) => AGENT_KEYS[key] ?? []));
   for (const key of chosen) {
     if (action.action === "show") next[key] = true;
     else if (action.action === "hide") next[key] = false;
     else if (action.action === "toggle") next[key] = !next[key];
   }
   if (action.action === "only") {
-    for (const key of KEYS as readonly (keyof StoreWidgets)[]) next[key] = chosen.includes(key);
+    for (const key of KEYS) next[key] = chosen.has(key);
   }
   const result = action.action === "reset" ? DEFAULT_STORE_WIDGETS : next;
   saveStoreWidgets(result);
