@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { cn } from "cn";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
@@ -19,8 +19,8 @@ const axisTick = (value: number) => AXIS.format(value);
 
 const loadCharts = () => import("recharts");
 
-/** The shop's purchasing volume over twelve months: the dashboard's main number. */
-export function SpendCard({ report }: { report: DashboardReport }) {
+/** The shop's purchasing volume for the selected period: the dashboard's main number. */
+export function SpendCard({ report, controls }: { report: DashboardReport; controls: ReactNode }) {
   const positive = report.spendDelta >= 0;
   const [charts, setCharts] = useState<typeof import("recharts") | null>(null);
 
@@ -59,9 +59,7 @@ export function SpendCard({ report }: { report: DashboardReport }) {
             <span className="text-muted-foreground">к прошлому периоду · {money(report.previousSpend)}</span>
           </span>
         </div>
-        <p className="max-w-56 text-end text-muted-foreground text-xs">
-          Все закупки у поставщиков платформы, без отменённых заказов.
-        </p>
+        {controls}
       </div>
 
       {charts ? (

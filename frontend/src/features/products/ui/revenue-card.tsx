@@ -14,6 +14,7 @@ const PERIOD_LABELS: Record<RevenuePeriod, string> = {
   week: "за неделю",
   month: "за месяц",
   year: "за год",
+  all: "за всё время",
 };
 
 /** The revenue KPI and its chart; the period and filters live in the dashboard toolbar. */

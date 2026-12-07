@@ -2,9 +2,8 @@ import type { StorePeriod } from "../model/report";
 
 const PERIODS: { key: StorePeriod; label: string }[] = [
   { key: "1", label: "День" },
-  { key: "7", label: "7 дней" },
-  { key: "30", label: "30 дней" },
-  { key: "90", label: "90 дней" },
+  { key: "7", label: "Неделя" },
+  { key: "30", label: "Месяц" },
   { key: "365", label: "Год" },
   { key: "all", label: "Всё время" },
 ];

@@ -101,6 +101,8 @@ class SupplierDashboardReads:
             )
         current = [row for row in rows if window.contains(row.day)]
         previous = [row for row in rows if window.previous_start <= row.day <= window.previous_end]
+        first = current[0].day if current else window.end
+        days = (window.end - first).days + 1 if period is SupplierPeriod.ALL else window.days
         total = sum((row.revenue for row in current), Decimal())
         before = sum((row.revenue for row in previous), Decimal())
         orders = sum(row.orders for row in current)
@@ -111,7 +113,7 @@ class SupplierDashboardReads:
             total=total,
             previous=before,
             delta=_delta(total, before),
-            average_per_day=(total / window.days).quantize(Decimal("0.01")),
+            average_per_day=(total / days).quantize(Decimal("0.01")),
             orders=orders,
             average_order=(total / orders).quantize(Decimal("0.01")) if orders else Decimal(),
             margin=sum((row.margin for row in current), Decimal()),
@@ -133,11 +135,12 @@ def _points(
     by_day = {row.day: row.revenue for row in rows}
     if period is SupplierPeriod.DAY:
         return (Point(start, by_day.get(start, Decimal())),)
-    if period is SupplierPeriod.YEAR:
+    if period in (SupplierPeriod.YEAR, SupplierPeriod.ALL):
+        first = min(by_day) if by_day else end
         months: dict[date, Decimal] = {}
         for day, value in by_day.items():
             months[day.replace(day=1)] = months.get(day.replace(day=1), Decimal()) + value
-        return tuple(Point(day, months[day]) for day in _months(start, end))
+        return tuple(Point(day, months.get(day, Decimal())) for day in _months(first, end))
     return tuple(Point(day, by_day.get(day, Decimal())) for day in _days(start, end))
 
 

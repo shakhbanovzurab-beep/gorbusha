@@ -19,7 +19,7 @@ import { StoreWidgetSettings } from "./widget-settings";
 
 /** The shop's dashboard: purchasing volume, orders with suppliers and what needs attention today. */
 export function DashboardScreen() {
-  const [period, setPeriod] = useState<StorePeriod>("90");
+  const [period, setPeriod] = useState<StorePeriod>("30");
   const [widgets, setWidgets] = useState<StoreWidgets>(() => loadStoreWidgets());
   const dashboard = useStoreDashboard(period);
 
@@ -27,6 +27,7 @@ export function DashboardScreen() {
     setWidgets(next);
     saveStoreWidgets(next);
   };
+  const toolbar = <Toolbar period={period} onPeriod={setPeriod} widgets={widgets} onWidgets={updateWidgets} />;
 
   useEffect(
     () =>
@@ -38,7 +39,7 @@ export function DashboardScreen() {
 
   if (dashboard.isPending) {
     return (
-      <Page toolbar={<Toolbar period={period} onPeriod={setPeriod} widgets={widgets} onWidgets={updateWidgets} />}>
+      <Page toolbar={toolbar}>
         <Card className="h-96 animate-pulse bg-muted/30" aria-hidden="true" />
       </Page>
     );
@@ -46,7 +47,7 @@ export function DashboardScreen() {
 
   if (dashboard.isError) {
     return (
-      <Page toolbar={<Toolbar period={period} onPeriod={setPeriod} widgets={widgets} onWidgets={updateWidgets} />}>
+      <Page toolbar={toolbar}>
         <Card className="flex flex-col items-start gap-3 p-5">
           <p className="font-medium text-sm">Дашборд не загрузился</p>
           <p className="text-muted-foreground text-sm">Проверьте соединение и повторите запрос.</p>
@@ -59,8 +60,12 @@ export function DashboardScreen() {
   }
 
   return (
-    <Page toolbar={<Toolbar period={period} onPeriod={setPeriod} widgets={widgets} onWidgets={updateWidgets} />}>
-      {widgets.spend ? <SpendCard report={dashboard.data} /> : null}
+    <Page>
+      {widgets.spend ? (
+        <SpendCard report={dashboard.data} controls={toolbar} />
+      ) : (
+        <div className="flex justify-end">{toolbar}</div>
+      )}
       {widgets.stats ? <DashboardStats report={dashboard.data} /> : null}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {widgets.top_suppliers ? <TopSuppliers report={dashboard.data} /> : null}
@@ -76,7 +81,7 @@ export function DashboardScreen() {
   );
 }
 
-function Page({ toolbar, children }: { toolbar: ReactNode; children: ReactNode }) {
+function Page({ toolbar, children }: { toolbar?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-4 p-4 md:p-6">
       <h1 className="sr-only">Дашборд</h1>

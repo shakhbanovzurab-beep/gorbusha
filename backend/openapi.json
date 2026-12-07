@@ -59957,7 +59957,8 @@
           "day",
           "week",
           "month",
-          "year"
+          "year",
+          "all"
         ],
         "title": "SupplierPeriod",
         "description": "The supplier dashboard's period, as its query names it."

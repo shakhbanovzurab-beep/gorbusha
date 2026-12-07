@@ -1,7 +1,7 @@
 """The windows the three dashboards count in (G6.1).
 
-The supplier dashboard reads a day, a week, 30 days or 12 months; the store and ecosystem
-dashboards read 7, 30, 90 days or everything. Every window ends today and its previous
+The supplier dashboard reads a day, a week, 30 days, 12 months or everything; the store and
+ecosystem dashboards read their day counts or everything. Every window ends today and its previous
 window is the same length immediately before it, so a delta compares like with like. The
 boundaries are business days, never UTC (ADR 0058).
 """
@@ -21,6 +21,7 @@ class SupplierPeriod(StrEnum):
     WEEK = "week"
     MONTH = "month"
     YEAR = "year"
+    ALL = "all"
 
 
 class StorePeriod(StrEnum):
@@ -70,6 +71,8 @@ def supplier_window(period: SupplierPeriod, today: date) -> Window:
         return _window(today - timedelta(days=6), today)
     if period is SupplierPeriod.MONTH:
         return _window(today - timedelta(days=29), today)
+    if period is SupplierPeriod.ALL:
+        return Window(start=date.min, end=today, previous_start=date.min, previous_end=date.min)
     start = _months_back(today, MONTHS_IN_YEAR - 1).replace(day=1)
     return _window(start, today)
 

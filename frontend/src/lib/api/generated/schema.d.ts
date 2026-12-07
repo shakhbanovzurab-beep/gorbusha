@@ -17725,7 +17725,7 @@ export interface components {
          * @description The supplier dashboard's period, as its query names it.
          * @enum {string}
          */
-        SupplierPeriod: "day" | "week" | "month" | "year";
+        SupplierPeriod: "day" | "week" | "month" | "year" | "all";
         /**
          * SupplierProductOut
          * @description A product sold in the period.

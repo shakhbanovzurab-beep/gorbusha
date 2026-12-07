@@ -1,6 +1,6 @@
 /** The revenue dashboard's shapes and labels; every number comes from `/v1/analytics/dashboard`. */
 
-export type RevenuePeriod = "day" | "week" | "month" | "year";
+export type RevenuePeriod = "day" | "week" | "month" | "year" | "all";
 
 export interface RevenuePoint {
   label: string;
@@ -20,5 +20,5 @@ const SHORT_DATE = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "sh
 /** A business day as the chart labels it: a month for the year, a short date otherwise. */
 export function pointLabel(day: string, period: RevenuePeriod) {
   const date = new Date(`${day}T00:00:00`);
-  return period === "year" ? MONTH.format(date) : SHORT_DATE.format(date);
+  return period === "year" || period === "all" ? MONTH.format(date) : SHORT_DATE.format(date);
 }

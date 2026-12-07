@@ -5,7 +5,7 @@ import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
 
-export type StorePeriod = "1" | "7" | "30" | "90" | "365" | "all";
+export type StorePeriod = "1" | "7" | "30" | "365" | "all";
 
 export interface RecentPurchase {
   id: string;
