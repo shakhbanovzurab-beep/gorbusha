@@ -1,5 +1,6 @@
 """The ranked lists the daily projection stores (G6.1)."""
 
+from collections.abc import Sequence
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
@@ -50,3 +51,21 @@ def days(start: date, end: date) -> list[date]:
         found.append(day)
         day += timedelta(days=1)
     return found
+
+
+def attach_recent(stores: dict[UUID, Any], orders: Sequence[Any]) -> None:
+    """Keep each store's five newest orders on the day."""
+    for order in orders:
+        stores[order.store_org_id].recent.append(
+            {
+                "id": str(order.id),
+                "number": order.number,
+                "supplier": order.supplier_name,
+                "amount": float(order.amount),
+                "status": order.status,
+                "created_at": order.created_at.isoformat(),
+            }
+        )
+    for aggregate in stores.values():
+        aggregate.recent.sort(key=lambda row: row["created_at"], reverse=True)
+        del aggregate.recent[5:]

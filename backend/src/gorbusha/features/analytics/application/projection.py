@@ -16,10 +16,11 @@ from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.projection_lists import (
-    average as _average,
+    attach_recent,
+    brand_amounts,
 )
 from gorbusha.features.analytics.application.projection_lists import (
-    brand_amounts,
+    average as _average,
 )
 from gorbusha.features.analytics.application.projection_lists import (
     categories as _categories,
@@ -133,7 +134,7 @@ class AnalyticsProjector:
             _attach_categories(suppliers, categories)
             for aggregate in suppliers.values():
                 aggregate.brands = brand_amounts(aggregate.products, dict(brands))
-            _attach_recent(stores, orders)
+            attach_recent(stores, orders)
             current = await self._current_statuses(session, stores, suppliers)
             drafts = await self._ports.get(ORDERS_ANALYTICS).draft_counts(session, stores)
             now = datetime.now(tz=start.tzinfo)
@@ -249,23 +250,6 @@ def _attach_categories(suppliers: dict[UUID, _Aggregate], categories: Mapping[UU
             ) + Decimal(str(product["amount"]))
 
 
-def _attach_recent(stores: dict[UUID, _Aggregate], orders: Sequence[OrderSnapshot]) -> None:
-    for order in orders:
-        stores[order.store_org_id].recent.append(
-            {
-                "id": str(order.id),
-                "number": order.number,
-                "supplier": order.supplier_name,
-                "amount": float(order.amount),
-                "status": order.status,
-                "created_at": order.created_at.isoformat(),
-            }
-        )
-    for aggregate in stores.values():
-        aggregate.recent.sort(key=lambda row: row["created_at"], reverse=True)
-        del aggregate.recent[LIMIT_RECENT:]
-
-
 def _account_rows(
     stores: dict[UUID, _Aggregate],
     suppliers: dict[UUID, _Aggregate],
@@ -273,7 +257,10 @@ def _account_rows(
 ) -> list[AccountDaily]:
     rows: list[AccountDaily] = []
     for account, aggregate in stores.items():
-        if account not in context.accounts:
+        if (
+            account not in context.accounts
+            or context.accounts[account].kind is not AccountKind.STORE
+        ):
             continue
         totals = context.sales.get(account)
         revenue = Decimal() if totals is None else totals.revenue
@@ -305,7 +292,10 @@ def _account_rows(
             )
         )
     for account, aggregate in suppliers.items():
-        if account not in context.accounts:
+        if (
+            account not in context.accounts
+            or context.accounts[account].kind is not AccountKind.SUPPLIER
+        ):
             continue
         catalog = context.catalogs.get(account)
         margin = aggregate.amount - aggregate.cost
