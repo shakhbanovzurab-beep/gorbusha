@@ -15,8 +15,6 @@
     }
   },
   "advanced": {
-    "title": "Gelişmiş ayarlar",
-    "description": "Leo’nun neleri kullanabileceği. Kapalı olan özellikler ne önerilir ne de kullanılır.",
     "webSearch": "Web araması",
     "webSearchHint": "Leo’nun yanıt bulmak için internette otomatik olarak arama yapmasına izin verin.",
     "voiceMode": "Sesli mod",

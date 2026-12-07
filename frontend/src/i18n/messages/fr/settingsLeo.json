@@ -15,8 +15,6 @@
     }
   },
   "advanced": {
-    "title": "Paramètres avancés",
-    "description": "Ce que Leo peut utiliser. Tout ce qui est désactivé n’est ni proposé ni utilisé.",
     "webSearch": "Recherche sur le Web",
     "webSearchHint": "Laissez Leo chercher automatiquement des réponses sur Internet.",
     "voiceMode": "Mode vocal",

@@ -15,8 +15,6 @@
     }
   },
   "advanced": {
-    "title": "Pengaturan lanjutan",
-    "description": "Apa yang boleh dipakai Leo. Apa pun yang dinonaktifkan tidak akan ditawarkan maupun dipakai.",
     "webSearch": "Pencarian web",
     "webSearchHint": "Izinkan Leo mencari jawaban di internet secara otomatis.",
     "voiceMode": "Mode suara",

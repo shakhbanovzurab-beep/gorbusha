@@ -2,7 +2,7 @@
 
 import { toast } from "sonner";
 
-import { clearAvatar, saveProfile, saveTimeZone, setAvatar } from "@/features/identity/model/profile";
+import { clearAvatar, setAvatar } from "@/features/identity/model/profile";
 import { formatBytes } from "@/i18n/format-units";
 import { apiErrorDescription } from "@/lib/api/error-description";
 import { errorMessage } from "@/lib/errors";
@@ -32,25 +32,6 @@ function avatarProblem(error: unknown, t: SettingsWords, locale: string) {
   if (!(error instanceof AvatarError)) return errorMessage(error);
   if (error.problem === "tooLarge") return t("avatar.tooLarge", { size: formatBytes(locale, AVATAR_INPUT_MAX_BYTES) });
   return t(`avatar.${error.problem}`);
-}
-
-/** Профиль из Settings › Account (identity, `PATCH /v1/me`): показан сразу, при отказе возвращается прежний. */
-export async function saveProfileField(change: Parameters<typeof saveProfile>[0], t: SettingsWords) {
-  try {
-    await saveProfile(change);
-  } catch (error) {
-    toast.error(t("saveFailed"), { description: apiErrorDescription(error) });
-    throw error;
-  }
-}
-
-/** Пояс из Settings › Account: `null` — «Автоматически». Показан сразу, при отказе возвращается прежний. */
-export async function saveTimeZoneChoice(zone: string | null, t: SettingsWords) {
-  try {
-    await saveTimeZone(zone);
-  } catch (error) {
-    toast.error(t("saveFailed"), { description: apiErrorDescription(error) });
-  }
 }
 
 /** Crops and scales the photo in the browser, uploads it and shows the saved one. */

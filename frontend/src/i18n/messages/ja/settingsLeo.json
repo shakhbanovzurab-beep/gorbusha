@@ -15,8 +15,6 @@
     }
   },
   "advanced": {
-    "title": "詳細設定",
-    "description": "Leo が使用できる機能です。オフにした機能は提案も使用もされません。",
     "webSearch": "ウェブ検索",
     "webSearchHint": "Leo がインターネットを自動的に検索して回答できるようにします。",
     "voiceMode": "音声モード",

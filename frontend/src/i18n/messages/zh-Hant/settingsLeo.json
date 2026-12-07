@@ -15,8 +15,6 @@
     }
   },
   "advanced": {
-    "title": "進階設定",
-    "description": "Leo 可以使用的功能。關閉的項目既不會提供，也不會使用。",
     "webSearch": "網頁搜尋",
     "webSearchHint": "讓 Leo 自動在網路上搜尋答案。",
     "voiceMode": "語音模式",

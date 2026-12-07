@@ -15,8 +15,6 @@
     }
   },
   "advanced": {
-    "title": "Geavanceerde instellingen",
-    "description": "Wat Leo mag gebruiken. Wat uitstaat, wordt niet aangeboden en niet gebruikt.",
     "webSearch": "Zoeken op het web",
     "webSearchHint": "Laat Leo automatisch op internet naar antwoorden zoeken.",
     "voiceMode": "Spraakmodus",

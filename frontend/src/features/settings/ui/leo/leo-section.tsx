@@ -43,11 +43,7 @@ export function LeoSection({ settings }: { settings: LeoSettings }) {
       <section className="border-t pt-6">
         <MemorySection />
       </section>
-      <section aria-labelledby="leo-advanced" className="flex flex-col">
-        <h3 id="leo-advanced" className="font-medium">
-          {t("advanced.title")}
-        </h3>
-        <p className="text-muted-foreground text-sm">{t("advanced.description")}</p>
+      <section className="border-t pt-6">
         <div className="divide-y">
           <SettingSwitch
             id="setting-web_search"

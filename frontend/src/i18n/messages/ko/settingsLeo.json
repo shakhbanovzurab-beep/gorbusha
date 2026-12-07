@@ -15,8 +15,6 @@
     }
   },
   "advanced": {
-    "title": "고급 설정",
-    "description": "Leo가 사용할 수 있는 기능이에요. 꺼 둔 기능은 제안하지도, 사용하지도 않아요.",
     "webSearch": "웹 검색",
     "webSearchHint": "Leo가 인터넷에서 자동으로 답을 찾아요.",
     "voiceMode": "음성 모드",

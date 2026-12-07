@@ -15,8 +15,6 @@
     }
   },
   "advanced": {
-    "title": "Erweiterte Einstellungen",
-    "description": "Was Leo verwenden darf. Alles, was ausgeschaltet ist, wird weder angeboten noch verwendet.",
     "webSearch": "Websuche",
     "webSearchHint": "Leo darf für Antworten automatisch im Internet suchen.",
     "voiceMode": "Sprachmodus",

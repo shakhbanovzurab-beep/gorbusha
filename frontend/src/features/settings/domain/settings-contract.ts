@@ -36,33 +36,3 @@ export const AVATAR_SIZE = 256;
 /** Largest upload the server accepts, after the browser has scaled it. */
 export const AVATAR_MAX_BYTES = 1024 * 1024;
 export const AVATAR_TYPES = ["image/webp", "image/jpeg", "image/png"] as const;
-
-export const NAME_MAX = 80;
-
-/** "What best describes your work?" — codes in the order the menu shows them, "other" last; the UI words them. */
-export const WORK_ROLES = [
-  "product_management",
-  "engineering",
-  "human_resources",
-  "finance",
-  "marketing",
-  "sales",
-  "operations",
-  "data_science",
-  "design",
-  "legal",
-  "scientist",
-  "student",
-  "founder",
-  "healthcare",
-  "writer",
-  "educator",
-  "consultant",
-  "researcher",
-  "software_engineer",
-  "other",
-] as const;
-
-export type WorkRole = (typeof WORK_ROLES)[number];
-
-export const isWorkRole = (value: string): value is WorkRole => (WORK_ROLES as readonly string[]).includes(value);

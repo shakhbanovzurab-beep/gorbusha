@@ -15,8 +15,6 @@
     }
   },
   "advanced": {
-    "title": "Cài đặt nâng cao",
-    "description": "Những gì Leo được phép dùng. Mục nào đã tắt sẽ không được đề xuất cũng như sử dụng.",
     "webSearch": "Tìm kiếm trên web",
     "webSearchHint": "Cho phép Leo tự động tìm câu trả lời trên internet.",
     "voiceMode": "Chế độ giọng nói",

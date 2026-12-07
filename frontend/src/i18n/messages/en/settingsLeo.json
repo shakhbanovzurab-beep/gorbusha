@@ -15,8 +15,6 @@
     }
   },
   "advanced": {
-    "title": "Advanced settings",
-    "description": "What Leo may use. Anything switched off is neither offered nor used.",
     "webSearch": "Web search",
     "webSearchHint": "Let Leo automatically search the internet for answers.",
     "voiceMode": "Voice mode",
