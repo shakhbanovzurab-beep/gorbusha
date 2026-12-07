@@ -27,7 +27,7 @@ export function AvatarEditor({ me, role }: { me: Me; role: "supplier" | "store" 
   const actions = useAccountAvatarActions(role);
   const busy = pending || actions.upload.isPending || actions.remove.isPending;
   const avatarUrl = role === null ? me.avatar_url : (account.data?.avatar_url ?? null);
-  const name = role === null ? me.full_name : (account.data?.name ?? "");
+  const name = role === null ? me.full_name : (account.data?.name ?? me.full_name);
 
   const upload = (file: File | undefined) => {
     if (!file) return;
