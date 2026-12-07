@@ -50,6 +50,7 @@ from gorbusha.features.catalog.infrastructure.analytics_reader import (
 from gorbusha.features.catalog.infrastructure.records import CATALOG_MODELS
 from gorbusha.features.catalog.infrastructure.snapshot_metrics import SnapshotMetrics
 from gorbusha.features.files.contracts import UPLOADS
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_OWNERS
 
 
 @asynccontextmanager
@@ -131,5 +132,5 @@ CATALOG: Final = FeatureModule(
     events=CATALOG_EVENTS,
     account_data=(CATALOG_ACCOUNT_DATA,),
     agent_tools=CATALOG_TOOLS,
-    requires=(UPLOADS,),
+    requires=(UPLOADS, ACCOUNT_OWNERS),
 )

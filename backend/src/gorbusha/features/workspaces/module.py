@@ -48,6 +48,7 @@ from gorbusha.features.workspaces.contracts import (
     STORE_DIRECTORY_READER,
     WORKSPACE_READER,
 )
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_OWNERS, PUBLIC_ACCOUNTS
 from gorbusha.features.workspaces.contracts.events import (
     AccessChanged,
     KnowledgeItemAdded,
@@ -145,8 +146,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ACCESS_POLICY.bind(policy),
             ACCOUNT_ACCESS.bind(policy),
             ACCOUNT_READER.bind(AccountDirectory()),
+            ACCOUNT_OWNERS.bind(AccountDirectory()),
             ACCOUNT_MODERATION.bind(admin_accounts),
             PUBLIC_ACCOUNT_READER.bind(AccountDirectory()),
+            PUBLIC_ACCOUNTS.bind(AccountDirectory()),
             STORE_DIRECTORY_READER.bind(AccountDirectory()),
             MEMBERSHIP_READER.bind(MembershipDirectory()),
             WORKSPACE_READER.bind(WorkspaceDirectory()),

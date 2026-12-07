@@ -38,6 +38,7 @@ from gorbusha.features.messaging.channels.ws_session import (
 )
 from gorbusha.features.messaging.contracts.events import MESSAGING_EVENTS
 from gorbusha.features.messaging.infrastructure.records import MESSAGING_MODELS
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_OWNERS, PUBLIC_ACCOUNTS
 
 
 @asynccontextmanager
@@ -97,4 +98,5 @@ MESSAGING: Final = FeatureModule(
     events=MESSAGING_EVENTS,
     account_data=(MESSAGING_ACCOUNT_DATA,),
     agent_tools=MESSAGING_TOOLS,
+    requires=(PUBLIC_ACCOUNTS, ACCOUNT_OWNERS),
 )
