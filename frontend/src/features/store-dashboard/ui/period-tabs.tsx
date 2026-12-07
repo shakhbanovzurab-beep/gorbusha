@@ -12,7 +12,7 @@ const PERIODS: { key: StorePeriod; label: string }[] = [
 /** The shop's purchasing window. */
 export function StorePeriodTabs({ value, onChange }: { value: StorePeriod; onChange: (value: StorePeriod) => void }) {
   return (
-    <div className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5 dark:border-input">
+    <div className="flex h-8 max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/50 p-0.5 dark:border-input">
       {PERIODS.map((period) => (
         <button
           key={period.key}
@@ -20,8 +20,8 @@ export function StorePeriodTabs({ value, onChange }: { value: StorePeriod; onCha
           onClick={() => onChange(period.key)}
           className={
             value === period.key
-              ? "h-full rounded-md bg-background px-3 font-medium text-sm shadow-xs"
-              : "h-full rounded-md px-3 text-muted-foreground text-sm hover:text-foreground"
+              ? "h-full shrink-0 rounded-md bg-background px-3 font-medium text-sm shadow-xs"
+              : "h-full shrink-0 rounded-md px-3 text-muted-foreground text-sm hover:text-foreground"
           }
         >
           {period.label}
