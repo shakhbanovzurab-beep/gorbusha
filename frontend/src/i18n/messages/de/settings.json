@@ -23,9 +23,7 @@
   "saving": "Wird gespeichert…",
   "saveFailed": "Änderungen konnten nicht gespeichert werden",
   "profile": {
-    "fullName": "Vollständiger Name",
-    "displayName": "Wie soll Leo dich nennen?",
-    "displayNameHint": "Leo nutzt den Namen zur Begrüßung und in Antworten.",
+    "accountName": "Kontoname",
     "timeZone": "Zeitzone",
     "timeZoneHint": "Uhrzeiten von Meetings und Datumsangaben erscheinen in dieser Zone, und Leo berechnet Fristen danach. „Automatisch“ folgt diesem Browser.",
     "timeZoneAutomatic": "Automatisch",

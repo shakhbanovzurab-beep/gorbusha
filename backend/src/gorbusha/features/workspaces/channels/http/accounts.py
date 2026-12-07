@@ -19,9 +19,7 @@ from gorbusha.features.workspaces.application.store_directory import StoreDirect
 from gorbusha.features.workspaces.application.team import Team
 from gorbusha.features.workspaces.channels.http.account_views import (
     AccountView,
-    TeamView,
     account_view,
-    team_view,
 )
 from gorbusha.features.workspaces.channels.http.store_directory_routes import (
     store_directory_routes,
@@ -61,6 +59,12 @@ class JobTitlePatch(BaseModel):
 
     job_title: JobTitle
     permissions: list[Permission] | None = None
+
+
+class AccountNamePatch(BaseModel):
+    """The account's visible name, shared by every screen and device."""
+
+    name: str = Field(min_length=1, max_length=60)
 
 
 class SupplierMinOrderPatch(BaseModel):
@@ -137,16 +141,6 @@ def _account_read_routes(
         avatars = ports.get(ACCOUNT_AVATARS)
         return account_view(facts.account, await avatars.url(person.home, facts.account.avatar_key))
 
-    @router.get("/account/team")
-    async def account_team(
-        person: Annotated[Principal, Depends(person_dependency)],
-        portal_role: PortalRoleHeader = None,
-    ) -> TeamView:
-        """The active members of the current account and the position matrix."""
-        facts = await team.read(person, portal_role)
-        avatars = ports.get(ACCOUNT_AVATARS)
-        return team_view(facts, await avatars.url(person.home, facts.account.avatar_key))
-
     @router.get("/account/tools")
     async def read_tool_modules(
         person: Annotated[Principal, Depends(person_dependency)],
@@ -187,6 +181,17 @@ def _account_write_routes(
             modules=await team.set_tool_modules(person, portal_role, body.modules)
         )
 
+    @router.patch("/account")
+    async def change_account_name(
+        body: AccountNamePatch,
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: PortalRoleHeader = None,
+    ) -> AccountView:
+        """Rename the account; every list reads the same live name."""
+        account = await team.change_name(person, portal_role, body.name)
+        avatars = ports.get(ACCOUNT_AVATARS)
+        return account_view(account, await avatars.url(person.home, account.avatar_key))
+
     @router.patch("/account/min-order")
     async def change_min_order(
         body: SupplierMinOrderPatch,
@@ -222,36 +227,6 @@ def _account_write_routes(
         avatars = ports.get(ACCOUNT_AVATARS)
         await avatars.clear(person.home, facts.account.org_id, person.user_id)
         return account_view(facts.account)
-
-    @router.patch("/account/team/{membership_id}", status_code=204)
-    async def change_job_title(
-        membership_id: UUID,
-        body: JobTitlePatch,
-        person: Annotated[Principal, Depends(person_dependency)],
-        portal_role: PortalRoleHeader = None,
-    ) -> None:
-        """The head gives a member a new job title."""
-        await team.change_title(
-            person, portal_role, membership_id, body.job_title, body.permissions
-        )
-
-    @router.delete("/account/team/{membership_id}", status_code=204)
-    async def remove_member(
-        membership_id: UUID,
-        person: Annotated[Principal, Depends(person_dependency)],
-        portal_role: PortalRoleHeader = None,
-    ) -> None:
-        """The head removes a member; the owner and themselves stay."""
-        await team.remove(person, portal_role, membership_id)
-
-    @router.post("/account/ownership/transfer", status_code=204)
-    async def transfer_ownership(
-        body: OwnershipTransfer,
-        person: Annotated[Principal, Depends(person_dependency)],
-        portal_role: PortalRoleHeader = None,
-    ) -> None:
-        """The owner hands the account to an active member."""
-        await team.transfer_ownership(person, portal_role, body.membership_id)
 
 
 async def _body(request: Request) -> bytes:

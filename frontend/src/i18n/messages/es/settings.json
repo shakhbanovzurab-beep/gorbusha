@@ -23,9 +23,7 @@
   "saving": "Guardando…",
   "saveFailed": "No se pudo guardar",
   "profile": {
-    "fullName": "Nombre completo",
-    "displayName": "¿Cómo quieres que te llame Leo?",
-    "displayNameHint": "Leo lo usa al saludarte y en sus respuestas.",
+    "accountName": "Nombre de la cuenta",
     "timeZone": "Zona horaria",
     "timeZoneHint": "Las horas de las reuniones y las fechas se muestran en esta zona, y Leo calcula los plazos con ella. «Automática» sigue a este navegador.",
     "timeZoneAutomatic": "Automática",

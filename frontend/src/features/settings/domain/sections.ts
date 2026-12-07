@@ -1,7 +1,6 @@
 /** The settings dialog's sections, in the order its navigation lists them. */
 const SETTINGS_SECTIONS = [
   "account",
-  "team",
   "privacy",
   "billing",
   "usage",

@@ -23,9 +23,7 @@
   "saving": "Đang lưu…",
   "saveFailed": "Không thể lưu",
   "profile": {
-    "fullName": "Họ và tên",
-    "displayName": "Leo nên gọi bạn là gì?",
-    "displayNameHint": "Dùng khi Leo chào bạn và trong các câu trả lời.",
+    "accountName": "Tên tài khoản",
     "timeZone": "Múi giờ",
     "timeZoneHint": "Giờ họp và ngày tháng hiển thị theo múi giờ này, và Leo tính hạn chót theo nó. “Tự động” theo trình duyệt này.",
     "timeZoneAutomatic": "Tự động",

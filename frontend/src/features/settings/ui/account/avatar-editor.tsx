@@ -12,8 +12,8 @@ import { Spinner } from "@/components/ui/spinner";
 import type { Me } from "@/features/identity/domain/session";
 import { getInitials } from "@/lib/utils";
 
+import { useAccount, useAccountAvatarActions } from "../../model/account";
 import { removeAvatar, uploadAvatar } from "../../model/account-actions";
-import { useAccount, useAccountAvatarActions } from "../../model/team";
 
 /** The account's avatar: pick or drop any image; it's cropped and scaled before upload. */
 export function AvatarEditor({ me, role }: { me: Me; role: "supplier" | "store" | null }) {

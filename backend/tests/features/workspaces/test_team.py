@@ -273,3 +273,18 @@ async def test_tool_modules_are_shared_by_the_account(
     assert saved["mail"] is False
     assert saved["calendar"] is True
     assert read["mail"] is False
+
+
+async def test_a_member_renames_the_account_for_every_screen(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    owner, buyer = uuid.uuid4(), uuid.uuid4()
+    await seed(homes, owner, buyer)
+    team = services(homes)
+
+    changed = await team.change_name(principal(buyer), "supplier", "Новое имя")
+    facts = await team.read(principal(owner), "supplier")
+
+    assert changed.name == "Новое имя"
+    assert facts.account.name == "Новое имя"

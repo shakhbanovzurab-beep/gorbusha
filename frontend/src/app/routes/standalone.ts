@@ -34,11 +34,6 @@ export const standaloneRoutes: RouteObject[] = [
         loader: signedInGuard,
         ...page(() => import("../pages/standalone/connect")),
       },
-      {
-        path: "/app/invitations/:token",
-        loader: signedInGuard,
-        ...page(() => import("../pages/standalone/invitation")),
-      },
     ],
   },
   { path: "/oauth/callback", ...page(() => import("../pages/standalone/oauth-callback")) },

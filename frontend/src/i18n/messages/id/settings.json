@@ -23,9 +23,7 @@
   "saving": "Menyimpan…",
   "saveFailed": "Tidak dapat menyimpan",
   "profile": {
-    "fullName": "Nama lengkap",
-    "displayName": "Leo sebaiknya memanggil Anda apa?",
-    "displayNameHint": "Dipakai saat Leo menyapa Anda dan dalam jawabannya.",
+    "accountName": "Nama akun",
     "timeZone": "Zona waktu",
     "timeZoneHint": "Waktu rapat dan tanggal ditampilkan dalam zona ini, dan Leo menghitung tenggat berdasarkannya. “Otomatis” mengikuti browser ini.",
     "timeZoneAutomatic": "Otomatis",

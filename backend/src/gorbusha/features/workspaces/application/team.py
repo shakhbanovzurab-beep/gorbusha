@@ -180,6 +180,26 @@ class Team:
             positions=tuple((title, POSITION_ACCESS[title]) for title in JobTitle),
         )
 
+    async def change_name(
+        self, principal: Principal, role_hint: str | None, name: str
+    ) -> AccountFacts:
+        """The account's visible name; every member with the cabinet right may change it."""
+        membership = await self.require(principal, role_hint, Permission.CABINET)
+        clean = name.strip()
+        if not clean:
+            raise AppError("account_name_blank", HTTPStatus.UNPROCESSABLE_ENTITY)
+        scope = TenancyScope(principal.home, principal.user_id, membership.org_id)
+        async with self._transactions.begin(scope) as session:
+            organization = await session.get(Organization, membership.org_id, with_for_update=True)
+            if organization is None:
+                raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
+            organization.name = clean
+            await session.flush()
+            account = await self._ports.get(ACCOUNT_READER).account(session, membership.org_id)
+        if account is None:
+            raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
+        return account
+
     async def change_min_order(
         self, principal: Principal, role_hint: str | None, min_order: int
     ) -> AccountFacts:

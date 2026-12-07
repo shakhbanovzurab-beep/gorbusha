@@ -11,13 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.files.contracts.held_objects import ObjectLink
-from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from gorbusha.features.messaging.infrastructure.records import (
     ConversationRead,
     Message,
     MessageAttachment,
     MessageReaction,
 )
+from gorbusha.features.workspaces.contracts.batches import PUBLIC_ACCOUNTS
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,8 +91,8 @@ async def message_facts(
     if not rows:
         return ()
     ids = [row.id for row in rows]
-    names = await ports.get(ACCOUNT_PROFILE_READER).names(
-        session, {row.sender_user_id for row in rows}
+    accounts = await ports.get(PUBLIC_ACCOUNTS).public_accounts(
+        session, {row.sender_org_id for row in rows}
     )
     reactions, mine = await _reactions(session, ids, scope.user_id)
     attachments = await _attachments(session, ids)
@@ -111,7 +111,7 @@ async def message_facts(
             from_me=row.sender_org_id == scope.org_id,
             sender_org_id=row.sender_org_id,
             sender_user_id=row.sender_user_id,
-            sender_name=names.get(row.sender_user_id, ""),
+            sender_name=(accounts[row.sender_org_id].name if row.sender_org_id in accounts else ""),
             at=row.created_at,
             kind=row.kind,
             body=dict(row.body),

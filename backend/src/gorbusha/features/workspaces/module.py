@@ -16,10 +16,6 @@ from gorbusha.features.workspaces.application.account_data import OWNER, Workspa
 from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.application.admin_accounts import AdminAccounts
 from gorbusha.features.workspaces.application.invariant_checks import PolicySelfTest, SeatCheck
-from gorbusha.features.workspaces.application.invitations import (
-    Invitations,
-    InvitationWiring,
-)
 from gorbusha.features.workspaces.application.knowledge_transfer import WorkspaceKnowledgeTransfer
 from gorbusha.features.workspaces.application.lifecycle import Lifecycle
 from gorbusha.features.workspaces.application.members import Members
@@ -34,7 +30,6 @@ from gorbusha.features.workspaces.channels.consumers import AccountWindow
 from gorbusha.features.workspaces.channels.file_consumers import DeletedFiles
 from gorbusha.features.workspaces.channels.http.accounts import build_accounts_router
 from gorbusha.features.workspaces.channels.http.admin_accounts import build_admin_accounts_router
-from gorbusha.features.workspaces.channels.http.invitations import build_invitations_router
 from gorbusha.features.workspaces.channels.tasks import PERIODIC_JOBS, task_handlers
 from gorbusha.features.workspaces.contracts import (
     ACCESS_POLICY,
@@ -72,7 +67,6 @@ from gorbusha.features.workspaces.contracts.events import (
     WorkspaceResumed,
     WorkspaceSuspended,
 )
-from gorbusha.features.workspaces.emails.invitation import INVITATION_MAIL
 from gorbusha.features.workspaces.infrastructure.access_records import (
     Invitation,
     ResourceGrant,
@@ -109,17 +103,6 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     policy = AccountAccessPolicy()
     members = Members(services.transactions, services.outbox, audit)
     team = TeamService(services.transactions, services.ports, members)
-    invitations = Invitations(
-        InvitationWiring(
-            transactions=services.transactions,
-            team=team,
-            ports=services.ports,
-            outbox=services.outbox,
-            audit=audit,
-            email=services.email,
-            base_url=str(services.settings.email.public_base_url),
-        )
-    )
     admin_accounts = AdminAccounts(services.transactions, audit)
     avatars = AccountAvatars(services.transactions, services.objects)
     directories = StoreDirectory(services.transactions, services.ports)
@@ -137,10 +120,8 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 directories,
                 services.ports,
             ),
-            build_invitations_router(invitations, services.ports),
             build_admin_accounts_router(admin_accounts, services.ports),
         ),
-        email_templates=(INVITATION_MAIL,),
         agent_tools=stores_tools(services.transactions, services.ports),
         task_handlers=task_handlers(services.transactions, checks),
         periodic_jobs=PERIODIC_JOBS,

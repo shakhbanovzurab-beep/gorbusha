@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { useAccount, useTeamActions } from "../../model/team";
+import { useAccount, useAccountActions } from "../../model/account";
 import { SettingsRow } from "../settings-row";
 
 /** Settings › Account › the least order the supplier accepts; the store reads it in the partner card. */
@@ -31,7 +31,7 @@ export function SupplierMinOrder({ role }: { role: "supplier" | "store" }) {
 
 function MinOrderForm({ role, value }: { role: "supplier" | "store"; value: number }) {
   const t = useTranslations("settingsTeam");
-  const save = useTeamActions(role).minOrder;
+  const save = useAccountActions(role).minOrder;
   const [amount, setAmount] = useState(String(value));
 
   return (

@@ -12,8 +12,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu-items";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar-menu";
+import { portalRoleOfPanel } from "@/features/identity/domain/portal-role";
 import { useMe } from "@/features/identity/model/session-store";
 import { useSignOut } from "@/features/identity/model/use-sign-out";
+import { useAccount } from "@/features/settings/model/account";
 import { useOpenSettings } from "@/features/settings/model/dialog-store";
 import { Link } from "@/lib/navigation";
 import type { Panel } from "@/lib/panel";
@@ -25,9 +27,12 @@ export function NavUser({ panel = "dashboard" }: { panel?: Panel }) {
   const signOut = useSignOut();
   // The signed-in person; the panel's guard has loaded them before the shell renders.
   const me = useMe();
-  const name = me?.display_name || me?.full_name || "";
+  const role = portalRoleOfPanel(panel);
+  const account = useAccount(role);
+  const personal = me?.display_name || me?.full_name || "";
+  const name = role === null ? personal : (account.data?.name ?? personal);
   const email = me?.email ?? "";
-  const avatar = me?.avatar_url ?? "";
+  const avatar = role === null ? (me?.avatar_url ?? "") : (account.data?.avatar_url ?? "");
 
   return (
     <SidebarMenu>

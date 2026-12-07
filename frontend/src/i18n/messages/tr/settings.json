@@ -23,9 +23,7 @@
   "saving": "Kaydediliyor…",
   "saveFailed": "Kaydedilemedi",
   "profile": {
-    "fullName": "Ad soyad",
-    "displayName": "Leo size nasıl hitap etsin?",
-    "displayNameHint": "Leo sizi selamlarken ve yanıtlarında bu adı kullanır.",
+    "accountName": "Hesap adı",
     "timeZone": "Saat dilimi",
     "timeZoneHint": "Toplantı saatleri ve tarihler bu dilimde gösterilir, Leo da süreleri buna göre hesaplar. “Otomatik” bu tarayıcıyı izler.",
     "timeZoneAutomatic": "Otomatik",

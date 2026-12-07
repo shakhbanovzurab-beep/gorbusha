@@ -23,9 +23,7 @@
   "saving": "Saving…",
   "saveFailed": "Couldn’t save",
   "profile": {
-    "fullName": "Full name",
-    "displayName": "What should Leo call you?",
-    "displayNameHint": "Used when Leo greets you and in answers.",
+    "accountName": "Account name",
     "timeZone": "Time zone",
     "timeZoneHint": "Meeting times and dates show in this zone, and Leo counts deadlines by it. Automatic follows this browser.",
     "timeZoneAutomatic": "Automatic",

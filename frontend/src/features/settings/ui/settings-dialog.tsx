@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { Blocks, CircleUser, CreditCard, KeyRound, type LucideIcon, Shield, Users, Wrench } from "lucide-react";
+import { Blocks, CircleUser, CreditCard, KeyRound, type LucideIcon, Shield, Wrench } from "lucide-react";
 import { ThinkingOrb } from "thinking-orbs";
 import { useTranslations } from "use-intl";
 
@@ -22,7 +22,6 @@ import { ConnectorsSection } from "./connectors/connectors-section";
 import { LeoSection } from "./leo/leo-section";
 import { PrivacySection } from "./privacy/privacy-section";
 import { SectionState } from "./section-state";
-import { TeamSection } from "./team/team-section";
 import { ToolsSection } from "./tools-section";
 
 /** Leo is shown as its orb, like everywhere else in the app; the rest use plain icons. */
@@ -35,7 +34,6 @@ const LeoOrb = () => (
 /** The sections in the order the navigation lists them; their names come from the catalog. */
 const SECTIONS: { id: SettingsSection; icon: LucideIcon | null }[] = [
   { id: "account", icon: CircleUser },
-  { id: "team", icon: Users },
   { id: "privacy", icon: Shield },
   { id: "billing", icon: CreditCard },
   { id: "connectors", icon: Blocks },
@@ -46,23 +44,22 @@ const SECTIONS: { id: SettingsSection; icon: LucideIcon | null }[] = [
 
 /** Sections a panel does not sell or does not run: the cabinet's tools stay, the rest goes. */
 const HIDDEN_SECTIONS: Record<Panel, SettingsSection[]> = {
-  dashboard: ["team", "connectors", "billing"],
-  store: ["team", "connectors"],
+  dashboard: ["connectors", "billing"],
+  store: ["connectors"],
   admin: ["billing", "tools", "api"],
 };
 
 /**
- * Account, Team и Privacy — данные identity, уже загруженные с сессией; разделы на предпочтениях ждут их,
+ * Account и Privacy — данные identity, уже загруженные с сессией; разделы на предпочтениях ждут их,
  * остальные загружают своё сами.
  */
 function SectionBody({ section }: { section: SettingsSection }) {
   const me = useMe();
   const panel = usePanel();
-  if (section === "account" || section === "team" || section === "privacy") {
+  if (section === "account" || section === "privacy") {
     if (me === null) return <Spinner className="mx-auto my-10" />;
     if (section === "account") return <AccountSection me={me} />;
-    if (section === "privacy") return <PrivacySection me={me} />;
-    return <TeamSection />;
+    return <PrivacySection me={me} />;
   }
   if (section === "billing") return <BillingSection />;
   if (section === "connectors") return <ConnectorsSection />;

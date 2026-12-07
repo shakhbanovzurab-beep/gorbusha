@@ -23,9 +23,7 @@
   "saving": "جارٍ الحفظ…",
   "saveFailed": "تعذر الحفظ",
   "profile": {
-    "fullName": "الاسم الكامل",
-    "displayName": "بأي اسم يخاطبك Leo؟",
-    "displayNameHint": "يُستخدم في تحية Leo وفي إجاباته.",
+    "accountName": "اسم الحساب",
     "timeZone": "المنطقة الزمنية",
     "timeZoneHint": "تظهر أوقات الاجتماعات والتواريخ بهذه المنطقة، ويحسب Leo المواعيد النهائية وفقها. «تلقائي» يتبع هذا المتصفح.",
     "timeZoneAutomatic": "تلقائي",

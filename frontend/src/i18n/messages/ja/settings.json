@@ -23,9 +23,7 @@
   "saving": "保存中…",
   "saveFailed": "保存できませんでした",
   "profile": {
-    "fullName": "氏名",
-    "displayName": "Leo からの呼び名",
-    "displayNameHint": "Leo のあいさつや回答で使われます。",
+    "accountName": "アカウント名",
     "timeZone": "タイムゾーン",
     "timeZoneHint": "会議の時刻や日付はこのタイムゾーンで表示され、Leo は期限をこれに基づいて計算します。「自動」はこのブラウザに合わせます。",
     "timeZoneAutomatic": "自動",

@@ -38,9 +38,7 @@ async def seeded(
 ) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID]:
     store_org = messaging.accounts.add("Техномир", AccountKind.STORE, "+7 495 1")
     supplier_org = messaging.accounts.add("Поставщик", AccountKind.SUPPLIER, "+7 812 2")
-    store_user, supplier_user = uuid.uuid4(), uuid.uuid4()
-    messaging.profiles.names_by_id[store_user] = "Анна"
-    messaging.profiles.names_by_id[supplier_user] = "Ирина"
+    store_user = uuid.uuid4()
     conversation = await messaging.conversation(store_org, supplier_org, store_user)
     return store_org, supplier_org, store_user, conversation
 
@@ -88,7 +86,6 @@ async def test_both_sides_read_and_a_foreign_conversation_is_404(
     del run_slot
     store_org, supplier_org, store_user, conversation = await seeded(messaging)
     supplier_user = uuid.uuid4()
-    messaging.profiles.names_by_id[supplier_user] = "Ирина"
 
     await messaging.messages.send(supplier(supplier_org, supplier_user), conversation, text("s-1"))
     store_page = await messaging.messages.history(
@@ -104,7 +101,7 @@ async def test_both_sides_read_and_a_foreign_conversation_is_404(
         )
 
     assert [message.body for message in store_page.items] == [{"text": "Здравствуйте"}]
-    assert store_page.items[0].sender_name == "Ирина"
+    assert store_page.items[0].sender_name == "Поставщик"
     assert store_page.items[0].from_me is False
     assert supplier_page.items[0].from_me is True
     assert raised.value.code == "conversation_not_found"

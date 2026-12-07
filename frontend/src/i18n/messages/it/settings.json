@@ -23,9 +23,7 @@
   "saving": "Salvataggio…",
   "saveFailed": "Impossibile salvare",
   "profile": {
-    "fullName": "Nome completo",
-    "displayName": "Come deve chiamarti Leo?",
-    "displayNameHint": "Leo lo usa per salutarti e nelle risposte.",
+    "accountName": "Nome dell’account",
     "timeZone": "Fuso orario",
     "timeZoneHint": "Gli orari delle riunioni e le date sono mostrati in questo fuso, e Leo calcola le scadenze su di esso. «Automatico» segue questo browser.",
     "timeZoneAutomatic": "Automatico",

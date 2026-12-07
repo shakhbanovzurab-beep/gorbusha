@@ -23,9 +23,7 @@
   "saving": "Opslaan…",
   "saveFailed": "Kan niet opslaan",
   "profile": {
-    "fullName": "Volledige naam",
-    "displayName": "Hoe moet Leo je noemen?",
-    "displayNameHint": "Leo gebruikt dit om je te begroeten en in antwoorden.",
+    "accountName": "Accountnaam",
     "timeZone": "Tijdzone",
     "timeZoneHint": "Vergadertijden en datums worden in deze zone getoond en Leo rekent deadlines ermee uit. ‘Automatisch’ volgt deze browser.",
     "timeZoneAutomatic": "Automatisch",

@@ -5,7 +5,6 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from gorbusha.features.workspaces.application.team import TeamFacts
 from gorbusha.features.workspaces.contracts import AccountFacts
 
 
@@ -41,28 +40,6 @@ class AccountView(BaseModel):
     avatar_url: str | None = None
 
 
-class MemberView(BaseModel):
-    membership_id: UUID
-    user_id: UUID
-    full_name: str
-    email: str | None
-    job_title: str
-    permissions: list[str]
-    is_owner: bool
-    is_you: bool
-
-
-class PositionView(BaseModel):
-    job_title: str
-    permissions: list[str]
-
-
-class TeamView(BaseModel):
-    account: AccountView
-    items: list[MemberView]
-    positions: list[PositionView]
-
-
 def account_view(account: AccountFacts, avatar_url: str | None = None) -> AccountView:
     return AccountView(
         account_id=account.org_id,
@@ -92,30 +69,4 @@ def account_view(account: AccountFacts, avatar_url: str | None = None) -> Accoun
         ),
         store=StoreView(profile=account.store.profile) if account.store is not None else None,
         avatar_url=avatar_url,
-    )
-
-
-def team_view(facts: TeamFacts, avatar_url: str | None = None) -> TeamView:
-    return TeamView(
-        account=account_view(facts.account, avatar_url),
-        items=[
-            MemberView(
-                membership_id=item.membership_id,
-                user_id=item.user_id,
-                full_name=item.full_name,
-                email=item.email,
-                job_title=item.job_title.value,
-                permissions=sorted(permission.value for permission in item.permissions),
-                is_owner=item.is_owner,
-                is_you=item.is_you,
-            )
-            for item in facts.members
-        ],
-        positions=[
-            PositionView(
-                job_title=title.value,
-                permissions=sorted(permission.value for permission in permissions),
-            )
-            for title, permissions in facts.positions
-        ],
     )
