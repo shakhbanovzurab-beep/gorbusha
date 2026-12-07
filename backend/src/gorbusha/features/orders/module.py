@@ -34,6 +34,10 @@ from gorbusha.features.orders.infrastructure.inventory_reader import (
     STORE_PURCHASES_READER,
 )
 from gorbusha.features.orders.infrastructure.records import ORDERS_MODELS
+from gorbusha.features.workspaces.contracts.batches import (
+    ACCOUNT_AVATAR_URLS,
+    PUBLIC_ACCOUNTS,
+)
 
 
 @asynccontextmanager
@@ -82,5 +86,5 @@ ORDERS: Final = FeatureModule(
     events=ORDERS_EVENTS,
     account_data=(ORDERS_ACCOUNT_DATA,),
     agent_tools=ORDERS_TOOLS,
-    requires=(MARKET_STOCK,),
+    requires=(MARKET_STOCK, PUBLIC_ACCOUNTS, ACCOUNT_AVATAR_URLS),
 )

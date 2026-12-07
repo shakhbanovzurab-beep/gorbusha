@@ -16,6 +16,7 @@ export interface Order {
   id: string;
   number: string;
   storeName: string;
+  storeAvatarUrl?: string | null;
   city: string;
   contact: string;
   phone: string;

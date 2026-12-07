@@ -20,6 +20,7 @@ export interface StoreOrder {
   number: string;
   supplierId: string;
   supplierName: string;
+  supplierAvatarUrl?: string | null;
   createdAt: number;
   expectedAt: number | null;
   status: StoreOrderStatus;

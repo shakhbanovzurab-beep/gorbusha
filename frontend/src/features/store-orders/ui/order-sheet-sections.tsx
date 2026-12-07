@@ -1,5 +1,6 @@
 import { Boxes, CalendarClock, MessageSquare } from "lucide-react";
 
+import { AccountAvatar } from "@/components/account-avatar";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { integer, itemsLabel, moment, money, shortDate } from "@/features/store-portal/domain/format";
@@ -24,7 +25,10 @@ export function OrderHeader({ order }: { order: StoreOrder }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <SheetTitle>Заказ {order.number}</SheetTitle>
-          <SheetDescription>{order.supplierName}</SheetDescription>
+          <SheetDescription className="flex items-center gap-2">
+            <AccountAvatar name={order.supplierName} src={order.supplierAvatarUrl} className="size-6" />
+            {order.supplierName}
+          </SheetDescription>
         </div>
         <StoreOrderStatusBadge status={order.status} />
       </div>
@@ -107,7 +111,10 @@ export function OrderSupplier({ order, onMessage }: { order: StoreOrder; onMessa
   return (
     <section className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4">
       <h3 className="font-medium text-sm">Поставщик</h3>
-      <p className="text-sm">{order.supplierName}</p>
+      <div className="flex items-center gap-2">
+        <AccountAvatar name={order.supplierName} src={order.supplierAvatarUrl} />
+        <p className="text-sm">{order.supplierName}</p>
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onMessage}>
           <MessageSquare />

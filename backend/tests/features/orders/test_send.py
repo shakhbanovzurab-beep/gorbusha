@@ -26,11 +26,13 @@ from gorbusha.features.orders.infrastructure.records import (
     OrderReservation,
 )
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS, PUBLIC_ACCOUNTS
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
 )
+from tests.features.orders.fakes import NoAvatars
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -125,6 +127,8 @@ def services(homes: DatabaseAccess) -> tuple[Drafts, DraftSender, OrdersView]:
     directory.install(
         [
             ACCOUNT_READER.bind(AccountDirectory()),
+            PUBLIC_ACCOUNTS.bind(AccountDirectory()),
+            ACCOUNT_AVATAR_URLS.bind(NoAvatars()),
             MARKET_STOCK.bind(MarketStockService(homes.transactions, directory)),
         ]
     )

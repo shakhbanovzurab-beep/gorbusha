@@ -48,6 +48,7 @@ export function orderOf(order: OrderOut): StoreOrder {
     number: order.number,
     supplierId: order.supplier_id,
     supplierName: order.supplier_name,
+    supplierAvatarUrl: order.supplier_avatar_url ?? null,
     createdAt: Date.parse(order.created_at),
     expectedAt: order.expected_at === null ? null : Date.parse(order.expected_at),
     status: order.status as StoreOrderStatus,

@@ -1,5 +1,6 @@
 import { MapPin, Phone } from "lucide-react";
 
+import { AccountAvatar } from "@/components/account-avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
@@ -33,7 +34,8 @@ export function OrderSheet({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <SheetTitle>Заказ {order.number}</SheetTitle>
-                  <SheetDescription>
+                  <SheetDescription className="flex items-center gap-2">
+                    <AccountAvatar name={order.storeName} src={order.storeAvatarUrl} className="size-6" />
                     {order.storeName} · {order.city}
                   </SheetDescription>
                 </div>

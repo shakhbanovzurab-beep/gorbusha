@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
@@ -18,7 +18,8 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK, MarketQuote, MarketStock
-from gorbusha.features.orders.application.facts import OrderFacts, order_facts
+from gorbusha.features.orders.application.facts import OrderFacts, live_orders, order_facts
+from gorbusha.features.orders.application.numbers import next_order_number
 from gorbusha.features.orders.contracts.events import OrderCreated
 from gorbusha.features.orders.domain.orders import (
     ActorSide,
@@ -200,7 +201,7 @@ class DraftSender:
                 facts.append(await order_facts(session, order))
             draft.status = DraftStatus.SPLIT
             draft.updated_at = now
-        return tuple(facts)
+            return await live_orders(session, facts, home, self._ports)
 
     @staticmethod
     async def _by_supplier(
@@ -225,7 +226,7 @@ class DraftSender:
         quote = plan.quotes[(supplier_id, items[0].product_id)]
         order = Order(
             id=new_id(),
-            number=await _number(session),
+            number=await next_order_number(session),
             draft_id=plan.draft_id,
             org_id=context.org_id,
             supplier_org_id=supplier_id,
@@ -327,7 +328,8 @@ class DraftSender:
                     .order_by(Order.created_at, Order.id)
                 )
             )
-            return tuple([await order_facts(session, order) for order in orders])
+            found = [await order_facts(session, order) for order in orders]
+            return await live_orders(session, found, home, self._ports)
 
     async def _reopen(self, home: Home, org_id: UUID, draft_id: UUID) -> None:
         async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
@@ -342,8 +344,3 @@ def _groups(items: tuple[OrderDraftItem, ...]) -> dict[UUID, dict[UUID, int]]:
     for item in items:
         groups.setdefault(item.supplier_org_id, {})[item.product_id] = item.quantity
     return groups
-
-
-async def _number(session: AsyncSession) -> str:
-    value = await session.scalar(text("SELECT nextval('order_number_seq')"))
-    return f"ЗК-{int(value):05d}"

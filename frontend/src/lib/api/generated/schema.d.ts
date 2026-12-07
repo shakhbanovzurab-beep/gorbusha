@@ -14183,6 +14183,8 @@ export interface components {
             store_contact: string;
             /** Store Phone */
             store_phone: string;
+            /** Store Avatar Url */
+            store_avatar_url: string | null;
             /**
              * Supplier Id
              * Format: uuid
@@ -14196,6 +14198,8 @@ export interface components {
             supplier_contact: string;
             /** Supplier Phone */
             supplier_phone: string;
+            /** Supplier Avatar Url */
+            supplier_avatar_url: string | null;
             /** Status */
             status: string;
             /** Source */

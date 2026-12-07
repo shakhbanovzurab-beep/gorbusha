@@ -50973,6 +50973,17 @@
             "type": "string",
             "title": "Store Phone"
           },
+          "store_avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Avatar Url"
+          },
           "supplier_id": {
             "type": "string",
             "format": "uuid",
@@ -50993,6 +51004,17 @@
           "supplier_phone": {
             "type": "string",
             "title": "Supplier Phone"
+          },
+          "supplier_avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Avatar Url"
           },
           "status": {
             "type": "string",
@@ -51069,11 +51091,13 @@
           "store_city",
           "store_contact",
           "store_phone",
+          "store_avatar_url",
           "supplier_id",
           "supplier_name",
           "supplier_city",
           "supplier_contact",
           "supplier_phone",
+          "supplier_avatar_url",
           "status",
           "source",
           "payment",

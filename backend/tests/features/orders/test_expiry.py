@@ -22,7 +22,9 @@ from gorbusha.features.orders.infrastructure.records import (
     OrderReservation,
 )
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS, PUBLIC_ACCOUNTS
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
+from tests.features.orders.fakes import NoAvatars
 from tests.features.orders.test_send import seed
 from tests.harness.database_access import (
     DatabaseAccess,
@@ -42,6 +44,8 @@ async def test_a_stale_sent_order_is_cancelled_and_its_stock_returned(
     directory.install(
         [
             ACCOUNT_READER.bind(AccountDirectory()),
+            PUBLIC_ACCOUNTS.bind(AccountDirectory()),
+            ACCOUNT_AVATAR_URLS.bind(NoAvatars()),
             MARKET_STOCK.bind(MarketStockService(homes.transactions, directory)),
         ]
     )

@@ -47,11 +47,13 @@ class OrderOut(BaseModel):
     store_city: str
     store_contact: str
     store_phone: str
+    store_avatar_url: str | None
     supplier_id: UUID
     supplier_name: str
     supplier_city: str
     supplier_contact: str
     supplier_phone: str
+    supplier_avatar_url: str | None
     status: str
     source: str
     payment: str
@@ -105,11 +107,13 @@ def order_out(facts: OrderFacts) -> OrderOut:
         store_city=facts.store_city,
         store_contact=facts.store_contact,
         store_phone=facts.store_phone,
+        store_avatar_url=facts.store_avatar_url,
         supplier_id=facts.supplier_id,
         supplier_name=facts.supplier_name,
         supplier_city=facts.supplier_city,
         supplier_contact=facts.supplier_contact,
         supplier_phone=facts.supplier_phone,
+        supplier_avatar_url=facts.supplier_avatar_url,
         status=facts.status,
         source=facts.source,
         payment=facts.payment,

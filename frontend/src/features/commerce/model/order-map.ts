@@ -6,6 +6,7 @@ export function orderOf(row: OrderOut): Order {
     id: row.id,
     number: row.number,
     storeName: row.store_name,
+    storeAvatarUrl: row.store_avatar_url ?? null,
     city: row.store_city,
     contact: row.store_contact || row.store_name,
     phone: row.store_phone,

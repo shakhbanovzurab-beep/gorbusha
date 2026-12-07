@@ -17,7 +17,7 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
-from gorbusha.features.orders.application.facts import OrderFacts, order_facts
+from gorbusha.features.orders.application.facts import OrderFacts, live_orders, order_facts
 from gorbusha.features.orders.contracts.events import OrderStatusChanged
 from gorbusha.features.orders.domain.orders import (
     ActorSide,
@@ -81,16 +81,18 @@ class OrdersView:
             rows = list(
                 await session.scalars(statement.order_by(Order.created_at.desc(), Order.id))
             )
-            return tuple([await order_facts(session, row) for row in rows])
+            found = [await order_facts(session, row) for row in rows]
+            return await live_orders(session, found, actor.home, self._ports)
 
     async def get(self, actor: ActorContext, order_id: UUID) -> OrderFacts:
         """One order, visible only on the account's side."""
         async with self._transactions.begin(
             TenancyScope(actor.home, org_id=actor.org_id), read_only=True
         ) as session:
-            return await order_facts(
+            facts = await order_facts(
                 session, await self._order(session, actor.org_id, actor.kind, order_id)
             )
+            return (await live_orders(session, [facts], actor.home, self._ports))[0]
 
     async def transition(self, actor: ActorContext, order_id: UUID, target: str) -> OrderFacts:
         """Move an order when this side may; delivery consumes, cancellation releases."""
@@ -157,7 +159,8 @@ class OrdersView:
                 ),
             )
             await session.flush()
-            return await order_facts(session, order)
+            facts = await order_facts(session, order)
+            return (await live_orders(session, [facts], actor.home, self._ports))[0]
 
     async def _consume(self, home: Home, reservations: list[OrderReservation]) -> None:
         market = self._ports.get(MARKET_STOCK)
