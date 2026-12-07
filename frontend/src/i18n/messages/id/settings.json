@@ -22,6 +22,19 @@
   "manage": "Kelola",
   "saving": "Menyimpan…",
   "saveFailed": "Tidak dapat menyimpan",
+  "profile": {
+    "title": "Profil",
+    "fullName": "Nama lengkap",
+    "displayName": "Leo sebaiknya memanggil Anda apa?",
+    "displayNameHint": "Dipakai saat Leo menyapa Anda dan dalam jawabannya.",
+    "timeZone": "Zona waktu",
+    "timeZoneHint": "Waktu rapat dan tanggal ditampilkan dalam zona ini, dan Leo menghitung tenggat berdasarkannya. “Otomatis” mengikuti browser ini.",
+    "timeZoneAutomatic": "Otomatis",
+    "timeZoneAutomaticValue": "Otomatis ({zone})",
+    "timeZoneSearch": "Cari zona waktu",
+    "timeZoneNoMatch": "Tidak ada zona waktu yang cocok",
+    "timeZoneMore": "Cari zona waktu lain dengan nama atau kota"
+  },
   "avatar": {
     "change": "Ubah foto profil",
     "hint": "Gambar apa pun bisa. Gambar akan dipotong persegi dan diubah ukurannya untuk Anda.",

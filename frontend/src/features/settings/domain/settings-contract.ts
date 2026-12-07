@@ -36,3 +36,5 @@ export const AVATAR_SIZE = 256;
 /** Largest upload the server accepts, after the browser has scaled it. */
 export const AVATAR_MAX_BYTES = 1024 * 1024;
 export const AVATAR_TYPES = ["image/webp", "image/jpeg", "image/png"] as const;
+
+export const NAME_MAX = 80;

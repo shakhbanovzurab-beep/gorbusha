@@ -22,6 +22,19 @@
   "manage": "Gestisci",
   "saving": "Salvataggio…",
   "saveFailed": "Impossibile salvare",
+  "profile": {
+    "title": "Profilo",
+    "fullName": "Nome completo",
+    "displayName": "Come deve chiamarti Leo?",
+    "displayNameHint": "Leo lo usa per salutarti e nelle risposte.",
+    "timeZone": "Fuso orario",
+    "timeZoneHint": "Gli orari delle riunioni e le date sono mostrati in questo fuso, e Leo calcola le scadenze su di esso. «Automatico» segue questo browser.",
+    "timeZoneAutomatic": "Automatico",
+    "timeZoneAutomaticValue": "Automatico ({zone})",
+    "timeZoneSearch": "Cerca fuso orario",
+    "timeZoneNoMatch": "Nessun fuso orario corrisponde",
+    "timeZoneMore": "Cerca altri fusi per nome o città"
+  },
   "avatar": {
     "change": "Cambia foto del profilo",
     "hint": "Va bene qualsiasi immagine. Viene ritagliata in formato quadrato e ridimensionata per te.",

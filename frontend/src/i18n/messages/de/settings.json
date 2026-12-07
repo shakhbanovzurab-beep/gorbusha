@@ -22,6 +22,19 @@
   "manage": "Verwalten",
   "saving": "Wird gespeichert…",
   "saveFailed": "Änderungen konnten nicht gespeichert werden",
+  "profile": {
+    "title": "Profil",
+    "fullName": "Vollständiger Name",
+    "displayName": "Wie soll Leo dich nennen?",
+    "displayNameHint": "Leo nutzt den Namen zur Begrüßung und in Antworten.",
+    "timeZone": "Zeitzone",
+    "timeZoneHint": "Uhrzeiten von Meetings und Datumsangaben erscheinen in dieser Zone, und Leo berechnet Fristen danach. „Automatisch“ folgt diesem Browser.",
+    "timeZoneAutomatic": "Automatisch",
+    "timeZoneAutomaticValue": "Automatisch ({zone})",
+    "timeZoneSearch": "Zeitzone suchen",
+    "timeZoneNoMatch": "Keine passenden Zeitzonen",
+    "timeZoneMore": "Weitere Zeitzonen über Name oder Stadt suchen"
+  },
   "avatar": {
     "change": "Profilfoto ändern",
     "hint": "Jedes Bild ist geeignet. Es wird automatisch quadratisch zugeschnitten und skaliert.",

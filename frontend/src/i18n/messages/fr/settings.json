@@ -22,6 +22,19 @@
   "manage": "Gérer",
   "saving": "Enregistrement…",
   "saveFailed": "Impossible d’enregistrer",
+  "profile": {
+    "title": "Profil",
+    "fullName": "Nom complet",
+    "displayName": "Comment Leo doit-il vous appeler ?",
+    "displayNameHint": "Utilisé quand Leo vous salue et dans ses réponses.",
+    "timeZone": "Fuseau horaire",
+    "timeZoneHint": "Les heures des réunions et les dates s’affichent dans ce fuseau, et Leo calcule les échéances avec lui. « Automatique » suit ce navigateur.",
+    "timeZoneAutomatic": "Automatique",
+    "timeZoneAutomaticValue": "Automatique ({zone})",
+    "timeZoneSearch": "Rechercher un fuseau horaire",
+    "timeZoneNoMatch": "Aucun fuseau horaire ne correspond",
+    "timeZoneMore": "Recherchez d’autres fuseaux par nom ou par ville"
+  },
   "avatar": {
     "change": "Changer la photo de profil",
     "hint": "Toute image convient. Elle est recadrée en carré et redimensionnée automatiquement.",

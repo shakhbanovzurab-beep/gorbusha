@@ -22,6 +22,19 @@
   "manage": "Yönet",
   "saving": "Kaydediliyor…",
   "saveFailed": "Kaydedilemedi",
+  "profile": {
+    "title": "Profil",
+    "fullName": "Ad soyad",
+    "displayName": "Leo size nasıl hitap etsin?",
+    "displayNameHint": "Leo sizi selamlarken ve yanıtlarında bu adı kullanır.",
+    "timeZone": "Saat dilimi",
+    "timeZoneHint": "Toplantı saatleri ve tarihler bu dilimde gösterilir, Leo da süreleri buna göre hesaplar. “Otomatik” bu tarayıcıyı izler.",
+    "timeZoneAutomatic": "Otomatik",
+    "timeZoneAutomaticValue": "Otomatik ({zone})",
+    "timeZoneSearch": "Saat dilimi ara",
+    "timeZoneNoMatch": "Eşleşen saat dilimi yok",
+    "timeZoneMore": "Diğer saat dilimlerini ad veya şehirle arayın"
+  },
   "avatar": {
     "change": "Profil fotoğrafını değiştir",
     "hint": "Her görsel olur. Kare olarak kırpılır ve boyutu sizin için ayarlanır.",

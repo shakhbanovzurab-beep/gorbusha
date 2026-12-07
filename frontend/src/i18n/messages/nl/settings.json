@@ -22,6 +22,19 @@
   "manage": "Beheren",
   "saving": "Opslaan…",
   "saveFailed": "Kan niet opslaan",
+  "profile": {
+    "title": "Profiel",
+    "fullName": "Volledige naam",
+    "displayName": "Hoe moet Leo je noemen?",
+    "displayNameHint": "Leo gebruikt dit om je te begroeten en in antwoorden.",
+    "timeZone": "Tijdzone",
+    "timeZoneHint": "Vergadertijden en datums worden in deze zone getoond en Leo rekent deadlines ermee uit. ‘Automatisch’ volgt deze browser.",
+    "timeZoneAutomatic": "Automatisch",
+    "timeZoneAutomaticValue": "Automatisch ({zone})",
+    "timeZoneSearch": "Tijdzone zoeken",
+    "timeZoneNoMatch": "Geen tijdzones gevonden",
+    "timeZoneMore": "Zoek andere tijdzones op naam of stad"
+  },
   "avatar": {
     "change": "Profielfoto wijzigen",
     "hint": "Elke afbeelding is goed. Hij wordt automatisch vierkant bijgesneden en verkleind.",

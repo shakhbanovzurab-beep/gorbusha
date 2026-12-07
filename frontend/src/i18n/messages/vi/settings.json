@@ -22,6 +22,19 @@
   "manage": "Quản lý",
   "saving": "Đang lưu…",
   "saveFailed": "Không thể lưu",
+  "profile": {
+    "title": "Hồ sơ",
+    "fullName": "Họ và tên",
+    "displayName": "Leo nên gọi bạn là gì?",
+    "displayNameHint": "Dùng khi Leo chào bạn và trong các câu trả lời.",
+    "timeZone": "Múi giờ",
+    "timeZoneHint": "Giờ họp và ngày tháng hiển thị theo múi giờ này, và Leo tính hạn chót theo nó. “Tự động” theo trình duyệt này.",
+    "timeZoneAutomatic": "Tự động",
+    "timeZoneAutomaticValue": "Tự động ({zone})",
+    "timeZoneSearch": "Tìm múi giờ",
+    "timeZoneNoMatch": "Không có múi giờ nào phù hợp",
+    "timeZoneMore": "Tìm múi giờ khác theo tên hoặc thành phố"
+  },
   "avatar": {
     "change": "Đổi ảnh hồ sơ",
     "hint": "Bạn có thể dùng ảnh bất kỳ. Ảnh sẽ được tự động cắt vuông và đổi kích thước.",

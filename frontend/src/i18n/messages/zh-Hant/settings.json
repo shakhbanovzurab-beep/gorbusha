@@ -22,6 +22,19 @@
   "manage": "管理",
   "saving": "正在儲存…",
   "saveFailed": "無法儲存",
+  "profile": {
+    "title": "個人資料",
+    "fullName": "全名",
+    "displayName": "Leo 該怎麼稱呼你？",
+    "displayNameHint": "Leo 向你打招呼和回答時會用到。",
+    "timeZone": "時區",
+    "timeZoneHint": "會議時間和日期會以此時區顯示，Leo 也依此計算期限。「自動」會跟隨這個瀏覽器。",
+    "timeZoneAutomatic": "自動",
+    "timeZoneAutomaticValue": "自動（{zone}）",
+    "timeZoneSearch": "搜尋時區",
+    "timeZoneNoMatch": "沒有符合的時區",
+    "timeZoneMore": "其他時區請以名稱或城市搜尋"
+  },
   "avatar": {
     "change": "變更個人資料相片",
     "hint": "任何圖片都可以，系統會自動裁成正方形並調整大小。",

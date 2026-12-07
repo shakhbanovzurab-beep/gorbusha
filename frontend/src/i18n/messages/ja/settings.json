@@ -22,6 +22,19 @@
   "manage": "管理",
   "saving": "保存中…",
   "saveFailed": "保存できませんでした",
+  "profile": {
+    "title": "プロフィール",
+    "fullName": "氏名",
+    "displayName": "Leo からの呼び名",
+    "displayNameHint": "Leo のあいさつや回答で使われます。",
+    "timeZone": "タイムゾーン",
+    "timeZoneHint": "会議の時刻や日付はこのタイムゾーンで表示され、Leo は期限をこれに基づいて計算します。「自動」はこのブラウザに合わせます。",
+    "timeZoneAutomatic": "自動",
+    "timeZoneAutomaticValue": "自動（{zone}）",
+    "timeZoneSearch": "タイムゾーンを検索",
+    "timeZoneNoMatch": "一致するタイムゾーンはありません",
+    "timeZoneMore": "ほかのタイムゾーンは名前か都市名で検索してください"
+  },
   "avatar": {
     "change": "プロフィール写真を変更",
     "hint": "どの画像でも使えます。正方形に切り抜かれ、サイズも自動で調整されます。",

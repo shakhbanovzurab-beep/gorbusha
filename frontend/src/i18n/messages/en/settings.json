@@ -22,6 +22,19 @@
   "manage": "Manage",
   "saving": "Saving…",
   "saveFailed": "Couldn’t save",
+  "profile": {
+    "title": "Profile",
+    "fullName": "Full name",
+    "displayName": "What should Leo call you?",
+    "displayNameHint": "Used when Leo greets you and in answers.",
+    "timeZone": "Time zone",
+    "timeZoneHint": "Meeting times and dates show in this zone, and Leo counts deadlines by it. Automatic follows this browser.",
+    "timeZoneAutomatic": "Automatic",
+    "timeZoneAutomaticValue": "Automatic ({zone})",
+    "timeZoneSearch": "Search time zones",
+    "timeZoneNoMatch": "No time zones match",
+    "timeZoneMore": "Find other zones by name or city"
+  },
   "avatar": {
     "change": "Change profile photo",
     "hint": "Any image works. It’s cropped square and resized for you.",

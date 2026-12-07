@@ -22,6 +22,19 @@
   "manage": "관리",
   "saving": "저장 중…",
   "saveFailed": "저장하지 못했어요",
+  "profile": {
+    "title": "프로필",
+    "fullName": "이름",
+    "displayName": "Leo가 뭐라고 부르면 될까요?",
+    "displayNameHint": "Leo가 인사하거나 답변할 때 사용해요.",
+    "timeZone": "시간대",
+    "timeZoneHint": "회의 시간과 날짜가 이 시간대로 표시되며, Leo는 이를 기준으로 기한을 계산해요. ‘자동’은 이 브라우저를 따라요.",
+    "timeZoneAutomatic": "자동",
+    "timeZoneAutomaticValue": "자동({zone})",
+    "timeZoneSearch": "시간대 검색",
+    "timeZoneNoMatch": "일치하는 시간대가 없어요",
+    "timeZoneMore": "다른 시간대는 이름이나 도시로 검색해 보세요"
+  },
   "avatar": {
     "change": "프로필 사진 변경",
     "hint": "어떤 이미지든 괜찮아요. 정사각형으로 잘라 크기를 자동으로 맞춰요.",
