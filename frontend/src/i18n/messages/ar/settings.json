@@ -23,7 +23,6 @@
   "saving": "جارٍ الحفظ…",
   "saveFailed": "تعذر الحفظ",
   "profile": {
-    "title": "الملف الشخصي",
     "fullName": "الاسم الكامل",
     "displayName": "بأي اسم يخاطبك Leo؟",
     "displayNameHint": "يُستخدم في تحية Leo وفي إجاباته.",

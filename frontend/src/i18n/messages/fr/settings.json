@@ -23,7 +23,6 @@
   "saving": "Enregistrement…",
   "saveFailed": "Impossible d’enregistrer",
   "profile": {
-    "title": "Profil",
     "fullName": "Nom complet",
     "displayName": "Comment Leo doit-il vous appeler ?",
     "displayNameHint": "Utilisé quand Leo vous salue et dans ses réponses.",

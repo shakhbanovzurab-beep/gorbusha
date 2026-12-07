@@ -23,7 +23,6 @@
   "saving": "正在儲存…",
   "saveFailed": "無法儲存",
   "profile": {
-    "title": "個人資料",
     "fullName": "全名",
     "displayName": "Leo 該怎麼稱呼你？",
     "displayNameHint": "Leo 向你打招呼和回答時會用到。",

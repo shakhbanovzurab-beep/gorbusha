@@ -2,6 +2,7 @@
 
 import { useTranslations } from "use-intl";
 
+import { Separator } from "@/components/ui/separator";
 import { portalRoleOfPanel } from "@/features/identity/domain/portal-role";
 import type { Me } from "@/features/identity/domain/session";
 import { usePanel } from "@/lib/panel-context";
@@ -24,7 +25,8 @@ export function AccountSection({ me }: { me: Me }) {
   return (
     <div className="flex flex-col gap-6">
       <AvatarEditor me={me} />
-      <SettingsGroup title={t("profile.title")}>
+      <Separator />
+      <SettingsGroup>
         <SettingsRow title={t("profile.fullName")} htmlFor="settings-full-name">
           <AutosaveInput id="settings-full-name" field="full_name" initialValue={me.full_name} />
         </SettingsRow>

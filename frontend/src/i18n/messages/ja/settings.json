@@ -23,7 +23,6 @@
   "saving": "保存中…",
   "saveFailed": "保存できませんでした",
   "profile": {
-    "title": "プロフィール",
     "fullName": "氏名",
     "displayName": "Leo からの呼び名",
     "displayNameHint": "Leo のあいさつや回答で使われます。",

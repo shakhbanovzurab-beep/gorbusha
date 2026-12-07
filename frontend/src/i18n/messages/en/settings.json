@@ -23,7 +23,6 @@
   "saving": "Saving…",
   "saveFailed": "Couldn’t save",
   "profile": {
-    "title": "Profile",
     "fullName": "Full name",
     "displayName": "What should Leo call you?",
     "displayNameHint": "Used when Leo greets you and in answers.",

@@ -23,7 +23,6 @@
   "saving": "Guardando…",
   "saveFailed": "No se pudo guardar",
   "profile": {
-    "title": "Perfil",
     "fullName": "Nombre completo",
     "displayName": "¿Cómo quieres que te llame Leo?",
     "displayNameHint": "Leo lo usa al saludarte y en sus respuestas.",

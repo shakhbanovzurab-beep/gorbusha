@@ -23,7 +23,6 @@
   "saving": "Kaydediliyor…",
   "saveFailed": "Kaydedilemedi",
   "profile": {
-    "title": "Profil",
     "fullName": "Ad soyad",
     "displayName": "Leo size nasıl hitap etsin?",
     "displayNameHint": "Leo sizi selamlarken ve yanıtlarında bu adı kullanır.",

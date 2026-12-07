@@ -23,7 +23,6 @@
   "saving": "Wird gespeichert…",
   "saveFailed": "Änderungen konnten nicht gespeichert werden",
   "profile": {
-    "title": "Profil",
     "fullName": "Vollständiger Name",
     "displayName": "Wie soll Leo dich nennen?",
     "displayNameHint": "Leo nutzt den Namen zur Begrüßung und in Antworten.",

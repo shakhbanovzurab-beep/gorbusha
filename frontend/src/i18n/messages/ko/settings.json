@@ -23,7 +23,6 @@
   "saving": "저장 중…",
   "saveFailed": "저장하지 못했어요",
   "profile": {
-    "title": "프로필",
     "fullName": "이름",
     "displayName": "Leo가 뭐라고 부르면 될까요?",
     "displayNameHint": "Leo가 인사하거나 답변할 때 사용해요.",
