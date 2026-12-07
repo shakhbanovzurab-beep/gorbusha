@@ -58,7 +58,7 @@ export function RevenueCard({
         </div>
         {controls}
       </div>
-      <RevenueChart points={report.points} className="min-h-56 lg:flex-1" />
+      <RevenueChart points={report.points} className="h-80" />
     </Card>
   );
 }

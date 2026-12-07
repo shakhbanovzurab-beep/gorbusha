@@ -43,8 +43,8 @@ export function RevenueChart({ points, className }: { points: RevenuePoint[]; cl
   const { Area, AreaChart, CartesianGrid, XAxis, YAxis } = charts;
 
   return (
-    <ChartContainer config={CONFIG} className={cn("aspect-auto h-64 w-full", className)} aria-hidden="true">
-      <AreaChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+    <ChartContainer config={CONFIG} className={cn("aspect-auto w-full", className)} aria-hidden="true">
+      <AreaChart data={points} margin={{ top: 8, right: 8, bottom: 12, left: 0 }}>
         <defs>
           <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--color-revenue)" stopOpacity={0.28} />
@@ -52,7 +52,15 @@ export function RevenueChart({ points, className }: { points: RevenuePoint[]; cl
           </linearGradient>
         </defs>
         <CartesianGrid vertical={false} strokeDasharray="3 3" />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={28} />
+        <XAxis
+          dataKey="label"
+          height={32}
+          interval="preserveStartEnd"
+          tickLine={false}
+          axisLine={false}
+          tickMargin={10}
+          minTickGap={20}
+        />
         <YAxis tickLine={false} axisLine={false} width={64} tickFormatter={axisTick} />
         <ChartTooltip
           cursor={{ stroke: "var(--border)" }}

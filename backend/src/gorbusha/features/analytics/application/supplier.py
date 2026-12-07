@@ -56,7 +56,13 @@ class SupplierDashboard:
     delta: float | None
     average_per_day: Decimal
     orders: int
+    orders_delta: float | None
     average_order: Decimal
+    average_order_delta: float | None
+    buyers: int
+    buyers_delta: float | None
+    pending_orders: int
+    active_products: int
     margin: Decimal
     catalogue: Catalogue
     statuses: tuple[StatusRow, ...]
@@ -106,7 +112,22 @@ class SupplierDashboardReads:
         total = sum((row.revenue for row in current), Decimal())
         before = sum((row.revenue for row in previous), Decimal())
         orders = sum(row.orders for row in current)
+        previous_orders = sum(row.orders for row in previous)
+        average_order = (total / orders).quantize(Decimal("0.01")) if orders else Decimal()
+        previous_average = (
+            (before / previous_orders).quantize(Decimal("0.01")) if previous_orders else Decimal()
+        )
         latest = current[-1] if current else None
+        catalogue = Catalogue(
+            products=0 if latest is None else latest.catalog_products,
+            out_of_stock=0 if latest is None else latest.out_of_stock,
+            fresh_at=None if latest is None else latest.fresh_at,
+        )
+        statuses = _statuses(funnel)
+        top_stores = _merged(current, "top_stores", "amount")
+        buyers = len(top_stores)
+        previous_buyers = len(_merged(previous, "top_stores", "amount"))
+        pending = next((row.count for row in statuses if row.key == "sent"), 0)
         return SupplierDashboard(
             period=period,
             points=_points(current, window.start, window.end, period),
@@ -115,15 +136,17 @@ class SupplierDashboardReads:
             delta=_delta(total, before),
             average_per_day=(total / days).quantize(Decimal("0.01")),
             orders=orders,
-            average_order=(total / orders).quantize(Decimal("0.01")) if orders else Decimal(),
+            orders_delta=_delta(Decimal(orders), Decimal(previous_orders)),
+            average_order=average_order,
+            average_order_delta=_delta(average_order, previous_average),
+            buyers=buyers,
+            buyers_delta=_delta(Decimal(buyers), Decimal(previous_buyers)),
+            pending_orders=pending,
+            active_products=max(0, catalogue.products - catalogue.out_of_stock),
             margin=sum((row.margin for row in current), Decimal()),
-            catalogue=Catalogue(
-                products=0 if latest is None else latest.catalog_products,
-                out_of_stock=0 if latest is None else latest.out_of_stock,
-                fresh_at=None if latest is None else latest.fresh_at,
-            ),
-            statuses=_statuses(funnel),
-            top_stores=_merged(current, "top_stores", "amount"),
+            catalogue=catalogue,
+            statuses=statuses,
+            top_stores=top_stores,
             top_categories=_merged(current, "top_categories", "amount"),
             top_products=_merged(current, "top_products", "amount"),
         )

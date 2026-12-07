@@ -17473,8 +17473,20 @@ export interface components {
             average_per_day: string;
             /** Average Order */
             average_order: string;
+            /** Average Order Delta */
+            average_order_delta: number | null;
             /** Orders */
             orders: number;
+            /** Orders Delta */
+            orders_delta: number | null;
+            /** Buyers */
+            buyers: number;
+            /** Buyers Delta */
+            buyers_delta: number | null;
+            /** Pending Orders */
+            pending_orders: number;
+            /** Active Products */
+            active_products: number;
             /** Margin */
             margin: string;
             catalogue: components["schemas"]["SupplierCatalogueOut"];

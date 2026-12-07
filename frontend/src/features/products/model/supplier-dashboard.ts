@@ -13,7 +13,13 @@ export interface SupplierDashboard {
   report: RevenueReport;
   averagePerDay: number;
   orders: number;
+  ordersDelta: number | null;
   averageOrder: number;
+  averageOrderDelta: number | null;
+  buyers: number;
+  buyersDelta: number | null;
+  pendingOrders: number;
+  activeProducts: number;
   margin: number;
   catalogue: { products: number; outOfStock: number; freshAt: string | null };
   statuses: { key: string; count: number; amount: number }[];
@@ -56,7 +62,13 @@ export function dashboardOf(raw: Raw, period: RevenuePeriod): SupplierDashboard 
     },
     averagePerDay: Number(raw.average_per_day),
     orders: raw.orders,
+    ordersDelta: raw.orders_delta,
     averageOrder: Number(raw.average_order),
+    averageOrderDelta: raw.average_order_delta,
+    buyers: raw.buyers,
+    buyersDelta: raw.buyers_delta,
+    pendingOrders: raw.pending_orders,
+    activeProducts: raw.active_products,
     margin: Number(raw.margin),
     catalogue: {
       products: raw.catalogue.products,

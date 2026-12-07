@@ -59281,9 +59281,54 @@
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Average Order"
           },
+          "average_order_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Order Delta"
+          },
           "orders": {
             "type": "integer",
             "title": "Orders"
+          },
+          "orders_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Delta"
+          },
+          "buyers": {
+            "type": "integer",
+            "title": "Buyers"
+          },
+          "buyers_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyers Delta"
+          },
+          "pending_orders": {
+            "type": "integer",
+            "title": "Pending Orders"
+          },
+          "active_products": {
+            "type": "integer",
+            "title": "Active Products"
           },
           "margin": {
             "type": "string",
@@ -59335,7 +59380,13 @@
           "delta",
           "average_per_day",
           "average_order",
+          "average_order_delta",
           "orders",
+          "orders_delta",
+          "buyers",
+          "buyers_delta",
+          "pending_orders",
+          "active_products",
           "margin",
           "catalogue",
           "statuses",

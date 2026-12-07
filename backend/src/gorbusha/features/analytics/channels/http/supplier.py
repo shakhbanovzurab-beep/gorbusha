@@ -80,7 +80,13 @@ class SupplierDashboardOut(BaseModel):
     delta: float | None
     average_per_day: Decimal
     average_order: Decimal
+    average_order_delta: float | None
     orders: int
+    orders_delta: float | None
+    buyers: int
+    buyers_delta: float | None
+    pending_orders: int
+    active_products: int
     margin: Decimal
     catalogue: SupplierCatalogueOut
     statuses: list[SupplierStatusOut]
@@ -100,7 +106,13 @@ def dashboard_of(facts: SupplierDashboard) -> SupplierDashboardOut:
         delta=facts.delta,
         average_per_day=facts.average_per_day,
         average_order=facts.average_order,
+        average_order_delta=facts.average_order_delta,
         orders=facts.orders,
+        orders_delta=facts.orders_delta,
+        buyers=facts.buyers,
+        buyers_delta=facts.buyers_delta,
+        pending_orders=facts.pending_orders,
+        active_products=facts.active_products,
         margin=facts.margin,
         catalogue=SupplierCatalogueOut(
             products=facts.catalogue.products,

@@ -3,16 +3,10 @@ import type { AgentDashboardAction } from "@/lib/agent-client-actions";
 /** Which dashboard widgets are on; the choice survives a reload in this browser. */
 export interface DashboardWidgets {
   kpis: boolean;
-  stores: boolean;
-  categories: boolean;
-  products: boolean;
 }
 
 export const DEFAULT_WIDGETS: DashboardWidgets = {
   kpis: true,
-  stores: true,
-  categories: true,
-  products: true,
 };
 
 const STORAGE_KEY = "gorbusha.dashboard.widgets.v4";
@@ -35,17 +29,14 @@ export function saveWidgets(widgets: DashboardWidgets) {
   }
 }
 
-
-type SupplierWidgetKey = "kpis" | "stores" | "categories" | "products";
-const KEYS: readonly SupplierWidgetKey[] = ["kpis", "stores", "categories", "products"];
+type SupplierWidgetKey = "kpis";
+const KEYS: readonly SupplierWidgetKey[] = ["kpis"];
 
 /** Apply an agent's widget action to this browser's choice; the dashboard redraws. */
 export function applyDashboardAction(action: AgentDashboardAction): DashboardWidgets {
   const current = loadWidgets();
   const next = { ...current };
-  const chosen = action.widgets.filter((key): key is SupplierWidgetKey =>
-    (KEYS as readonly string[]).includes(key),
-  );
+  const chosen = action.widgets.filter((key): key is SupplierWidgetKey => (KEYS as readonly string[]).includes(key));
   if (action.action === "reset") {
     saveWidgets(DEFAULT_WIDGETS);
     return DEFAULT_WIDGETS;
