@@ -4,18 +4,16 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { onAgentClientAction } from "@/lib/agent-client-actions";
 
 import { applyDashboardAction, type DashboardWidgets, loadWidgets, saveWidgets } from "../model/dashboard-widgets";
 import type { RevenuePeriod } from "../model/revenue";
 import { useSupplierDashboard } from "../model/supplier-dashboard";
 import { DashboardData } from "./dashboard-data";
 import { RevenuePeriodTabs } from "./revenue-period";
-import { onAgentClientAction } from "@/lib/agent-client-actions";
-
 import { WidgetSettings } from "./widget-settings";
 
-const PAGE =
-  "flex min-h-[calc(100dvh-3rem)] w-full flex-col gap-4 p-4 pb-20 md:p-6 md:pb-24 lg:h-[calc(100dvh-3rem)] lg:overflow-y-auto";
+const PAGE = "flex min-h-[calc(100dvh-3rem)] w-full flex-col gap-4 p-4 pb-20 md:p-6 md:pb-24";
 
 /** The supplier dashboard: the period at the top, every widget below follows it. */
 export function DashboardScreen() {

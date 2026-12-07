@@ -1,15 +1,46 @@
 import type { AgentDashboardAction } from "@/lib/agent-client-actions";
 
-/** Which dashboard widgets are on; the choice survives a reload in this browser. */
+/** Which parts of the supplier dashboard are on; the choice survives a reload. */
 export interface DashboardWidgets {
-  kpis: boolean;
+  revenue: boolean;
+  orders: boolean;
+  average: boolean;
+  buyers: boolean;
+  catalogue: boolean;
+  pending: boolean;
+  products: boolean;
+  brands: boolean;
+  stores: boolean;
 }
 
 export const DEFAULT_WIDGETS: DashboardWidgets = {
-  kpis: true,
+  revenue: true,
+  orders: true,
+  average: true,
+  buyers: true,
+  catalogue: true,
+  pending: true,
+  products: true,
+  brands: true,
+  stores: true,
 };
 
-const STORAGE_KEY = "gorbusha.dashboard.widgets.v4";
+const STORAGE_KEY = "gorbusha.dashboard.widgets.v5";
+const KEYS = Object.keys(DEFAULT_WIDGETS) as (keyof DashboardWidgets)[];
+
+/** The agent still names the old dashboard groups; map them to the cards they cover. */
+const AGENT_KEYS: Record<string, (keyof DashboardWidgets)[]> = {
+  kpis: ["revenue", "orders", "average", "buyers", "catalogue", "pending"],
+  spend: ["revenue"],
+  stats: ["orders", "average", "buyers"],
+  top_suppliers: ["stores"],
+  stores: ["stores"],
+  categories: ["brands"],
+  store_categories: ["brands"],
+  products: ["products"],
+  attention: ["pending"],
+  recent: [],
+};
 
 export function loadWidgets(): DashboardWidgets {
   try {
@@ -29,14 +60,11 @@ export function saveWidgets(widgets: DashboardWidgets) {
   }
 }
 
-type SupplierWidgetKey = "kpis";
-const KEYS: readonly SupplierWidgetKey[] = ["kpis"];
-
 /** Apply an agent's widget action to this browser's choice; the dashboard redraws. */
 export function applyDashboardAction(action: AgentDashboardAction): DashboardWidgets {
   const current = loadWidgets();
   const next = { ...current };
-  const chosen = action.widgets.filter((key): key is SupplierWidgetKey => (KEYS as readonly string[]).includes(key));
+  const chosen = new Set(action.widgets.flatMap((key) => AGENT_KEYS[key] ?? []));
   if (action.action === "reset") {
     saveWidgets(DEFAULT_WIDGETS);
     return DEFAULT_WIDGETS;
@@ -47,7 +75,7 @@ export function applyDashboardAction(action: AgentDashboardAction): DashboardWid
     else if (action.action === "toggle") next[key] = !next[key];
   }
   if (action.action === "only") {
-    for (const key of KEYS) next[key] = chosen.includes(key);
+    for (const key of KEYS) next[key] = chosen.has(key);
   }
   saveWidgets(next);
   return next;

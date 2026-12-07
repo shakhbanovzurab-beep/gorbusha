@@ -4,24 +4,18 @@ import { Card } from "@/components/ui/card";
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { ChartTooltipContent } from "@/components/ui/chart-tooltip";
 
+import type { DashboardWidgets } from "../model/dashboard-widgets";
 import type { SupplierDashboard } from "../model/supplier-dashboard";
 
 const CONFIG = {
   value: { label: "Продажи" },
 } satisfies ChartConfig;
 
-const COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--chart-6)",
-];
+const COLORS = ["#4f8cff", "#34c759", "#ffb020", "#ff5a6e", "#a26bff", "#2ec7d6"];
 const COMPACT = new Intl.NumberFormat("ru-RU", { notation: "compact", maximumFractionDigits: 1 });
 const INTEGER = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
 
-const compactRub = (value: number) => `₽${COMPACT.format(value)}`;
+const compactRub = (value: number) => `${COMPACT.format(value)} ₽`;
 const loadCharts = () => import("recharts");
 
 function BrandPie({ data }: { data: SupplierDashboard["topBrands"] }) {
@@ -57,7 +51,7 @@ function BrandPie({ data }: { data: SupplierDashboard["topBrands"] }) {
 
   return (
     <div className="flex min-h-52 flex-col items-center gap-2">
-      <ChartContainer config={CONFIG} className="mx-auto aspect-square h-44">
+      <ChartContainer config={CONFIG} className="mx-auto aspect-square h-52">
         <PieChart>
           <ChartTooltip
             content={
@@ -131,22 +125,30 @@ function Stores({ rows }: { rows: SupplierDashboard["topStores"] }) {
   );
 }
 
-/** The three lists under the KPI cards: products, brand mix and buying stores. */
-export function DashboardBreakdowns({ data }: { data: SupplierDashboard }) {
+/** The three lists under the KPI cards, each switched by the widget picker. */
+export function DashboardBreakdowns({ data, widgets }: { data: SupplierDashboard; widgets: DashboardWidgets }) {
+  const shown = [widgets.products, widgets.brands, widgets.stores];
+  if (!shown.some(Boolean)) return null;
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <Card className="gap-3 p-5 shadow-xs">
-        <h2 className="font-medium text-sm">Топ-10 продаваемых товаров</h2>
-        <Products rows={data.topProducts} />
-      </Card>
-      <Card className="gap-3 p-5 shadow-xs">
-        <h2 className="font-medium text-sm">Структура продаж по брендам</h2>
-        <BrandPie data={data.topBrands} />
-      </Card>
-      <Card className="gap-3 p-5 shadow-xs">
-        <h2 className="font-medium text-sm">Топ магазинов по объёму закупок</h2>
-        <Stores rows={data.topStores} />
-      </Card>
+    <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(18rem,1fr))]">
+      {widgets.products ? (
+        <Card className="gap-3 p-5 shadow-xs">
+          <h2 className="font-medium text-sm">Топ-10 продаваемых товаров</h2>
+          <Products rows={data.topProducts} />
+        </Card>
+      ) : null}
+      {widgets.brands ? (
+        <Card className="gap-3 p-5 shadow-xs">
+          <h2 className="font-medium text-sm">Структура продаж по брендам</h2>
+          <BrandPie data={data.topBrands} />
+        </Card>
+      ) : null}
+      {widgets.stores ? (
+        <Card className="gap-3 p-5 shadow-xs">
+          <h2 className="font-medium text-sm">Топ магазинов по объёму закупок</h2>
+          <Stores rows={data.topStores} />
+        </Card>
+      ) : null}
     </div>
   );
 }

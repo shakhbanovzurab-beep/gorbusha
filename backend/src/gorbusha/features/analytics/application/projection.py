@@ -204,6 +204,8 @@ def _group(
         if account in accounts and accounts[account].kind is AccountKind.SUPPLIER:
             suppliers.setdefault(account, _Aggregate())
     for order in orders:
+        if order.store_org_id == order.supplier_org_id:
+            continue
         store = stores.setdefault(order.store_org_id, _Aggregate())
         supplier = suppliers.setdefault(order.supplier_org_id, _Aggregate())
         status = order.status

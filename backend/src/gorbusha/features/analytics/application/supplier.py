@@ -13,8 +13,10 @@ from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.domain.windows import SupplierPeriod, supplier_window
 from gorbusha.features.analytics.infrastructure.records import AccountDaily, OrderFunnel
+from gorbusha.features.workspaces.contracts.batches import PUBLIC_ACCOUNTS
 
 STATUS_ORDER = ("sent", "processing", "packed", "shipped", "delivered", "cancelled")
 
@@ -75,9 +77,15 @@ class SupplierDashboard:
 class SupplierDashboardReads:
     """Reads one supplier's days and lets the route shape the contract."""
 
-    def __init__(self, transactions: HomeTransactions, business: BusinessCalendar) -> None:
+    def __init__(
+        self,
+        transactions: HomeTransactions,
+        business: BusinessCalendar,
+        ports: PortDirectory | None = None,
+    ) -> None:
         self._transactions = transactions
         self._business = business
+        self._ports = ports
 
     async def read(
         self, home: Home, account_id: UUID, period: SupplierPeriod, today: date | None = None
@@ -126,6 +134,16 @@ class SupplierDashboardReads:
         )
         statuses = _statuses(funnel)
         top_stores = _merged(current, "top_stores", "amount")
+        if self._ports is not None and top_stores:
+            ids = {UUID(str(item["id"])) for item in top_stores if "id" in item}
+            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+                live = await self._ports.get(PUBLIC_ACCOUNTS).public_accounts(session, ids)
+            top_stores = tuple(
+                {**item, "name": live[UUID(str(item["id"]))].name}
+                if "id" in item and UUID(str(item["id"])) in live
+                else item
+                for item in top_stores
+            )
         buyers = len(top_stores)
         previous_buyers = len(_merged(previous, "top_stores", "amount"))
         pending = next((row.count for row in statuses if row.key == "sent"), 0)

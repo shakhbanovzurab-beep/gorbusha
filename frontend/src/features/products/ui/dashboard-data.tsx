@@ -23,9 +23,9 @@ export function DashboardData({
 }) {
   return (
     <>
-      <RevenueCard period={period} report={data.report} controls={controls} className="lg:min-h-0" />
-      {widgets.kpis ? <DashboardKpis data={data} /> : null}
-      <DashboardBreakdowns data={data} />
+      <RevenueCard period={period} report={data.report} controls={controls} />
+      <DashboardKpis data={data} widgets={widgets} />
+      <DashboardBreakdowns data={data} widgets={widgets} />
     </>
   );
 }
