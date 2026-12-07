@@ -8,12 +8,13 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
+import { useSearchParams } from "@/lib/navigation";
 
 import type { StockFilter, StoreProduct } from "../domain/product";
-import type { ProductEditInput } from "./product-sheet";
-import type { ManualProductInput } from "./product-form";
 import { addManualProduct, loadProducts, removeProduct, saveProduct } from "../model/products";
+import type { ManualProductInput } from "./product-form";
 import { ProductForm } from "./product-form";
+import type { ProductEditInput } from "./product-sheet";
 import { ProductSheet } from "./product-sheet";
 import { ProductsStats } from "./products-stats";
 import { ProductsTable } from "./products-table";
@@ -23,8 +24,9 @@ const EMPTY_TOTALS = { count: 0, units: 0, purchaseValue: 0, retailValue: 0 };
 
 /** «Мои товары»: закупленный ассортимент, ручные позиции, остатки и цены реализации. */
 export function ProductsScreen() {
-  const [query, setQuery] = useState("");
-  const [appliedQuery, setAppliedQuery] = useState("");
+  const requested = useSearchParams().get("q") ?? "";
+  const [query, setQuery] = useState(requested);
+  const [appliedQuery, setAppliedQuery] = useState(requested);
   const [stock, setStock] = useState<StockFilter>("all");
   const [selected, setSelected] = useState<StoreProduct | null>(null);
   const [adding, setAdding] = useState(false);

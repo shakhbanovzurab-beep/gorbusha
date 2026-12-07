@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { ChartTooltipContent } from "@/components/ui/chart-tooltip";
+import { Link } from "@/lib/navigation";
 
 import type { DashboardReport } from "../model/report";
 import type { StoreWidgets } from "../model/widgets";

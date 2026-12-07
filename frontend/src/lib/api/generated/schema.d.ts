@@ -17014,6 +17014,8 @@ export interface components {
             sales: number;
             /** Sales Delta */
             sales_delta: number | null;
+            /** Purchased Units */
+            purchased_units: number;
             /** Active Products */
             active_products: number;
             /** Pending Positions */

@@ -34,6 +34,8 @@ from gorbusha.features.analytics.contracts import ProjectionDrift
 from gorbusha.features.analytics.contracts.maintenance import ANALYTICS_MAINTENANCE
 from gorbusha.features.analytics.infrastructure.metrics import AnalyticsMetrics
 from gorbusha.features.analytics.infrastructure.records import ANALYTICS_MODELS
+from gorbusha.features.inventory.contracts.analytics import INVENTORY_ANALYTICS
+from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS
 
 
 @asynccontextmanager
@@ -81,4 +83,5 @@ ANALYTICS: Final = FeatureModule(
     models=ANALYTICS_MODELS,
     events=(ProjectionDrift,),
     agent_tools=ANALYTICS_TOOLS,
+    requires=(INVENTORY_ANALYTICS, ORDERS_ANALYTICS),
 )

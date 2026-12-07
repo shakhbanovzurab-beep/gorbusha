@@ -29,6 +29,7 @@ export interface DashboardReport {
   profitDelta: number | null;
   sales: number;
   salesDelta: number | null;
+  purchasedUnits: number;
   activeProducts: number;
   pendingPositions: number;
   activeOrders: number;
@@ -93,6 +94,7 @@ export function reportOf(raw: Raw, period: StorePeriod): DashboardReport {
     profitDelta: raw.profit_delta,
     sales: raw.sales,
     salesDelta: raw.sales_delta,
+    purchasedUnits: raw.purchased_units,
     activeProducts: raw.active_products,
     pendingPositions: raw.pending_positions,
     activeOrders: raw.active_orders,

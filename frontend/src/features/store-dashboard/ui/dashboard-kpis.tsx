@@ -16,12 +16,16 @@ export function StoreDashboardKpis({ report }: { report: DashboardReport }) {
       <KpiCard
         label="Закупки"
         value={compactRub(report.spend)}
-        note={<span className="text-muted-foreground text-sm">За выбранный период</span>}
+        note={
+          <span className="text-muted-foreground text-sm">
+            {INTEGER.format(report.purchasedUnits)} шт. · За выбранный период
+          </span>
+        }
       />
       <KpiCard
         label="Товаров в наличии"
         value={INTEGER.format(report.activeProducts)}
-        note={<span className="text-muted-foreground text-sm">Активных позиций</span>}
+        note={<span className="text-muted-foreground text-sm">Позиций в «Моих товарах»</span>}
       />
       <KpiCard
         label="Ожидают поставки"

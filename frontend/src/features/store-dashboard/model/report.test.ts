@@ -16,6 +16,7 @@ const RAW = {
   profit_delta: 9.2,
   sales: 3,
   sales_delta: 7.8,
+  purchased_units: 12,
   active_products: 428,
   pending_positions: 12,
   active_orders: 1,
@@ -52,6 +53,7 @@ describe("the store dashboard", () => {
     expect(report.revenue).toBe(3400);
     expect(report.profit).toBe(640);
     expect(report.sales).toBe(3);
+    expect(report.purchasedUnits).toBe(12);
     expect(report.topProducts[0]?.name).toBe("Phone");
     expect(report.topBrands[0]?.key).toBe("Acme");
   });

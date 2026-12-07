@@ -70,6 +70,7 @@ class StoreDashboardOut(BaseModel):
     profit_delta: float | None
     sales: int
     sales_delta: float | None
+    purchased_units: int
     active_products: int
     pending_positions: int
     active_orders: int
@@ -106,6 +107,7 @@ def dashboard_of(facts: StoreDashboard) -> StoreDashboardOut:
         profit_delta=facts.profit_delta,
         sales=facts.sales,
         sales_delta=facts.sales_delta,
+        purchased_units=facts.purchased_units,
         active_products=facts.active_products,
         pending_positions=facts.pending_positions,
         active_orders=facts.active_orders,

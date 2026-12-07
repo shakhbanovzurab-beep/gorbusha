@@ -58068,6 +58068,10 @@
             ],
             "title": "Sales Delta"
           },
+          "purchased_units": {
+            "type": "integer",
+            "title": "Purchased Units"
+          },
           "active_products": {
             "type": "integer",
             "title": "Active Products"
@@ -58155,6 +58159,7 @@
           "profit_delta",
           "sales",
           "sales_delta",
+          "purchased_units",
           "active_products",
           "pending_positions",
           "active_orders",
