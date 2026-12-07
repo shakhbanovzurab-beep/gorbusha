@@ -69,6 +69,7 @@ class SupplierDashboard:
     top_stores: tuple[dict[str, Any], ...]
     top_categories: tuple[dict[str, Any], ...]
     top_products: tuple[dict[str, Any], ...]
+    top_brands: tuple[dict[str, Any], ...]
 
 
 class SupplierDashboardReads:
@@ -149,6 +150,7 @@ class SupplierDashboardReads:
             top_stores=top_stores,
             top_categories=_merged(current, "top_categories", "amount"),
             top_products=_merged(current, "top_products", "amount"),
+            top_brands=_merged(current, "top_brands", "amount"),
         )
 
 

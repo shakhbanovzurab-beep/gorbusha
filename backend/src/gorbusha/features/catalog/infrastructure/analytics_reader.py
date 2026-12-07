@@ -91,6 +91,18 @@ class CatalogAnalyticsReader(CatalogAnalytics):
         )
         return {product_id: category for product_id, category in rows}
 
+    async def product_brands(
+        self, session: AsyncSession, product_ids: Collection[UUID]
+    ) -> Mapping[UUID, str]:
+        if not product_ids:
+            return {}
+        rows = await session.execute(
+            select(CatalogProduct.id, CatalogProduct.brand).where(
+                CatalogProduct.id.in_(list(product_ids))
+            )
+        )
+        return {product_id: brand for product_id, brand in rows}
+
     async def market_snapshot(self, session: AsyncSession) -> MarketSnapshot:
         totals = (
             (

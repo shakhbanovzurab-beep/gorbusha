@@ -26,6 +26,7 @@ export interface SupplierDashboard {
   topStores: { key: string; label: string; amount: number; orders: number }[];
   topCategories: { key: string; label: string; amount: number }[];
   topProducts: { key: string; label: string; amount: number; quantity: number }[];
+  topBrands: { key: string; label: string; amount: number }[];
 }
 
 const SUPPLIER = { "X-Portal-Role": "supplier" } as const;
@@ -92,6 +93,11 @@ export function dashboardOf(raw: Raw, period: RevenuePeriod): SupplierDashboard 
       label: row.name,
       amount: Number(row.amount),
       quantity: row.quantity,
+    })),
+    topBrands: raw.top_brands.map((row) => ({
+      key: row.key,
+      label: row.key,
+      amount: Number(row.amount),
     })),
   };
 }

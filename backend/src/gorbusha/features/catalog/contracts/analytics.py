@@ -58,6 +58,12 @@ class CatalogAnalytics(Protocol):
         """The category of each product id."""
         ...
 
+    async def product_brands(
+        self, session: AsyncSession, product_ids: Collection[UUID]
+    ) -> Mapping[UUID, str]:
+        """The brand of each product id."""
+        ...
+
     async def market_snapshot(self, session: AsyncSession) -> MarketSnapshot:
         """Every active supplier's listings, as a store reads the market."""
         ...

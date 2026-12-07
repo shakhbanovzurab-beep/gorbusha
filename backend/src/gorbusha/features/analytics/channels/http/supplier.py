@@ -93,6 +93,7 @@ class SupplierDashboardOut(BaseModel):
     top_stores: list[AnalyticsPartnerOut]
     top_categories: list[AnalyticsCategoryOut]
     top_products: list[SupplierProductOut]
+    top_brands: list[AnalyticsCategoryOut]
     dimensions: None = None
 
 
@@ -126,6 +127,7 @@ def dashboard_of(facts: SupplierDashboard) -> SupplierDashboardOut:
         top_stores=[AnalyticsPartnerOut(**_partner(row)) for row in facts.top_stores],
         top_categories=[AnalyticsCategoryOut(**_category(row)) for row in facts.top_categories],
         top_products=[SupplierProductOut(**_product(row)) for row in facts.top_products],
+        top_brands=[AnalyticsCategoryOut(**_category(row)) for row in facts.top_brands],
     )
 
 

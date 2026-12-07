@@ -17498,6 +17498,8 @@ export interface components {
             top_categories: components["schemas"]["AnalyticsCategoryOut"][];
             /** Top Products */
             top_products: components["schemas"]["SupplierProductOut"][];
+            /** Top Brands */
+            top_brands: components["schemas"]["AnalyticsCategoryOut"][];
             /** Dimensions */
             dimensions?: null;
         };

@@ -59366,6 +59366,13 @@
             "type": "array",
             "title": "Top Products"
           },
+          "top_brands": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsCategoryOut"
+            },
+            "type": "array",
+            "title": "Top Brands"
+          },
           "dimensions": {
             "type": "null",
             "title": "Dimensions"
@@ -59392,7 +59399,8 @@
           "statuses",
           "top_stores",
           "top_categories",
-          "top_products"
+          "top_products",
+          "top_brands"
         ],
         "title": "SupplierDashboardOut",
         "description": "The supplier dashboard's contract."

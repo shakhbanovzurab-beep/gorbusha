@@ -1,6 +1,6 @@
 """Rebuilding a business day from orders, the catalogue and sales (G6.1)."""
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -15,6 +15,24 @@ from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.analytics.application.projection_lists import (
+    average as _average,
+)
+from gorbusha.features.analytics.application.projection_lists import (
+    brand_amounts,
+)
+from gorbusha.features.analytics.application.projection_lists import (
+    categories as _categories,
+)
+from gorbusha.features.analytics.application.projection_lists import (
+    days as _days,
+)
+from gorbusha.features.analytics.application.projection_lists import (
+    products as _products,
+)
+from gorbusha.features.analytics.application.projection_lists import (
+    top as _top,
+)
 from gorbusha.features.analytics.infrastructure.records import (
     AccountDaily,
     CatalogHealth,
@@ -46,6 +64,7 @@ class _Aggregate:
     partners: dict[UUID, dict[str, Any]] = field(default_factory=dict)
     products: dict[UUID, dict[str, Any]] = field(default_factory=dict)
     categories: dict[str, Decimal] = field(default_factory=dict)
+    brands: dict[str, Decimal] = field(default_factory=dict)
     recent: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -108,10 +127,12 @@ class AnalyticsProjector:
                 session, supplier_ids
             )
             product_ids = {item.product_id for order in orders for item in order.items}
-            categories = await self._ports.get(CATALOG_ANALYTICS).product_categories(
-                session, product_ids
-            )
+            catalog = self._ports.get(CATALOG_ANALYTICS)
+            categories = await catalog.product_categories(session, product_ids)
+            brands = await catalog.product_brands(session, product_ids)
             _attach_categories(suppliers, categories)
+            for aggregate in suppliers.values():
+                aggregate.brands = brand_amounts(aggregate.products, dict(brands))
             _attach_recent(stores, orders)
             current = await self._current_statuses(session, stores, suppliers)
             drafts = await self._ports.get(ORDERS_ANALYTICS).draft_counts(session, stores)
@@ -274,6 +295,7 @@ def _account_rows(
                 top_stores=[],
                 top_categories=[],
                 top_products=[],
+                top_brands=[],
                 top_suppliers=_top(aggregate.partners),
                 recent_orders=aggregate.recent,
                 catalog_categories=[
@@ -304,6 +326,7 @@ def _account_rows(
                 top_stores=_top(aggregate.partners),
                 top_categories=_categories(aggregate.categories),
                 top_products=_products(aggregate.products),
+                top_brands=_categories(aggregate.brands),
                 top_suppliers=[],
                 recent_orders=[],
                 catalog_categories=[],
@@ -356,31 +379,3 @@ def _health_rows(
         )
         for account, catalog in ((account, catalogs.get(account)) for account in suppliers)
     ]
-
-
-def _average(amount: Decimal, orders: int) -> Decimal:
-    if orders == 0:
-        return Decimal()
-    return (amount / orders).quantize(Decimal("0.01"))
-
-
-def _top(partners: dict[UUID, dict[str, Any]]) -> list[dict[str, Any]]:
-    return sorted(partners.values(), key=lambda row: (-row["amount"], row["name"]))[:LIMIT_STORES]
-
-
-def _categories(categories: dict[str, Decimal]) -> list[dict[str, Any]]:
-    return [
-        {"key": key, "amount": float(value)}
-        for key, value in sorted(categories.items(), key=lambda item: (-item[1], item[0]))
-    ]
-
-
-def _products(products: dict[UUID, dict[str, Any]]) -> list[dict[str, Any]]:
-    return sorted(products.values(), key=lambda row: (-row["amount"], row["name"]))[:LIMIT_PRODUCTS]
-
-
-def _days(start: date, end: date) -> Iterable[date]:
-    day = start
-    while day <= end:
-        yield day
-        day += timedelta(days=1)
