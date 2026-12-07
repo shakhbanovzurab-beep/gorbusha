@@ -17,6 +17,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.supplier import Point
 from gorbusha.features.analytics.domain.windows import StorePeriod, Window, store_window
 from gorbusha.features.analytics.infrastructure.records import AccountDaily
+from gorbusha.features.catalog.contracts.analytics import CATALOG_ANALYTICS
 from gorbusha.features.workspaces.contracts.batches import PUBLIC_ACCOUNTS
 
 ACTIVE = ("sent", "processing", "packed")
@@ -110,6 +111,11 @@ class StoreDashboardReads:
         shipped = statuses.get("shipped", 0)
         draft = _number(latest, "draft_orders")
         out_of_stock = _number(latest, "out_of_stock")
+        active_products = 0
+        if self._ports is not None:
+            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+                market = await self._ports.get(CATALOG_ANALYTICS).market_snapshot(session)
+            active_products = market.in_stock_offers
         suppliers = _merged(current, "top_suppliers", "amount")
         if self._ports is not None and suppliers:
             ids = {UUID(str(item["id"])) for item in suppliers if "id" in item}
@@ -135,9 +141,7 @@ class StoreDashboardReads:
             profit_delta=_delta(profit, before_profit),
             sales=sales,
             sales_delta=_delta(Decimal(sales), Decimal(before_sales)),
-            active_products=max(
-                0, _number(latest, "catalog_products") - _number(latest, "out_of_stock")
-            ),
+            active_products=active_products,
             pending_positions=_number(latest, "pending_positions"),
             active_orders=sum(statuses.get(status, 0) for status in ACTIVE),
             shipped_orders=shipped,

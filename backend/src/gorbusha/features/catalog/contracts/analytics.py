@@ -33,6 +33,8 @@ class MarketSnapshot:
     in_stock: int
     out_of_stock: int
     no_stock: int
+    offers: int
+    in_stock_offers: int
     average_price: Decimal
     categories: tuple[tuple[str, int], ...]
 

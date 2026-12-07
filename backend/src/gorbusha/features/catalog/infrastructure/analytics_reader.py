@@ -142,12 +142,27 @@ class CatalogAnalyticsReader(CatalogAnalytics):
         categories = await session.execute(
             text("SELECT category, count(*) FROM market_catalog GROUP BY category")
         )
+        offers = (
+            (
+                await session.execute(
+                    text(
+                        "SELECT count(*) AS offers, "
+                        "count(*) FILTER (WHERE stock > 0) AS in_stock "
+                        "FROM market_offers"
+                    )
+                )
+            )
+            .mappings()
+            .one()
+        )
         return MarketSnapshot(
             products=int(totals["products"]),
             suppliers=int(totals["suppliers"]),
             in_stock=int(totals["in_stock"]),
             out_of_stock=int(totals["out_of_stock"]),
             no_stock=int(totals["no_stock"]),
+            offers=int(offers["offers"]),
+            in_stock_offers=int(offers["in_stock"]),
             average_price=Decimal(str(totals["average_price"])),
             categories=tuple(
                 sorted(
