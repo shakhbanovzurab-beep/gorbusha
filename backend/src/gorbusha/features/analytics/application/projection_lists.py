@@ -56,6 +56,8 @@ def days(start: date, end: date) -> list[date]:
 def attach_recent(stores: dict[UUID, Any], orders: Sequence[Any]) -> None:
     """Keep each store's five newest orders on the day."""
     for order in orders:
+        if order.store_org_id == order.supplier_org_id:
+            continue
         stores[order.store_org_id].recent.append(
             {
                 "id": str(order.id),
