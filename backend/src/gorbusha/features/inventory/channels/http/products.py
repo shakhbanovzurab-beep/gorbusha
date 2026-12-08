@@ -376,7 +376,7 @@ def build_products_router(
 def _targets(values: list[BulkTargetIn]) -> tuple[BulkTarget, ...]:
     targets: list[BulkTarget] = []
     for value in values:
-        if (value.id is None) == (value.product_id is None):
+        if value.id is None and value.product_id is None:
             raise AppError("store_product_target_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         targets.append(BulkTarget(value.id, value.product_id))
     return tuple(targets)

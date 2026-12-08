@@ -162,10 +162,7 @@ export function ProductsScreen() {
         key={creatingCategory ? "open" : "closed"}
         open={creatingCategory}
         onOpenChange={setCreatingCategory}
-        onCreated={(name) => {
-          setCategory(name);
-          void categories.refetch();
-        }}
+        onCreated={() => void categories.refetch()}
       />
       <ProductSheet
         key={selected ? (selected.productId ?? selected.id ?? selected.sku) : "none"}
