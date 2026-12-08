@@ -37,11 +37,16 @@
     "storeAddress": "Адрес павильона",
     "storeContact": "Контактное лицо",
     "storePhone": "Номер телефона",
-    "storeTelegram": "Telegram Username",
-    "storeTelegramHint": "Можно вставить @username или ссылку t.me.",
+    "storeTelegram": "Telegram",
+    "storeTelegramHint": "Необходимо указать @username.",
     "storeSave": "Сохранить",
     "storeSaved": "Данные магазина сохранены",
-    "storeSaveFailed": "Не удалось сохранить данные магазина"
+    "storeSaveFailed": "Не удалось сохранить данные магазина",
+    "storeNameHint": "Так магазин видят покупатели и поставщики.",
+    "storeDescriptionHint": "Коротко расскажите о магазине — это увидят поставщики.",
+    "storeAddressHint": "Город, торговый центр и номер павильона.",
+    "storeContactHint": "Кто отвечает на вопросы поставщиков.",
+    "storePhoneHint": "Для связи по заказам и доставке."
   },
   "avatar": {
     "change": "Изменить фото профиля",

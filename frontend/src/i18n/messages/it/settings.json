@@ -37,11 +37,16 @@
     "storeAddress": "Indirizzo del padiglione",
     "storeContact": "Referente",
     "storePhone": "Numero di telefono",
-    "storeTelegram": "Nome utente Telegram",
-    "storeTelegramHint": "Puoi incollare @username o un link t.me.",
+    "storeTelegram": "Telegram",
+    "storeTelegramHint": "Inserisci @username.",
     "storeSave": "Salva",
     "storeSaved": "Dati del negozio salvati",
-    "storeSaveFailed": "Impossibile salvare i dati del negozio"
+    "storeSaveFailed": "Impossibile salvare i dati del negozio",
+    "storeNameHint": "Ecco come acquirenti e fornitori vedono il negozio.",
+    "storeDescriptionHint": "Descrivi brevemente il negozio: lo vedranno i fornitori.",
+    "storeAddressHint": "Città, centro commerciale e numero del padiglione.",
+    "storeContactHint": "La persona che risponde ai fornitori.",
+    "storePhoneHint": "Per le chiamate su ordini e consegne."
   },
   "avatar": {
     "change": "Cambia foto del profilo",

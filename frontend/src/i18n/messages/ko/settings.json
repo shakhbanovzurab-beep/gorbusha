@@ -37,11 +37,16 @@
     "storeAddress": "매장 주소",
     "storeContact": "담당자",
     "storePhone": "전화번호",
-    "storeTelegram": "Telegram 사용자 이름",
-    "storeTelegramHint": "@username 또는 t.me 링크를 붙여넣을 수 있습니다.",
+    "storeTelegram": "Telegram",
+    "storeTelegramHint": "@username을 입력해야 합니다.",
     "storeSave": "저장",
     "storeSaved": "스토어 정보가 저장되었습니다",
-    "storeSaveFailed": "스토어 정보를 저장하지 못했습니다"
+    "storeSaveFailed": "스토어 정보를 저장하지 못했습니다",
+    "storeNameHint": "구매자와 공급업체에게 이렇게 표시됩니다.",
+    "storeDescriptionHint": "스토어를 간단히 설명하세요. 공급업체가 볼 수 있습니다.",
+    "storeAddressHint": "도시, 쇼핑센터, 매장 번호.",
+    "storeContactHint": "공급업체 문의에 응답하는 담당자.",
+    "storePhoneHint": "주문 및 배송 연락용."
   },
   "avatar": {
     "change": "프로필 사진 변경",

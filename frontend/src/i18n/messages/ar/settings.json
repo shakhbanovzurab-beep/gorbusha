@@ -37,11 +37,16 @@
     "storeAddress": "عنوان الجناح",
     "storeContact": "الشخص المسؤول",
     "storePhone": "رقم الهاتف",
-    "storeTelegram": "اسم مستخدم Telegram",
-    "storeTelegramHint": "يمكنك لصق @username أو رابط t.me.",
+    "storeTelegram": "Telegram",
+    "storeTelegramHint": "يجب إدخال @username.",
     "storeSave": "حفظ",
     "storeSaved": "تم حفظ بيانات المتجر",
-    "storeSaveFailed": "تعذر حفظ بيانات المتجر"
+    "storeSaveFailed": "تعذر حفظ بيانات المتجر",
+    "storeNameHint": "هكذا يرى المتجر المشترون والموردون.",
+    "storeDescriptionHint": "صف المتجر باختصار — سيراه الموردون.",
+    "storeAddressHint": "المدينة والمركز التجاري ورقم الجناح.",
+    "storeContactHint": "الشخص الذي يرد على أسئلة الموردين.",
+    "storePhoneHint": "للاتصال بشأن الطلبات والتوصيل."
   },
   "avatar": {
     "change": "تغيير صورة الملف الشخصي",

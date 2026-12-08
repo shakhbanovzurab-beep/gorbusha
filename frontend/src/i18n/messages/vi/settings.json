@@ -37,11 +37,16 @@
     "storeAddress": "Địa chỉ gian hàng",
     "storeContact": "Người liên hệ",
     "storePhone": "Số điện thoại",
-    "storeTelegram": "Tên người dùng Telegram",
-    "storeTelegramHint": "Bạn có thể dán @username hoặc liên kết t.me.",
+    "storeTelegram": "Telegram",
+    "storeTelegramHint": "Nhập @username.",
     "storeSave": "Lưu",
     "storeSaved": "Đã lưu thông tin cửa hàng",
-    "storeSaveFailed": "Không thể lưu thông tin cửa hàng"
+    "storeSaveFailed": "Không thể lưu thông tin cửa hàng",
+    "storeNameHint": "Người mua và nhà cung cấp nhìn thấy cửa hàng như thế này.",
+    "storeDescriptionHint": "Mô tả ngắn về cửa hàng — nhà cung cấp sẽ thấy.",
+    "storeAddressHint": "Thành phố, trung tâm thương mại và số gian hàng.",
+    "storeContactHint": "Người trả lời câu hỏi của nhà cung cấp.",
+    "storePhoneHint": "Liên hệ về đơn hàng và giao hàng."
   },
   "avatar": {
     "change": "Đổi ảnh hồ sơ",

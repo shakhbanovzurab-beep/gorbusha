@@ -37,11 +37,16 @@
     "storeAddress": "Pavilion address",
     "storeContact": "Contact person",
     "storePhone": "Phone number",
-    "storeTelegram": "Telegram Username",
-    "storeTelegramHint": "You can paste @username or a t.me link.",
+    "storeTelegram": "Telegram",
+    "storeTelegramHint": "Enter @username.",
     "storeSave": "Save",
     "storeSaved": "Store details saved",
-    "storeSaveFailed": "Couldn’t save the store details"
+    "storeSaveFailed": "Couldn’t save the store details",
+    "storeNameHint": "This is how buyers and suppliers see the store.",
+    "storeDescriptionHint": "Briefly describe the store — suppliers will see it.",
+    "storeAddressHint": "City, shopping centre and pavilion number.",
+    "storeContactHint": "The person who answers supplier questions.",
+    "storePhoneHint": "For order and delivery calls."
   },
   "avatar": {
     "change": "Change profile photo",

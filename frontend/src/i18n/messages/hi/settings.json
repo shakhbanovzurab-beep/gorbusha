@@ -37,11 +37,16 @@
     "storeAddress": "पवेलियन का पता",
     "storeContact": "संपर्क व्यक्ति",
     "storePhone": "फ़ोन नंबर",
-    "storeTelegram": "Telegram उपयोगकर्ता नाम",
-    "storeTelegramHint": "@username या t.me लिंक पेस्ट करें।",
+    "storeTelegram": "Telegram",
+    "storeTelegramHint": "@username अवश्य दर्ज करें।",
     "storeSave": "सेव करें",
     "storeSaved": "स्टोर विवरण सेव हो गया",
-    "storeSaveFailed": "स्टोर विवरण सेव नहीं हो सका"
+    "storeSaveFailed": "स्टोर विवरण सेव नहीं हो सका",
+    "storeNameHint": "खरीदार और आपूर्तिकर्ता स्टोर को ऐसे देखते हैं।",
+    "storeDescriptionHint": "स्टोर का संक्षेप में वर्णन करें — आपूर्तिकर्ता इसे देखेंगे।",
+    "storeAddressHint": "शहर, शॉपिंग सेंटर और पवेलियन नंबर।",
+    "storeContactHint": "जो आपूर्तिकर्ताओं के सवालों का जवाब देता है।",
+    "storePhoneHint": "ऑर्डर और डिलीवरी के लिए संपर्क।"
   },
   "avatar": {
     "change": "प्रोफ़ाइल फ़ोटो बदलें",

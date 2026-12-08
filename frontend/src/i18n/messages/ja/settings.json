@@ -37,11 +37,16 @@
     "storeAddress": "パビリオンの住所",
     "storeContact": "担当者",
     "storePhone": "電話番号",
-    "storeTelegram": "Telegram ユーザー名",
-    "storeTelegramHint": "@username または t.me リンクを貼り付けられます。",
+    "storeTelegram": "Telegram",
+    "storeTelegramHint": "@username を入力してください。",
     "storeSave": "保存",
     "storeSaved": "ストア情報を保存しました",
-    "storeSaveFailed": "ストア情報を保存できませんでした"
+    "storeSaveFailed": "ストア情報を保存できませんでした",
+    "storeNameHint": "購入者とサプライヤーにはこのように表示されます。",
+    "storeDescriptionHint": "ストアについて簡単に説明してください。サプライヤーに表示されます。",
+    "storeAddressHint": "都市、ショッピングセンター、パビリオン番号。",
+    "storeContactHint": "サプライヤーの質問に答える担当者。",
+    "storePhoneHint": "注文と配送に関する連絡先。"
   },
   "avatar": {
     "change": "プロフィール写真を変更",

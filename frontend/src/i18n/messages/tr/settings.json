@@ -37,11 +37,16 @@
     "storeAddress": "Pavyon adresi",
     "storeContact": "İlgili kişi",
     "storePhone": "Telefon numarası",
-    "storeTelegram": "Telegram kullanıcı adı",
-    "storeTelegramHint": "@username veya t.me bağlantısı yapıştırabilirsiniz.",
+    "storeTelegram": "Telegram",
+    "storeTelegramHint": "@username girmelisiniz.",
     "storeSave": "Kaydet",
     "storeSaved": "Mağaza bilgileri kaydedildi",
-    "storeSaveFailed": "Mağaza bilgileri kaydedilemedi"
+    "storeSaveFailed": "Mağaza bilgileri kaydedilemedi",
+    "storeNameHint": "Alıcılar ve tedarikçiler mağazayı böyle görür.",
+    "storeDescriptionHint": "Mağazayı kısaca anlatın — tedarikçiler görecektir.",
+    "storeAddressHint": "Şehir, alışveriş merkezi ve pavyon numarası.",
+    "storeContactHint": "Tedarikçilerin sorularını yanıtlayan kişi.",
+    "storePhoneHint": "Sipariş ve teslimat aramaları için."
   },
   "avatar": {
     "change": "Profil fotoğrafını değiştir",

@@ -23,6 +23,12 @@ export function AccountSection({ me }: { me: Me }) {
   const supplier = me.accounts?.find((account) => account.kind === "supplier");
   const canManageMinOrder = supplier?.is_owner === true || supplier?.job_title === "head";
 
+  const timeZone = (
+    <SettingsRow title={t("profile.timeZone")} description={t("profile.timeZoneHint")} htmlFor="settings-time-zone">
+      <TimeZoneField id="settings-time-zone" me={me} />
+    </SettingsRow>
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <AvatarEditor me={me} role={role} />
@@ -30,13 +36,12 @@ export function AccountSection({ me }: { me: Me }) {
       <SettingsGroup>
         {role ? <AccountNameField role={role} /> : null}
         {role === "supplier" && canManageMinOrder ? <SupplierMinOrder role={role} /> : null}
-        <SettingsRow title={t("profile.timeZone")} description={t("profile.timeZoneHint")} htmlFor="settings-time-zone">
-          <TimeZoneField id="settings-time-zone" me={me} />
-        </SettingsRow>
+        {role === "store" ? null : timeZone}
       </SettingsGroup>
       {role === "store" ? (
         <SettingsGroup title={t("profile.storeGroup")}>
           <StoreProfileFields scope="store" />
+          {timeZone}
         </SettingsGroup>
       ) : null}
       <Devices />

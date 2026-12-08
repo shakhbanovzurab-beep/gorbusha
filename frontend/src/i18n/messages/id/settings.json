@@ -37,11 +37,16 @@
     "storeAddress": "Alamat paviliun",
     "storeContact": "Narahubung",
     "storePhone": "Nomor telepon",
-    "storeTelegram": "Nama pengguna Telegram",
-    "storeTelegramHint": "Tempel @username atau tautan t.me.",
+    "storeTelegram": "Telegram",
+    "storeTelegramHint": "Masukkan @username.",
     "storeSave": "Simpan",
     "storeSaved": "Detail toko disimpan",
-    "storeSaveFailed": "Tidak dapat menyimpan detail toko"
+    "storeSaveFailed": "Tidak dapat menyimpan detail toko",
+    "storeNameHint": "Beginilah pembeli dan pemasok melihat toko.",
+    "storeDescriptionHint": "Jelaskan toko secara singkat — pemasok akan melihatnya.",
+    "storeAddressHint": "Kota, pusat perbelanjaan, dan nomor paviliun.",
+    "storeContactHint": "Orang yang menjawab pertanyaan pemasok.",
+    "storePhoneHint": "Untuk panggilan pesanan dan pengiriman."
   },
   "avatar": {
     "change": "Ubah foto profil",

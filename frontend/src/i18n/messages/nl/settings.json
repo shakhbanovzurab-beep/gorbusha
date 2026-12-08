@@ -37,11 +37,16 @@
     "storeAddress": "Adres van de paviljoen",
     "storeContact": "Contactpersoon",
     "storePhone": "Telefoonnummer",
-    "storeTelegram": "Telegram-gebruikersnaam",
-    "storeTelegramHint": "Je kunt @username of een t.me-link plakken.",
+    "storeTelegram": "Telegram",
+    "storeTelegramHint": "Voer @username in.",
     "storeSave": "Opslaan",
     "storeSaved": "Winkelgegevens opgeslagen",
-    "storeSaveFailed": "Winkelgegevens opslaan mislukt"
+    "storeSaveFailed": "Winkelgegevens opslaan mislukt",
+    "storeNameHint": "Zo zien kopers en leveranciers de winkel.",
+    "storeDescriptionHint": "Beschrijf de winkel kort — leveranciers zien het.",
+    "storeAddressHint": "Stad, winkelcentrum en paviljoen-nummer.",
+    "storeContactHint": "De persoon die leveranciers te woord staat.",
+    "storePhoneHint": "Voor vragen over bestellingen en levering."
   },
   "avatar": {
     "change": "Profielfoto wijzigen",

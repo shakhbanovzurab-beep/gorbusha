@@ -37,11 +37,16 @@
     "storeAddress": "Adresse des Pavillons",
     "storeContact": "Ansprechpartner",
     "storePhone": "Telefonnummer",
-    "storeTelegram": "Telegram-Benutzername",
-    "storeTelegramHint": "Du kannst @username oder einen t.me-Link einfügen.",
+    "storeTelegram": "Telegram",
+    "storeTelegramHint": "Geben Sie @username an.",
     "storeSave": "Speichern",
     "storeSaved": "Geschäftsdaten gespeichert",
-    "storeSaveFailed": "Geschäftsdaten konnten nicht gespeichert werden"
+    "storeSaveFailed": "Geschäftsdaten konnten nicht gespeichert werden",
+    "storeNameHint": "So sehen Käufer und Lieferanten das Geschäft.",
+    "storeDescriptionHint": "Beschreiben Sie das Geschäft kurz — Lieferanten sehen es.",
+    "storeAddressHint": "Stadt, Einkaufszentrum und Pavillon-Nummer.",
+    "storeContactHint": "Die Person, die Fragen der Lieferanten beantwortet.",
+    "storePhoneHint": "Für Anrufe zu Bestellungen und Lieferung."
   },
   "avatar": {
     "change": "Profilfoto ändern",
