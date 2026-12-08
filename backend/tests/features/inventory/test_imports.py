@@ -74,6 +74,32 @@ def test_a_generic_price_is_the_purchase_price_and_stock_may_stand_alone() -> No
     assert stock_only.rows[0].stock == 12
 
 
+def test_a_brand_block_sheet_without_a_header_is_read_from_offers() -> None:
+    outcome = parse_product_sheets(
+        (
+            SourceSheet(
+                "Apple",
+                (
+                    ("iPhone 15 128Gb Black",),
+                    ("18 Nov 🇮🇳 52050",),
+                    ("18 Nov 🇦🇪 53000",),
+                    ("iPhone 15 128Gb Blue",),
+                    ("18 Nov 🇮🇳 51850",),
+                ),
+            ),
+        )
+    )
+
+    black, blue = outcome.rows
+    assert (black.name, black.purchase_price, black.category) == (
+        "iPhone 15 128Gb Black",
+        Decimal("52050.00"),
+        "Apple",
+    )
+    assert (blue.name, blue.purchase_price) == ("iPhone 15 128Gb Blue", Decimal("51850.00"))
+    assert black.sku.startswith("AUTO-")
+
+
 def test_common_header_variants_and_currency_suffixes_are_read() -> None:
     outcome = parse_product_sheets(
         (

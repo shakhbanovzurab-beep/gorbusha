@@ -12,6 +12,10 @@ HEADER_SCAN: Final = 25
 PRICE_NOISE = re.compile(r"[₽$€]|руб\.?|р\.?|rub", re.IGNORECASE)
 NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 SPACES = re.compile(r"[\s\u00a0]+")
+FLAG = re.compile(r"[\U0001F1E6-\U0001F1FF]{2}")
+BLOCK_DATE = re.compile(r"^\s*\d{1,2}\s+[^\W\d_]{3,}", re.IGNORECASE)
+TRAILING_PRICE = re.compile(r"(?P<price>\d[\d\s\u00a0.,]*)\s*$")
+GENERIC_SHEETS = frozenset({"", "sheet", "sheet1", "лист", "лист1", "прайс", "price"})
 TRUE_WORDS = frozenset({"да", "есть", "вналичии", "yes", "true", "+"})
 FALSE_WORDS = frozenset({"нет", "no", "false", "-", "0"})
 
@@ -112,35 +116,54 @@ class ParseOutcome:
 
 
 def parse_product_sheets(sheets: tuple[SourceSheet, ...]) -> ParseOutcome:
-    """Read every sheet with a product header; rows that cannot be imported are named."""
+    """Read header sheets and brand-block sheets; rows that cannot be imported are named."""
     rows: list[ImportRow] = []
     problems: list[RowProblem] = []
     skipped = 0
-    found_header = False
+    found = False
     for sheet in sheets:
-        found = _header(sheet.rows)
-        if found is None:
+        header = _header(sheet.rows)
+        if header is None:
             continue
-        found_header = True
-        index, columns = found
-        for number, cells in enumerate(sheet.rows[index + 1 :], start=index + 2):
-            if _empty(cells):
-                continue
-            if len(rows) >= MAX_ROWS:
-                skipped += 1
-                if len(problems) < MAX_PROBLEMS:
-                    problems.append(RowProblem(sheet.name, number, "too_many_rows"))
-                continue
-            parsed = _row(sheet.name, number, cells, columns)
-            if isinstance(parsed, str):
-                skipped += 1
-                if len(problems) < MAX_PROBLEMS:
-                    problems.append(RowProblem(sheet.name, number, parsed))
-                continue
-            rows.append(parsed)
-    if not found_header:
+        found = True
+        index, columns = header
+        skipped += _header_rows(sheet, index, columns, rows, problems)
+    for sheet in sheets:
+        if _header(sheet.rows) is not None:
+            continue
+        block = _block_rows(sheet, MAX_ROWS - len(rows))
+        if block is not None:
+            found = True
+            rows.extend(block)
+    if not found:
         return ParseOutcome((), tuple(problems), skipped, "no_header")
     return ParseOutcome(tuple(rows), tuple(problems), skipped)
+
+
+def _header_rows(
+    sheet: SourceSheet,
+    index: int,
+    columns: dict[str, int],
+    rows: list[ImportRow],
+    problems: list[RowProblem],
+) -> int:
+    skipped = 0
+    for number, cells in enumerate(sheet.rows[index + 1 :], start=index + 2):
+        if _empty(cells):
+            continue
+        if len(rows) >= MAX_ROWS:
+            skipped += 1
+            if len(problems) < MAX_PROBLEMS:
+                problems.append(RowProblem(sheet.name, number, "too_many_rows"))
+            continue
+        parsed = _row(sheet.name, number, cells, columns)
+        if isinstance(parsed, str):
+            skipped += 1
+            if len(problems) < MAX_PROBLEMS:
+                problems.append(RowProblem(sheet.name, number, parsed))
+            continue
+        rows.append(parsed)
+    return skipped
 
 
 def normalize_sku(sku: str) -> str:
@@ -240,6 +263,59 @@ def _row_problem(name: str, sku: str) -> str | None:
     if len(sku) > 120:
         return "sku_too_long"
     return None
+
+
+def _block_rows(sheet: SourceSheet, remaining: int) -> tuple[ImportRow, ...] | None:
+    """A brand sheet: a product line, then its «18 Nov 🇮🇳 52050» offers."""
+    if remaining <= 0:
+        return None
+    current: str | None = None
+    products: dict[str, tuple[str, Decimal | None]] = {}
+    for row in sheet.rows:
+        text = " ".join(_text(cell) for cell in row if _text(cell)).strip()
+        if not text:
+            continue
+        price = _offer_price(text)
+        if price is not None:
+            if current is None:
+                continue
+            key = current.casefold()
+            known = products.get(key)
+            if known is None or (known[1] is None or price < known[1]):
+                products[key] = (current, price)
+            continue
+        current = text
+    if not products:
+        return None
+    category = "" if sheet.name.casefold() in GENERIC_SHEETS else sheet.name[:120]
+    return tuple(
+        ImportRow(
+            sheet.name,
+            index + 1,
+            name,
+            f"AUTO-{hashlib.sha256(name.casefold().encode()).hexdigest()[:12].upper()}",
+            "",
+            category,
+            price,
+            None,
+            None,
+        )
+        for index, (name, price) in enumerate(products.values())
+        if len(name) <= 300
+    )[:remaining]
+
+
+def _offer_price(text: str) -> Decimal | None:
+    if FLAG.search(text) is None and BLOCK_DATE.search(text) is None:
+        return None
+    match = TRAILING_PRICE.search(text)
+    if match is None:
+        return None
+    try:
+        amount = parse_money(match.group("price"))
+    except ValueError:
+        return None
+    return amount if amount is not None and amount > 0 else None
 
 
 def _header(rows: tuple[tuple[object, ...], ...]) -> tuple[int, dict[str, int]] | None:
