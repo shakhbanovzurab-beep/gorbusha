@@ -40,6 +40,9 @@ export function SaleStatusActions({
 
   const change = async (status: SaleStatus) => {
     if (busy) return;
+    setRefunding(false);
+    setReason("");
+    setReasonError("");
     setBusy(true);
     await onStatusChange(status, "");
     setBusy(false);
