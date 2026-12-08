@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "자동({zone})",
     "timeZoneSearch": "시간대 검색",
     "timeZoneNoMatch": "일치하는 시간대가 없어요",
-    "timeZoneMore": "다른 시간대는 이름이나 도시로 검색해 보세요"
+    "timeZoneMore": "다른 시간대는 이름이나 도시로 검색해 보세요",
+    "storeName": "스토어 이름",
+    "storeGroup": "스토어",
+    "storeDescription": "스토어 설명",
+    "storeAddress": "매장 주소",
+    "storeContact": "담당자",
+    "storePhone": "전화번호",
+    "storeTelegram": "Telegram 사용자 이름",
+    "storeTelegramHint": "@username 또는 t.me 링크를 붙여넣을 수 있습니다.",
+    "storeSave": "저장",
+    "storeSaved": "스토어 정보가 저장되었습니다",
+    "storeSaveFailed": "스토어 정보를 저장하지 못했습니다"
   },
   "avatar": {
     "change": "프로필 사진 변경",

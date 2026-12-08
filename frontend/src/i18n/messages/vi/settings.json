@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "Tự động ({zone})",
     "timeZoneSearch": "Tìm múi giờ",
     "timeZoneNoMatch": "Không có múi giờ nào phù hợp",
-    "timeZoneMore": "Tìm múi giờ khác theo tên hoặc thành phố"
+    "timeZoneMore": "Tìm múi giờ khác theo tên hoặc thành phố",
+    "storeName": "Tên cửa hàng",
+    "storeGroup": "Cửa hàng",
+    "storeDescription": "Mô tả cửa hàng",
+    "storeAddress": "Địa chỉ gian hàng",
+    "storeContact": "Người liên hệ",
+    "storePhone": "Số điện thoại",
+    "storeTelegram": "Tên người dùng Telegram",
+    "storeTelegramHint": "Bạn có thể dán @username hoặc liên kết t.me.",
+    "storeSave": "Lưu",
+    "storeSaved": "Đã lưu thông tin cửa hàng",
+    "storeSaveFailed": "Không thể lưu thông tin cửa hàng"
   },
   "avatar": {
     "change": "Đổi ảnh hồ sơ",

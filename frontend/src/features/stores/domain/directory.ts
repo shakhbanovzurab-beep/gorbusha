@@ -7,6 +7,9 @@ export interface StoreDirectoryItem {
   city: string;
   phone: string;
   profile: string;
+  address: string;
+  contact_name: string;
+  telegram_username: string;
   status: StoreStatus;
   registered_at: string | null;
   avatar_url: string | null;

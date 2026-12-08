@@ -70,7 +70,8 @@ class AccountDirectory(AccountReader):
             (
                 await session.execute(
                     text(
-                        "SELECT account_id, status, name, city, phone, profile, registered_at "
+                        "SELECT account_id, status, name, city, phone, profile, address, "
+                        "contact_name, telegram_username, registered_at "
                         "FROM workspaces_public_stores()"
                     )
                 )
@@ -86,6 +87,9 @@ class AccountDirectory(AccountReader):
                 city=str(row["city"]),
                 phone=str(row["phone"]),
                 profile=str(row["profile"]),
+                address=str(row["address"]),
+                contact_name=str(row["contact_name"]),
+                telegram_username=str(row["telegram_username"]),
                 registered_at=row["registered_at"],
             )
             for row in rows
@@ -274,7 +278,11 @@ def _account_facts(
             if supplier is not None
             else None
         ),
-        store=StoreFacts(profile=store.profile) if store is not None else None,
+        store=(
+            StoreFacts(profile=store.profile, telegram_username=store.telegram_username)
+            if store is not None
+            else None
+        ),
         created_at=account.created_at,
         slug=account.slug,
         avatar_key=account.avatar_key,

@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "自動（{zone}）",
     "timeZoneSearch": "搜尋時區",
     "timeZoneNoMatch": "沒有符合的時區",
-    "timeZoneMore": "其他時區請以名稱或城市搜尋"
+    "timeZoneMore": "其他時區請以名稱或城市搜尋",
+    "storeName": "商店名稱",
+    "storeGroup": "商店",
+    "storeDescription": "商店描述",
+    "storeAddress": "攤位地址",
+    "storeContact": "聯絡人",
+    "storePhone": "電話號碼",
+    "storeTelegram": "Telegram 使用者名稱",
+    "storeTelegramHint": "可以貼上 @username 或 t.me 連結。",
+    "storeSave": "儲存",
+    "storeSaved": "已儲存商店資料",
+    "storeSaveFailed": "無法儲存商店資料"
   },
   "avatar": {
     "change": "變更個人資料相片",

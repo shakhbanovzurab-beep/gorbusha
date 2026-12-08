@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "Автоматически ({zone})",
     "timeZoneSearch": "Найти пояс",
     "timeZoneNoMatch": "Подходящих поясов нет",
-    "timeZoneMore": "Другие пояса ищите по названию или городу"
+    "timeZoneMore": "Другие пояса ищите по названию или городу",
+    "storeName": "Название магазина",
+    "storeGroup": "Магазин",
+    "storeDescription": "Описание магазина",
+    "storeAddress": "Адрес павильона",
+    "storeContact": "Контактное лицо",
+    "storePhone": "Номер телефона",
+    "storeTelegram": "Telegram Username",
+    "storeTelegramHint": "Можно вставить @username или ссылку t.me.",
+    "storeSave": "Сохранить",
+    "storeSaved": "Данные магазина сохранены",
+    "storeSaveFailed": "Не удалось сохранить данные магазина"
   },
   "avatar": {
     "change": "Изменить фото профиля",

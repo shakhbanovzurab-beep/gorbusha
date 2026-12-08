@@ -12,6 +12,7 @@ import { AccountNameField } from "./account-name-field";
 import { AvatarEditor } from "./avatar-editor";
 import { DeleteAccount } from "./delete-account";
 import { Devices } from "./devices";
+import { StoreProfileFields } from "./store-profile-fields";
 import { SupplierMinOrder } from "./supplier-min-order";
 import { TimeZoneField } from "./time-zone-field";
 
@@ -33,6 +34,11 @@ export function AccountSection({ me }: { me: Me }) {
           <TimeZoneField id="settings-time-zone" me={me} />
         </SettingsRow>
       </SettingsGroup>
+      {role === "store" ? (
+        <SettingsGroup title={t("profile.storeGroup")}>
+          <StoreProfileFields scope="store" />
+        </SettingsGroup>
+      ) : null}
       <Devices />
       <DeleteAccount email={me.email} />
     </div>

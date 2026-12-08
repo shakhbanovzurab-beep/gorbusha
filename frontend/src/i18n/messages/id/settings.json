@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "Otomatis ({zone})",
     "timeZoneSearch": "Cari zona waktu",
     "timeZoneNoMatch": "Tidak ada zona waktu yang cocok",
-    "timeZoneMore": "Cari zona waktu lain dengan nama atau kota"
+    "timeZoneMore": "Cari zona waktu lain dengan nama atau kota",
+    "storeName": "Nama toko",
+    "storeGroup": "Toko",
+    "storeDescription": "Deskripsi toko",
+    "storeAddress": "Alamat paviliun",
+    "storeContact": "Narahubung",
+    "storePhone": "Nomor telepon",
+    "storeTelegram": "Nama pengguna Telegram",
+    "storeTelegramHint": "Tempel @username atau tautan t.me.",
+    "storeSave": "Simpan",
+    "storeSaved": "Detail toko disimpan",
+    "storeSaveFailed": "Tidak dapat menyimpan detail toko"
   },
   "avatar": {
     "change": "Ubah foto profil",

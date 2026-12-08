@@ -22,6 +22,9 @@ class PublicStoreOut(BaseModel):
     city: str
     phone: str
     profile: str
+    address: str
+    contact_name: str
+    telegram_username: str
     status: str
     registered_at: datetime | None
     avatar_url: str | None
@@ -58,6 +61,9 @@ def store_directory_routes(
                     city=item.city,
                     phone=item.phone,
                     profile=item.profile,
+                    address=item.address,
+                    contact_name=item.contact_name,
+                    telegram_username=item.telegram_username,
                     status=item.status.value,
                     registered_at=item.registered_at,
                     avatar_url=item.avatar_url,

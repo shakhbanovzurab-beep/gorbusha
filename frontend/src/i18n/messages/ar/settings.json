@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "تلقائي ({zone})",
     "timeZoneSearch": "بحث عن منطقة زمنية",
     "timeZoneNoMatch": "لا توجد مناطق زمنية مطابقة",
-    "timeZoneMore": "بحث عن مناطق زمنية أخرى بالاسم أو المدينة"
+    "timeZoneMore": "بحث عن مناطق زمنية أخرى بالاسم أو المدينة",
+    "storeName": "اسم المتجر",
+    "storeGroup": "المتجر",
+    "storeDescription": "وصف المتجر",
+    "storeAddress": "عنوان الجناح",
+    "storeContact": "الشخص المسؤول",
+    "storePhone": "رقم الهاتف",
+    "storeTelegram": "اسم مستخدم Telegram",
+    "storeTelegramHint": "يمكنك لصق @username أو رابط t.me.",
+    "storeSave": "حفظ",
+    "storeSaved": "تم حفظ بيانات المتجر",
+    "storeSaveFailed": "تعذر حفظ بيانات المتجر"
   },
   "avatar": {
     "change": "تغيير صورة الملف الشخصي",

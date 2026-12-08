@@ -102,5 +102,15 @@ def _matches(
     needle = "" if query is None else query.strip().casefold()
     if not needle:
         return True
-    haystack = " ".join((store.name, store.city, store.phone, store.profile)).casefold()
+    haystack = " ".join(
+        (
+            store.name,
+            store.city,
+            store.phone,
+            store.profile,
+            store.address,
+            store.contact_name,
+            store.telegram_username,
+        )
+    ).casefold()
     return needle in haystack

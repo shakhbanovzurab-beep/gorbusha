@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "Otomatik ({zone})",
     "timeZoneSearch": "Saat dilimi ara",
     "timeZoneNoMatch": "Eşleşen saat dilimi yok",
-    "timeZoneMore": "Diğer saat dilimlerini ad veya şehirle arayın"
+    "timeZoneMore": "Diğer saat dilimlerini ad veya şehirle arayın",
+    "storeName": "Mağaza adı",
+    "storeGroup": "Mağaza",
+    "storeDescription": "Mağaza açıklaması",
+    "storeAddress": "Pavyon adresi",
+    "storeContact": "İlgili kişi",
+    "storePhone": "Telefon numarası",
+    "storeTelegram": "Telegram kullanıcı adı",
+    "storeTelegramHint": "@username veya t.me bağlantısı yapıştırabilirsiniz.",
+    "storeSave": "Kaydet",
+    "storeSaved": "Mağaza bilgileri kaydedildi",
+    "storeSaveFailed": "Mağaza bilgileri kaydedilemedi"
   },
   "avatar": {
     "change": "Profil fotoğrafını değiştir",

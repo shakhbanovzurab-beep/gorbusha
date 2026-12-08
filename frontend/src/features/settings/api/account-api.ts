@@ -5,6 +5,14 @@ import type { components } from "@/lib/api/generated/schema";
 export type AccountView = components["schemas"]["AccountView"];
 export type PortalScope = "supplier" | "store";
 
+export interface StoreProfileInput {
+  profile: string;
+  address: string;
+  contactName: string;
+  phone: string;
+  telegramUsername: string;
+}
+
 /** The panel's account is chosen by the header; without it the backend picks the primary account. */
 function headed(role: PortalScope | null): { headers?: { "X-Portal-Role": PortalScope } } {
   return role === null ? {} : { headers: { "X-Portal-Role": role } };
@@ -16,6 +24,21 @@ export async function readAccount(role: PortalScope | null): Promise<AccountView
 
 export function changeAccountName(role: PortalScope, name: string): Promise<AccountView> {
   return dataOf(apiClient.PATCH("/v1/account", { ...headed(role), body: { name } }));
+}
+
+export function changeStoreProfile(role: PortalScope, body: StoreProfileInput): Promise<AccountView> {
+  return dataOf(
+    apiClient.PATCH("/v1/account/store", {
+      ...headed(role),
+      body: {
+        profile: body.profile,
+        address: body.address,
+        contact_name: body.contactName,
+        phone: body.phone,
+        telegram_username: body.telegramUsername,
+      },
+    }),
+  );
 }
 
 export function putAccountAvatar(role: PortalScope, image: Blob): Promise<AccountView> {

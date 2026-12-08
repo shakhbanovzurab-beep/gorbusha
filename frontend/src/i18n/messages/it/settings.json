@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "Automatico ({zone})",
     "timeZoneSearch": "Cerca fuso orario",
     "timeZoneNoMatch": "Nessun fuso orario corrisponde",
-    "timeZoneMore": "Cerca altri fusi per nome o città"
+    "timeZoneMore": "Cerca altri fusi per nome o città",
+    "storeName": "Nome del negozio",
+    "storeGroup": "Negozio",
+    "storeDescription": "Descrizione del negozio",
+    "storeAddress": "Indirizzo del padiglione",
+    "storeContact": "Referente",
+    "storePhone": "Numero di telefono",
+    "storeTelegram": "Nome utente Telegram",
+    "storeTelegramHint": "Puoi incollare @username o un link t.me.",
+    "storeSave": "Salva",
+    "storeSaved": "Dati del negozio salvati",
+    "storeSaveFailed": "Impossibile salvare i dati del negozio"
   },
   "avatar": {
     "change": "Cambia foto del profilo",

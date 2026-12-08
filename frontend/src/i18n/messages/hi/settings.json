@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "स्वचालित ({zone})",
     "timeZoneSearch": "समय क्षेत्र खोजें",
     "timeZoneNoMatch": "कोई समय क्षेत्र मेल नहीं खाता",
-    "timeZoneMore": "दूसरे समय क्षेत्र नाम या शहर से खोजें"
+    "timeZoneMore": "दूसरे समय क्षेत्र नाम या शहर से खोजें",
+    "storeName": "स्टोर का नाम",
+    "storeGroup": "स्टोर",
+    "storeDescription": "स्टोर का विवरण",
+    "storeAddress": "पवेलियन का पता",
+    "storeContact": "संपर्क व्यक्ति",
+    "storePhone": "फ़ोन नंबर",
+    "storeTelegram": "Telegram उपयोगकर्ता नाम",
+    "storeTelegramHint": "@username या t.me लिंक पेस्ट करें।",
+    "storeSave": "सेव करें",
+    "storeSaved": "स्टोर विवरण सेव हो गया",
+    "storeSaveFailed": "स्टोर विवरण सेव नहीं हो सका"
   },
   "avatar": {
     "change": "प्रोफ़ाइल फ़ोटो बदलें",

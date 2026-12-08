@@ -20,6 +20,7 @@ class SupplierView(BaseModel):
 
 class StoreView(BaseModel):
     profile: str
+    telegram_username: str
 
 
 class AccountView(BaseModel):
@@ -67,6 +68,13 @@ def account_view(account: AccountFacts, avatar_url: str | None = None) -> Accoun
             if account.supplier is not None
             else None
         ),
-        store=StoreView(profile=account.store.profile) if account.store is not None else None,
+        store=(
+            StoreView(
+                profile=account.store.profile,
+                telegram_username=account.store.telegram_username,
+            )
+            if account.store is not None
+            else None
+        ),
         avatar_url=avatar_url,
     )

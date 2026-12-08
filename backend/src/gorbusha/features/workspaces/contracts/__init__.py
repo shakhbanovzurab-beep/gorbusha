@@ -122,6 +122,7 @@ class StoreFacts:
     """The public profile of a store account."""
 
     profile: str
+    telegram_username: str = ""
 
 
 @dataclass(frozen=True, slots=True)

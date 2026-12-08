@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "Automática ({zone})",
     "timeZoneSearch": "Buscar zona horaria",
     "timeZoneNoMatch": "Ninguna zona horaria coincide",
-    "timeZoneMore": "Busca otras zonas por nombre o ciudad"
+    "timeZoneMore": "Busca otras zonas por nombre o ciudad",
+    "storeName": "Nombre de la tienda",
+    "storeGroup": "Tienda",
+    "storeDescription": "Descripción de la tienda",
+    "storeAddress": "Dirección del pabellón",
+    "storeContact": "Persona de contacto",
+    "storePhone": "Número de teléfono",
+    "storeTelegram": "Nombre de usuario de Telegram",
+    "storeTelegramHint": "Puedes pegar @username o un enlace de t.me.",
+    "storeSave": "Guardar",
+    "storeSaved": "Datos de la tienda guardados",
+    "storeSaveFailed": "No se pudieron guardar los datos de la tienda"
   },
   "avatar": {
     "change": "Cambiar foto de perfil",

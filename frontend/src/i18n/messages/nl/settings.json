@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "Automatisch ({zone})",
     "timeZoneSearch": "Tijdzone zoeken",
     "timeZoneNoMatch": "Geen tijdzones gevonden",
-    "timeZoneMore": "Zoek andere tijdzones op naam of stad"
+    "timeZoneMore": "Zoek andere tijdzones op naam of stad",
+    "storeName": "Naam van de winkel",
+    "storeGroup": "Winkel",
+    "storeDescription": "Beschrijving van de winkel",
+    "storeAddress": "Adres van de paviljoen",
+    "storeContact": "Contactpersoon",
+    "storePhone": "Telefoonnummer",
+    "storeTelegram": "Telegram-gebruikersnaam",
+    "storeTelegramHint": "Je kunt @username of een t.me-link plakken.",
+    "storeSave": "Opslaan",
+    "storeSaved": "Winkelgegevens opgeslagen",
+    "storeSaveFailed": "Winkelgegevens opslaan mislukt"
   },
   "avatar": {
     "change": "Profielfoto wijzigen",

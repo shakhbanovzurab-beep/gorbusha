@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, MessageSquare, Phone } from "lucide-react";
+import { MapPin, MessageSquare, Phone, Send, User } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -61,12 +61,23 @@ export function StoreDirectorySheet({
 
               <section className="flex flex-col gap-3">
                 <h3 className="font-medium text-sm">Контакты</h3>
-                <Contact icon={MapPin} value={store.city || "Город не указан"} />
+                <Contact icon={MapPin} value={store.address || store.city || "Адрес не указан"} />
+                <Contact icon={User} value={store.contact_name || "Контактное лицо не указано"} />
                 <Contact
                   icon={Phone}
                   value={store.phone || "Телефон не указан"}
                   href={store.phone ? `tel:${store.phone.replace(/[^\d+]/g, "")}` : undefined}
                 />
+                {store.telegram_username ? (
+                  <Contact
+                    icon={Send}
+                    value={`@${store.telegram_username.replace(/^@/, "")}`}
+                    href={`https://t.me/${encodeURIComponent(store.telegram_username.replace(/^@/, ""))}`}
+                    external
+                  />
+                ) : (
+                  <Contact icon={Send} value="Telegram не указан" />
+                )}
               </section>
 
               <section className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-4">
@@ -100,12 +111,26 @@ export function StoreDirectorySheet({
   );
 }
 
-function Contact({ icon: Icon, value, href }: { icon: typeof MapPin; value: string; href?: string }) {
+function Contact({
+  icon: Icon,
+  value,
+  href,
+  external = false,
+}: {
+  icon: typeof MapPin;
+  value: string;
+  href?: string;
+  external?: boolean;
+}) {
   return (
     <div className="flex items-center gap-2.5 text-sm">
       <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       {href ? (
-        <a href={href} className="truncate hover:underline">
+        <a
+          href={href}
+          className="truncate hover:underline"
+          {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+        >
           {value}
         </a>
       ) : (

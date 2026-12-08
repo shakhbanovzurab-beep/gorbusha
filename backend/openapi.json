@@ -2978,6 +2978,82 @@
         }
       }
     },
+    "/v1/account/store": {
+      "patch": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Change Store Profile",
+        "description": "Save the store card a supplier reads in the directory.",
+        "operationId": "change_store_profile_v1_account_store_patch",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreProfilePatchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/account/min-order": {
       "patch": {
         "tags": [
@@ -53914,6 +53990,18 @@
             "type": "string",
             "title": "Profile"
           },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "contact_name": {
+            "type": "string",
+            "title": "Contact Name"
+          },
+          "telegram_username": {
+            "type": "string",
+            "title": "Telegram Username"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -53949,6 +54037,9 @@
           "city",
           "phone",
           "profile",
+          "address",
+          "contact_name",
+          "telegram_username",
           "status",
           "registered_at",
           "avatar_url"
@@ -58716,6 +58807,43 @@
         "title": "StoreProductTotals",
         "description": "The filtered assortment's size and value."
       },
+      "StoreProfilePatchIn": {
+        "properties": {
+          "profile": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Profile",
+            "default": ""
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Address",
+            "default": ""
+          },
+          "contact_name": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Contact Name",
+            "default": ""
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Phone",
+            "default": ""
+          },
+          "telegram_username": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Telegram Username",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "StoreProfilePatchIn",
+        "description": "The store card: description, pavilion, contact and Telegram handle."
+      },
       "StoreRecentOrderOut": {
         "properties": {
           "id": {
@@ -58761,11 +58889,16 @@
           "profile": {
             "type": "string",
             "title": "Profile"
+          },
+          "telegram_username": {
+            "type": "string",
+            "title": "Telegram Username"
           }
         },
         "type": "object",
         "required": [
-          "profile"
+          "profile",
+          "telegram_username"
         ],
         "title": "StoreView"
       },

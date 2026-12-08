@@ -22,6 +22,9 @@ class PublicStore:
     profile: str
     registered_at: datetime | None
     avatar_url: str | None = None
+    address: str = ""
+    contact_name: str = ""
+    telegram_username: str = ""
 
 
 class StoreDirectoryReader(Protocol):

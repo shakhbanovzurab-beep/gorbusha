@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "自動（{zone}）",
     "timeZoneSearch": "タイムゾーンを検索",
     "timeZoneNoMatch": "一致するタイムゾーンはありません",
-    "timeZoneMore": "ほかのタイムゾーンは名前か都市名で検索してください"
+    "timeZoneMore": "ほかのタイムゾーンは名前か都市名で検索してください",
+    "storeName": "ストア名",
+    "storeGroup": "ストア",
+    "storeDescription": "ストアの説明",
+    "storeAddress": "パビリオンの住所",
+    "storeContact": "担当者",
+    "storePhone": "電話番号",
+    "storeTelegram": "Telegram ユーザー名",
+    "storeTelegramHint": "@username または t.me リンクを貼り付けられます。",
+    "storeSave": "保存",
+    "storeSaved": "ストア情報を保存しました",
+    "storeSaveFailed": "ストア情報を保存できませんでした"
   },
   "avatar": {
     "change": "プロフィール写真を変更",

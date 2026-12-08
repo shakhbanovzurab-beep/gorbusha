@@ -22,7 +22,10 @@ export function AccountNameField({ role }: { role: "supplier" | "store" }) {
   });
 
   return (
-    <SettingsRow title={t("profile.accountName")} htmlFor="settings-account-name">
+    <SettingsRow
+      title={role === "store" ? t("profile.storeName") : t("profile.accountName")}
+      htmlFor="settings-account-name"
+    >
       <div className="flex flex-col gap-1">
         <Input
           key={name}

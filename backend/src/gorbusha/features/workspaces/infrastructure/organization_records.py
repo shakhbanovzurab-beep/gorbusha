@@ -244,12 +244,16 @@ class StoreProfile(ModelBase):
     """The public profile of a store account; a supplier has no row here."""
 
     __tablename__ = "store_profiles"
-    __table_args__ = (CheckConstraint("length(profile) <= 300", name="profile_length"),)
+    __table_args__ = (
+        CheckConstraint("length(profile) <= 300", name="profile_length"),
+        CheckConstraint("length(telegram_username) <= 64", name="telegram_username_length"),
+    )
 
     org_id: Mapped[UUID] = mapped_column(
         Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), primary_key=True
     )
     profile: Mapped[str] = mapped_column(Text, server_default="")
+    telegram_username: Mapped[str] = mapped_column(Text, server_default="")
 
 
 class Project(ModelBase):

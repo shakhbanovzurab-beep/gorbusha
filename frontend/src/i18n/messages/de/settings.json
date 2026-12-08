@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "Automatisch ({zone})",
     "timeZoneSearch": "Zeitzone suchen",
     "timeZoneNoMatch": "Keine passenden Zeitzonen",
-    "timeZoneMore": "Weitere Zeitzonen über Name oder Stadt suchen"
+    "timeZoneMore": "Weitere Zeitzonen über Name oder Stadt suchen",
+    "storeName": "Name des Geschäfts",
+    "storeGroup": "Geschäft",
+    "storeDescription": "Beschreibung des Geschäfts",
+    "storeAddress": "Adresse des Pavillons",
+    "storeContact": "Ansprechpartner",
+    "storePhone": "Telefonnummer",
+    "storeTelegram": "Telegram-Benutzername",
+    "storeTelegramHint": "Du kannst @username oder einen t.me-Link einfügen.",
+    "storeSave": "Speichern",
+    "storeSaved": "Geschäftsdaten gespeichert",
+    "storeSaveFailed": "Geschäftsdaten konnten nicht gespeichert werden"
   },
   "avatar": {
     "change": "Profilfoto ändern",

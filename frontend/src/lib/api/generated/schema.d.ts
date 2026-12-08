@@ -855,6 +855,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Store Profile
+         * @description Save the store card a supplier reads in the directory.
+         */
+        patch: operations["change_store_profile_v1_account_store_patch"];
+        trace?: never;
+    };
     "/v1/account/min-order": {
         parameters: {
             query?: never;
@@ -15151,6 +15171,12 @@ export interface components {
             phone: string;
             /** Profile */
             profile: string;
+            /** Address */
+            address: string;
+            /** Contact Name */
+            contact_name: string;
+            /** Telegram Username */
+            telegram_username: string;
             /** Status */
             status: string;
             /** Registered At */
@@ -17112,6 +17138,37 @@ export interface components {
             retail_value: string;
         };
         /**
+         * StoreProfilePatchIn
+         * @description The store card: description, pavilion, contact and Telegram handle.
+         */
+        StoreProfilePatchIn: {
+            /**
+             * Profile
+             * @default
+             */
+            profile: string;
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Telegram Username
+             * @default
+             */
+            telegram_username: string;
+        };
+        /**
          * StoreRecentOrderOut
          * @description The newest purchase order the panel shows.
          */
@@ -17133,6 +17190,8 @@ export interface components {
         StoreView: {
             /** Profile */
             profile: string;
+            /** Telegram Username */
+            telegram_username: string;
         };
         /**
          * StudioActiveChoice
@@ -20773,6 +20832,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewAccountView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_store_profile_v1_account_store_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreProfilePatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountView"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

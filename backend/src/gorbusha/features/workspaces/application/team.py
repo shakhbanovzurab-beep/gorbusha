@@ -6,6 +6,7 @@ account is used, supplier first. Reads show the account and its active members; 
 require the `team` permission and go through the existing membership rules.
 """
 
+import re
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from http import HTTPStatus
@@ -41,8 +42,11 @@ from gorbusha.features.workspaces.domain.tools import normalize_tool_modules
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
+    StoreProfile,
     SupplierProfile,
 )
+
+TELEGRAM = re.compile(r"^[A-Za-z0-9_]{5,32}$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +61,17 @@ class MemberFacts:
     permissions: frozenset[Permission]
     is_owner: bool
     is_you: bool
+
+
+@dataclass(frozen=True, slots=True)
+class StoreProfilePatch:
+    """The store card a supplier sees: description, pavilion and contacts."""
+
+    profile: str
+    address: str
+    contact_name: str
+    phone: str
+    telegram_username: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -200,6 +215,37 @@ class Team:
             raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
         return account
 
+    async def change_store_profile(
+        self,
+        principal: Principal,
+        role_hint: str | None,
+        patch: StoreProfilePatch,
+    ) -> AccountFacts:
+        """Save the store's public description, pavilion, contacts and Telegram handle."""
+        membership = await self.require(principal, role_hint, Permission.CABINET)
+        if membership.kind is not AccountKind.STORE:
+            raise AppError("account_not_store", HTTPStatus.UNPROCESSABLE_ENTITY)
+        telegram = _telegram(patch.telegram_username)
+        scope = TenancyScope(principal.home, principal.user_id, membership.org_id)
+        async with self._transactions.begin(scope) as session:
+            organization = await session.get(Organization, membership.org_id, with_for_update=True)
+            if organization is None:
+                raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
+            organization.address = patch.address.strip()[:300]
+            organization.contact_name = patch.contact_name.strip()[:120]
+            organization.phone = patch.phone.strip()[:40]
+            store = await session.get(StoreProfile, membership.org_id, with_for_update=True)
+            if store is None:
+                store = StoreProfile(org_id=membership.org_id, profile="", telegram_username="")
+                session.add(store)
+            store.profile = patch.profile.strip()[:300]
+            store.telegram_username = telegram
+            await session.flush()
+            account = await self._ports.get(ACCOUNT_READER).account(session, membership.org_id)
+        if account is None:
+            raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
+        return account
+
     async def change_min_order(
         self, principal: Principal, role_hint: str | None, min_order: int
     ) -> AccountFacts:
@@ -259,6 +305,18 @@ class Team:
         await self._members.transfer_ownership(
             TenancyScope(principal.home, principal.user_id, membership.org_id), target_id
         )
+
+
+def _telegram(value: str) -> str:
+    text = value.strip()
+    for prefix in ("https://t.me/", "http://t.me/", "t.me/"):
+        if text.casefold().startswith(prefix):
+            text = text[len(prefix) :]
+            break
+    text = text.removeprefix("@").rstrip("/")
+    if text and TELEGRAM.fullmatch(text) is None:
+        raise AppError("store_telegram_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    return text
 
 
 def _require(membership: AccountMembership, permission: Permission) -> None:

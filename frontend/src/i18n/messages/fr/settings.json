@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "Automatique ({zone})",
     "timeZoneSearch": "Rechercher un fuseau horaire",
     "timeZoneNoMatch": "Aucun fuseau horaire ne correspond",
-    "timeZoneMore": "Recherchez d’autres fuseaux par nom ou par ville"
+    "timeZoneMore": "Recherchez d’autres fuseaux par nom ou par ville",
+    "storeName": "Nom de la boutique",
+    "storeGroup": "Boutique",
+    "storeDescription": "Description de la boutique",
+    "storeAddress": "Adresse du pavillon",
+    "storeContact": "Personne à contacter",
+    "storePhone": "Numéro de téléphone",
+    "storeTelegram": "Nom d’utilisateur Telegram",
+    "storeTelegramHint": "Vous pouvez coller @username ou un lien t.me.",
+    "storeSave": "Enregistrer",
+    "storeSaved": "Informations de la boutique enregistrées",
+    "storeSaveFailed": "Impossible d’enregistrer les informations de la boutique"
   },
   "avatar": {
     "change": "Changer la photo de profil",

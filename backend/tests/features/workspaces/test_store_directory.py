@@ -25,8 +25,16 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-async def seed_store(
-    homes: DatabaseAccess, name: str, *, city: str, status: AccountStatus, profile: str
+async def seed_store(  # noqa: PLR0913 — one argument per public field
+    homes: DatabaseAccess,
+    name: str,
+    *,
+    city: str,
+    status: AccountStatus,
+    profile: str,
+    address: str = "",
+    contact_name: str = "",
+    telegram_username: str = "",
 ) -> uuid.UUID:
     """One store of the RU home with its public profile."""
     user, org = uuid.uuid4(), uuid.uuid4()
@@ -39,6 +47,8 @@ async def seed_store(
                 kind=AccountKind.STORE.value,
                 status=status.value,
                 city=city,
+                address=address,
+                contact_name=contact_name,
                 phone="+7 900 000-00-00",
                 created_by=user,
             )
@@ -53,7 +63,7 @@ async def seed_store(
                 job_title=JobTitle.HEAD.value,
             )
         )
-        session.add(StoreProfile(org_id=org, profile=profile))
+        session.add(StoreProfile(org_id=org, profile=profile, telegram_username=telegram_username))
     return org
 
 
@@ -95,6 +105,9 @@ async def test_the_directory_lists_every_store_and_filters_it(
         city="Москва",
         status=AccountStatus.ACTIVE,
         profile="Розница у метро",
+        address="Москва, ТЦ Пример, павильон 12",
+        contact_name="Анна Петрова",
+        telegram_username="anna_shop",
     )
     await seed_store(
         homes,
@@ -109,6 +122,9 @@ async def test_the_directory_lists_every_store_and_filters_it(
     assert [item.name for item in first.items] == [f"Directory Alpha {marker}"]
     assert first.items[0].status is AccountStatus.ACTIVE
     assert first.items[0].profile == "Розница у метро"
+    assert first.items[0].address == "Москва, ТЦ Пример, павильон 12"
+    assert first.items[0].contact_name == "Анна Петрова"
+    assert first.items[0].telegram_username == "anna_shop"
     assert first.items[0].avatar_url is not None
 
     second = await found.page(

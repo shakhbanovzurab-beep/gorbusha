@@ -30,7 +30,18 @@
     "timeZoneAutomaticValue": "Automatic ({zone})",
     "timeZoneSearch": "Search time zones",
     "timeZoneNoMatch": "No time zones match",
-    "timeZoneMore": "Find other zones by name or city"
+    "timeZoneMore": "Find other zones by name or city",
+    "storeName": "Store name",
+    "storeGroup": "Store",
+    "storeDescription": "Store description",
+    "storeAddress": "Pavilion address",
+    "storeContact": "Contact person",
+    "storePhone": "Phone number",
+    "storeTelegram": "Telegram Username",
+    "storeTelegramHint": "You can paste @username or a t.me link.",
+    "storeSave": "Save",
+    "storeSaved": "Store details saved",
+    "storeSaveFailed": "Couldn’t save the store details"
   },
   "avatar": {
     "change": "Change profile photo",

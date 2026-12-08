@@ -7,10 +7,12 @@ import { apiErrorDescription } from "@/lib/api/error-description";
 import {
   changeAccountName,
   changeMinOrder,
+  changeStoreProfile,
   deleteAccountAvatar,
   type PortalScope,
   putAccountAvatar,
   readAccount,
+  type StoreProfileInput,
 } from "../api/account-api";
 import { avatarProblem } from "./account-actions";
 import { scaleAvatar } from "./scale-avatar";
@@ -57,6 +59,7 @@ export function useAccountAvatarActions(role: PortalScope | null) {
 export function useAccountActions(role: PortalScope | null) {
   const client = useQueryClient();
   const t = useTranslations("settingsTeam");
+  const settings = useTranslations("settings");
   const saved = () => void client.invalidateQueries({ queryKey: ACCOUNT_KEY });
   const failed = (error: unknown) => toast.error(t("actionFailed"), { description: apiErrorDescription(error) });
 
@@ -73,5 +76,14 @@ export function useAccountActions(role: PortalScope | null) {
     onSuccess: saved,
     onError: (error: unknown) => toast.error(t("minOrderFailed"), { description: apiErrorDescription(error) }),
   });
-  return { name, minOrder };
+  const storeProfile = useMutation({
+    mutationFn: (value: StoreProfileInput) => changeStoreProfile(role ?? "store", value),
+    onSuccess: () => {
+      saved();
+      toast.success(settings("profile.storeSaved"));
+    },
+    onError: (error: unknown) =>
+      toast.error(settings("profile.storeSaveFailed"), { description: apiErrorDescription(error) }),
+  });
+  return { name, minOrder, storeProfile };
 }
