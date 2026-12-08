@@ -299,6 +299,27 @@ async def test_a_generated_sku_updates_a_manual_product_by_name(homes: DatabaseA
     assert (cases[0].sku, cases[0].purchase_price) == ("B-2", Decimal("300.00"))
 
 
+async def test_an_import_keeps_memory_colour_and_country(homes: DatabaseAccess) -> None:
+    store, _, _ = await seed(homes)
+    imports, products = services(homes)
+    await imports.import_bytes(
+        Home.RU,
+        store,
+        "price.csv",
+        "text/csv",
+        _csv(
+            (
+                "Наименование,Артикул,Закупка,Память,Цвет,Страна,Категория",
+                "QA Phone,QA-1,1000,256 ГБ,Синий,Китай,QA",
+            )
+        ),
+    )
+    page = await products.list(Home.RU, store, AssortmentFilters())
+
+    found = next(item for item in page.items if item.sku == "QA-1")
+    assert (found.memory, found.color, found.country) == ("256 ГБ", "Синий", "Китай")
+
+
 async def test_an_unrelated_store_sees_no_imported_rows(homes: DatabaseAccess) -> None:
     store, _, _ = await seed(homes)
     imports, products = services(homes)
