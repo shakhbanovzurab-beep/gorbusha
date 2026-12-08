@@ -30,13 +30,11 @@ const PRICE_MODES: { value: PriceMode; label: string }[] = [
 /** Bulk prices, stock and category for the selected products. */
 export function ProductsBulkDialog({
   open,
-  count,
   categories,
   onOpenChange,
   onApply,
 }: {
   open: boolean;
-  count: number;
   categories: string[];
   onOpenChange: (open: boolean) => void;
   onApply: (input: BulkEditInput) => Promise<boolean>;
@@ -77,9 +75,7 @@ export function ProductsBulkDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Изменить выбранные товары</DialogTitle>
-          <DialogDescription>
-            Выбрано товаров: {count}. Заполните только те поля, которые нужно изменить.
-          </DialogDescription>
+          <DialogDescription>Заполните только те поля, которые нужно изменить.</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-3">

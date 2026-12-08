@@ -154,7 +154,6 @@ export function ProductsScreen() {
       <ProductsBulkDialog
         key={bulk.editing ? "open" : "closed"}
         open={bulk.editing}
-        count={bulk.count}
         categories={(categories.data ?? []).map((item) => item.name)}
         onOpenChange={bulk.setEditing}
         onApply={bulk.apply}
