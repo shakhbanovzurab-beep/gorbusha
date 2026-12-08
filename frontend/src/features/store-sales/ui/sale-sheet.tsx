@@ -30,7 +30,7 @@ export function SaleSheet({
 }) {
   return (
     <Sheet open={sale !== null} onOpenChange={onOpenChange}>
-      <SheetContent className="gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-4xl">
+      <SheetContent className="gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
         {sale ? (
           <>
             <SheetHeader className="gap-3 border-b p-5 pe-12">
