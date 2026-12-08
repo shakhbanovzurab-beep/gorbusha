@@ -89,7 +89,7 @@ export function SaleStatusActions({
             key={status}
             type="button"
             size="sm"
-            className="w-full px-1 text-[11px] sm:px-3 sm:text-sm"
+            className="w-full whitespace-normal px-2 text-xs sm:px-3 sm:text-sm"
             variant={sale.status === status ? "default" : "outline"}
             disabled={busy || (sale.status === status && status !== "refunded")}
             onClick={() => (status === "refunded" ? openRefund() : void change(status))}
