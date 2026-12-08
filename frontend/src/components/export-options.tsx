@@ -95,7 +95,6 @@ export function ExportScopePicker<T extends string>({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="font-medium text-xs">Что выгрузить</span>
       <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
         {options.map((option) => (
           <button

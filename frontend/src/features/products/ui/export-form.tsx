@@ -13,7 +13,7 @@ import {
   ExportScopePicker,
 } from "@/components/export-options";
 import { Button } from "@/components/ui/button";
-import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { CatalogFilters, CatalogRow, CatalogSort } from "@/features/prices/domain/catalog-view";
 import { downloadBlob } from "@/features/prices/domain/export";
 
@@ -143,10 +143,6 @@ export function ExportForm({
     <>
       <DialogHeader>
         <DialogTitle>Экспорт товаров</DialogTitle>
-        <DialogDescription>
-          Файл собирается на сервере. Ссылка на скачивание живёт 15 минут. Excel выгружает каждое предложение из
-          прайс-листа отдельной строкой — у товара с 11 предложениями будет 11 строк.
-        </DialogDescription>
       </DialogHeader>
 
       <div className="flex flex-col gap-4">
