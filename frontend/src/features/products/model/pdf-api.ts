@@ -10,7 +10,6 @@ export type CatalogPdfField =
   | "price"
   | "offers_count"
   | "stock"
-  | "currency"
   | "updated_at";
 
 export interface CatalogPdfRowDraft {
@@ -22,7 +21,6 @@ export interface CatalogPdfRowDraft {
   purchase: number;
   offers_count: number;
   stock: number | null;
-  currency: string;
   updated_at: string;
 }
 

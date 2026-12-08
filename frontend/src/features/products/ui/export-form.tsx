@@ -99,7 +99,6 @@ export function ExportForm({
           purchase: row.purchase,
           offers_count: row.offersCount,
           stock: row.stock,
-          currency: "RUB",
           updated_at: shortDate(row.product.updatedAt),
         })),
       })

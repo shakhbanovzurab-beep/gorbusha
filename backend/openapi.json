@@ -38083,12 +38083,11 @@
                 "sale",
                 "stock",
                 "offers_count",
-                "currency",
                 "updated_at"
               ]
             },
             "type": "array",
-            "maxItems": 13,
+            "maxItems": 12,
             "minItems": 1,
             "title": "Fields"
           },
@@ -38175,12 +38174,6 @@
               }
             ],
             "title": "Stock"
-          },
-          "currency": {
-            "type": "string",
-            "maxLength": 12,
-            "title": "Currency",
-            "default": "RUB"
           },
           "updated_at": {
             "type": "string",
@@ -51561,7 +51554,6 @@
                 "sale",
                 "stock",
                 "offers_count",
-                "currency",
                 "updated_at"
               ]
             },

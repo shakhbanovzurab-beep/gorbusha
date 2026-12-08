@@ -22,7 +22,6 @@ FIELDS: Mapping[str, str] = {
     "supplier": "Поставщик",
     "country": "Страна",
     "sku": "Артикул",
-    "currency": "Валюта",
     "offers_count": "Всего предложений",
     "updated_at": "Обновлено",
 }
@@ -62,7 +61,6 @@ def value_of(field: str, row: CatalogRowFacts) -> object:
         "supplier": row.best_offer.vendor,
         "country": row.best_offer.country or "",
         "sku": row.best_offer.sku or "",
-        "currency": "",
         "offers_count": row.offers_count,
         "updated_at": row.updated_at,
     }
@@ -118,7 +116,6 @@ def _offer_cell(field: str, row: CatalogRowFacts, offer: OfferFacts) -> object:
         "supplier": offer.vendor,
         "country": offer.country or "",
         "sku": offer.sku or "",
-        "currency": offer.currency,
         "updated_at": offer.uploaded_at,
     }
     return _excel(values.get(field, value_of(field, row)))

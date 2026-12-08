@@ -9,7 +9,6 @@ export type ExportFieldKey =
   | "stock"
   | "country"
   | "sku"
-  | "currency"
   | "updated_at";
 
 export const EXPORT_FIELDS: ExportFieldOption<ExportFieldKey>[] = [
@@ -21,6 +20,5 @@ export const EXPORT_FIELDS: ExportFieldOption<ExportFieldKey>[] = [
   { key: "stock", label: "Остаток" },
   { key: "country", label: "Страна" },
   { key: "sku", label: "Артикул" },
-  { key: "currency", label: "Валюта" },
   { key: "updated_at", label: "Обновлено" },
 ];

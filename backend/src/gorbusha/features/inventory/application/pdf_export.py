@@ -20,7 +20,6 @@ PdfField = Literal[
     "sale",
     "stock",
     "offers_count",
-    "currency",
     "updated_at",
 ]
 
@@ -37,7 +36,6 @@ FIELD_LABELS: dict[PdfField, str] = {
     "sale": "Продажа",
     "stock": "Остаток",
     "offers_count": "Всего предложений",
-    "currency": "Валюта",
     "updated_at": "Обновлено",
 }
 
@@ -54,7 +52,6 @@ FIELD_WIDTHS: dict[PdfField, int] = {
     "sale": 18,
     "stock": 16,
     "offers_count": 34,
-    "currency": 15,
     "updated_at": 20,
 }
 
@@ -79,7 +76,6 @@ class PdfRow:
     sku: str
     category: str = ""
     offers_count: int = 0
-    currency: str = "RUB"
     updated_at: str = ""
 
 

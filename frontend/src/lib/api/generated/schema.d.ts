@@ -8788,7 +8788,7 @@ export interface components {
              */
             title: string;
             /** Fields */
-            fields: ("sku" | "name" | "brand" | "category" | "supplier" | "country" | "purchase" | "price" | "markup" | "sale" | "stock" | "offers_count" | "currency" | "updated_at")[];
+            fields: ("sku" | "name" | "brand" | "category" | "supplier" | "country" | "purchase" | "price" | "markup" | "sale" | "stock" | "offers_count" | "updated_at")[];
             /** Rows */
             rows: components["schemas"]["CatalogPdfRowIn"][];
         };
@@ -8828,11 +8828,6 @@ export interface components {
             offers_count: number;
             /** Stock */
             stock?: number | null;
-            /**
-             * Currency
-             * @default RUB
-             */
-            currency: string;
             /**
              * Updated At
              * @default
@@ -14294,7 +14289,7 @@ export interface components {
              */
             title: string;
             /** Fields */
-            fields?: ("sku" | "name" | "brand" | "category" | "supplier" | "country" | "purchase" | "price" | "markup" | "sale" | "stock" | "offers_count" | "currency" | "updated_at")[];
+            fields?: ("sku" | "name" | "brand" | "category" | "supplier" | "country" | "purchase" | "price" | "markup" | "sale" | "stock" | "offers_count" | "updated_at")[];
             /** Rows */
             rows: components["schemas"]["PdfRowIn"][];
         };

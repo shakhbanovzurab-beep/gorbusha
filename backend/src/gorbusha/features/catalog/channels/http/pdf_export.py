@@ -26,7 +26,6 @@ class CatalogPdfRowIn(BaseModel):
     purchase: Annotated[Decimal, Field(ge=0)]
     offers_count: Annotated[int, Field(ge=0, le=100000)] = 0
     stock: Annotated[int | None, Field(ge=-999999, le=999999)] = None
-    currency: Annotated[str, Field(max_length=12)] = "RUB"
     updated_at: Annotated[str, Field(max_length=40)] = ""
 
 
@@ -36,7 +35,7 @@ class CatalogPdfExportIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: Annotated[str, Field(min_length=1, max_length=120)] = "Каталог товаров"
-    fields: Annotated[list[PdfField], Field(min_length=1, max_length=13)]
+    fields: Annotated[list[PdfField], Field(min_length=1, max_length=12)]
     rows: Annotated[list[CatalogPdfRowIn], Field(min_length=1, max_length=20000)]
 
 
@@ -64,7 +63,6 @@ def build_catalog_pdf_router(transactions: HomeTransactions, ports: PortDirector
                 sale=Decimal(0),
                 stock=row.stock,
                 offers_count=row.offers_count,
-                currency=row.currency,
                 updated_at=row.updated_at,
             )
             for row in body.rows
