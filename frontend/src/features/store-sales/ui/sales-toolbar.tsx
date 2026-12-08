@@ -3,7 +3,6 @@ import { Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { integer } from "@/features/store-portal/domain/format";
 
 import { DEFAULT_SALE_FILTERS, SALE_PERIODS, type SaleFilters, type SalePeriod } from "../domain/sale";
 
@@ -12,12 +11,10 @@ export function SalesToolbar({
   filters,
   onChange,
   onAdd,
-  found,
 }: {
   filters: SaleFilters;
   onChange: (filters: SaleFilters) => void;
   onAdd: () => void;
-  found: number;
 }) {
   const changed = filters.query !== "" || filters.period !== 30;
 
@@ -39,11 +36,6 @@ export function SalesToolbar({
           />
         </div>
 
-        <Button type="button" onClick={onAdd}>
-          <Plus />
-          Добавить продажу
-        </Button>
-
         <Select
           value={String(filters.period)}
           onValueChange={(value) => onChange({ ...filters, period: Number(value) as SalePeriod })}
@@ -60,6 +52,11 @@ export function SalesToolbar({
           </SelectContent>
         </Select>
 
+        <Button type="button" onClick={onAdd}>
+          <Plus />
+          Добавить продажу
+        </Button>
+
         {changed ? (
           <Button type="button" variant="ghost" onClick={() => onChange(DEFAULT_SALE_FILTERS)}>
             <X />
@@ -67,8 +64,6 @@ export function SalesToolbar({
           </Button>
         ) : null}
       </div>
-
-      <p className="text-muted-foreground text-xs">Найдено {integer(found)}</p>
     </div>
   );
 }

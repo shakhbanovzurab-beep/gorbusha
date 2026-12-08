@@ -53,7 +53,6 @@ export function SalesScreen() {
 
   const items = sales.data?.pages.flatMap((page) => page.items) ?? [];
   const totals = sales.data?.pages[0]?.totals ?? EMPTY_TOTALS;
-  const found = totals.paidCount + totals.pendingCount + totals.refundedCount;
   const botUsername = items.find((sale) => sale.botUsername)?.botUsername;
   let content: ReactNode;
   if (sales.isPending) {
@@ -115,7 +114,7 @@ export function SalesScreen() {
       ) : null}
 
       <div className="flex flex-col gap-3">
-        <SalesToolbar filters={filters} onChange={setFilters} onAdd={() => setAdding(true)} found={found} />
+        <SalesToolbar filters={filters} onChange={setFilters} onAdd={() => setAdding(true)} />
 
         {content}
 
