@@ -83,12 +83,13 @@ export function SaleStatusActions({
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {STATUSES.map((status) => (
           <Button
             key={status}
             type="button"
             size="sm"
+            className="w-full px-1 text-[11px] sm:px-3 sm:text-sm"
             variant={sale.status === status ? "default" : "outline"}
             disabled={busy || (sale.status === status && status !== "refunded")}
             onClick={() => (status === "refunded" ? openRefund() : void change(status))}
