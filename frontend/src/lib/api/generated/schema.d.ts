@@ -48,87 +48,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/auth/register/company": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Company
-         * @description Resolve the company behind an INN for the form's autofill.
-         */
-        get: operations["company_v1_auth_register_company_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Register
-         * @description Mail a 6-digit code to the address; the answer is the same for a taken address.
-         */
-        post: operations["register_v1_auth_register_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/register/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Verify
-         * @description Create the account and sign it in when the code is right; five wrong codes end
-         *     the registration.
-         */
-        post: operations["verify_v1_auth_register_verify_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/register/resend": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Resend
-         * @description Mail a new code: three at most, a minute apart; earlier codes stop working.
-         */
-        post: operations["resend_v1_auth_register_resend_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/auth/login": {
         parameters: {
             query?: never;
@@ -252,46 +171,6 @@ export interface paths {
          * @description Remove the avatar.
          */
         delete: operations["remove_avatar_v1_me_avatar_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/password/forgot": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Forgot
-         * @description Mail a reset link if an active account has the address; the answer is the same.
-         */
-        post: operations["forgot_v1_auth_password_forgot_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/password/reset": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reset
-         * @description Set the new password by the link, once; every session of the account ends.
-         */
-        post: operations["reset_v1_auth_password_reset_post"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3783,86 +3662,6 @@ export interface paths {
          * @description Start buying a token pack; until an acquirer is configured the answer says so.
          */
         post: operations["top_up_v1_settings_usage_top_up_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/billing/registration/checkout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Checkout
-         * @description Start the subscription invoice for the owner's pending account.
-         */
-        post: operations["checkout_v1_billing_registration_checkout_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/billing/registration/pending": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Pending
-         * @description The owner's pending account, or 404 when every account is paid.
-         */
-        get: operations["pending_v1_billing_registration_pending_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/billing/registration/payment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Payment
-         * @description The latest invoice of the owner's account.
-         */
-        get: operations["payment_v1_billing_registration_payment_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/billing/tbank/notification": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Notification
-         * @description Apply T-Bank's signed notification and answer the plain `OK` it expects.
-         */
-        post: operations["notification_v1_billing_tbank_notification_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7562,40 +7361,6 @@ export interface components {
             reason_code: string;
         };
         /**
-         * AccountCreatedResponse
-         * @description The pending account the confirmed registration created, signed in at sign-in.
-         */
-        AccountCreatedResponse: {
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /**
-             * Account Id
-             * Format: uuid
-             */
-            account_id: string;
-            /** Account Kind */
-            account_kind: string;
-            /**
-             * Payment Required
-             * @default true
-             */
-            payment_required: boolean;
-            /** Access Token */
-            access_token: string;
-            /** Expires In */
-            expires_in: number;
-            /**
-             * Token Type
-             * @default Bearer
-             */
-            token_type: string;
-            /** Csrf Token */
-            csrf_token: string;
-        };
-        /**
          * AccountNamePatch
          * @description The account's visible name, shared by every screen and device.
          */
@@ -9290,27 +9055,6 @@ export interface components {
             seats?: number | null;
         };
         /**
-         * CheckoutRequest
-         * @description The pending account the person pays for.
-         */
-        CheckoutRequest: {
-            /**
-             * Account Id
-             * Format: uuid
-             */
-            account_id: string;
-        };
-        /**
-         * CheckoutResponse
-         * @description The provider page to open and the invoice's order id.
-         */
-        CheckoutResponse: {
-            /** Payment Url */
-            payment_url: string;
-            /** Order Id */
-            order_id: string;
-        };
-        /**
          * ClocksReply
          * @description What a clock's action answers: the three time fields and the server's moment.
          */
@@ -9434,30 +9178,6 @@ export interface components {
             created_at: string;
             /** Edited At */
             edited_at: string | null;
-        };
-        /**
-         * CompanyLookupAnswer
-         * @description The registry's public facts for the INN, as the form shows them.
-         */
-        CompanyLookupAnswer: {
-            /** Name */
-            name: string;
-            /** Legal Name */
-            legal_name: string;
-            /** Inn */
-            inn: string;
-            /** Kpp */
-            kpp: string;
-            /** Ogrn */
-            ogrn: string;
-            /** Address */
-            address: string;
-            /** City */
-            city: string;
-            /** Contact Name */
-            contact_name: string;
-            /** Status */
-            status: string;
         };
         /** ComplaintAttachmentOut */
         ComplaintAttachmentOut: {
@@ -11228,16 +10948,6 @@ export interface components {
             name?: string | null;
             /** Leo */
             leo?: boolean | null;
-        };
-        /**
-         * ForgotRequest
-         * @description The address to mail a reset link to; the captcha is always shown here.
-         */
-        ForgotRequest: {
-            /** Email */
-            email: string;
-            /** Captcha Token */
-            captcha_token?: string | null;
         };
         /**
          * FrontierModelView
@@ -14443,20 +14153,6 @@ export interface components {
             updated_at: string;
         };
         /**
-         * PaymentView
-         * @description The latest invoice of the account.
-         */
-        PaymentView: {
-            /** Status */
-            status: string;
-            /** Payment Url */
-            payment_url: string | null;
-            /** Amount Minor */
-            amount_minor: number;
-            /** Currency */
-            currency: string;
-        };
-        /**
          * PdfExportIn
          * @description The rows and the title of one catalogue export.
          */
@@ -14511,23 +14207,6 @@ export interface components {
             sale: number | string;
             /** Stock */
             stock?: number | null;
-        };
-        /**
-         * PendingView
-         * @description The pending account a returning person finishes paying for.
-         */
-        PendingView: {
-            /**
-             * Account Id
-             * Format: uuid
-             */
-            account_id: string;
-            /** Kind */
-            kind: string;
-            /** Status */
-            status: string;
-            /** Payment Url */
-            payment_url: string | null;
         };
         /** @enum {string} */
         PeriodScope: "month" | "year" | "both";
@@ -15510,55 +15189,6 @@ export interface components {
             leo: boolean;
         };
         /**
-         * RegistrationRequest
-         * @description A new legal-entity account: the role, INN, address, a password and where they live.
-         */
-        RegistrationRequest: {
-            /** Email */
-            email: string;
-            /** Password */
-            password: string;
-            /** Full Name */
-            full_name: string;
-            /** Account Kind */
-            account_kind: string;
-            /** Inn */
-            inn: string;
-            /**
-             * Phone
-             * @default
-             */
-            phone: string;
-            /**
-             * Country
-             * @description ISO 3166-1 alpha-2.
-             */
-            country: string;
-            /** Language */
-            language: string;
-            consents: components["schemas"]["Consents-Input"];
-            /** Captcha Token */
-            captcha_token?: string | null;
-            /**
-             * Timezone
-             * @description The browser's IANA zone; unknown is ignored.
-             */
-            timezone?: string | null;
-        };
-        /**
-         * RegistrationStartedResponse
-         * @description The id to confirm the code with, and when another code may be asked for.
-         */
-        RegistrationStartedResponse: {
-            /**
-             * Registration Id
-             * Format: uuid
-             */
-            registration_id: string;
-            /** Resend After Seconds */
-            resend_after_seconds: number;
-        };
-        /**
          * ReminderOut
          * @description One reminder whose moment has come, with the event it belongs to.
          */
@@ -15598,27 +15228,6 @@ export interface components {
              * Format: uuid
              */
             upload_id: string;
-        };
-        /**
-         * ResendRequest
-         * @description The registration to mail a new code for.
-         */
-        ResendRequest: {
-            /**
-             * Registration Id
-             * Format: uuid
-             */
-            registration_id: string;
-        };
-        /**
-         * ResetRequest
-         * @description The token of the link and the new password.
-         */
-        ResetRequest: {
-            /** Token */
-            token: string;
-            /** Password */
-            password: string;
         };
         /**
          * ResponseLength
@@ -19175,19 +18784,6 @@ export interface components {
             /** Name */
             name: string;
         };
-        /**
-         * VerifyRequest
-         * @description The code mailed to the address, with the id of the registration it belongs to.
-         */
-        VerifyRequest: {
-            /**
-             * Registration Id
-             * Format: uuid
-             */
-            registration_id: string;
-            /** Code */
-            code: string;
-        };
         /** WebhookDraftIn */
         WebhookDraftIn: {
             /** Url */
@@ -19496,140 +19092,6 @@ export interface operations {
             };
         };
     };
-    company_v1_auth_register_company_get: {
-        parameters: {
-            query: {
-                inn: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompanyLookupAnswer"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    register_v1_auth_register_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "user-agent"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegistrationRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistrationStartedResponse"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    verify_v1_auth_register_verify_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "user-agent"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VerifyRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountCreatedResponse"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    resend_v1_auth_register_resend_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResendRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistrationStartedResponse"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     login_v1_auth_login_post: {
         parameters: {
             query?: never;
@@ -19883,72 +19345,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Me"];
                 };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    forgot_v1_auth_password_forgot_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "user-agent"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ForgotRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    reset_v1_auth_password_reset_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResetRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {
@@ -27777,140 +27173,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TopUpAnswer"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    checkout_v1_billing_registration_checkout_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CheckoutRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckoutResponse"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    pending_v1_billing_registration_pending_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PendingView"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    payment_v1_billing_registration_payment_get: {
-        parameters: {
-            query: {
-                account_id: string;
-            };
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentView"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    notification_v1_billing_tbank_notification_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

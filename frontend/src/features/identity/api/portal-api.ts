@@ -30,17 +30,3 @@ export function readPortalAccess(token: string): Promise<PortalAccess> {
     headers: { authorization: `Bearer ${token}` },
   });
 }
-
-/** Письмо со ссылкой на новый пароль; ответ одинаковый, есть ли аккаунт. */
-export async function requestPasswordReset(email: string): Promise<void> {
-  await dataOf(
-    apiClient.POST("/v1/auth/password/forgot", {
-      body: { email, captcha_token: null },
-    }),
-  );
-}
-
-/** Только для разработки: ссылка, которую показало бы письмо. */
-export function demoResetToken(email: string): Promise<{ token: string }> {
-  return apiRequest<{ token: string }>(`/v1/access/demo-reset?email=${encodeURIComponent(email)}`);
-}

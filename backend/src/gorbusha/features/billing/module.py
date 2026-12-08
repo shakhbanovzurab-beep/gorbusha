@@ -38,9 +38,6 @@ from gorbusha.features.billing.channels.http.admin_promo_codes import (
     build_admin_promo_codes_router,
 )
 from gorbusha.features.billing.channels.http.plans import build_plans_router
-from gorbusha.features.billing.channels.http.registration_payments import (
-    build_registration_payments_router,
-)
 from gorbusha.features.billing.channels.http.usage import build_usage_router
 from gorbusha.features.billing.contracts import (
     COMMERCE_FACTS,
@@ -107,7 +104,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     settings = services.settings.features.get(BillingSettings)
     ledger = SubscriptionLedger(services.outbox, cache)
     async with _tbank_client(settings) as provider:
-        payments = RegistrationPayments(
+        _payments = RegistrationPayments(
             PaymentWiring(
                 transactions=services.transactions,
                 ports=services.ports,
@@ -123,7 +120,6 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 build_admin_promo_codes_router(codes, services.ports),
                 build_plans_router(views, inquiries, services.ports, services.rate_limiter),
                 build_usage_router(views, services.ports),
-                build_registration_payments_router(payments, services.ports, services.rate_limiter),
             ),
             provides=(
                 SEAT_ALLOWANCE.bind(AccountSeats()),

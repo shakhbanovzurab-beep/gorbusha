@@ -1,12 +1,6 @@
 import { ApiError } from "@/lib/api/errors";
 
-import {
-  demoResetToken,
-  type PortalAccess,
-  readPortalAccess,
-  requestPasswordReset,
-  signInWithPassword,
-} from "../api/portal-api";
+import { type PortalAccess, readPortalAccess, signInWithPassword } from "../api/portal-api";
 import { type PortalRole, portalHomeOf } from "../domain/portal-role";
 import { attempt, type Outcome } from "./outcome";
 import { portalAccess, setPortalAccess } from "./portal-access-store";
@@ -66,20 +60,6 @@ export function signInPortal(email: string, password: string, next: string | nul
     const tokens = await signInWithPassword(email.trim(), password);
     await signedIn(tokens.access_token);
     const access = await loadPortalAccess(true);
-    return access === null ? "/app/register" : portalHomeOf(access.roles, next);
+    return access === null ? "/unauthorized" : portalHomeOf(access.roles, next);
   });
-}
-
-/** Письмо со ссылкой на новый пароль; ответ не говорит, есть ли аккаунт. */
-export function requestPortalReset(email: string): Promise<Outcome<void>> {
-  return attempt(() => requestPasswordReset(email.trim()));
-}
-
-/** Только для разработки: ссылка, которую показало бы письмо, или null. */
-export async function demoResetFor(email: string): Promise<string | null> {
-  try {
-    return (await demoResetToken(email.trim())).token;
-  } catch {
-    return null;
-  }
 }

@@ -132,13 +132,11 @@ async def drive_identity(
 
 
 async def failed_requests(http: httpx.AsyncClient, canaries: dict[str, str]) -> None:
-    """Wrong passwords, a stranger's address, a reset request and a path nobody serves."""
+    """Wrong passwords, a stranger's address and a path nobody serves."""
     wrong = {"email": canaries["email"], "password": canaries["wrong_password"]}
     assert (await http.post("/v1/auth/login", json=wrong)).status_code == 401
     stranger = {"email": canaries["stranger_email"], "password": canaries["wrong_password"]}
     assert (await http.post("/v1/auth/login", json=stranger)).status_code == 401
-    forgot = await http.post("/v1/auth/password/forgot", json={"email": canaries["email"]})
-    assert forgot.status_code == 202, forgot.text
     unknown = f"/v1/people/{canaries['stranger_email']}?token={canaries['query_token']}"
     assert (await http.get(unknown)).status_code == 404
 

@@ -1,8 +1,7 @@
 """The identity slice as composition sees it (identity plan §3.1).
 
-Built in every role: the API serves registration, the workers run the sweeps, the
-scheduler queues them. The password pool and the captcha client open and close with the
-process.
+Built in every role: the API serves sign-in, the workers run the sweeps, and the scheduler
+queues them. The password pool and the captcha client open and close with the process.
 """
 
 from collections.abc import AsyncIterator
@@ -10,7 +9,6 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Final
 
-import httpx
 from fastapi import APIRouter
 
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
@@ -24,17 +22,14 @@ from gorbusha.features.identity.application.devices import Devices
 from gorbusha.features.identity.application.native_me import NativeMe
 from gorbusha.features.identity.application.passwords import Passwords, PasswordServices
 from gorbusha.features.identity.application.profile import AVATAR_PREFIX, Profiles
-from gorbusha.features.identity.application.registration import Registration, RegistrationServices
 from gorbusha.features.identity.application.sessions import Sessions
 from gorbusha.features.identity.application.sign_in import SignIn, SignInServices
-from gorbusha.features.identity.application.verification import Verification
 from gorbusha.features.identity.channels.agent_tools import ACCOUNT_TOOLS, account_tools
 from gorbusha.features.identity.channels.http.cookies import CookiePolicy
 from gorbusha.features.identity.channels.http.desktop import build_desktop_router
 from gorbusha.features.identity.channels.http.devices import build_devices_router
 from gorbusha.features.identity.channels.http.me import build_me_router
 from gorbusha.features.identity.channels.http.passwords import build_password_router
-from gorbusha.features.identity.channels.http.registration import build_registration_router
 from gorbusha.features.identity.channels.http.sessions import SessionRoutes, build_session_router
 from gorbusha.features.identity.channels.subscriptions import SUBSCRIPTIONS
 from gorbusha.features.identity.channels.tasks import PERIODIC_JOBS, task_handlers
@@ -47,15 +42,11 @@ from gorbusha.features.identity.contracts import (
 from gorbusha.features.identity.contracts.avatars import AVATAR_URLS
 from gorbusha.features.identity.deletion_wiring import deletion_parts
 from gorbusha.features.identity.domain.export import EXPORT_PREFIX
-from gorbusha.features.identity.emails.password_reset import RESET_LINK_MAIL
-from gorbusha.features.identity.emails.registration_attempt import REGISTRATION_ATTEMPT
-from gorbusha.features.identity.emails.registration_code import REGISTRATION_CODE
 from gorbusha.features.identity.emails.sign_in_code import SIGN_IN_CODE
 from gorbusha.features.identity.export_wiring import export_parts
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
 from gorbusha.features.identity.infrastructure.captcha import open_captcha
 from gorbusha.features.identity.infrastructure.consents import ConsentJournal
-from gorbusha.features.identity.infrastructure.dadata import DadataClient
 from gorbusha.features.identity.infrastructure.deletion_records import DELETION_MODELS
 from gorbusha.features.identity.infrastructure.desktop_codes import DesktopCodes
 from gorbusha.features.identity.infrastructure.directory import Directory
@@ -100,23 +91,8 @@ IDENTITY_ACCOUNT_DATA: Final = AccountDataSpec(
 )
 
 
-# Письма identity: код регистрации, попытка регистрации занятого адреса, сброс пароля, код входа.
-EMAIL_TEMPLATES: Final = (REGISTRATION_CODE, REGISTRATION_ATTEMPT, RESET_LINK_MAIL, SIGN_IN_CODE)
-
-
-@asynccontextmanager
-async def _dadata_client(settings: IdentitySettings) -> AsyncIterator[DadataClient | None]:
-    """Open the registry client when both keys are configured; close it with the process."""
-    if settings.dadata_api_key is None or settings.dadata_secret_key is None:
-        yield None
-        return
-    async with httpx.AsyncClient() as http:
-        yield DadataClient(
-            http,
-            settings.dadata_api_key,
-            settings.dadata_secret_key,
-            str(settings.dadata_base_url),
-        )
+# Письмо identity, которое платформа ещё отправляет: код входа по почте.
+EMAIL_TEMPLATES: Final = (SIGN_IN_CODE,)
 
 
 def _runtime(services: CoreServices) -> tuple[IdentitySettings, Directory, PasswordHasher]:
@@ -145,14 +121,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         async with (
             open_captcha(settings.identity_turnstile_secret_key) as captcha,
             social_routers(services, settings, directory, sessions, (cookies, captcha)) as social,
-            _dadata_client(settings) as company_lookup,
         ):
-            registration_services = RegistrationServices(
-                transactions=services.transactions, directory=directory, routes=routes,
-                hasher=hasher, email=services.email, captcha=captcha,
-                limiter=services.rate_limiter, directory_key=directory_key,
-                company=company_lookup, ports=services.ports,
-            )  # fmt: skip
             sign_in = SignIn(
                 SignInServices(
                     transactions=services.transactions, directory=directory, routes=routes,
@@ -176,12 +145,6 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             )  # fmt: skip
             main = FeatureParts(
                 http_routers=(
-                    build_registration_router(
-                        Registration(registration_services),
-                        Verification(registration_services, services.outbox, sessions),
-                        services.rate_limiter,
-                        cookies,
-                    ),
                     *_account_routers(
                         services,
                         _AccountRouting(sign_in, passwords, sessions, markers, cookies, profiles),

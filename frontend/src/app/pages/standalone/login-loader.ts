@@ -21,13 +21,13 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<LoginEntr
     const outcome = await finishSocialSignIn(entry.ticket);
     if (outcome.kind === "refused") throw redirect(socialRefusalPath("/app/login", outcome.problem, safeNext(next)));
     const access = await loadPortalAccess(true);
-    throw redirect(access === null ? "/app/register" : portalHomeOf(access.roles, next));
+    throw redirect(access === null ? "/unauthorized" : portalHomeOf(access.roles, next));
   }
   if (entry.kind === "consent") return entry;
   const me = await startSession();
   if (me !== null) {
     const access = await loadPortalAccess(true);
-    throw redirect(access === null ? "/app/register" : portalHomeOf(access.roles, next));
+    throw redirect(access === null ? "/unauthorized" : portalHomeOf(access.roles, next));
   }
   return { ...entry, next: next ?? undefined };
 }

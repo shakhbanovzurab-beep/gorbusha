@@ -27,8 +27,6 @@ export const standaloneRoutes: RouteObject[] = [
           () => import("../pages/standalone/login"),
         ),
       },
-      { path: "/app/login/forgot", ...page(() => import("../pages/standalone/forgot")) },
-      { path: "/app/login/reset", ...page(() => import("../pages/standalone/reset")) },
       {
         path: "/app/connect",
         loader: signedInGuard,
@@ -53,11 +51,11 @@ export const standaloneRoutes: RouteObject[] = [
         },
       ]
     : []),
-  // Самостоятельная регистрация юридического лица: роль, ИНН, код и оплата подписки.
-  { path: "/app/register", ...page(() => import("../pages/standalone/register")) },
-  // Прежний экран создания аккаунта ведёт в регистрацию: бесплатного обхода оплаты нет.
-  redirectRoute("/app/start", "/app/register"),
-  // Прежние адреса сброса ведут на общую страницу.
-  redirectRoute("/app/reset", "/app/login/reset"),
-  redirectRoute("/app/forgot", "/app/login/forgot"),
+  // Прежние адреса регистрации и восстановления пароля больше не имеют экранов.
+  redirectRoute("/app/register", "/app/login"),
+  redirectRoute("/app/start", "/app/login"),
+  redirectRoute("/app/login/forgot", "/app/login"),
+  redirectRoute("/app/login/reset", "/app/login"),
+  redirectRoute("/app/reset", "/app/login"),
+  redirectRoute("/app/forgot", "/app/login"),
 ];
