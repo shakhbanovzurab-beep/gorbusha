@@ -2238,6 +2238,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/store/products/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Products
+         * @description Turn the store's uploaded price list into manual products.
+         */
+        post: operations["import_products_v1_store_products_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/store/products": {
         parameters: {
             query?: never;
@@ -17169,6 +17189,43 @@ export interface components {
             amount: string;
         };
         /**
+         * StoreImportIn
+         * @description The uploaded price list the store wants turned into manual products.
+         */
+        StoreImportIn: {
+            /**
+             * Upload Id
+             * Format: uuid
+             */
+            upload_id: string;
+        };
+        /**
+         * StoreImportOut
+         * @description What the price-list import changed.
+         */
+        StoreImportOut: {
+            /** Created */
+            created: number;
+            /** Updated */
+            updated: number;
+            /** Skipped */
+            skipped: number;
+            /** Problems */
+            problems: components["schemas"]["StoreImportProblemOut"][];
+        };
+        /**
+         * StoreImportProblemOut
+         * @description A row the import skipped and the reason it can act on.
+         */
+        StoreImportProblemOut: {
+            /** Sheet */
+            sheet: string;
+            /** Row */
+            row: number;
+            /** Code */
+            code: string;
+        };
+        /**
          * StoreMarkupIn
          * @description The markup to set; percent is a share of the purchase, fixed is roubles.
          */
@@ -23922,6 +23979,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SaleOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_products_v1_store_products_import_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreImportOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

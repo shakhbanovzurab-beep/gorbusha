@@ -1,4 +1,4 @@
-import { Plus, Search, X } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,8 +22,6 @@ export function ProductsToolbar({
   found: number;
   onAdd: () => void;
 }) {
-  const active = query.trim() !== "" || stock !== "all";
-
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -58,20 +56,6 @@ export function ProductsToolbar({
             </button>
           ))}
         </div>
-
-        {active ? (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              onQueryChange("");
-              onStockChange("all");
-            }}
-          >
-            <X />
-            Сбросить
-          </Button>
-        ) : null}
 
         <Button type="button" onClick={onAdd}>
           <Plus />

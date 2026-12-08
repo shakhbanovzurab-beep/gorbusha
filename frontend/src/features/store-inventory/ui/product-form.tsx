@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { Upload } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,15 +31,17 @@ export function ProductForm({
   open,
   onOpenChange,
   onSubmit,
+  onImport,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (input: ManualProductInput) => Promise<boolean>;
+  onImport: () => void;
 }) {
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
   const [supplierName, setSupplierName] = useState("");
-  const [category, setCategory] = useState("");
+  const [category] = useState("");
   const [purchasePrice, setPurchasePrice] = useState("");
   const [retailPrice, setRetailPrice] = useState("");
   const [stock, setStock] = useState("0");
@@ -127,13 +131,19 @@ export function ProductForm({
             </div>
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Отмена
+          <DialogFooter className="sm:justify-between">
+            <Button type="button" variant="outline" onClick={onImport}>
+              <Upload />
+              Импорт прайс-листа
             </Button>
-            <Button type="submit" disabled={saving}>
-              {saving ? "Сохраняем…" : "Добавить"}
-            </Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Отмена
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? "Сохраняем…" : "Добавить"}
+              </Button>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>

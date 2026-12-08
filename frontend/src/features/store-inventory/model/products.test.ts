@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ProductOut } from "../api/products-api";
-import { productKey, unitMargin, type StoreProduct } from "../domain/product";
+import { productKey, type StoreProduct, unitMargin } from "../domain/product";
 import { productOf } from "./products";
 
 const row = (overrides: Partial<ProductOut> = {}): ProductOut => ({

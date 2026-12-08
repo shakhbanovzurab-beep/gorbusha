@@ -13,6 +13,7 @@ from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
+from gorbusha.features.inventory.application.imports import StoreProductImports
 from gorbusha.features.inventory.application.products import (
     ProductFacts,
     PurchaseSettings,
@@ -81,6 +82,31 @@ class ManualIn(BaseModel):
             retail_price=self.retail_price,
             stock=self.stock,
         )
+
+
+class StoreImportIn(BaseModel):
+    """The uploaded price list the store wants turned into manual products."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    upload_id: UUID
+
+
+class StoreImportProblemOut(BaseModel):
+    """A row the import skipped and the reason it can act on."""
+
+    sheet: str
+    row: int
+    code: str
+
+
+class StoreImportOut(BaseModel):
+    """What the price-list import changed."""
+
+    created: int
+    updated: int
+    skipped: int
+    problems: list[StoreImportProblemOut]
 
 
 class PurchaseSettingsIn(BaseModel):
@@ -160,11 +186,32 @@ def facts_out(facts: ProductFacts) -> StoreProductOut:
 
 
 def build_products_router(
-    products: StoreProducts, transactions: HomeTransactions, ports: PortDirectory
+    products: StoreProducts,
+    imports: StoreProductImports,
+    transactions: HomeTransactions,
+    ports: PortDirectory,
 ) -> APIRouter:
     """The store's bought goods, manual items and their settings."""
     router = APIRouter(prefix="/v1/store/products", tags=["inventory"])
     dependency = require_store(transactions, ports)
+
+    @router.post("/import")
+    async def import_products(
+        access: Annotated[StoreAccess, Depends(dependency)], body: StoreImportIn
+    ) -> StoreImportOut:
+        """Turn the store's uploaded price list into manual products."""
+        summary = await imports.from_upload(
+            access.home, access.account_id, access.user_id, body.upload_id
+        )
+        return StoreImportOut(
+            created=summary.created,
+            updated=summary.updated,
+            skipped=summary.skipped,
+            problems=[
+                StoreImportProblemOut(sheet=item.sheet, row=item.row, code=item.code)
+                for item in summary.problems
+            ],
+        )
 
     @router.get("")
     async def list_products(

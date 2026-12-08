@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { integer, money } from "@/features/store-portal/domain/format";
 
-import { PRODUCT_SOURCE_LABELS, type StoreProduct, productKey } from "../domain/product";
+import { PRODUCT_SOURCE_LABELS, productKey, type StoreProduct } from "../domain/product";
 
 const stockClass = (stock: number) => {
   if (stock < 0) return "font-medium text-destructive tabular-nums";

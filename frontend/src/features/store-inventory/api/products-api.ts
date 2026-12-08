@@ -6,6 +6,7 @@ import type { StockFilter } from "../domain/product";
 
 export type ProductOut = components["schemas"]["StoreProductOut"];
 export type ProductListOut = components["schemas"]["StoreProductList"];
+export type StoreImportOut = components["schemas"]["StoreImportOut"];
 
 const STORE = { "X-Portal-Role": "store" } as const;
 
@@ -34,6 +35,15 @@ export async function createManualProduct(body: {
   stock: number;
 }): Promise<ProductOut> {
   return dataOf(apiClient.POST("/v1/store/products", { headers: STORE, body }));
+}
+
+export async function importProducts(uploadId: string): Promise<StoreImportOut> {
+  return dataOf(
+    apiClient.POST("/v1/store/products/import", {
+      headers: STORE,
+      body: { upload_id: uploadId },
+    }),
+  );
 }
 
 export async function setPurchaseSettings(

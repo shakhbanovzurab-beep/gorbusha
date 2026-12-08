@@ -9798,6 +9798,82 @@
         }
       }
     },
+    "/v1/store/products/import": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Import Products",
+        "description": "Turn the store's uploaded price list into manual products.",
+        "operationId": "import_products_v1_store_products_import_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreImportIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreImportOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/store/products": {
       "get": {
         "tags": [
@@ -58579,6 +58655,78 @@
         ],
         "title": "StoreDashboardProductOut",
         "description": "One product of the store's paid sales."
+      },
+      "StoreImportIn": {
+        "properties": {
+          "upload_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Upload Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "upload_id"
+        ],
+        "title": "StoreImportIn",
+        "description": "The uploaded price list the store wants turned into manual products."
+      },
+      "StoreImportOut": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/StoreImportProblemOut"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "updated",
+          "skipped",
+          "problems"
+        ],
+        "title": "StoreImportOut",
+        "description": "What the price-list import changed."
+      },
+      "StoreImportProblemOut": {
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "title": "Sheet"
+          },
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sheet",
+          "row",
+          "code"
+        ],
+        "title": "StoreImportProblemOut",
+        "description": "A row the import skipped and the reason it can act on."
       },
       "StoreMarkupIn": {
         "properties": {

@@ -12,6 +12,7 @@ import { useSearchParams } from "@/lib/navigation";
 
 import type { StockFilter, StoreProduct } from "../domain/product";
 import { addManualProduct, loadProducts, removeProduct, saveProduct } from "../model/products";
+import { PriceImportDialog } from "./price-import-dialog";
 import type { ManualProductInput } from "./product-form";
 import { ProductForm } from "./product-form";
 import type { ProductEditInput } from "./product-sheet";
@@ -30,6 +31,7 @@ export function ProductsScreen() {
   const [stock, setStock] = useState<StockFilter>("all");
   const [selected, setSelected] = useState<StoreProduct | null>(null);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setAppliedQuery(query), 250);
@@ -140,7 +142,17 @@ export function ProductsScreen() {
         ) : null}
       </div>
 
-      <ProductForm key={adding ? "open" : "closed"} open={adding} onOpenChange={setAdding} onSubmit={create} />
+      <ProductForm
+        key={adding ? "open" : "closed"}
+        open={adding}
+        onOpenChange={setAdding}
+        onSubmit={create}
+        onImport={() => {
+          setAdding(false);
+          setImporting(true);
+        }}
+      />
+      <PriceImportDialog open={importing} onOpenChange={setImporting} onImported={() => void products.refetch()} />
       <ProductSheet
         key={selected ? (selected.productId ?? selected.id ?? selected.sku) : "none"}
         product={selected}

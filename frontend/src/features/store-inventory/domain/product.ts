@@ -1,6 +1,6 @@
 /** Источник строки «Моих товаров»: закупка на платформе или ручное добавление. */
 export type ProductSource = "purchase" | "manual";
-export type StockFilter = "all" | "in" | "out" | "negative";
+export type StockFilter = "all" | "in" | "out";
 
 export interface StoreProduct {
   id: string | null;
@@ -23,7 +23,6 @@ export const STOCK_FILTERS: { key: StockFilter; label: string }[] = [
   { key: "all", label: "Все" },
   { key: "in", label: "В наличии" },
   { key: "out", label: "Нет в наличии" },
-  { key: "negative", label: "Минус" },
 ];
 
 export const PRODUCT_SOURCE_LABELS: Record<ProductSource, string> = {

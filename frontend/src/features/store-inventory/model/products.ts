@@ -1,5 +1,14 @@
+import { uploadPriceList } from "@/features/prices/api/prices-api";
+
 import type { ProductOut } from "../api/products-api";
-import { createManualProduct, deleteProduct, listProducts, setPurchaseSettings, updateProduct } from "../api/products-api";
+import {
+  createManualProduct,
+  deleteProduct,
+  importProducts,
+  listProducts,
+  setPurchaseSettings,
+  updateProduct,
+} from "../api/products-api";
 import type { ProductSource, StockFilter, StoreProduct } from "../domain/product";
 
 export interface ProductPage {
@@ -28,6 +37,24 @@ export async function loadProducts(filters: {
       purchaseValue: Number(page.totals.purchase_value),
       retailValue: Number(page.totals.retail_value),
     },
+  };
+}
+
+export interface ProductImportSummary {
+  created: number;
+  updated: number;
+  skipped: number;
+  problems: { sheet: string; row: number; code: string }[];
+}
+
+export async function importPriceList(file: File): Promise<ProductImportSummary> {
+  const uploadId = await uploadPriceList(file);
+  const result = await importProducts(uploadId);
+  return {
+    created: result.created,
+    updated: result.updated,
+    skipped: result.skipped,
+    problems: result.problems,
   };
 }
 
