@@ -6,6 +6,7 @@ from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.sales.application.ingest import SalesIngest
+from gorbusha.features.sales.application.manage import SalesManage
 from gorbusha.features.sales.application.open_sales import OpenSaleService
 from gorbusha.features.sales.application.reads import SalesReads
 from gorbusha.features.sales.channels.agent_tools import SALES_TOOLS, sales_tools
@@ -24,11 +25,13 @@ from gorbusha.features.sales.infrastructure.records import SALES_MODELS
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Routes and ingestion arrive in steps 2 and 3."""
     ingest = SalesIngest(services.transactions, services.outbox)
+    manage = SalesManage(services.transactions, services.outbox)
     yield FeatureParts(
         http_routers=(
             build_sales_router(
                 SalesReads(services.transactions),
                 ingest,
+                manage,
                 services.transactions,
                 services.ports,
             ),

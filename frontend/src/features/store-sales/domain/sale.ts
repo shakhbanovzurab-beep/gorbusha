@@ -19,6 +19,8 @@ export interface StoreSale {
   customer: string;
   items: SaleItem[];
   status: SaleStatus;
+  /** Причина смены статуса: например, почему покупатель вернул товар. */
+  statusReason?: string;
   /** Ник бота для продаж из Telegram: по нему видно, какой канал принёс деньги. */
   botUsername?: string;
   manager?: string;

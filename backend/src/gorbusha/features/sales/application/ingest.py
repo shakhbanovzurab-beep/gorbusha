@@ -113,6 +113,7 @@ class SalesIngest:
         sale.request_hash = digest
         sale.channel = draft.channel.value
         sale.status = draft.status.value
+        sale.status_reason = None
         sale.customer = draft.customer.strip()
         sale.bot_username = draft.bot_username
         sale.manager = draft.manager
@@ -150,6 +151,7 @@ class SalesIngest:
                 channel=sale.channel,
                 status=sale.status,
                 total=sale.total,
+                occurred_at=sale.occurred_at,
             ),
         )
 

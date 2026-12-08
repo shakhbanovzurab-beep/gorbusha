@@ -16,7 +16,7 @@ from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.analytics.application.pending import mark_pending
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated, StockChanged
 from gorbusha.features.orders.contracts.events import OrderCreated, OrderStatusChanged
-from gorbusha.features.sales.contracts.events import SaleRecorded
+from gorbusha.features.sales.contracts.events import SaleDeleted, SaleRecorded
 
 DEADLINE: Final = timedelta(seconds=30)
 
@@ -42,7 +42,13 @@ def subscriptions(business: BusinessCalendar) -> tuple[EventSubscription[Any], .
         await mark_pending(session, business.date_of(received.occurred_at), received.occurred_at)
 
     async def sale_recorded(session: AsyncSession, received: ReceivedEvent[SaleRecorded]) -> None:
-        await mark_pending(session, business.date_of(received.occurred_at), received.occurred_at)
+        moment = received.event.occurred_at or received.occurred_at
+        await mark_pending(session, business.date_of(moment), received.occurred_at)
+
+    async def sale_deleted(session: AsyncSession, received: ReceivedEvent[SaleDeleted]) -> None:
+        await mark_pending(
+            session, business.date_of(received.event.occurred_at), received.occurred_at
+        )
 
     return (
         EventSubscription(
@@ -86,6 +92,13 @@ def subscriptions(business: BusinessCalendar) -> tuple[EventSubscription[Any], .
             queue=TaskQueue.DEFAULT,
             deadline=DEADLINE,
             handle=sale_recorded,
+        ),
+        EventSubscription(
+            consumer="analytics.sale_deleted",
+            event=SaleDeleted,
+            queue=TaskQueue.DEFAULT,
+            deadline=DEADLINE,
+            handle=sale_deleted,
         ),
     )
 

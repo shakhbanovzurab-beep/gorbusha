@@ -4,14 +4,21 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Receipt, Send } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { useOpenSettings } from "@/features/settings/model/dialog-store";
 import { compactMoney, integer } from "@/features/store-portal/domain/format";
 import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
-import { DEFAULT_SALE_FILTERS, type SaleFilters, type SaleTotals, type StoreSale } from "../domain/sale";
-import { loadSales } from "../model/sales";
+import {
+  DEFAULT_SALE_FILTERS,
+  type SaleFilters,
+  type SaleStatus,
+  type SaleTotals,
+  type StoreSale,
+} from "../domain/sale";
+import { changeSaleStatus, loadSales, removeSale } from "../model/sales";
 import { ManualSaleDialog } from "./manual-sale-dialog";
 import { SaleSheet } from "./sale-sheet";
 import { SalesStats } from "./sales-stats";
@@ -54,6 +61,33 @@ export function SalesScreen() {
   const items = sales.data?.pages.flatMap((page) => page.items) ?? [];
   const totals = sales.data?.pages[0]?.totals ?? EMPTY_TOTALS;
   const botUsername = items.find((sale) => sale.botUsername)?.botUsername;
+
+  const updateStatus = (sale: StoreSale, status: SaleStatus, reason: string) =>
+    changeSaleStatus(sale.id, status, reason)
+      .then((updated) => {
+        setSelected(updated);
+        toast.success(status === "refunded" ? "Возврат оформлен" : "Статус продажи обновлён");
+        void sales.refetch();
+        return true;
+      })
+      .catch((error: unknown) => {
+        toast.error("Не удалось изменить статус", { description: String(error) });
+        return false;
+      });
+
+  const remove = (sale: StoreSale) =>
+    removeSale(sale.id)
+      .then(() => {
+        setSelected(null);
+        toast.success("Продажа удалена");
+        void sales.refetch();
+        return true;
+      })
+      .catch((error: unknown) => {
+        toast.error("Не удалось удалить продажу", { description: String(error) });
+        return false;
+      });
+
   let content: ReactNode;
   if (sales.isPending) {
     content = (
@@ -78,9 +112,6 @@ export function SalesScreen() {
           <p className="font-medium">Продаж не найдено</p>
           <p className="text-muted-foreground text-sm">Измените период или поисковый запрос.</p>
         </div>
-        <Button type="button" variant="outline" onClick={() => setFilters(DEFAULT_SALE_FILTERS)}>
-          Сбросить фильтры
-        </Button>
       </div>
     );
   } else {
@@ -132,7 +163,14 @@ export function SalesScreen() {
         ) : null}
       </div>
 
-      <SaleSheet sale={selected} onOpenChange={(open) => (open ? undefined : setSelected(null))} />
+      <SaleSheet
+        sale={selected}
+        onOpenChange={(open) => (open ? undefined : setSelected(null))}
+        onStatusChange={(status, reason) =>
+          selected ? updateStatus(selected, status, reason) : Promise.resolve(false)
+        }
+        onDelete={() => (selected ? remove(selected) : Promise.resolve(false))}
+      />
       <ManualSaleDialog open={adding} onOpenChange={setAdding} onSaved={() => void sales.refetch()} />
     </div>
   );

@@ -2158,6 +2158,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sales/{sale_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Sale Status
+         * @description Change a sale's status; a refund needs its reason.
+         */
+        patch: operations["change_sale_status_v1_sales__sale_id__status_patch"];
+        trace?: never;
+    };
+    "/v1/sales/{sale_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Sale
+         * @description Delete a sale recorded by mistake and its lines.
+         */
+        delete: operations["delete_sale_v1_sales__sale_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sales": {
         parameters: {
             query?: never;
@@ -15781,6 +15821,8 @@ export interface components {
             channel: string;
             /** Status */
             status: string;
+            /** Status Reason */
+            status_reason: string | null;
             /** Customer */
             customer: string;
             /** Bot Username */
@@ -15814,6 +15856,18 @@ export interface components {
          * @enum {string}
          */
         SaleStatus: "paid" | "pending" | "refunded";
+        /**
+         * SaleStatusIn
+         * @description A new status of a sale; a refund carries its reason.
+         */
+        SaleStatusIn: {
+            status: components["schemas"]["SaleStatus"];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** SaleTotalsOut */
         SaleTotalsOut: {
             /** Paid Count */
@@ -23724,6 +23778,76 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SaleOut"];
                 };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_sale_status_v1_sales__sale_id__status_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_sale_v1_sales__sale_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {

@@ -1,5 +1,5 @@
-import { createManualSale, listSales } from "../api/sales-api";
-import type { SalePeriod, SaleTotals, StoreSale } from "../domain/sale";
+import { createManualSale, deleteSale, listSales, setSaleStatus } from "../api/sales-api";
+import type { SalePeriod, SaleStatus, SaleTotals, StoreSale } from "../domain/sale";
 import { saleOf } from "./sale-map";
 
 export interface SalesPage {
@@ -25,6 +25,14 @@ export async function loadSales(filters: { period: SalePeriod; query?: string; c
       telegramShare: page.totals.telegram_share,
     },
   };
+}
+
+export async function changeSaleStatus(saleId: string, status: SaleStatus, reason: string): Promise<StoreSale> {
+  return saleOf(await setSaleStatus(saleId, status, reason));
+}
+
+export async function removeSale(saleId: string): Promise<void> {
+  await deleteSale(saleId);
 }
 
 export async function recordManualSale(input: {

@@ -2,7 +2,7 @@ import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
 
-import type { SalePeriod } from "../domain/sale";
+import type { SalePeriod, SaleStatus } from "../domain/sale";
 
 export type SaleOut = components["schemas"]["SaleOut"];
 export type SalePageOut = components["schemas"]["SalePageOut"];
@@ -28,6 +28,25 @@ export async function createManualSale(body: {
           cost: item.cost,
         })),
       },
+    }),
+  );
+}
+
+export async function setSaleStatus(saleId: string, status: SaleStatus, reason: string): Promise<SaleOut> {
+  return dataOf(
+    apiClient.PATCH("/v1/sales/{sale_id}/status", {
+      headers: STORE,
+      params: { path: { sale_id: saleId } },
+      body: { status, reason },
+    }),
+  );
+}
+
+export async function deleteSale(saleId: string): Promise<void> {
+  await dataOf(
+    apiClient.DELETE("/v1/sales/{sale_id}", {
+      headers: STORE,
+      params: { path: { sale_id: saleId } },
     }),
   );
 }

@@ -37,6 +37,7 @@ class SaleFacts:
     external_id: str | None
     channel: str
     status: str
+    status_reason: str | None
     customer: str
     bot_username: str | None
     manager: str | None
@@ -201,6 +202,7 @@ def _sale(row: Sale, items: tuple[SaleItemFacts, ...]) -> SaleFacts:
         external_id=row.external_id,
         channel=row.channel,
         status=row.status,
+        status_reason=row.status_reason,
         customer=row.customer,
         bot_username=row.bot_username,
         manager=row.manager,

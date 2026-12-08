@@ -1,10 +1,10 @@
-import { Plus, Search, X } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import { DEFAULT_SALE_FILTERS, SALE_PERIODS, type SaleFilters, type SalePeriod } from "../domain/sale";
+import { SALE_PERIODS, type SaleFilters, type SalePeriod } from "../domain/sale";
 
 /** Поиск по продажам, ручная запись и период над таблицей. */
 export function SalesToolbar({
@@ -16,8 +16,6 @@ export function SalesToolbar({
   onChange: (filters: SaleFilters) => void;
   onAdd: () => void;
 }) {
-  const changed = filters.query !== "" || filters.period !== 30;
-
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -56,13 +54,6 @@ export function SalesToolbar({
           <Plus />
           Добавить продажу
         </Button>
-
-        {changed ? (
-          <Button type="button" variant="ghost" onClick={() => onChange(DEFAULT_SALE_FILTERS)}>
-            <X />
-            Сбросить
-          </Button>
-        ) : null}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { integer, itemsLabel, moment, money, unitsLabel } from "@/features/store
 import {
   SALE_STATUS_LABELS,
   SALE_STATUS_STYLE,
+  type SaleStatus,
   type StoreSale,
   saleCost,
   saleMargin,
@@ -13,9 +14,20 @@ import {
   saleUnits,
 } from "../domain/sale";
 import { ChannelBadge } from "./channel-badge";
+import { SaleStatusActions } from "./sale-status-actions";
 
 /** Детали продажи: покупатель, канал, состав и деньги. */
-export function SaleSheet({ sale, onOpenChange }: { sale: StoreSale | null; onOpenChange: (open: boolean) => void }) {
+export function SaleSheet({
+  sale,
+  onOpenChange,
+  onStatusChange,
+  onDelete,
+}: {
+  sale: StoreSale | null;
+  onOpenChange: (open: boolean) => void;
+  onStatusChange: (status: SaleStatus, reason: string) => Promise<boolean>;
+  onDelete: () => Promise<boolean>;
+}) {
   return (
     <Sheet open={sale !== null} onOpenChange={onOpenChange}>
       <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-lg">
@@ -77,6 +89,8 @@ export function SaleSheet({ sale, onOpenChange }: { sale: StoreSale | null; onOp
                   ))}
                 </ul>
               </section>
+
+              <SaleStatusActions sale={sale} onStatusChange={onStatusChange} onDelete={onDelete} />
 
               {sale.channel === "telegram" ? (
                 <p className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-muted-foreground text-sm">

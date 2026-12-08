@@ -55,6 +55,9 @@ class Sale(ModelBase):
         CheckConstraint("length(customer) <= 200", name="customer_length"),
         CheckConstraint("bot_username IS NULL OR length(bot_username) <= 64", name="bot_length"),
         CheckConstraint("manager IS NULL OR length(manager) <= 120", name="manager_length"),
+        CheckConstraint(
+            "status_reason IS NULL OR length(status_reason) <= 300", name="status_reason_length"
+        ),
         CheckConstraint("total >= 0 AND cost >= 0", name="money_not_negative"),
         UniqueConstraint("number", name="uq_sales_number"),
         UniqueConstraint("org_id", "external_id", name="uq_sales_org_external"),
@@ -71,6 +74,7 @@ class Sale(ModelBase):
     request_hash: Mapped[str | None] = mapped_column(Text)
     channel: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="paid")
+    status_reason: Mapped[str | None] = mapped_column(Text)
     customer: Mapped[str] = mapped_column(Text, server_default="")
     bot_username: Mapped[str | None] = mapped_column(Text)
     manager: Mapped[str | None] = mapped_column(Text)

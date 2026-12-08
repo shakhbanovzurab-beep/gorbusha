@@ -1,0 +1,94 @@
+"""Changing a sale's status and deleting a mistaken sale (2026-12-08)."""
+
+from datetime import UTC, datetime
+from http import HTTPStatus
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.sales.application.reads import SaleFacts, sale_facts
+from gorbusha.features.sales.contracts.events import SaleDeleted, SaleRecorded
+from gorbusha.features.sales.domain.sales import SaleStatus
+from gorbusha.features.sales.infrastructure.records import Sale
+
+MAX_REASON = 300
+
+
+class SalesManage:
+    """Writes one store's sale status and removes sales recorded by mistake."""
+
+    def __init__(self, transactions: HomeTransactions, outbox: EventOutbox) -> None:
+        self._transactions = transactions
+        self._outbox = outbox
+
+    async def change_status(
+        self,
+        home: Home,
+        org_id: UUID,
+        sale_id: UUID,
+        status: SaleStatus,
+        reason: str,
+    ) -> SaleFacts:
+        """Set the status; a refund keeps its reason, other statuses clear it."""
+        note = _reason_of(status, reason)
+        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            sale = await _sale_or_404(session, org_id, sale_id)
+            sale.status = status.value
+            sale.status_reason = note
+            sale.updated_at = datetime.now(UTC)
+            await self._outbox.add(
+                session,
+                SaleRecorded(
+                    sale_id=sale.id,
+                    store_org_id=org_id,
+                    channel=sale.channel,
+                    status=sale.status,
+                    total=sale.total,
+                    occurred_at=sale.occurred_at,
+                ),
+            )
+            await session.flush()
+            return await sale_facts(session, sale)
+
+    async def delete(self, home: Home, org_id: UUID, sale_id: UUID) -> None:
+        """Delete the sale and its lines; consumers rebuild the day it belonged to."""
+        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            sale = await _sale_or_404(session, org_id, sale_id)
+            await self._outbox.add(
+                session,
+                SaleDeleted(
+                    sale_id=sale.id,
+                    store_org_id=org_id,
+                    channel=sale.channel,
+                    total=sale.total,
+                    occurred_at=sale.occurred_at,
+                ),
+            )
+            await session.delete(sale)
+            await session.flush()
+
+
+async def _sale_or_404(session: AsyncSession, org_id: UUID, sale_id: UUID) -> Sale:
+    sale = await session.scalar(
+        select(Sale).where(Sale.id == sale_id, Sale.org_id == org_id).with_for_update()
+    )
+    if sale is None:
+        raise AppError("sale_not_found", HTTPStatus.NOT_FOUND)
+    return sale
+
+
+def _reason_of(status: SaleStatus, reason: str) -> str | None:
+    note = reason.strip()
+    if len(note) > MAX_REASON:
+        raise AppError("sale_reason_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if status is SaleStatus.REFUNDED:
+        if not note:
+            raise AppError("sale_reason_required", HTTPStatus.UNPROCESSABLE_ENTITY)
+        return note
+    return None

@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from decimal import Decimal
+from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
@@ -12,6 +13,7 @@ from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.sales.application.ingest import SalesIngest
+from gorbusha.features.sales.application.manage import SalesManage
 from gorbusha.features.sales.application.reads import (
     SaleFacts,
     SalePageFacts,
@@ -42,6 +44,7 @@ class SaleOut(BaseModel):
     external_id: str | None
     channel: str
     status: str
+    status_reason: str | None
     customer: str
     bot_username: str | None
     manager: str | None
@@ -92,6 +95,15 @@ class ManualSaleIn(BaseModel):
     items: list[ManualSaleLineIn] = Field(min_length=1, max_length=100)
 
 
+class SaleStatusIn(BaseModel):
+    """A new status of a sale; a refund carries its reason."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: SaleStatus
+    reason: str = Field(default="", max_length=300)
+
+
 class SalesQueryIn(BaseModel):
     """The filters of the sales table."""
 
@@ -109,6 +121,7 @@ def sale_out(facts: SaleFacts) -> SaleOut:
         external_id=facts.external_id,
         channel=facts.channel,
         status=facts.status,
+        status_reason=facts.status_reason,
         customer=facts.customer,
         bot_username=facts.bot_username,
         manager=facts.manager,
@@ -154,6 +167,7 @@ def page_out(facts: SalePageFacts) -> SalePageOut:
 def build_sales_router(
     reads: SalesReads,
     ingest: SalesIngest,
+    manage: SalesManage,
     transactions: HomeTransactions,
     ports: PortDirectory,
 ) -> APIRouter:
@@ -181,6 +195,26 @@ def build_sales_router(
         )
         found = await ingest.record(access.home, access.account_id, draft, external_id)
         return sale_out(found.sale)
+
+    @router.patch("/{sale_id}/status")
+    async def change_sale_status(
+        sale_id: UUID,
+        body: SaleStatusIn,
+        access: Annotated[SalesAccess, Depends(dependency)],
+    ) -> SaleOut:
+        """Change a sale's status; a refund needs its reason."""
+        facts = await manage.change_status(
+            access.home, access.account_id, sale_id, body.status, body.reason
+        )
+        return sale_out(facts)
+
+    @router.delete("/{sale_id}", status_code=HTTPStatus.NO_CONTENT)
+    async def delete_sale(
+        sale_id: UUID,
+        access: Annotated[SalesAccess, Depends(dependency)],
+    ) -> None:
+        """Delete a sale recorded by mistake and its lines."""
+        await manage.delete(access.home, access.account_id, sale_id)
 
     @router.get("")
     async def list_sales(

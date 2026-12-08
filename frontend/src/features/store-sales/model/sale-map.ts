@@ -9,6 +9,7 @@ export function saleOf(row: SaleOut): StoreSale {
     channel: row.channel as StoreSale["channel"],
     customer: row.customer || "Без покупателя",
     status: row.status as StoreSale["status"],
+    statusReason: row.status_reason ?? undefined,
     items: row.items.map((item) => ({
       sku: item.sku,
       name: item.name,
