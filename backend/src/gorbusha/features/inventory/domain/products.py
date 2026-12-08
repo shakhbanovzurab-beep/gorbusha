@@ -153,7 +153,7 @@ def build_assortment(
         _bought(product_id, lines, sold_by_sku, settings_by_product.get(product_id), markup)
         for product_id, lines in by_product.items()
     ]
-    items.extend(_manual(setting, sold_by_sku) for setting in settings if setting.manual)
+    items.extend(_manual(setting, sold_by_sku, markup) for setting in settings if setting.manual)
     return tuple(
         sorted(
             items,
@@ -202,9 +202,14 @@ def _bought(
     )
 
 
-def _manual(setting: Setting, sold_by_sku: dict[str, int]) -> AssortmentItem:
+def _manual(
+    setting: Setting, sold_by_sku: dict[str, int], markup: StoreMarkup | None
+) -> AssortmentItem:
     sku = setting.sku or ""
     sold = sold_by_sku.get(normalize_sku(sku), 0)
+    retail = setting.retail_price
+    if retail is None and setting.purchase_price is not None and markup is not None:
+        retail = price_with_markup(setting.purchase_price, markup)
     return AssortmentItem(
         id=setting.id,
         product_id=None,
@@ -213,7 +218,7 @@ def _manual(setting: Setting, sold_by_sku: dict[str, int]) -> AssortmentItem:
         supplier_name=setting.supplier_name or "",
         category=setting.category,
         purchase_price=setting.purchase_price,
-        retail_price=setting.retail_price,
+        retail_price=retail,
         purchased=0,
         sold=sold,
         stock_adjustment=setting.stock_adjustment,

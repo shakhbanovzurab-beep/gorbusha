@@ -26,13 +26,16 @@ from gorbusha.features.inventory.application.markup import read_markup
 from gorbusha.features.inventory.domain.products import (
     AssortmentItem,
     ManualDraft,
+    MarkupKind,
     ProductPatch,
     Purchase,
     Setting,
     SkuTakenError,
     Sold,
+    StoreMarkup,
     build_assortment,
     check_manual_sku,
+    price_with_markup,
 )
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES, PurchaseLine
@@ -62,6 +65,37 @@ class PurchaseSettings:
     retail_price: Decimal | None
     stock_adjustment: int
     category: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class BulkTarget:
+    """One selected product: its settings row, or a bought product without one."""
+
+    id: UUID | None = None
+    product_id: UUID | None = None
+
+
+@dataclass(slots=True)
+class _BulkContext:
+    """The transaction and the maps a bulk row may need."""
+
+    session: AsyncSession
+    org_id: UUID
+    by_id: dict[UUID, StoreProduct]
+    by_product: dict[UUID, StoreProduct]
+    prices: dict[UUID, Decimal]
+    now: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class BulkEdit:
+    """The fields a bulk update applies; an absent field stays as it was."""
+
+    stock_delta: int | None = None
+    category: str | None = None
+    retail_price_set: bool = False
+    retail_price: Decimal | None = None
+    markup_percent: Decimal | None = None
 
 
 class StoreProducts:
@@ -194,6 +228,55 @@ class StoreProducts:
             row.updated_at = now
             await session.flush()
 
+    async def bulk_update(
+        self, home: Home, org_id: UUID, targets: tuple[BulkTarget, ...], edit: BulkEdit
+    ) -> int:
+        """Apply the same edit to several products; a bought good gets its settings row."""
+        now = datetime.now(UTC)
+        updated = 0
+        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            rows = list(
+                await session.scalars(select(StoreProduct).where(StoreProduct.org_id == org_id))
+            )
+            by_id = {row.id: row for row in rows}
+            by_product = {row.product_id: row for row in rows if row.product_id is not None}
+            prices = {
+                line.product_id: line.price for line in await self._purchases(session, org_id)
+            }
+            context = _BulkContext(session, org_id, by_id, by_product, prices, now)
+            for target in targets:
+                row = _bulk_row(target, context)
+                if row is None:
+                    continue
+                _apply_bulk(row, edit, prices)
+                row.updated_at = now
+                updated += 1
+            await session.flush()
+        return updated
+
+    async def bulk_delete(self, home: Home, org_id: UUID, targets: tuple[BulkTarget, ...]) -> int:
+        """Remove the settings rows of the selected products; bought goods stay in orders."""
+        removed = 0
+        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            rows = list(
+                await session.scalars(select(StoreProduct).where(StoreProduct.org_id == org_id))
+            )
+            by_id = {row.id: row for row in rows}
+            by_product = {row.product_id: row for row in rows if row.product_id is not None}
+            for target in targets:
+                row = (
+                    by_id.get(target.id)
+                    if target.id is not None
+                    else by_product.get(target.product_id)
+                    if target.product_id
+                    else None
+                )
+                if row is None:
+                    continue
+                await session.delete(row)
+                removed += 1
+        return removed
+
     async def delete(self, home: Home, org_id: UUID, product_id: UUID) -> None:
         """Delete a manual item, or clear a bought product's settings."""
         async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
@@ -237,6 +320,53 @@ class StoreProducts:
             .order_by(StoreProduct.created_at, StoreProduct.id)
         )
         return tuple(_setting(row) for row in rows)
+
+
+def _bulk_row(target: BulkTarget, context: _BulkContext) -> StoreProduct | None:
+    if target.id is not None:
+        return context.by_id.get(target.id)
+    if target.product_id is None:
+        return None
+    found = context.by_product.get(target.product_id)
+    if found is not None or target.product_id not in context.prices:
+        return found
+    row = StoreProduct(
+        id=new_id(),
+        org_id=context.org_id,
+        product_id=target.product_id,
+        sku=None,
+        name=None,
+        supplier_name=None,
+        category="",
+        purchase_price=None,
+        retail_price=None,
+        stock_adjustment=0,
+        manual=False,
+        created_at=context.now,
+        updated_at=context.now,
+    )
+    context.session.add(row)
+    context.by_product[target.product_id] = row
+    return row
+
+
+def _apply_bulk(row: StoreProduct, edit: BulkEdit, prices: dict[UUID, Decimal]) -> None:
+    if edit.category is not None:
+        row.category = edit.category.strip()[:120]
+    if edit.stock_delta is not None:
+        row.stock_adjustment = max(-999999, min(999999, row.stock_adjustment + edit.stock_delta))
+    if edit.retail_price_set:
+        row.retail_price = edit.retail_price
+    elif edit.markup_percent is not None:
+        base = (
+            row.purchase_price
+            if row.manual
+            else (None if row.product_id is None else prices.get(row.product_id))
+        )
+        if base is not None:
+            row.retail_price = price_with_markup(
+                base, StoreMarkup(MarkupKind.PERCENT, edit.markup_percent)
+            )
 
 
 def _check_sku(

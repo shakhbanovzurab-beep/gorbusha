@@ -2137,6 +2137,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/store/products/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Edit
+         * @description Change prices, stock or category of several selected products at once.
+         */
+        post: operations["bulk_edit_v1_store_products_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/store/products/bulk/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Delete
+         * @description Remove the settings of several selected products at once.
+         */
+        post: operations["bulk_delete_v1_store_products_bulk_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/store/products": {
         parameters: {
             query?: never;
@@ -8371,6 +8411,30 @@ export interface components {
          */
         BroadcastState: "scheduled" | "live" | "ended";
         /**
+         * BulkDeleteIn
+         * @description The selected products whose settings are removed.
+         */
+        BulkDeleteIn: {
+            /** Targets */
+            targets: components["schemas"]["BulkTargetIn"][];
+        };
+        /**
+         * BulkEditIn
+         * @description The fields one bulk edit applies to the selected products.
+         */
+        BulkEditIn: {
+            /** Targets */
+            targets: components["schemas"]["BulkTargetIn"][];
+            /** Retail Price */
+            retail_price?: number | string | null;
+            /** Markup Percent */
+            markup_percent?: number | string | null;
+            /** Stock Delta */
+            stock_delta?: number | null;
+            /** Category */
+            category?: string | null;
+        };
+        /**
          * BulkOverrideIn
          * @description The same markup for several products.
          */
@@ -8380,6 +8444,32 @@ export interface components {
             kind: components["schemas"]["MarkupKind"];
             /** Value */
             value: number | string;
+        };
+        /**
+         * BulkResultOut
+         * @description How many selected products the bulk action changed.
+         */
+        BulkResultOut: {
+            /**
+             * Updated
+             * @default 0
+             */
+            updated: number;
+            /**
+             * Deleted
+             * @default 0
+             */
+            deleted: number;
+        };
+        /**
+         * BulkTargetIn
+         * @description A selected product: its settings row or a bought product without one.
+         */
+        BulkTargetIn: {
+            /** Id */
+            id?: string | null;
+            /** Product Id */
+            product_id?: string | null;
         };
         /**
          * BulkUpdated
@@ -23411,6 +23501,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreImportOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_edit_v1_store_products_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkResultOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_delete_v1_store_products_bulk_delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkDeleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkResultOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

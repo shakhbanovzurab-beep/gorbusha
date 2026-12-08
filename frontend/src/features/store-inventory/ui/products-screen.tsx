@@ -12,11 +12,14 @@ import { useSearchParams } from "@/lib/navigation";
 
 import type { StockFilter, StoreProduct } from "../domain/product";
 import { addManualProduct, loadProducts, removeProduct, saveProduct } from "../model/products";
+import { useProductBulk } from "../model/use-product-bulk";
 import { PriceImportDialog } from "./price-import-dialog";
 import type { ManualProductInput } from "./product-form";
 import { ProductForm } from "./product-form";
 import type { ProductEditInput } from "./product-sheet";
 import { ProductSheet } from "./product-sheet";
+import { ProductsBulkBar } from "./products-bulk-bar";
+import { ProductsBulkDialog } from "./products-bulk-dialog";
 import { ProductsStats } from "./products-stats";
 import { ProductsTable } from "./products-table";
 import { ProductsToolbar } from "./products-toolbar";
@@ -48,6 +51,7 @@ export function ProductsScreen() {
 
   const items = products.data?.pages.flatMap((page) => page.items) ?? [];
   const totals = products.data?.pages[0]?.totals ?? EMPTY_TOTALS;
+  const bulk = useProductBulk({ items, refresh: () => void products.refetch() });
 
   const create = (input: ManualProductInput): Promise<boolean> =>
     addManualProduct(input)
@@ -100,6 +104,16 @@ export function ProductsScreen() {
           onAdd={() => setAdding(true)}
         />
 
+        {bulk.count > 0 ? (
+          <ProductsBulkBar
+            count={bulk.count}
+            pending={bulk.pending}
+            onEdit={() => bulk.setEditing(true)}
+            onDelete={() => void bulk.remove()}
+            onClear={bulk.clear}
+          />
+        ) : null}
+
         {products.isPending ? (
           <div className="rounded-xl border bg-card px-6 py-16 text-center text-muted-foreground text-sm">
             Загружаем товары…
@@ -125,7 +139,13 @@ export function ProductsScreen() {
             </Button>
           </div>
         ) : (
-          <ProductsTable products={items} onOpen={setSelected} />
+          <ProductsTable
+            products={items}
+            selected={bulk.selectedKeys}
+            onOpen={setSelected}
+            onToggle={bulk.toggle}
+            onToggleAll={(checked) => bulk.toggleAll(checked)}
+          />
         )}
 
         {products.hasNextPage ? (
@@ -153,6 +173,13 @@ export function ProductsScreen() {
         }}
       />
       <PriceImportDialog open={importing} onOpenChange={setImporting} onImported={() => void products.refetch()} />
+      <ProductsBulkDialog
+        key={bulk.editing ? "open" : "closed"}
+        open={bulk.editing}
+        count={bulk.count}
+        onOpenChange={bulk.setEditing}
+        onApply={bulk.apply}
+      />
       <ProductSheet
         key={selected ? (selected.productId ?? selected.id ?? selected.sku) : "none"}
         product={selected}

@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { integer, money } from "@/features/store-portal/domain/format";
 
@@ -15,16 +16,31 @@ const stockClass = (stock: number) => {
 /** Список «Моих товаров»: закупки и ручные позиции с остатком и ценами. */
 export function ProductsTable({
   products,
+  selected,
   onOpen,
+  onToggle,
+  onToggleAll,
 }: {
   products: StoreProduct[];
+  selected: Set<string>;
   onOpen: (product: StoreProduct) => void;
+  onToggle: (product: StoreProduct, checked: boolean) => void;
+  onToggleAll: (checked: boolean) => void;
 }) {
+  const allSelected = products.length > 0 && products.every((product) => selected.has(productKey(product)));
+  const someSelected = products.some((product) => selected.has(productKey(product)));
   return (
     <div className="overflow-x-auto rounded-xl border bg-card">
-      <Table className="min-w-[900px]">
+      <Table className="min-w-[940px]">
         <TableHeader>
           <TableRow>
+            <TableHead className="w-10 px-3">
+              <Checkbox
+                checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                onCheckedChange={(value) => onToggleAll(value === true)}
+                aria-label="Выбрать все товары"
+              />
+            </TableHead>
             <TableHead className="px-4">Товар</TableHead>
             <TableHead className="px-3">Источник</TableHead>
             <TableHead className="px-3 text-end">Закупка</TableHead>
@@ -38,6 +54,7 @@ export function ProductsTable({
           {products.map((product) => (
             <TableRow
               key={productKey(product)}
+              data-selected={selected.has(productKey(product))}
               tabIndex={0}
               onClick={() => onOpen(product)}
               onKeyDown={(event) => {
@@ -46,8 +63,15 @@ export function ProductsTable({
                   onOpen(product);
                 }
               }}
-              className="cursor-pointer focus-visible:bg-muted/40 focus-visible:outline-none"
+              className="cursor-pointer focus-visible:bg-muted/40 focus-visible:outline-none data-[selected=true]:bg-muted/30"
             >
+              <TableCell className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
+                <Checkbox
+                  checked={selected.has(productKey(product))}
+                  onCheckedChange={(value) => onToggle(product, value === true)}
+                  aria-label={`Выбрать ${product.name}`}
+                />
+              </TableCell>
               <TableCell className="px-4 py-2.5">
                 <p className="font-medium">{product.name}</p>
                 <p className="text-muted-foreground text-xs">{product.sku || "без артикула"}</p>

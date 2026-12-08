@@ -46,6 +46,25 @@ export async function importProducts(uploadId: string): Promise<StoreImportOut> 
   );
 }
 
+export interface BulkRefOut {
+  id?: string;
+  product_id?: string;
+}
+
+export async function bulkUpdateProducts(body: {
+  targets: BulkRefOut[];
+  retail_price?: number | null;
+  markup_percent?: number;
+  stock_delta?: number;
+  category?: string;
+}): Promise<{ updated: number }> {
+  return dataOf(apiClient.POST("/v1/store/products/bulk", { headers: STORE, body }));
+}
+
+export async function bulkDeleteProducts(targets: BulkRefOut[]): Promise<{ deleted: number }> {
+  return dataOf(apiClient.POST("/v1/store/products/bulk/delete", { headers: STORE, body: { targets } }));
+}
+
 export async function setPurchaseSettings(
   productId: string,
   body: { retail_price: number | null; stock_adjustment: number; category: string },

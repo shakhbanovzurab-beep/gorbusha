@@ -2,6 +2,8 @@ import { uploadPriceList } from "@/features/prices/api/prices-api";
 
 import type { ProductOut } from "../api/products-api";
 import {
+  bulkDeleteProducts,
+  bulkUpdateProducts,
   createManualProduct,
   deleteProduct,
   importProducts,
@@ -108,6 +110,44 @@ export async function saveProduct(
     retail_price: body.retailPrice,
     stock_adjustment: body.stockAdjustment,
   });
+}
+
+export interface BulkProductRef {
+  id?: string;
+  productId?: string;
+}
+
+export interface BulkEditInput {
+  retailPriceSet: boolean;
+  retailPrice: number | null;
+  markupPercent: number | null;
+  stockDelta: number | null;
+  category: string | null;
+}
+
+function bulkRefs(products: StoreProduct[]): { id?: string; product_id?: string }[] {
+  return products
+    .map((product) => ({ id: product.id ?? undefined, product_id: product.productId ?? undefined }))
+    .filter((target) => target.id !== undefined || target.product_id !== undefined);
+}
+
+export async function bulkEditProducts(products: StoreProduct[], edit: BulkEditInput): Promise<number> {
+  const body: {
+    targets: { id?: string; product_id?: string }[];
+    retail_price?: number | null;
+    markup_percent?: number;
+    stock_delta?: number;
+    category?: string;
+  } = { targets: bulkRefs(products) };
+  if (edit.retailPriceSet) body.retail_price = edit.retailPrice;
+  if (edit.markupPercent !== null) body.markup_percent = edit.markupPercent;
+  if (edit.stockDelta !== null) body.stock_delta = edit.stockDelta;
+  if (edit.category !== null) body.category = edit.category;
+  return (await bulkUpdateProducts(body)).updated;
+}
+
+export async function bulkRemoveProducts(products: StoreProduct[]): Promise<number> {
+  return (await bulkDeleteProducts(bulkRefs(products))).deleted;
 }
 
 export async function removeProduct(product: StoreProduct): Promise<void> {

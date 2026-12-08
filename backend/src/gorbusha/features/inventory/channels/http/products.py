@@ -15,6 +15,8 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.imports import StoreProductImports
 from gorbusha.features.inventory.application.products import (
+    BulkEdit,
+    BulkTarget,
     ProductFacts,
     PurchaseSettings,
     StoreProducts,
@@ -98,6 +100,42 @@ class StoreImportProblemOut(BaseModel):
     sheet: str
     row: int
     code: str
+
+
+class BulkTargetIn(BaseModel):
+    """A selected product: its settings row or a bought product without one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID | None = None
+    product_id: UUID | None = None
+
+
+class BulkEditIn(BaseModel):
+    """The fields one bulk edit applies to the selected products."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    targets: list[BulkTargetIn] = Field(min_length=1, max_length=500)
+    retail_price: Decimal | None = Field(default=None, ge=0)
+    markup_percent: Decimal | None = Field(default=None, ge=0, le=10000)
+    stock_delta: int | None = Field(default=None, ge=-999999, le=999999)
+    category: str | None = Field(default=None, max_length=120)
+
+
+class BulkDeleteIn(BaseModel):
+    """The selected products whose settings are removed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    targets: list[BulkTargetIn] = Field(min_length=1, max_length=500)
+
+
+class BulkResultOut(BaseModel):
+    """How many selected products the bulk action changed."""
+
+    updated: int = 0
+    deleted: int = 0
 
 
 class StoreImportOut(BaseModel):
@@ -213,6 +251,24 @@ def build_products_router(
             ],
         )
 
+    @router.post("/bulk")
+    async def bulk_edit(
+        access: Annotated[StoreAccess, Depends(dependency)], body: BulkEditIn
+    ) -> BulkResultOut:
+        """Change prices, stock or category of several selected products at once."""
+        updated = await products.bulk_update(
+            access.home, access.account_id, _targets(body.targets), _edit(body)
+        )
+        return BulkResultOut(updated=updated)
+
+    @router.post("/bulk/delete")
+    async def bulk_delete(
+        access: Annotated[StoreAccess, Depends(dependency)], body: BulkDeleteIn
+    ) -> BulkResultOut:
+        """Remove the settings of several selected products at once."""
+        deleted = await products.bulk_delete(access.home, access.account_id, _targets(body.targets))
+        return BulkResultOut(deleted=deleted)
+
     @router.get("")
     async def list_products(
         access: Annotated[StoreAccess, Depends(dependency)],
@@ -281,6 +337,30 @@ def build_products_router(
         await products.delete(access.home, access.account_id, product_id)
 
     return router
+
+
+def _targets(values: list[BulkTargetIn]) -> tuple[BulkTarget, ...]:
+    targets: list[BulkTarget] = []
+    for value in values:
+        if (value.id is None) == (value.product_id is None):
+            raise AppError("store_product_target_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+        targets.append(BulkTarget(value.id, value.product_id))
+    return tuple(targets)
+
+
+def _edit(body: BulkEditIn) -> BulkEdit:
+    provided = body.model_fields_set
+    if not provided & {"retail_price", "markup_percent", "stock_delta", "category"}:
+        raise AppError("store_bulk_empty", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if "retail_price" in provided and "markup_percent" in provided:
+        raise AppError("store_bulk_price_conflict", HTTPStatus.UNPROCESSABLE_ENTITY)
+    return BulkEdit(
+        stock_delta=body.stock_delta,
+        category=body.category,
+        retail_price_set="retail_price" in provided,
+        retail_price=body.retail_price,
+        markup_percent=body.markup_percent,
+    )
 
 
 def _required(value: str, field: str) -> str:

@@ -433,6 +433,8 @@
     "POST /v1/shared/{token}/comments",
     "POST /v1/store/export/pdf",
     "POST /v1/store/products",
+    "POST /v1/store/products/bulk",
+    "POST /v1/store/products/bulk/delete",
     "POST /v1/store/products/import",
     "POST /v1/store/query",
     "POST /v1/studio/prompts",
