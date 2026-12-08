@@ -13,6 +13,7 @@ class SaleChannel(StrEnum):
     SITE = "site"
     RETAIL = "retail"
     API = "api"
+    MANUAL = "manual"
 
 
 class SaleStatus(StrEnum):

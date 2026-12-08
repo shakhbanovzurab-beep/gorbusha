@@ -2138,6 +2138,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sales/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Manual Sale
+         * @description Record an offline sale as a paid manual sale.
+         */
+        post: operations["record_manual_sale_v1_sales_manual_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sales": {
         parameters: {
             query?: never;
@@ -12517,6 +12537,40 @@ export interface components {
             stock: number;
         };
         /**
+         * ManualSaleIn
+         * @description An offline sale the store records by hand.
+         */
+        ManualSaleIn: {
+            /**
+             * Customer
+             * @default
+             */
+            customer: string;
+            /** Occurred At */
+            occurred_at?: string | null;
+            /** Items */
+            items: components["schemas"]["ManualSaleLineIn"][];
+        };
+        /**
+         * ManualSaleLineIn
+         * @description One manually entered line of an offline sale.
+         */
+        ManualSaleLineIn: {
+            /**
+             * Sku
+             * @default
+             */
+            sku: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Price */
+            price: number | string;
+            /** Cost */
+            cost: number | string;
+        };
+        /**
          * MapNodeOut
          * @description A node of the mind map in pre-order: the root has no parent.
          */
@@ -15661,7 +15715,7 @@ export interface components {
          * SaleChannel
          * @enum {string}
          */
-        SaleChannel: "telegram" | "site" | "retail" | "api";
+        SaleChannel: "telegram" | "site" | "retail" | "api" | "manual";
         /** SaleCreateIn */
         SaleCreateIn: {
             /** External Id */
@@ -23633,6 +23687,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_manual_sale_v1_sales_manual_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualSaleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

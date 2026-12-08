@@ -1,40 +1,25 @@
-import { Search, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { integer } from "@/features/store-portal/domain/format";
 
-import {
-  EMPTY_SALE_FILTERS,
-  SALE_CHANNELS,
-  type SaleChannelFilter,
-  type SaleFilters,
-  type SalePeriod,
-  type StoreSale,
-} from "../domain/sale";
+import { DEFAULT_SALE_FILTERS, SALE_PERIODS, type SaleFilters, type SalePeriod } from "../domain/sale";
 
-const PERIODS: { value: string; label: string }[] = [
-  { value: "7", label: "7 дней" },
-  { value: "30", label: "30 дней" },
-  { value: "0", label: "Всё время" },
-];
-
-/** Поиск, каналы продаж и период над таблицей. */
+/** Поиск по продажам, ручная запись и период над таблицей. */
 export function SalesToolbar({
-  sales,
   filters,
   onChange,
+  onAdd,
   found,
 }: {
-  sales: StoreSale[];
   filters: SaleFilters;
   onChange: (filters: SaleFilters) => void;
+  onAdd: () => void;
   found: number;
 }) {
-  const count = (channel: SaleChannelFilter) =>
-    channel === "all" ? sales.length : sales.filter((sale) => sale.channel === channel).length;
-  const changed = filters.query !== "" || filters.channel !== "all" || filters.period !== 30;
+  const changed = filters.query !== "" || filters.period !== 30;
 
   return (
     <div className="flex flex-col gap-2">
@@ -54,6 +39,11 @@ export function SalesToolbar({
           />
         </div>
 
+        <Button type="button" onClick={onAdd}>
+          <Plus />
+          Добавить продажу
+        </Button>
+
         <Select
           value={String(filters.period)}
           onValueChange={(value) => onChange({ ...filters, period: Number(value) as SalePeriod })}
@@ -62,8 +52,8 @@ export function SalesToolbar({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {PERIODS.map((period) => (
-              <SelectItem key={period.value} value={period.value}>
+            {SALE_PERIODS.map((period) => (
+              <SelectItem key={period.value} value={String(period.value)}>
                 {period.label}
               </SelectItem>
             ))}
@@ -71,34 +61,14 @@ export function SalesToolbar({
         </Select>
 
         {changed ? (
-          <Button type="button" variant="ghost" onClick={() => onChange(EMPTY_SALE_FILTERS)}>
+          <Button type="button" variant="ghost" onClick={() => onChange(DEFAULT_SALE_FILTERS)}>
             <X />
             Сбросить
           </Button>
         ) : null}
       </div>
 
-      <div className="flex h-8 items-center gap-0.5 overflow-x-auto rounded-lg border bg-muted/50 p-0.5">
-        {[{ key: "all" as const, label: "Все каналы" }, ...SALE_CHANNELS].map((option) => (
-          <button
-            key={option.key}
-            type="button"
-            onClick={() => onChange({ ...filters, channel: option.key as SaleChannelFilter })}
-            className={
-              filters.channel === option.key
-                ? "flex h-full shrink-0 items-center gap-1.5 rounded-md bg-background px-3 font-medium text-sm shadow-xs"
-                : "flex h-full shrink-0 items-center gap-1.5 rounded-md px-3 text-muted-foreground text-sm hover:text-foreground"
-            }
-          >
-            {option.label}
-            <span className="text-xs tabular-nums opacity-60">{count(option.key as SaleChannelFilter)}</span>
-          </button>
-        ))}
-      </div>
-
-      <p className="text-muted-foreground text-xs">
-        Найдено {integer(found)} из {integer(sales.length)}
-      </p>
+      <p className="text-muted-foreground text-xs">Найдено {integer(found)}</p>
     </div>
   );
 }

@@ -21,7 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from gorbusha.core.db.model_base import ModelBase
 
 STATUSES = "'paid', 'pending', 'refunded'"
-CHANNELS = "'telegram', 'site', 'retail', 'api'"
+CHANNELS = "'telegram', 'site', 'retail', 'api', 'manual'"
 
 
 def org_id() -> Mapped[UUID]:

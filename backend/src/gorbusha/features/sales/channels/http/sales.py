@@ -6,10 +6,12 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.sales.application.ingest import SalesIngest
 from gorbusha.features.sales.application.reads import (
     SaleFacts,
     SalePageFacts,
@@ -18,6 +20,12 @@ from gorbusha.features.sales.application.reads import (
     SaleTotals,
 )
 from gorbusha.features.sales.channels.http.access import SalesAccess, require_store
+from gorbusha.features.sales.domain.sales import (
+    SaleChannel,
+    SaleDraft,
+    SaleLine,
+    SaleStatus,
+)
 
 
 class SaleItemOut(BaseModel):
@@ -60,6 +68,28 @@ class SalePageOut(BaseModel):
     items: list[SaleOut]
     next_cursor: str | None
     totals: SaleTotalsOut
+
+
+class ManualSaleLineIn(BaseModel):
+    """One manually entered line of an offline sale."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sku: str = Field(default="", max_length=120)
+    name: str = Field(min_length=1, max_length=300)
+    quantity: int = Field(ge=1, le=9999)
+    price: Decimal = Field(ge=0)
+    cost: Decimal = Field(ge=0)
+
+
+class ManualSaleIn(BaseModel):
+    """An offline sale the store records by hand."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    customer: str = Field(default="", max_length=200)
+    occurred_at: datetime | None = None
+    items: list[ManualSaleLineIn] = Field(min_length=1, max_length=100)
 
 
 class SalesQueryIn(BaseModel):
@@ -122,11 +152,35 @@ def page_out(facts: SalePageFacts) -> SalePageOut:
 
 
 def build_sales_router(
-    reads: SalesReads, transactions: HomeTransactions, ports: PortDirectory
+    reads: SalesReads,
+    ingest: SalesIngest,
+    transactions: HomeTransactions,
+    ports: PortDirectory,
 ) -> APIRouter:
     """One store's sales with filters, keyset paging and totals."""
     router = APIRouter(prefix="/v1/sales", tags=["sales"])
     dependency = require_store(transactions, ports)
+
+    @router.post("/manual", status_code=201)
+    async def record_manual_sale(
+        body: ManualSaleIn,
+        access: Annotated[SalesAccess, Depends(dependency)],
+    ) -> SaleOut:
+        """Record an offline sale as a paid manual sale."""
+        external_id = f"manual-{new_id()}"
+        draft = SaleDraft(
+            external_id=external_id,
+            channel=SaleChannel.MANUAL,
+            status=SaleStatus.PAID,
+            customer=body.customer,
+            lines=tuple(
+                SaleLine(item.sku, item.name, item.quantity, item.price, item.cost)
+                for item in body.items
+            ),
+            occurred_at=body.occurred_at,
+        )
+        found = await ingest.record(access.home, access.account_id, draft, external_id)
+        return sale_out(found.sale)
 
     @router.get("")
     async def list_sales(

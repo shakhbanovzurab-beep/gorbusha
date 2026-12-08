@@ -1,49 +1,98 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Receipt, Send } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { useOpenSettings } from "@/features/settings/model/dialog-store";
 import { compactMoney, integer } from "@/features/store-portal/domain/format";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
+import { DEFAULT_SALE_FILTERS, type SaleFilters, type SaleTotals, type StoreSale } from "../domain/sale";
 import { loadSales } from "../model/sales";
-import { EMPTY_SALE_FILTERS, filterSales, type SaleFilters, type StoreSale, saleTotals } from "../domain/sale";
+import { ManualSaleDialog } from "./manual-sale-dialog";
 import { SaleSheet } from "./sale-sheet";
 import { SalesStats } from "./sales-stats";
 import { SalesTable } from "./sales-table";
 import { SalesToolbar } from "./sales-toolbar";
 
+const EMPTY_TOTALS: SaleTotals = {
+  paidCount: 0,
+  revenue: 0,
+  average: 0,
+  margin: 0,
+  pendingCount: 0,
+  refundedCount: 0,
+  telegramCount: 0,
+  telegramRevenue: 0,
+  telegramShare: 0,
+};
+
 /** Продажи магазина: выручка по каналам, включая продажи через Telegram-бота. */
 export function SalesScreen() {
-  const [filters, setFilters] = useState<SaleFilters>(EMPTY_SALE_FILTERS);
-  const [sales, setSales] = useState<StoreSale[]>([]);
+  const [filters, setFilters] = useState<SaleFilters>(DEFAULT_SALE_FILTERS);
+  const [appliedQuery, setAppliedQuery] = useState(filters.query);
   const [selected, setSelected] = useState<StoreSale | null>(null);
+  const [adding, setAdding] = useState(false);
   const openSettings = useOpenSettings();
 
   useEffect(() => {
-    void loadSales()
-      .then(setSales)
-      .catch((error: unknown) => toast.error("Не удалось загрузить продажи", { description: String(error) }));
-  }, []);
-  useLiveRefresh(() =>
-    loadSales()
-      .then(setSales)
-      .catch(() => undefined),
-  );
+    const timer = setTimeout(() => setAppliedQuery(filters.query), 250);
+    return () => clearTimeout(timer);
+  }, [filters.query]);
 
-  const visible = useMemo(() => filterSales(sales, filters), [sales, filters]);
-  const totals = useMemo(() => saleTotals(visible), [visible]);
-  const botUsername = visible.find((sale) => sale.botUsername)?.botUsername;
+  const sales = useInfiniteQuery({
+    queryKey: ["store-sales", filters.period, appliedQuery],
+    queryFn: ({ pageParam }) => loadSales({ period: filters.period, query: appliedQuery, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  useLiveRefresh(() => sales.refetch());
+
+  const items = sales.data?.pages.flatMap((page) => page.items) ?? [];
+  const totals = sales.data?.pages[0]?.totals ?? EMPTY_TOTALS;
+  const found = totals.paidCount + totals.pendingCount + totals.refundedCount;
+  const botUsername = items.find((sale) => sale.botUsername)?.botUsername;
+  let content: ReactNode;
+  if (sales.isPending) {
+    content = (
+      <div className="rounded-xl border bg-card px-6 py-16 text-center text-muted-foreground text-sm">
+        Загружаем продажи…
+      </div>
+    );
+  } else if (sales.isError) {
+    content = (
+      <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
+        <p className="font-medium">Не удалось загрузить продажи</p>
+        <Button type="button" variant="outline" onClick={() => void sales.refetch()}>
+          Повторить
+        </Button>
+      </div>
+    );
+  } else if (items.length === 0) {
+    content = (
+      <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
+        <Receipt className="size-8 text-muted-foreground" aria-hidden="true" />
+        <div>
+          <p className="font-medium">Продаж не найдено</p>
+          <p className="text-muted-foreground text-sm">Измените период или поисковый запрос.</p>
+        </div>
+        <Button type="button" variant="outline" onClick={() => setFilters(DEFAULT_SALE_FILTERS)}>
+          Сбросить фильтры
+        </Button>
+      </div>
+    );
+  } else {
+    content = <SalesTable sales={items} onOpen={setSelected} />;
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
       <h1 className="sr-only">Продажи</h1>
 
-      <SalesStats sales={visible} />
+      <SalesStats totals={totals} />
 
       {totals.telegramCount > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
@@ -66,25 +115,26 @@ export function SalesScreen() {
       ) : null}
 
       <div className="flex flex-col gap-3">
-        <SalesToolbar sales={sales} filters={filters} onChange={setFilters} found={visible.length} />
+        <SalesToolbar filters={filters} onChange={setFilters} onAdd={() => setAdding(true)} found={found} />
 
-        {visible.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
-            <Receipt className="size-8 text-muted-foreground" aria-hidden="true" />
-            <div>
-              <p className="font-medium">Продаж не найдено</p>
-              <p className="text-muted-foreground text-sm">Измените период, канал или запрос.</p>
-            </div>
-            <Button type="button" variant="outline" onClick={() => setFilters(EMPTY_SALE_FILTERS)}>
-              Сбросить фильтры
+        {content}
+
+        {sales.hasNextPage ? (
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void sales.fetchNextPage()}
+              disabled={sales.isFetchingNextPage}
+            >
+              Показать ещё
             </Button>
           </div>
-        ) : (
-          <SalesTable sales={visible} onOpen={setSelected} />
-        )}
+        ) : null}
       </div>
 
       <SaleSheet sale={selected} onOpenChange={(open) => (open ? undefined : setSelected(null))} />
+      <ManualSaleDialog open={adding} onOpenChange={setAdding} onSaved={() => void sales.refetch()} />
     </div>
   );
 }

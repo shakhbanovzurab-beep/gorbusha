@@ -3,12 +3,10 @@ import { Receipt, Send, TrendingUp, Wallet } from "lucide-react";
 import { StatCards } from "@/components/stat-cards";
 import { compactMoney, integer, money } from "@/features/store-portal/domain/format";
 
-import { type StoreSale, saleTotals } from "../domain/sale";
+import type { SaleTotals } from "../domain/sale";
 
 /** Деньги магазина по выбранному периоду: выручка, средний чек, маржа и доля Telegram. */
-export function SalesStats({ sales }: { sales: StoreSale[] }) {
-  const totals = saleTotals(sales);
-
+export function SalesStats({ totals }: { totals: SaleTotals }) {
   return (
     <StatCards
       items={[

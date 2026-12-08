@@ -1,5 +1,5 @@
-/** Откуда пришла продажа: бот в Telegram, сайт магазина, розница или внешний сервис. */
-export type SaleChannel = "telegram" | "site" | "retail" | "api";
+/** Откуда пришла продажа: бот в Telegram или ручная запись офлайн-продажи. */
+export type SaleChannel = "telegram" | "manual" | "site" | "retail" | "api";
 export type SaleStatus = "paid" | "pending" | "refunded";
 
 export interface SaleItem {
@@ -26,13 +26,12 @@ export interface StoreSale {
 
 export const SALE_CHANNELS: { key: SaleChannel; label: string }[] = [
   { key: "telegram", label: "Telegram-бот" },
-  { key: "site", label: "Сайт" },
-  { key: "retail", label: "Розница" },
-  { key: "api", label: "API" },
+  { key: "manual", label: "Вручную" },
 ];
 
 export const SALE_CHANNEL_LABELS: Record<SaleChannel, string> = {
   telegram: "Telegram-бот",
+  manual: "Вручную",
   site: "Сайт",
   retail: "Розница",
   api: "API",
@@ -59,36 +58,26 @@ export const saleUnits = (sale: StoreSale) => sale.items.reduce((sum, item) => s
 /** Маржа продажи: выручка минус закупка. */
 export const saleMargin = (sale: StoreSale) => saleTotal(sale) - saleCost(sale);
 
-export type SaleChannelFilter = "all" | SaleChannel;
-export type SalePeriod = 7 | 30 | 0;
+/** Окно выборки: день, неделя, месяц, год или вся история. */
+export type SalePeriod = 1 | 7 | 30 | 365 | 0;
 
+export const SALE_PERIODS: { value: SalePeriod; label: string }[] = [
+  { value: 1, label: "День" },
+  { value: 7, label: "Неделя" },
+  { value: 30, label: "Месяц" },
+  { value: 365, label: "Год" },
+  { value: 0, label: "Всё время" },
+];
+
+/** The period and the search of the sales table. */
 export interface SaleFilters {
-  channel: SaleChannelFilter;
   period: SalePeriod;
   query: string;
 }
 
-export const EMPTY_SALE_FILTERS: SaleFilters = { channel: "all", period: 30, query: "" };
+export const DEFAULT_SALE_FILTERS: SaleFilters = { period: 30, query: "" };
 
-export function filterSales(sales: StoreSale[], filters: SaleFilters): StoreSale[] {
-  const needle = filters.query.trim().toLocaleLowerCase();
-  const border = filters.period === 0 ? 0 : Date.now() - filters.period * 86_400_000;
-  return sales
-    .filter((sale) => {
-      if (filters.channel !== "all" && sale.channel !== filters.channel) return false;
-      if (sale.at < border) return false;
-      if (!needle) return true;
-      return (
-        sale.number.toLocaleLowerCase().includes(needle) ||
-        sale.customer.toLocaleLowerCase().includes(needle) ||
-        sale.items.some(
-          (item) => item.name.toLocaleLowerCase().includes(needle) || item.sku.toLocaleLowerCase().includes(needle),
-        )
-      );
-    })
-    .toSorted((left, right) => right.at - left.at);
-}
-
+/** Итоги выборки: деньги считаются по оплаченным продажам. */
 export interface SaleTotals {
   paidCount: number;
   revenue: number;
@@ -99,24 +88,4 @@ export interface SaleTotals {
   telegramCount: number;
   telegramRevenue: number;
   telegramShare: number;
-}
-
-/** Итоги по выбранному периоду: деньги считаются по оплаченным продажам. */
-export function saleTotals(sales: StoreSale[]): SaleTotals {
-  const paid = sales.filter((sale) => sale.status === "paid");
-  const revenue = paid.reduce((sum, sale) => sum + saleTotal(sale), 0);
-  const margin = paid.reduce((sum, sale) => sum + saleMargin(sale), 0);
-  const telegram = paid.filter((sale) => sale.channel === "telegram");
-  const telegramRevenue = telegram.reduce((sum, sale) => sum + saleTotal(sale), 0);
-  return {
-    paidCount: paid.length,
-    revenue,
-    average: paid.length > 0 ? revenue / paid.length : 0,
-    margin,
-    pendingCount: sales.filter((sale) => sale.status === "pending").length,
-    refundedCount: sales.filter((sale) => sale.status === "refunded").length,
-    telegramCount: telegram.length,
-    telegramRevenue,
-    telegramShare: revenue > 0 ? telegramRevenue / revenue : 0,
-  };
 }

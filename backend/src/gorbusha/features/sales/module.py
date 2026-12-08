@@ -23,16 +23,16 @@ from gorbusha.features.sales.infrastructure.records import SALES_MODELS
 @asynccontextmanager
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Routes and ingestion arrive in steps 2 and 3."""
+    ingest = SalesIngest(services.transactions, services.outbox)
     yield FeatureParts(
         http_routers=(
             build_sales_router(
-                SalesReads(services.transactions), services.transactions, services.ports
-            ),
-            build_ingest_router(
-                SalesIngest(services.transactions, services.outbox),
+                SalesReads(services.transactions),
+                ingest,
                 services.transactions,
                 services.ports,
             ),
+            build_ingest_router(ingest, services.transactions, services.ports),
         ),
         agent_tools=sales_tools(services.transactions),
         provides=(

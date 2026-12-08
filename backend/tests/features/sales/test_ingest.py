@@ -99,3 +99,26 @@ async def test_a_telegram_sale_needs_a_bot_username(
         await ingest(homes).record(Home.RU, org, bad, "key-3")
 
     assert raised.value.code == "sale_bot_missing"
+
+
+async def test_a_manual_sale_needs_no_bot_and_counts_as_revenue(
+    homes: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = uuid.uuid4()
+    manual = SaleDraft(
+        external_id="manual-1",
+        channel=SaleChannel.MANUAL,
+        status=SaleStatus.PAID,
+        customer="",
+        lines=(SaleLine("A-1", "Phone", 1, Decimal("1000"), Decimal("700")),),
+    )
+
+    found = await ingest(homes).record(Home.RU, org, manual, "manual-1")
+    page = await SalesReads(homes.transactions).page(Home.RU, org, SalesQuery(period=1))
+
+    assert found.created is True
+    assert found.sale.channel == "manual"
+    assert found.sale.bot_username is None
+    assert page.totals.revenue == Decimal("1000")
+    assert page.items[0].items[0].sku == "A-1"

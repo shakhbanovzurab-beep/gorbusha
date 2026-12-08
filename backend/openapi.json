@@ -9339,6 +9339,82 @@
         }
       }
     },
+    "/v1/sales/manual": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Record Manual Sale",
+        "description": "Record an offline sale as a paid manual sale.",
+        "operationId": "record_manual_sale_v1_sales_manual_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualSaleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sales": {
       "get": {
         "tags": [
@@ -46935,6 +47011,102 @@
         "title": "ManualIn",
         "description": "A new off-platform item."
       },
+      "ManualSaleIn": {
+        "properties": {
+          "customer": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Customer",
+            "default": ""
+          },
+          "occurred_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ManualSaleLineIn"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ManualSaleIn",
+        "description": "An offline sale the store records by hand."
+      },
+      "ManualSaleLineIn": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Sku",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Price"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Cost"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "quantity",
+          "price",
+          "cost"
+        ],
+        "title": "ManualSaleLineIn",
+        "description": "One manually entered line of an offline sale."
+      },
       "MapNodeOut": {
         "properties": {
           "id": {
@@ -54775,7 +54947,8 @@
           "telegram",
           "site",
           "retail",
-          "api"
+          "api",
+          "manual"
         ],
         "title": "SaleChannel"
       },

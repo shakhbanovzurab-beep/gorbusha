@@ -435,6 +435,7 @@
     "POST /v1/open/sales/telegram",
     "POST /v1/orders/{order_id}/cancel",
     "POST /v1/orders/{order_id}/transition",
+    "POST /v1/sales/manual",
     "POST /v1/sessions",
     "POST /v1/settings/usage/top-up",
     "POST /v1/shared/{token}/comments",

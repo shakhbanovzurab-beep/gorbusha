@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Globe, Plug, Send, Store } from "lucide-react";
+import { Globe, PenLine, Plug, Send, Store } from "lucide-react";
 
 import type { SaleChannel } from "../domain/sale";
 import { SALE_CHANNEL_LABELS } from "../domain/sale";
@@ -20,6 +20,11 @@ const CHANNEL = {
       "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-400",
   },
   api: { icon: Plug, className: "border-border bg-muted/50 text-muted-foreground" },
+  manual: {
+    icon: PenLine,
+    className:
+      "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-400",
+  },
 } as const;
 
 /** Канал продажи: Telegram-бот, сайт, розница или внешний сервис. */
