@@ -7,22 +7,34 @@ export function ManualFields({
   sku,
   supplierName,
   category,
+  memory,
+  color,
+  country,
   purchasePrice,
   onName,
   onSku,
   onSupplierName,
   onCategory,
+  onMemory,
+  onColor,
+  onCountry,
   onPurchasePrice,
 }: {
   name: string;
   sku: string;
   supplierName: string;
   category: string;
+  memory: string;
+  color: string;
+  country: string;
   purchasePrice: string;
   onName: (value: string) => void;
   onSku: (value: string) => void;
   onSupplierName: (value: string) => void;
   onCategory: (value: string) => void;
+  onMemory: (value: string) => void;
+  onColor: (value: string) => void;
+  onCountry: (value: string) => void;
   onPurchasePrice: (value: string) => void;
 }) {
   return (
@@ -48,6 +60,20 @@ export function ManualFields({
           onChange={(event) => onCategory(event.target.value)}
           placeholder="Например, смартфоны"
         />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-1.5">
+          <Label htmlFor="edit-memory">Память</Label>
+          <Input id="edit-memory" value={memory} maxLength={40} onChange={(event) => onMemory(event.target.value)} />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="edit-color">Цвет</Label>
+          <Input id="edit-color" value={color} maxLength={80} onChange={(event) => onColor(event.target.value)} />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="edit-country">Страна</Label>
+          <Input id="edit-country" value={country} maxLength={80} onChange={(event) => onCountry(event.target.value)} />
+        </div>
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="edit-purchase">Закупка, ₽</Label>

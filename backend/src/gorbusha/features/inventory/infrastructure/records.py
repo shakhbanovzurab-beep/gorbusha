@@ -48,6 +48,9 @@ class StoreProduct(ModelBase):
         CheckConstraint(
             "NOT manual OR (sku IS NOT NULL AND name IS NOT NULL)", name="manual_fields"
         ),
+        CheckConstraint("length(memory) <= 40", name="memory_length"),
+        CheckConstraint("length(color) <= 80", name="color_length"),
+        CheckConstraint("length(country) <= 80", name="country_length"),
         UniqueConstraint("org_id", "product_id", name="uq_store_products_org_product"),
         UniqueConstraint("org_id", "sku", name="uq_store_products_org_sku"),
         Index("ix_store_products_org_name", "org_id", "name"),
@@ -59,6 +62,9 @@ class StoreProduct(ModelBase):
     sku: Mapped[str | None] = mapped_column(Text)
     name: Mapped[str | None] = mapped_column(Text)
     category: Mapped[str] = mapped_column(Text, server_default="")
+    memory: Mapped[str] = mapped_column(Text, server_default="")
+    color: Mapped[str] = mapped_column(Text, server_default="")
+    country: Mapped[str] = mapped_column(Text, server_default="")
     supplier_name: Mapped[str | None] = mapped_column(Text)
     purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     retail_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
@@ -83,4 +89,21 @@ class StoreMarkup(ModelBase):
     updated_at: Mapped[datetime] = moment(default_now=True)
 
 
-STORE_PRODUCT_MODELS = (StoreProduct, StoreMarkup)
+class StoreProductCategory(ModelBase):
+    """A category the store keeps even before any product is filed into it."""
+
+    __tablename__ = "store_product_categories"
+    __table_args__ = (
+        CheckConstraint("length(name) BETWEEN 1 AND 120", name="name_length"),
+        UniqueConstraint("org_id", "name", name="uq_store_product_categories_org_name"),
+        Index("ix_store_product_categories_org_name", "org_id", "name"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = mapped_column(Uuid)
+    name: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = moment(default_now=True)
+    updated_at: Mapped[datetime] = moment(default_now=True)
+
+
+STORE_PRODUCT_MODELS = (StoreProduct, StoreMarkup, StoreProductCategory)

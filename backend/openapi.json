@@ -9733,7 +9733,7 @@
           "inventory"
         ],
         "summary": "List Products",
-        "description": "The store's assortment, filtered by text and stock state.",
+        "description": "The store's assortment, filtered by text, stock state and category.",
         "operationId": "list_products_v1_store_products_get",
         "parameters": [
           {
@@ -9755,6 +9755,17 @@
               "type": "string",
               "default": "all",
               "title": "Stock"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Category"
             }
           },
           {
@@ -10127,6 +10138,146 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/store/product-categories": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "List Categories",
+        "description": "Every stored category and every category imported with a product.",
+        "operationId": "list_categories_v1_store_product_categories_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProductCategoryList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Create Category",
+        "description": "Create an empty category the store can then file products into.",
+        "operationId": "create_category_v1_store_product_categories_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreProductCategoryIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProductCategoryOut"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error. The body is the error envelope; see `ErrorResponse`.",
@@ -46812,6 +46963,24 @@
             "title": "Category",
             "default": ""
           },
+          "memory": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Memory",
+            "default": ""
+          },
+          "color": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Color",
+            "default": ""
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Country",
+            "default": ""
+          },
           "purchase_price": {
             "anyOf": [
               {
@@ -52826,6 +52995,42 @@
             ],
             "title": "Category"
           },
+          "memory": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
           "purchase_price": {
             "anyOf": [
               {
@@ -58250,6 +58455,59 @@
         "title": "StorePeriod",
         "description": "The store dashboard's period, as its query names it."
       },
+      "StoreProductCategoryIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "StoreProductCategoryIn",
+        "description": "The name of a category to create."
+      },
+      "StoreProductCategoryList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoreProductCategoryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "StoreProductCategoryList",
+        "description": "Every category of the store, stored or imported."
+      },
+      "StoreProductCategoryOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "products"
+        ],
+        "title": "StoreProductCategoryOut",
+        "description": "A category and the number of products currently in it."
+      },
       "StoreProductList": {
         "properties": {
           "items": {
@@ -58325,6 +58583,18 @@
             "type": "string",
             "title": "Category"
           },
+          "memory": {
+            "type": "string",
+            "title": "Memory"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
           "purchase_price": {
             "anyOf": [
               {
@@ -58390,6 +58660,9 @@
           "name",
           "supplier_name",
           "category",
+          "memory",
+          "color",
+          "country",
           "purchase_price",
           "retail_price",
           "purchased",

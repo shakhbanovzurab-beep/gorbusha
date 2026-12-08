@@ -7,10 +7,12 @@ from typing import Final
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.files.contracts import UPLOADS
 from gorbusha.features.inventory.application.analytics import InventoryAnalyticsReader
+from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.imports import StoreProductImports
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
+from gorbusha.features.inventory.channels.http.categories import build_categories_router
 from gorbusha.features.inventory.channels.http.markup import build_markup_router
 from gorbusha.features.inventory.channels.http.pdf_export import build_pdf_router
 from gorbusha.features.inventory.channels.http.products import build_products_router
@@ -26,10 +28,12 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The store's assortment over its orders, sales and settings."""
     products = StoreProducts(services.transactions, services.ports)
     imports = StoreProductImports(services.transactions, services.ports, services.objects)
+    categories = StoreCategories(services.transactions)
     markups = StoreMarkups(services.transactions)
     yield FeatureParts(
         http_routers=(
             build_products_router(products, imports, services.transactions, services.ports),
+            build_categories_router(categories, services.transactions, services.ports),
             build_markup_router(markups, services.transactions, services.ports),
             build_pdf_router(services.transactions, services.ports),
         ),

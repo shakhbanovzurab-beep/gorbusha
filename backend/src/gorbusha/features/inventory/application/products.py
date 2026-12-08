@@ -52,6 +52,9 @@ class ProductFacts:
     name: str
     supplier_name: str
     category: str
+    memory: str
+    color: str
+    country: str
     purchase_price: Decimal | None
     retail_price: Decimal | None
     stock_adjustment: int
@@ -154,9 +157,12 @@ class StoreProducts:
                 name=draft.name.strip(),
                 supplier_name=draft.supplier_name.strip(),
                 category=draft.category.strip()[:120],
+                memory=draft.memory.strip()[:40],
+                color=draft.color.strip()[:80],
+                country=draft.country.strip()[:80],
                 purchase_price=draft.purchase_price,
                 retail_price=draft.retail_price,
-                stock_adjustment=draft.stock,
+                stock_adjustment=max(0, draft.stock),
                 manual=True,
                 created_at=now,
                 updated_at=now,
@@ -220,6 +226,8 @@ class StoreProducts:
                 if forbidden:
                     raise AppError("store_product_settings_only", HTTPStatus.UNPROCESSABLE_ENTITY)
             else:
+                if patch.stock_adjustment is not None and patch.stock_adjustment < 0:
+                    raise AppError("store_product_stock_negative", HTTPStatus.UNPROCESSABLE_ENTITY)
                 await self._update_manual(session, org_id, row, patch)
             if "retail_price" in patch.provided:
                 row.retail_price = patch.retail_price
@@ -295,16 +303,7 @@ class StoreProducts:
             settings = await self._settings(session, org_id)
             _check_sku(patch.sku, settings, purchases, exclude_id=row.id)
             row.sku = patch.sku.strip()
-        if "name" in patch.provided:
-            if patch.name is None:
-                raise AppError("store_product_name_required", HTTPStatus.UNPROCESSABLE_ENTITY)
-            row.name = patch.name.strip()
-        if "supplier_name" in patch.provided:
-            row.supplier_name = (patch.supplier_name or "").strip()
-        if "category" in patch.provided:
-            row.category = (patch.category or "").strip()[:120]
-        if "purchase_price" in patch.provided:
-            row.purchase_price = patch.purchase_price
+        _apply_manual(row, patch)
 
     async def _purchases(self, session: AsyncSession, org_id: UUID) -> tuple[PurchaseLine, ...]:
         return await self._ports.get(STORE_PURCHASES).delivered_lines(session, org_id)
@@ -320,6 +319,25 @@ class StoreProducts:
             .order_by(StoreProduct.created_at, StoreProduct.id)
         )
         return tuple(_setting(row) for row in rows)
+
+
+def _apply_manual(row: StoreProduct, patch: ProductPatch) -> None:
+    if "name" in patch.provided:
+        if patch.name is None:
+            raise AppError("store_product_name_required", HTTPStatus.UNPROCESSABLE_ENTITY)
+        row.name = patch.name.strip()
+    if "supplier_name" in patch.provided:
+        row.supplier_name = (patch.supplier_name or "").strip()
+    if "category" in patch.provided:
+        row.category = (patch.category or "").strip()[:120]
+    if "memory" in patch.provided:
+        row.memory = (patch.memory or "").strip()[:40]
+    if "color" in patch.provided:
+        row.color = (patch.color or "").strip()[:80]
+    if "country" in patch.provided:
+        row.country = (patch.country or "").strip()[:80]
+    if "purchase_price" in patch.provided:
+        row.purchase_price = patch.purchase_price
 
 
 def _bulk_row(target: BulkTarget, context: _BulkContext) -> StoreProduct | None:
@@ -395,6 +413,9 @@ def _setting(row: StoreProduct) -> Setting:
         name=row.name,
         supplier_name=row.supplier_name,
         category=row.category,
+        memory=row.memory,
+        color=row.color,
+        country=row.country,
         purchase_price=row.purchase_price,
         retail_price=row.retail_price,
         stock_adjustment=row.stock_adjustment,
@@ -411,6 +432,9 @@ def _facts(row: StoreProduct) -> ProductFacts:
         name=row.name or "",
         supplier_name=row.supplier_name or "",
         category=row.category or "",
+        memory=row.memory or "",
+        color=row.color or "",
+        country=row.country or "",
         purchase_price=row.purchase_price,
         retail_price=row.retail_price,
         stock_adjustment=row.stock_adjustment,

@@ -8,19 +8,10 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 import { PRODUCT_SOURCE_LABELS, type StoreProduct } from "../domain/product";
+import type { ProductEditInput } from "../model/products";
 import { ManualFields } from "./manual-fields";
 import { PriceFields } from "./price-fields";
 import { ProductSummary } from "./product-summary";
-
-export interface ProductEditInput {
-  name: string;
-  sku: string;
-  supplierName: string;
-  category: string;
-  purchasePrice: number | null;
-  retailPrice: number | null;
-  stockAdjustment: number;
-}
 
 const numberOrNull = (value: string) => (value.trim() === "" ? null : Number(value));
 
@@ -40,6 +31,9 @@ export function ProductSheet({
   const [sku, setSku] = useState(product?.sku ?? "");
   const [supplierName, setSupplierName] = useState(product?.supplierName ?? "");
   const [category, setCategory] = useState(product?.category ?? "");
+  const [memory, setMemory] = useState(product?.memory ?? "");
+  const [color, setColor] = useState(product?.color ?? "");
+  const [country, setCountry] = useState(product?.country ?? "");
   const [purchasePrice, setPurchasePrice] = useState(String(product?.purchasePrice ?? ""));
   const [retailPrice, setRetailPrice] = useState(String(product?.retailPrice ?? ""));
   const [stockAdjustment, setStockAdjustment] = useState(String(product?.stockAdjustment ?? 0));
@@ -58,6 +52,9 @@ export function ProductSheet({
       sku: sku.trim(),
       supplierName: supplierName.trim(),
       category: category.trim(),
+      memory: memory.trim(),
+      color: color.trim(),
+      country: country.trim(),
       purchasePrice: numberOrNull(purchasePrice),
       retailPrice: numberOrNull(retailPrice),
       stockAdjustment: Math.trunc(Number(stockAdjustment) || 0),
@@ -96,11 +93,17 @@ export function ProductSheet({
                 sku={sku}
                 supplierName={supplierName}
                 category={category}
+                memory={memory}
+                color={color}
+                country={country}
                 purchasePrice={purchasePrice}
                 onName={setName}
                 onSku={setSku}
                 onSupplierName={setSupplierName}
                 onCategory={setCategory}
+                onMemory={setMemory}
+                onColor={setColor}
+                onCountry={setCountry}
                 onPurchasePrice={setPurchasePrice}
               />
             ) : (

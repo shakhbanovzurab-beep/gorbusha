@@ -96,6 +96,7 @@ def test_a_brand_block_sheet_without_a_header_is_read_from_offers() -> None:
         Decimal("52050.00"),
         "Apple",
     )
+    assert (black.memory, black.color, black.country) == ("128 ГБ", "Black", "Индия")
     assert (blue.name, blue.purchase_price) == ("iPhone 15 128Gb Blue", Decimal("51850.00"))
     assert black.sku.startswith("AUTO-")
 
@@ -106,8 +107,16 @@ def test_common_header_variants_and_currency_suffixes_are_read() -> None:
             SourceSheet(
                 "Прайс",
                 (
-                    ("Наименование товара", "Артикул", "Цена, руб.", "Кол-во на складе"),
-                    ("Phone", "P-1", "12 345,67 руб.", "7"),
+                    (
+                        "Наименование товара",
+                        "Артикул",
+                        "Цена, руб.",
+                        "Кол-во на складе",
+                        "Память",
+                        "Цвет",
+                        "Страна",
+                    ),
+                    ("Phone", "P-1", "12 345,67 руб.", "7", "256 ГБ", "Чёрный", "Китай"),
                 ),
             ),
         )
@@ -116,6 +125,7 @@ def test_common_header_variants_and_currency_suffixes_are_read() -> None:
     assert outcome.fatal is None
     row = outcome.rows[0]
     assert (row.purchase_price, row.stock) == (Decimal("12345.67"), 7)
+    assert (row.memory, row.color, row.country) == ("256 ГБ", "Чёрный", "Китай")
 
 
 def test_a_sheet_without_a_product_header_is_fatal() -> None:

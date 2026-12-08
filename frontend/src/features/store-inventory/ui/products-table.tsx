@@ -75,6 +75,11 @@ export function ProductsTable({
               <TableCell className="px-4 py-2.5">
                 <p className="font-medium">{product.name}</p>
                 <p className="text-muted-foreground text-xs">{product.sku || "без артикула"}</p>
+                {product.memory || product.color || product.country ? (
+                  <p className="text-muted-foreground text-xs">
+                    {[product.memory, product.color, product.country].filter(Boolean).join(" · ")}
+                  </p>
+                ) : null}
               </TableCell>
               <TableCell className="px-3 py-2.5">
                 <Badge variant="outline">{PRODUCT_SOURCE_LABELS[product.source]}</Badge>

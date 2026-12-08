@@ -35,12 +35,13 @@ export function PriceFields({
           id="edit-stock"
           type="number"
           step="1"
+          min={manual ? "0" : undefined}
           value={stockAdjustment}
           onChange={(event) => onStockAdjustment(event.target.value)}
         />
         <p className="text-muted-foreground text-xs">
           {manual
-            ? "Продажи вычитаются из этого количества автоматически."
+            ? "Продажи вычитаются из этого количества автоматически; остаток не бывает отрицательным."
             : "Остаток = закуплено − продано + корректировка."}
         </p>
       </div>

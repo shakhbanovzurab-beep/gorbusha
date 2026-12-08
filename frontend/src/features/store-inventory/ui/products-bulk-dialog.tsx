@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import type { BulkEditInput } from "../model/products";
+import type { BulkEditInput } from "../model/bulk-products";
 
 type PriceMode = "keep" | "markup" | "retail";
 
@@ -31,24 +31,26 @@ const PRICE_MODES: { value: PriceMode; label: string }[] = [
 export function ProductsBulkDialog({
   open,
   count,
+  categories,
   onOpenChange,
   onApply,
 }: {
   open: boolean;
   count: number;
+  categories: string[];
   onOpenChange: (open: boolean) => void;
   onApply: (input: BulkEditInput) => Promise<boolean>;
 }) {
   const [mode, setMode] = useState<PriceMode>("keep");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("");
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState("__keep__");
   const [pending, setPending] = useState(false);
 
   const apply = () => {
     const hasPrice = mode !== "keep" && price.trim() !== "";
     const delta = stock.trim() === "" ? null : Math.trunc(Number(stock));
-    const hasCategory = category.trim() !== "";
+    const hasCategory = category !== "__keep__";
     if (mode !== "keep" && !hasPrice) {
       toast.error("Укажите значение цены");
       return;
@@ -63,7 +65,7 @@ export function ProductsBulkDialog({
       retailPrice: mode === "retail" ? Number(price) : null,
       markupPercent: mode === "markup" ? Number(price) : null,
       stockDelta: delta,
-      category: hasCategory ? category.trim() : null,
+      category: hasCategory ? category : null,
     }).then((saved) => {
       setPending(false);
       if (saved) onOpenChange(false);
@@ -128,14 +130,20 @@ export function ProductsBulkDialog({
           </div>
 
           <div className="grid gap-1.5">
-            <Label htmlFor="bulk-category">Категория</Label>
-            <Input
-              id="bulk-category"
-              value={category}
-              maxLength={120}
-              onChange={(event) => setCategory(event.target.value)}
-              placeholder="Не менять"
-            />
+            <Label htmlFor="bulk-category">Перенести в категорию</Label>
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger id="bulk-category">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__keep__">Не менять</SelectItem>
+                {categories.map((name) => (
+                  <SelectItem key={name} value={name}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

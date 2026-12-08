@@ -31,7 +31,7 @@ export function ProductsBulkBar({
   onClear: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/30 px-3 py-2">
+    <div className="fixed bottom-6 left-1/2 z-40 flex w-[min(44rem,calc(100vw-2rem))] -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card px-4 py-3 shadow-xl">
       <p className="font-medium text-sm">Выбрано: {integer(count)}</p>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" size="sm" onClick={onEdit} disabled={pending}>

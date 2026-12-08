@@ -5,13 +5,41 @@ import {
   bulkDeleteProducts,
   bulkUpdateProducts,
   createManualProduct,
+  createProductCategory,
   deleteProduct,
   importProducts,
+  listProductCategories,
   listProducts,
   setPurchaseSettings,
   updateProduct,
 } from "../api/products-api";
 import type { ProductSource, StockFilter, StoreProduct } from "../domain/product";
+
+export interface ManualProductInput {
+  name: string;
+  sku: string;
+  supplierName: string;
+  category: string;
+  memory: string;
+  color: string;
+  country: string;
+  purchasePrice: number | null;
+  retailPrice: number | null;
+  stock: number;
+}
+
+export interface ProductEditInput {
+  name: string;
+  sku: string;
+  supplierName: string;
+  category: string;
+  memory: string;
+  color: string;
+  country: string;
+  purchasePrice: number | null;
+  retailPrice: number | null;
+  stockAdjustment: number;
+}
 
 export interface ProductPage {
   items: StoreProduct[];
@@ -27,6 +55,7 @@ export interface ProductPage {
 export async function loadProducts(filters: {
   query: string;
   stock: StockFilter;
+  category?: string;
   cursor?: string;
 }): Promise<ProductPage> {
   const page = await listProducts(filters);
@@ -40,6 +69,20 @@ export async function loadProducts(filters: {
       retailValue: Number(page.totals.retail_value),
     },
   };
+}
+
+export interface ProductCategory {
+  name: string;
+  products: number;
+}
+
+export async function loadCategories(): Promise<ProductCategory[]> {
+  const page = await listProductCategories();
+  return page.items;
+}
+
+export async function addCategory(name: string): Promise<ProductCategory> {
+  return createProductCategory(name.trim());
 }
 
 export interface ProductImportSummary {
@@ -65,6 +108,9 @@ export async function addManualProduct(body: {
   name: string;
   supplierName: string;
   category: string;
+  memory: string;
+  color: string;
+  country: string;
   purchasePrice: number | null;
   retailPrice: number | null;
   stock: number;
@@ -74,6 +120,9 @@ export async function addManualProduct(body: {
     name: body.name,
     supplier_name: body.supplierName,
     category: body.category,
+    memory: body.memory,
+    color: body.color,
+    country: body.country,
     purchase_price: body.purchasePrice,
     retail_price: body.retailPrice,
     stock: body.stock,
@@ -87,6 +136,9 @@ export async function saveProduct(
     sku: string;
     supplierName: string;
     category: string;
+    memory: string;
+    color: string;
+    country: string;
     purchasePrice: number | null;
     retailPrice: number | null;
     stockAdjustment: number;
@@ -106,48 +158,13 @@ export async function saveProduct(
     sku: body.sku,
     supplier_name: body.supplierName,
     category: body.category,
+    memory: body.memory,
+    color: body.color,
+    country: body.country,
     purchase_price: body.purchasePrice,
     retail_price: body.retailPrice,
     stock_adjustment: body.stockAdjustment,
   });
-}
-
-export interface BulkProductRef {
-  id?: string;
-  productId?: string;
-}
-
-export interface BulkEditInput {
-  retailPriceSet: boolean;
-  retailPrice: number | null;
-  markupPercent: number | null;
-  stockDelta: number | null;
-  category: string | null;
-}
-
-function bulkRefs(products: StoreProduct[]): { id?: string; product_id?: string }[] {
-  return products
-    .map((product) => ({ id: product.id ?? undefined, product_id: product.productId ?? undefined }))
-    .filter((target) => target.id !== undefined || target.product_id !== undefined);
-}
-
-export async function bulkEditProducts(products: StoreProduct[], edit: BulkEditInput): Promise<number> {
-  const body: {
-    targets: { id?: string; product_id?: string }[];
-    retail_price?: number | null;
-    markup_percent?: number;
-    stock_delta?: number;
-    category?: string;
-  } = { targets: bulkRefs(products) };
-  if (edit.retailPriceSet) body.retail_price = edit.retailPrice;
-  if (edit.markupPercent !== null) body.markup_percent = edit.markupPercent;
-  if (edit.stockDelta !== null) body.stock_delta = edit.stockDelta;
-  if (edit.category !== null) body.category = edit.category;
-  return (await bulkUpdateProducts(body)).updated;
-}
-
-export async function bulkRemoveProducts(products: StoreProduct[]): Promise<number> {
-  return (await bulkDeleteProducts(bulkRefs(products))).deleted;
 }
 
 export async function removeProduct(product: StoreProduct): Promise<void> {
@@ -163,6 +180,9 @@ export function productOf(row: ProductOut): StoreProduct {
     name: row.name,
     supplierName: row.supplier_name,
     category: row.category,
+    memory: row.memory,
+    color: row.color,
+    country: row.country,
     purchasePrice: row.purchase_price === null ? null : Number(row.purchase_price),
     retailPrice: row.retail_price === null ? null : Number(row.retail_price),
     purchased: row.purchased,

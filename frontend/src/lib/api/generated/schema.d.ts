@@ -2186,7 +2186,7 @@ export interface paths {
         };
         /**
          * List Products
-         * @description The store's assortment, filtered by text and stock state.
+         * @description The store's assortment, filtered by text, stock state and category.
          */
         get: operations["list_products_v1_store_products_get"];
         put?: never;
@@ -2243,6 +2243,30 @@ export interface paths {
          * @description Change a manual item or a bought product's settings.
          */
         patch: operations["update_product_v1_store_products__product_id__patch"];
+        trace?: never;
+    };
+    "/v1/store/product-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Categories
+         * @description Every stored category and every category imported with a product.
+         */
+        get: operations["list_categories_v1_store_product_categories_get"];
+        put?: never;
+        /**
+         * Create Category
+         * @description Create an empty category the store can then file products into.
+         */
+        post: operations["create_category_v1_store_product_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/store/markup": {
@@ -12386,6 +12410,21 @@ export interface components {
              * @default
              */
             category: string;
+            /**
+             * Memory
+             * @default
+             */
+            memory: string;
+            /**
+             * Color
+             * @default
+             */
+            color: string;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
             /** Purchase Price */
             purchase_price?: number | string | null;
             /** Retail Price */
@@ -14787,6 +14826,12 @@ export interface components {
             supplier_name?: string | null;
             /** Category */
             category?: string | null;
+            /** Memory */
+            memory?: string | null;
+            /** Color */
+            color?: string | null;
+            /** Country */
+            country?: string | null;
             /** Purchase Price */
             purchase_price?: number | string | null;
             /** Retail Price */
@@ -16977,6 +17022,32 @@ export interface components {
          */
         StorePeriod: "1" | "7" | "30" | "90" | "365" | "all";
         /**
+         * StoreProductCategoryIn
+         * @description The name of a category to create.
+         */
+        StoreProductCategoryIn: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * StoreProductCategoryList
+         * @description Every category of the store, stored or imported.
+         */
+        StoreProductCategoryList: {
+            /** Items */
+            items: components["schemas"]["StoreProductCategoryOut"][];
+        };
+        /**
+         * StoreProductCategoryOut
+         * @description A category and the number of products currently in it.
+         */
+        StoreProductCategoryOut: {
+            /** Name */
+            name: string;
+            /** Products */
+            products: number;
+        };
+        /**
          * StoreProductList
          * @description One page of the assortment.
          */
@@ -17004,6 +17075,12 @@ export interface components {
             supplier_name: string;
             /** Category */
             category: string;
+            /** Memory */
+            memory: string;
+            /** Color */
+            color: string;
+            /** Country */
+            country: string;
             /** Purchase Price */
             purchase_price: string | null;
             /** Retail Price */
@@ -23591,6 +23668,7 @@ export interface operations {
             query?: {
                 q?: string;
                 stock?: string;
+                category?: string;
                 limit?: number;
                 cursor?: string | null;
             };
@@ -23751,6 +23829,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_categories_v1_store_product_categories_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreProductCategoryList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_category_v1_store_product_categories_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreProductCategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreProductCategoryOut"];
+                };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {

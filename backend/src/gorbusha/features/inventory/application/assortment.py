@@ -20,6 +20,7 @@ class AssortmentFilters:
 
     query: str = ""
     stock: str = "all"
+    category: str = ""
     limit: int = DEFAULT_LIMIT
     cursor: str | None = None
 
@@ -48,8 +49,11 @@ def filter_items(
     if filters.stock not in STOCK_FILTERS:
         raise AppError("store_product_stock_filter_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
     needle = filters.query.strip().casefold()
+    category = filters.category.strip().casefold()
     visible: list[AssortmentItem] = []
     for item in items:
+        if category and item.category.strip().casefold() != category:
+            continue
         if filters.stock == "in" and item.stock <= 0:
             continue
         if filters.stock == "out" and item.stock > 0:

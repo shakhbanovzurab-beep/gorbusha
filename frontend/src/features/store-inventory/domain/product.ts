@@ -9,6 +9,9 @@ export interface StoreProduct {
   name: string;
   supplierName: string;
   category: string;
+  memory: string;
+  color: string;
+  country: string;
   purchasePrice: number | null;
   retailPrice: number | null;
   purchased: number;

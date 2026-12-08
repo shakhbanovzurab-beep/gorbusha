@@ -1,7 +1,8 @@
-import { Plus, Search } from "lucide-react";
+import { FolderPlus, Plus, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { integer } from "@/features/store-portal/domain/format";
 
 import { STOCK_FILTERS, type StockFilter } from "../domain/product";
@@ -12,6 +13,10 @@ export function ProductsToolbar({
   onQueryChange,
   stock,
   onStockChange,
+  category,
+  categories,
+  onCategoryChange,
+  onCreateCategory,
   found,
   onAdd,
 }: {
@@ -19,6 +24,10 @@ export function ProductsToolbar({
   onQueryChange: (query: string) => void;
   stock: StockFilter;
   onStockChange: (stock: StockFilter) => void;
+  category: string;
+  categories: string[];
+  onCategoryChange: (category: string) => void;
+  onCreateCategory: () => void;
   found: number;
   onAdd: () => void;
 }) {
@@ -39,6 +48,25 @@ export function ProductsToolbar({
             className="ps-8"
           />
         </div>
+
+        <Select value={category || "all"} onValueChange={(value) => onCategoryChange(value === "all" ? "" : value)}>
+          <SelectTrigger className="w-44" aria-label="Категория">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Все категории</SelectItem>
+            {categories.map((name) => (
+              <SelectItem key={name} value={name}>
+                {name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Button type="button" variant="outline" onClick={onCreateCategory}>
+          <FolderPlus />
+          Категория
+        </Button>
 
         <div className="flex h-8 max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/50 p-0.5 dark:border-input">
           {STOCK_FILTERS.map((option) => (

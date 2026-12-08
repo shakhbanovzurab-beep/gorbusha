@@ -2,10 +2,17 @@
 
 from decimal import Decimal
 
+import pytest
+
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
-from gorbusha.features.inventory.application.products import BulkEdit, BulkTarget
-from gorbusha.features.inventory.domain.products import ManualDraft
+from gorbusha.features.inventory.application.products import (
+    BulkEdit,
+    BulkTarget,
+    PurchaseSettings,
+)
+from gorbusha.features.inventory.domain.products import ManualDraft, ProductPatch
 from tests.features.inventory.test_products import products, seed
 from tests.harness.database_access import DatabaseAccess
 
@@ -100,3 +107,40 @@ async def test_a_bulk_delete_removes_manual_items_and_bought_settings(
     assert [item.product_id for item in page.items] == [product]
     assert page.items[0].id is None
     assert page.items[0].category == ""
+
+
+async def test_stock_never_becomes_negative_and_a_manual_edit_is_refused(
+    homes: DatabaseAccess,
+) -> None:
+    store, _, product = await seed(homes)
+    service = products(homes)
+    manual = await service.create_manual(
+        Home.RU, store, ManualDraft(sku="M-1", name="Manual", stock=0)
+    )
+
+    await service.bulk_update(
+        Home.RU,
+        store,
+        (BulkTarget(id=manual.id),),
+        BulkEdit(stock_delta=-5),
+    )
+    await service.set_purchase_settings(
+        Home.RU,
+        store,
+        product,
+        PurchaseSettings(retail_price=None, stock_adjustment=-10),
+    )
+    page = await service.list(Home.RU, store, AssortmentFilters())
+    handmade = next(item for item in page.items if item.sku == "M-1")
+    bought = next(item for item in page.items if item.product_id == product)
+
+    with pytest.raises(AppError) as refused:
+        await service.update(
+            Home.RU,
+            store,
+            manual.id,
+            ProductPatch(provided=frozenset({"stock_adjustment"}), stock_adjustment=-1),
+        )
+
+    assert (handmade.stock, bought.stock) == (0, 0)
+    assert refused.value.code == "store_product_stock_negative"

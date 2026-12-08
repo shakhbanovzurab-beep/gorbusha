@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Package } from "lucide-react";
 import { toast } from "sonner";
 
@@ -11,12 +11,12 @@ import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 import { useSearchParams } from "@/lib/navigation";
 
 import type { StockFilter, StoreProduct } from "../domain/product";
-import { addManualProduct, loadProducts, removeProduct, saveProduct } from "../model/products";
+import { loadCategories, loadProducts } from "../model/products";
+import { useProductActions } from "../model/use-product-actions";
 import { useProductBulk } from "../model/use-product-bulk";
+import { CategoryDialog } from "./category-dialog";
 import { PriceImportDialog } from "./price-import-dialog";
-import type { ManualProductInput } from "./product-form";
 import { ProductForm } from "./product-form";
-import type { ProductEditInput } from "./product-sheet";
 import { ProductSheet } from "./product-sheet";
 import { ProductsBulkBar } from "./products-bulk-bar";
 import { ProductsBulkDialog } from "./products-bulk-dialog";
@@ -32,18 +32,21 @@ export function ProductsScreen() {
   const [query, setQuery] = useState(requested);
   const [appliedQuery, setAppliedQuery] = useState(requested);
   const [stock, setStock] = useState<StockFilter>("all");
+  const [category, setCategory] = useState("");
   const [selected, setSelected] = useState<StoreProduct | null>(null);
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [creatingCategory, setCreatingCategory] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setAppliedQuery(query), 250);
     return () => clearTimeout(timer);
   }, [query]);
 
+  const categories = useQuery({ queryKey: ["store-categories"], queryFn: loadCategories });
   const products = useInfiniteQuery({
-    queryKey: ["store-inventory", appliedQuery, stock],
-    queryFn: ({ pageParam }) => loadProducts({ query: appliedQuery, stock, cursor: pageParam }),
+    queryKey: ["store-inventory", appliedQuery, stock, category],
+    queryFn: ({ pageParam }) => loadProducts({ query: appliedQuery, stock, category, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
@@ -53,43 +56,13 @@ export function ProductsScreen() {
   const totals = products.data?.pages[0]?.totals ?? EMPTY_TOTALS;
   const bulk = useProductBulk({ items, refresh: () => void products.refetch() });
 
-  const create = (input: ManualProductInput): Promise<boolean> =>
-    addManualProduct(input)
-      .then(() => {
-        toast.success("Товар добавлен");
-        return products.refetch().then(() => true);
-      })
-      .catch((error: unknown) => {
-        toast.error("Не удалось добавить товар", { description: String(error) });
-        return false;
-      });
-
-  const save = (product: StoreProduct, input: ProductEditInput): Promise<boolean> =>
-    saveProduct(product, input)
-      .then(() => {
-        toast.success("Товар сохранён");
-        setSelected(null);
-        return products.refetch().then(() => true);
-      })
-      .catch((error: unknown) => {
-        toast.error("Не удалось сохранить товар", { description: String(error) });
-        return false;
-      });
-
-  const remove = (product: StoreProduct): Promise<boolean> =>
-    removeProduct(product)
-      .then(() => {
-        toast.success(product.source === "manual" ? "Товар удалён" : "Настройки сброшены");
-        setSelected(null);
-        return products.refetch().then(() => true);
-      })
-      .catch((error: unknown) => {
-        toast.error("Не удалось удалить товар", { description: String(error) });
-        return false;
-      });
+  const actions = useProductActions({
+    refresh: () => void products.refetch(),
+    onDone: () => setSelected(null),
+  });
 
   return (
-    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-32">
       <h1 className="sr-only">Мои товары</h1>
 
       <ProductsStats totals={totals} />
@@ -100,6 +73,10 @@ export function ProductsScreen() {
           onQueryChange={setQuery}
           stock={stock}
           onStockChange={setStock}
+          category={category}
+          categories={(categories.data ?? []).map((item) => item.name)}
+          onCategoryChange={setCategory}
+          onCreateCategory={() => setCreatingCategory(true)}
           found={totals.count}
           onAdd={() => setAdding(true)}
         />
@@ -166,7 +143,7 @@ export function ProductsScreen() {
         key={adding ? "open" : "closed"}
         open={adding}
         onOpenChange={setAdding}
-        onSubmit={create}
+        onSubmit={actions.create}
         onImport={() => {
           setAdding(false);
           setImporting(true);
@@ -177,15 +154,25 @@ export function ProductsScreen() {
         key={bulk.editing ? "open" : "closed"}
         open={bulk.editing}
         count={bulk.count}
+        categories={(categories.data ?? []).map((item) => item.name)}
         onOpenChange={bulk.setEditing}
         onApply={bulk.apply}
+      />
+      <CategoryDialog
+        key={creatingCategory ? "open" : "closed"}
+        open={creatingCategory}
+        onOpenChange={setCreatingCategory}
+        onCreated={(name) => {
+          setCategory(name);
+          void categories.refetch();
+        }}
       />
       <ProductSheet
         key={selected ? (selected.productId ?? selected.id ?? selected.sku) : "none"}
         product={selected}
         onOpenChange={(open) => (open ? undefined : setSelected(null))}
-        onSave={save}
-        onDelete={remove}
+        onSave={actions.save}
+        onDelete={actions.remove}
       />
     </div>
   );

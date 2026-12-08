@@ -34,6 +34,9 @@ class StoreProductOut(BaseModel):
     name: str
     supplier_name: str
     category: str
+    memory: str
+    color: str
+    country: str
     purchase_price: Decimal | None
     retail_price: Decimal | None
     purchased: int
@@ -70,6 +73,9 @@ class ManualIn(BaseModel):
     name: str = Field(min_length=1, max_length=300)
     supplier_name: str = Field(default="", max_length=120)
     category: str = Field(default="", max_length=120)
+    memory: str = Field(default="", max_length=40)
+    color: str = Field(default="", max_length=80)
+    country: str = Field(default="", max_length=80)
     purchase_price: Decimal | None = Field(default=None, ge=0)
     retail_price: Decimal | None = Field(default=None, ge=0)
     stock: int = Field(default=0, ge=0, le=999999)
@@ -80,6 +86,9 @@ class ManualIn(BaseModel):
             name=_required(self.name, "name"),
             supplier_name=self.supplier_name.strip(),
             category=self.category.strip(),
+            memory=self.memory.strip(),
+            color=self.color.strip(),
+            country=self.country.strip(),
             purchase_price=self.purchase_price,
             retail_price=self.retail_price,
             stock=self.stock,
@@ -147,6 +156,16 @@ class StoreImportOut(BaseModel):
     problems: list[StoreImportProblemOut]
 
 
+class ProductsQueryIn(BaseModel):
+    """The store assortment's search, stock, category and cursor."""
+
+    q: Annotated[str, Field(max_length=200)] = ""
+    stock: Annotated[str, Field()] = "all"
+    category: Annotated[str, Field(max_length=120)] = ""
+    limit: Annotated[int, Field(ge=1, le=200)] = 100
+    cursor: Annotated[str | None, Field()] = None
+
+
 class PurchaseSettingsIn(BaseModel):
     """The store's retail price and stock correction for a bought product."""
 
@@ -166,6 +185,9 @@ class ProductPatchIn(BaseModel):
     sku: str | None = Field(default=None, min_length=1, max_length=120)
     supplier_name: str | None = Field(default=None, max_length=120)
     category: str | None = Field(default=None, max_length=120)
+    memory: str | None = Field(default=None, max_length=40)
+    color: str | None = Field(default=None, max_length=80)
+    country: str | None = Field(default=None, max_length=80)
     purchase_price: Decimal | None = Field(default=None, ge=0)
     retail_price: Decimal | None = Field(default=None, ge=0)
     stock_adjustment: int | None = Field(default=None, ge=-999999, le=999999)
@@ -177,6 +199,9 @@ class ProductPatchIn(BaseModel):
             sku=self.sku,
             supplier_name=self.supplier_name,
             category=self.category,
+            memory=self.memory,
+            color=self.color,
+            country=self.country,
             purchase_price=self.purchase_price,
             retail_price=self.retail_price,
             stock_adjustment=self.stock_adjustment,
@@ -192,6 +217,9 @@ def item_out(item: AssortmentItem) -> StoreProductOut:
         name=item.name,
         supplier_name=item.supplier_name,
         category=item.category,
+        memory=item.memory,
+        color=item.color,
+        country=item.country,
         purchase_price=item.purchase_price,
         retail_price=item.retail_price,
         purchased=item.purchased,
@@ -212,6 +240,9 @@ def facts_out(facts: ProductFacts) -> StoreProductOut:
         name=facts.name,
         supplier_name=facts.supplier_name,
         category=facts.category,
+        memory=facts.memory,
+        color=facts.color,
+        country=facts.country,
         purchase_price=facts.purchase_price,
         retail_price=facts.retail_price,
         purchased=0,
@@ -272,16 +303,19 @@ def build_products_router(
     @router.get("")
     async def list_products(
         access: Annotated[StoreAccess, Depends(dependency)],
-        q: Annotated[str, Query(max_length=200)] = "",
-        stock: Annotated[str, Query()] = "all",
-        limit: Annotated[int, Query(ge=1, le=200)] = 100,
-        cursor: Annotated[str | None, Query()] = None,
+        query: Annotated[ProductsQueryIn, Query()],
     ) -> StoreProductList:
-        """The store's assortment, filtered by text and stock state."""
+        """The store's assortment, filtered by text, stock state and category."""
         page = await products.list(
             access.home,
             access.account_id,
-            AssortmentFilters(query=q, stock=stock, limit=limit, cursor=cursor),
+            AssortmentFilters(
+                query=query.q,
+                stock=query.stock,
+                category=query.category,
+                limit=query.limit,
+                cursor=query.cursor,
+            ),
         )
         return StoreProductList(
             items=[item_out(item) for item in page.items],

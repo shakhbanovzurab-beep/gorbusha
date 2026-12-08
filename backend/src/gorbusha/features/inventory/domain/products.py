@@ -72,6 +72,9 @@ class ManualDraft:
     name: str
     supplier_name: str = ""
     category: str = ""
+    memory: str = ""
+    color: str = ""
+    country: str = ""
     purchase_price: Decimal | None = None
     retail_price: Decimal | None = None
     stock: int = 0
@@ -86,6 +89,9 @@ class ProductPatch:
     sku: str | None = None
     supplier_name: str | None = None
     category: str | None = None
+    memory: str | None = None
+    color: str | None = None
+    country: str | None = None
     purchase_price: Decimal | None = None
     retail_price: Decimal | None = None
     stock_adjustment: int | None = None
@@ -106,6 +112,9 @@ class Setting:
     manual: bool
     updated_at: datetime
     category: str = ""
+    memory: str = ""
+    color: str = ""
+    country: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +135,9 @@ class AssortmentItem:
     source: str
     updated_at: datetime | None
     category: str = ""
+    memory: str = ""
+    color: str = ""
+    country: str = ""
 
 
 def normalize_sku(sku: str | None) -> str:
@@ -191,12 +203,15 @@ def _bought(
         name=latest.name,
         supplier_name=latest.supplier_name,
         category="" if setting is None else setting.category,
+        memory="" if setting is None else setting.memory,
+        color="" if setting is None else setting.color,
+        country="" if setting is None else setting.country,
         purchase_price=latest.price,
         retail_price=retail,
         purchased=purchased,
         sold=sold,
         stock_adjustment=adjustment,
-        stock=purchased - sold + adjustment,
+        stock=max(0, purchased - sold + adjustment),
         source=PURCHASE,
         updated_at=latest.delivered_at if setting is None else setting.updated_at,
     )
@@ -217,12 +232,15 @@ def _manual(
         name=setting.name or "",
         supplier_name=setting.supplier_name or "",
         category=setting.category,
+        memory=setting.memory,
+        color=setting.color,
+        country=setting.country,
         purchase_price=setting.purchase_price,
         retail_price=retail,
         purchased=0,
         sold=sold,
         stock_adjustment=setting.stock_adjustment,
-        stock=setting.stock_adjustment - sold,
+        stock=max(0, setting.stock_adjustment - sold),
         source=MANUAL,
         updated_at=setting.updated_at,
     )

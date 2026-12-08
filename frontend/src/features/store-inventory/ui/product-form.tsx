@@ -16,15 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export interface ManualProductInput {
-  name: string;
-  sku: string;
-  supplierName: string;
-  category: string;
-  purchasePrice: number | null;
-  retailPrice: number | null;
-  stock: number;
-}
+import type { ManualProductInput } from "../model/products";
 
 /** Добавление товара, которого нет в закупках. */
 export function ProductForm({
@@ -41,7 +33,9 @@ export function ProductForm({
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
   const [supplierName, setSupplierName] = useState("");
-  const [category] = useState("");
+  const [memory, setMemory] = useState("");
+  const [color, setColor] = useState("");
+  const [country, setCountry] = useState("");
   const [purchasePrice, setPurchasePrice] = useState("");
   const [retailPrice, setRetailPrice] = useState("");
   const [stock, setStock] = useState("0");
@@ -55,7 +49,10 @@ export function ProductForm({
       name: name.trim(),
       sku: sku.trim(),
       supplierName: supplierName.trim(),
-      category: category.trim(),
+      category: "",
+      memory: memory.trim(),
+      color: color.trim(),
+      country: country.trim(),
       purchasePrice: purchasePrice === "" ? null : Number(purchasePrice),
       retailPrice: retailPrice === "" ? null : Number(retailPrice),
       stock: Math.max(0, Math.trunc(Number(stock) || 0)),
@@ -91,6 +88,38 @@ export function ProductForm({
                   value={supplierName}
                   onChange={(e) => setSupplierName(e.target.value)}
                   placeholder="Необязательно"
+                />
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-1.5">
+                <Label htmlFor="manual-memory">Память</Label>
+                <Input
+                  id="manual-memory"
+                  value={memory}
+                  maxLength={40}
+                  onChange={(event) => setMemory(event.target.value)}
+                  placeholder="128 ГБ"
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="manual-color">Цвет</Label>
+                <Input
+                  id="manual-color"
+                  value={color}
+                  maxLength={80}
+                  onChange={(event) => setColor(event.target.value)}
+                  placeholder="Чёрный"
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="manual-country">Страна</Label>
+                <Input
+                  id="manual-country"
+                  value={country}
+                  maxLength={80}
+                  onChange={(event) => setCountry(event.target.value)}
+                  placeholder="Китай"
                 />
               </div>
             </div>

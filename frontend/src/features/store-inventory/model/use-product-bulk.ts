@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { productKey, type StoreProduct } from "../domain/product";
-import { type BulkEditInput, bulkEditProducts, bulkRemoveProducts } from "./products";
+import { type BulkEditInput, bulkEditProducts, bulkRemoveProducts } from "./bulk-products";
 
 /** Selection and the two bulk actions over the loaded products. */
 export function useProductBulk({ items, refresh }: { items: StoreProduct[]; refresh: () => void }) {

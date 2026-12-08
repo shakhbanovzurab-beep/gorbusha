@@ -11,6 +11,9 @@ const row = (overrides: Partial<ProductOut> = {}): ProductOut => ({
   name: "Case",
   supplier_name: "Склад",
   category: "cases",
+  memory: "128 ГБ",
+  color: "Чёрный",
+  country: "Китай",
   purchase_price: "100.00",
   retail_price: "300.00",
   purchased: 0,
@@ -33,6 +36,7 @@ describe("store inventory", () => {
 
     expect(mapped.sku).toBe("B-2");
     expect(mapped.category).toBe("cases");
+    expect(mapped.memory).toBe("128 ГБ");
     expect(mapped.purchasePrice).toBe(100);
     expect(mapped.retailPrice).toBe(300);
     expect(mapped.updatedAt).toBe(Date.parse("2026-11-30T10:00:00Z"));

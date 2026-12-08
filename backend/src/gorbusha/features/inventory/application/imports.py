@@ -151,6 +151,9 @@ def _new(org_id: UUID, row: ImportRow, now: datetime) -> StoreProduct:
         name=row.name,
         supplier_name=row.supplier,
         category=row.category,
+        memory=row.memory,
+        color=row.color,
+        country=row.country,
         purchase_price=row.purchase_price,
         retail_price=row.retail_price,
         stock_adjustment=0 if row.stock is None else row.stock,
@@ -166,6 +169,12 @@ def _update(existing: StoreProduct, row: ImportRow, now: datetime) -> None:
         existing.supplier_name = row.supplier
     if row.category:
         existing.category = row.category
+    if row.memory:
+        existing.memory = row.memory
+    if row.color:
+        existing.color = row.color
+    if row.country:
+        existing.country = row.country
     if row.purchase_price is not None:
         existing.purchase_price = row.purchase_price
     if row.retail_price is not None:

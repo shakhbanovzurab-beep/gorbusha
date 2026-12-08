@@ -18,6 +18,15 @@ TRAILING_PRICE = re.compile(r"(?P<price>\d[\d\s\u00a0.,]*)\s*$")
 GENERIC_SHEETS = frozenset({"", "sheet", "sheet1", "лист", "лист1", "прайс", "price"})
 TRUE_WORDS = frozenset({"да", "есть", "вналичии", "yes", "true", "+"})
 FALSE_WORDS = frozenset({"нет", "no", "false", "-", "0"})
+MEMORY_TOKEN = re.compile(r"(?<!\d)(\d{1,4})\s*(gb|гб|tb|тб)\b", re.IGNORECASE)
+COUNTRIES = {
+    "AE": "ОАЭ", "AU": "Австралия", "CA": "Канада", "CN": "Китай", "DE": "Германия",
+    "EG": "Египет", "ES": "Испания", "EU": "Европа", "FR": "Франция", "GB": "Великобритания",
+    "HK": "Гонконг", "IL": "Израиль", "IN": "Индия", "IT": "Италия", "JP": "Япония",
+    "KR": "Корея", "KZ": "Казахстан", "MY": "Малайзия", "PL": "Польша", "RU": "Россия",
+    "SA": "Саудовская Аравия", "SG": "Сингапур", "TH": "Таиланд", "TR": "Турция",
+    "US": "США", "VN": "Вьетнам", "ZA": "ЮАР",
+}  # fmt: skip
 
 # Заголовки сравниваются без пробелов, знаков и регистра: «Цена, ₽» и «цена ₽» — одно и то же.
 NAME = frozenset(
@@ -71,6 +80,9 @@ STOCK = frozenset(
 )
 SUPPLIER = frozenset({"поставщик", "supplier", "vendor", "поставщиктовара", "suppliername"})
 CATEGORY = frozenset({"категория", "category", "группа", "раздел", "group", "categoryname"})
+MEMORY = frozenset({"память", "объем", "объём", "storage", "memory", "rom"})
+COLOR = frozenset({"цвет", "color", "colour"})
+COUNTRY = frozenset({"страна", "происхождение", "country", "origin"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +107,9 @@ class ImportRow:
     retail_price: Decimal | None
     stock: int | None
     generated_sku: bool = False
+    memory: str = ""
+    color: str = ""
+    country: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,6 +234,9 @@ def _row(
     problem = _row_problem(name, sku)
     if problem is not None:
         return problem
+    memory = _text(_cell(cells, columns, "memory"))[:40] or memory_of(name)
+    color = _text(_cell(cells, columns, "color"))[:80] or color_of(name)
+    country = _text(_cell(cells, columns, "country"))[:80]
     try:
         purchase = _money(_cell(cells, columns, "purchase"))
         retail = _money(_cell(cells, columns, "retail"))
@@ -242,6 +260,9 @@ def _row(
             None,
             stock,
             generated_sku=not bool(_text(_cell(cells, columns, "sku"))),
+            memory=memory,
+            color=color,
+            country=country,
         )
     stock = _stock(cells, columns)
     return ImportRow(
@@ -255,6 +276,9 @@ def _row(
         retail,
         stock,
         generated_sku=not bool(_text(_cell(cells, columns, "sku"))),
+        memory=memory,
+        color=color,
+        country=country,
     )
 
 
@@ -273,7 +297,7 @@ def _block_rows(sheet: SourceSheet, remaining: int) -> tuple[ImportRow, ...] | N
     if remaining <= 0:
         return None
     current: str | None = None
-    products: dict[str, tuple[str, Decimal | None]] = {}
+    products: dict[str, tuple[str, Decimal | None, str]] = {}
     for row in sheet.rows:
         text = " ".join(_text(cell) for cell in row if _text(cell)).strip()
         if not text:
@@ -285,7 +309,7 @@ def _block_rows(sheet: SourceSheet, remaining: int) -> tuple[ImportRow, ...] | N
             key = current.casefold()
             known = products.get(key)
             if known is None or (known[1] is None or price < known[1]):
-                products[key] = (current, price)
+                products[key] = (current, price, _flag_country(text))
             continue
         current = text
     if not products:
@@ -303,10 +327,40 @@ def _block_rows(sheet: SourceSheet, remaining: int) -> tuple[ImportRow, ...] | N
             None,
             None,
             generated_sku=True,
+            memory=memory_of(name),
+            color=color_of(name),
+            country=country,
         )
-        for index, (name, price) in enumerate(products.values())
+        for index, (name, price, country) in enumerate(products.values())
         if len(name) <= 300
     )[:remaining]
+
+
+def _flag_country(text: str) -> str:
+    found = FLAG.search(text)
+    if found is None:
+        return ""
+    code = "".join(chr(ord(letter) - 0x1F1E6 + 65) for letter in found.group(0))
+    return COUNTRIES.get(code, code)
+
+
+def memory_of(name: str) -> str:
+    """The storage size written in the product's name, normalised to «128 ГБ»."""
+    matches = list(MEMORY_TOKEN.finditer(name))
+    if not matches:
+        return ""
+    last = matches[-1]
+    unit = "ТБ" if last.group(2).casefold() in {"tb", "тб"} else "ГБ"
+    return f"{int(last.group(1))} {unit}"
+
+
+def color_of(name: str) -> str:
+    """The colour written after the storage size and before any parentheses."""
+    matches = list(MEMORY_TOKEN.finditer(name))
+    if not matches:
+        return ""
+    tail = name[matches[-1].end() :].strip(" -,")
+    return tail.split("(", 1)[0].strip()[:80]
 
 
 def _offer_price(text: str) -> Decimal | None:
@@ -345,6 +399,9 @@ def _field(key: str) -> str | None:
         ("stock", STOCK),
         ("supplier", SUPPLIER),
         ("category", CATEGORY),
+        ("memory", MEMORY),
+        ("color", COLOR),
+        ("country", COUNTRY),
         ("price", PRICE),
     )
     for field, aliases in fields:
