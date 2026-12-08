@@ -84,6 +84,8 @@ export function CatalogToolbar({
           />
         </div>
 
+        <SortSelect value={sort} onChange={onSortChange} options={SORT_LABELS} className="w-52" />
+
         <CatalogViewsMenu
           views={views}
           activeViewId={activeViewId}
@@ -92,8 +94,6 @@ export function CatalogToolbar({
           onSaveView={onSaveView}
           onDeleteView={onDeleteView}
         />
-
-        <SortSelect value={sort} onChange={onSortChange} options={SORT_LABELS} className="w-52" />
 
         <Popover>
           <PopoverTrigger asChild>
