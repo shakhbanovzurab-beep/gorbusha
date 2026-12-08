@@ -10,7 +10,7 @@ export interface BulkEditInput {
   retailPriceSet: boolean;
   retailPrice: number | null;
   markupPercent: number | null;
-  stockDelta: number | null;
+  stock: number | null;
   category: string | null;
 }
 
@@ -28,12 +28,12 @@ export async function bulkEditProducts(products: StoreProduct[], edit: BulkEditI
     targets: { id?: string; product_id?: string }[];
     retail_price?: number | null;
     markup_percent?: number;
-    stock_delta?: number;
+    stock?: number;
     category?: string;
   } = { targets: bulkRefs(products) };
   if (edit.retailPriceSet) body.retail_price = edit.retailPrice;
   if (edit.markupPercent !== null) body.markup_percent = edit.markupPercent;
-  if (edit.stockDelta !== null) body.stock_delta = edit.stockDelta;
+  if (edit.stock !== null) body.stock = edit.stock;
   if (edit.category !== null) body.category = edit.category;
   return (await bulkUpdateProducts(body)).updated;
 }

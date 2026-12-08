@@ -70,6 +70,7 @@ export async function bulkUpdateProducts(body: {
   targets: BulkRefOut[];
   retail_price?: number | null;
   markup_percent?: number;
+  stock?: number;
   stock_delta?: number;
   category?: string;
 }): Promise<{ updated: number }> {

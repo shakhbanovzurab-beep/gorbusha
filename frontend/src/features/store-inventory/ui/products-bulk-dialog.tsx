@@ -47,13 +47,13 @@ export function ProductsBulkDialog({
 
   const apply = () => {
     const hasPrice = mode !== "keep" && price.trim() !== "";
-    const delta = stock.trim() === "" ? null : Math.trunc(Number(stock));
+    const newStock = stock.trim() === "" ? null : Math.trunc(Number(stock));
     const hasCategory = category !== "__keep__";
     if (mode !== "keep" && !hasPrice) {
       toast.error("Укажите значение цены");
       return;
     }
-    if (!hasPrice && delta === null && !hasCategory) {
+    if (!hasPrice && newStock === null && !hasCategory) {
       toast.error("Заполните хотя бы одно поле");
       return;
     }
@@ -62,7 +62,7 @@ export function ProductsBulkDialog({
       retailPriceSet: mode === "retail",
       retailPrice: mode === "retail" ? Number(price) : null,
       markupPercent: mode === "markup" ? Number(price) : null,
-      stockDelta: delta,
+      stock: newStock,
       category: hasCategory ? category : null,
     }).then((saved) => {
       setPending(false);
@@ -82,7 +82,7 @@ export function ProductsBulkDialog({
           <div className="grid gap-1.5">
             <Label htmlFor="bulk-price-mode">Цена реализации</Label>
             <Select value={mode} onValueChange={(value) => setMode(value as PriceMode)}>
-              <SelectTrigger id="bulk-price-mode">
+              <SelectTrigger id="bulk-price-mode" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -113,22 +113,26 @@ export function ProductsBulkDialog({
           ) : null}
 
           <div className="grid gap-1.5">
-            <Label htmlFor="bulk-stock">Изменить остаток на</Label>
+            <Label htmlFor="bulk-stock">Новый остаток</Label>
             <Input
               id="bulk-stock"
               type="number"
+              min="0"
               step="1"
               value={stock}
-              onChange={(event) => setStock(event.target.value)}
-              placeholder="Например, 10 или -2"
+              onChange={(event) => {
+                const raw = event.target.value;
+                const value = Math.trunc(Number(raw));
+                setStock(raw === "" || !Number.isFinite(value) ? "" : String(Math.max(0, value)));
+              }}
+              placeholder="Не менять"
             />
-            <p className="text-muted-foreground text-xs">Можно указать отрицательное число.</p>
           </div>
 
           <div className="grid gap-1.5">
             <Label htmlFor="bulk-category">Перенести в категорию</Label>
             <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger id="bulk-category">
+              <SelectTrigger id="bulk-category" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

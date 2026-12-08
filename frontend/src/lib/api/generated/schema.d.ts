@@ -8453,6 +8453,8 @@ export interface components {
             retail_price?: number | string | null;
             /** Markup Percent */
             markup_percent?: number | string | null;
+            /** Stock */
+            stock?: number | null;
             /** Stock Delta */
             stock_delta?: number | null;
             /** Category */

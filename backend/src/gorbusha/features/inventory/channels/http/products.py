@@ -129,6 +129,7 @@ class BulkEditIn(BaseModel):
     targets: list[BulkTargetIn] = Field(min_length=1, max_length=500)
     retail_price: Decimal | None = Field(default=None, ge=0)
     markup_percent: Decimal | None = Field(default=None, ge=0, le=10000)
+    stock: int | None = Field(default=None, ge=0, le=999999)
     stock_delta: int | None = Field(default=None, ge=-999999, le=999999)
     category: str | None = Field(default=None, max_length=120)
 
@@ -386,11 +387,20 @@ def _targets(values: list[BulkTargetIn]) -> tuple[BulkTarget, ...]:
 
 def _edit(body: BulkEditIn) -> BulkEdit:
     provided = body.model_fields_set
-    if not provided & {"retail_price", "markup_percent", "stock_delta", "category"}:
+    if not provided & {
+        "retail_price",
+        "markup_percent",
+        "stock",
+        "stock_delta",
+        "category",
+    }:
         raise AppError("store_bulk_empty", HTTPStatus.UNPROCESSABLE_ENTITY)
     if "retail_price" in provided and "markup_percent" in provided:
         raise AppError("store_bulk_price_conflict", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if "stock" in provided and "stock_delta" in provided:
+        raise AppError("store_bulk_stock_conflict", HTTPStatus.UNPROCESSABLE_ENTITY)
     return BulkEdit(
+        stock=body.stock,
         stock_delta=body.stock_delta,
         category=body.category,
         retail_price_set="retail_price" in provided,

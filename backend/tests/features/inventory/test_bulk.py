@@ -109,6 +109,28 @@ async def test_a_bulk_delete_removes_manual_items_and_bought_settings(
     assert page.items[0].category == ""
 
 
+async def test_a_bulk_stock_sets_the_same_positive_remainder_for_both_kinds(
+    homes: DatabaseAccess,
+) -> None:
+    store, _, product = await seed(homes)
+    service = products(homes)
+    manual = await service.create_manual(
+        Home.RU, store, ManualDraft(sku="M-1", name="Manual", stock=1)
+    )
+
+    await service.bulk_update(
+        Home.RU,
+        store,
+        (BulkTarget(id=manual.id), BulkTarget(product_id=product)),
+        BulkEdit(stock=4),
+    )
+    page = await service.list(Home.RU, store, AssortmentFilters())
+    bought = next(item for item in page.items if item.product_id == product)
+    handmade = next(item for item in page.items if item.sku == "M-1")
+
+    assert (handmade.stock, bought.stock) == (4, 4)
+
+
 async def test_stock_never_becomes_negative_and_a_manual_edit_is_refused(
     homes: DatabaseAccess,
 ) -> None:

@@ -35,6 +35,7 @@ from gorbusha.features.inventory.domain.products import (
     StoreMarkup,
     build_assortment,
     check_manual_sku,
+    normalize_sku,
     price_with_markup,
 )
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
@@ -87,6 +88,9 @@ class _BulkContext:
     by_id: dict[UUID, StoreProduct]
     by_product: dict[UUID, StoreProduct]
     prices: dict[UUID, Decimal]
+    purchased: dict[UUID, int]
+    latest_sku: dict[UUID, str]
+    sold: dict[str, int]
     now: datetime
 
 
@@ -94,6 +98,7 @@ class _BulkContext:
 class BulkEdit:
     """The fields a bulk update applies; an absent field stays as it was."""
 
+    stock: int | None = None
     stock_delta: int | None = None
     category: str | None = None
     retail_price_set: bool = False
@@ -248,15 +253,25 @@ class StoreProducts:
             )
             by_id = {row.id: row for row in rows}
             by_product = {row.product_id: row for row in rows if row.product_id is not None}
-            prices = {
-                line.product_id: line.price for line in await self._purchases(session, org_id)
+            purchases = await self._purchases(session, org_id)
+            prices: dict[UUID, Decimal] = {}
+            purchased: dict[UUID, int] = {}
+            latest_sku: dict[UUID, str] = {}
+            for line in purchases:
+                prices[line.product_id] = line.price
+                purchased[line.product_id] = purchased.get(line.product_id, 0) + line.quantity
+                latest_sku[line.product_id] = line.sku or ""
+            sold = {
+                normalize_sku(line.sku): line.quantity for line in await self._sold(session, org_id)
             }
-            context = _BulkContext(session, org_id, by_id, by_product, prices, now)
+            context = _BulkContext(
+                session, org_id, by_id, by_product, prices, purchased, latest_sku, sold, now
+            )
             for target in targets:
                 row = _bulk_row(target, context)
                 if row is None:
                     continue
-                _apply_bulk(row, edit, prices)
+                _apply_bulk(row, edit, context)
                 row.updated_at = now
                 updated += 1
             await session.flush()
@@ -368,23 +383,40 @@ def _bulk_row(target: BulkTarget, context: _BulkContext) -> StoreProduct | None:
     return row
 
 
-def _apply_bulk(row: StoreProduct, edit: BulkEdit, prices: dict[UUID, Decimal]) -> None:
+def _apply_bulk(row: StoreProduct, edit: BulkEdit, context: _BulkContext) -> None:
     if edit.category is not None:
         row.category = edit.category.strip()[:120]
-    if edit.stock_delta is not None:
-        row.stock_adjustment = max(-999999, min(999999, row.stock_adjustment + edit.stock_delta))
+    if edit.stock is not None:
+        row.stock_adjustment = _adjustment_for(row, edit.stock, context)
+    elif edit.stock_delta is not None:
+        floor = 0 if row.manual else -999999
+        row.stock_adjustment = max(floor, min(999999, row.stock_adjustment + edit.stock_delta))
     if edit.retail_price_set:
         row.retail_price = edit.retail_price
     elif edit.markup_percent is not None:
         base = (
             row.purchase_price
             if row.manual
-            else (None if row.product_id is None else prices.get(row.product_id))
+            else (None if row.product_id is None else context.prices.get(row.product_id))
         )
         if base is not None:
             row.retail_price = price_with_markup(
                 base, StoreMarkup(MarkupKind.PERCENT, edit.markup_percent)
             )
+
+
+def _adjustment_for(row: StoreProduct, stock: int, context: _BulkContext) -> int:
+    if row.manual:
+        base = -context.sold.get(normalize_sku(row.sku or ""), 0)
+    else:
+        product = row.product_id
+        base = (
+            0
+            if product is None
+            else context.purchased.get(product, 0)
+            - context.sold.get(normalize_sku(context.latest_sku.get(product, "")), 0)
+        )
+    return max(-999999, min(999999, stock - base))
 
 
 def _check_sku(

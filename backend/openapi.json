@@ -37135,6 +37135,19 @@
             ],
             "title": "Markup Percent"
           },
+          "stock": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock"
+          },
           "stock_delta": {
             "anyOf": [
               {
