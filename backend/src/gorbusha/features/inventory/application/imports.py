@@ -110,12 +110,16 @@ class StoreProductImports:
                 )
             )
             by_sku = {normalize_sku(row.sku or ""): row for row in stored}
+            by_name = {row.name.casefold(): row for row in stored if row.name}
             for row in unique:
                 key = normalize_sku(row.sku)
+                existing = by_sku.get(key)
+                if row.generated_sku and existing is None:
+                    existing = by_name.get(row.name.casefold())
                 if key in bought:
                     skipped += 1
                     problems.append(RowProblem(row.sheet, row.row, "sku_is_bought"))
-                elif (existing := by_sku.get(key)) is not None:
+                elif existing is not None:
                     _update(existing, row, now)
                     updated += 1
                 else:

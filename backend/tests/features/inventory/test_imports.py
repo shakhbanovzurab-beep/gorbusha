@@ -263,6 +263,32 @@ async def test_an_upload_is_claimed_and_parsed_into_manual_products(
     assert (summary.created, summary.updated, summary.skipped) == (1, 0, 0)
 
 
+async def test_a_generated_sku_updates_a_manual_product_by_name(homes: DatabaseAccess) -> None:
+    store, _, _ = await seed(homes)
+    imports, products = services(homes)
+    await imports.import_bytes(
+        Home.RU,
+        store,
+        "price.csv",
+        "text/csv",
+        _csv(("Наименование,Артикул,Цена", "Case,B-2,100")),
+    )
+
+    summary = await imports.import_bytes(
+        Home.RU,
+        store,
+        "price.csv",
+        "text/csv",
+        _csv(("Наименование,Цена", "Case,300")),
+    )
+    page = await products.list(Home.RU, store, AssortmentFilters())
+    cases = [item for item in page.items if item.name == "Case"]
+
+    assert (summary.created, summary.updated) == (0, 1)
+    assert len(cases) == 1
+    assert (cases[0].sku, cases[0].purchase_price) == ("B-2", Decimal("300.00"))
+
+
 async def test_an_unrelated_store_sees_no_imported_rows(homes: DatabaseAccess) -> None:
     store, _, _ = await seed(homes)
     imports, products = services(homes)

@@ -94,6 +94,7 @@ class ImportRow:
     purchase_price: Decimal | None
     retail_price: Decimal | None
     stock: int | None
+    generated_sku: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,6 +241,7 @@ def _row(
             None,
             None,
             stock,
+            generated_sku=not bool(_text(_cell(cells, columns, "sku"))),
         )
     stock = _stock(cells, columns)
     return ImportRow(
@@ -252,6 +254,7 @@ def _row(
         purchase,
         retail,
         stock,
+        generated_sku=not bool(_text(_cell(cells, columns, "sku"))),
     )
 
 
@@ -299,6 +302,7 @@ def _block_rows(sheet: SourceSheet, remaining: int) -> tuple[ImportRow, ...] | N
             price,
             None,
             None,
+            generated_sku=True,
         )
         for index, (name, price) in enumerate(products.values())
         if len(name) <= 300
