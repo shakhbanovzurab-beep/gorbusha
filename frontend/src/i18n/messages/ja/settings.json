@@ -46,7 +46,9 @@
     "storeDescriptionHint": "ストアについて簡単に説明してください。サプライヤーに表示されます。",
     "storeAddressHint": "都市、ショッピングセンター、パビリオン番号。",
     "storeContactHint": "サプライヤーの質問に答える担当者。",
-    "storePhoneHint": "注文と配送に関する連絡先。"
+    "storePhoneHint": "注文と配送に関する連絡先。",
+    "supplierGroup": "サプライヤー",
+    "companyName": "会社名"
   },
   "avatar": {
     "change": "プロフィール写真を変更",

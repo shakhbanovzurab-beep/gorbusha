@@ -95,7 +95,6 @@ class EcosystemTopSupplierOut(BaseModel):
     name: str
     city: str
     rating: float
-    delivery_days: int
     products: int
     orders: int
     amount: Decimal
@@ -213,7 +212,6 @@ def _top_supplier(row: dict[str, Any]) -> EcosystemTopSupplierOut:
         name=str(row.get("name", "")),
         city=str(row.get("city", "")),
         rating=float(row.get("rating", 0)),
-        delivery_days=int(row.get("delivery_days", 0)),
         products=int(row.get("products", 0)),
         orders=int(row.get("orders", 0)),
         amount=Decimal(str(row.get("amount", 0))),

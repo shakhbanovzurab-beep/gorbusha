@@ -40,7 +40,6 @@ class SupplierFacts:
     name: str
     city: str
     rating: Decimal | None
-    delivery_days: int | None
     min_order: int | None
     status: str
 
@@ -223,10 +222,10 @@ def _row(row: Sequence[Any]) -> MarketRowFacts:
         currency=row[9],
         sku=row[10],
         supplier=_supplier(row),
-        offers_count=row[19],
-        supplier_count=row[20],
+        offers_count=row[21],
+        supplier_count=row[22],
         updated_at=row[11],
-        country_preferences=dict(row[21] or {}),
+        country_preferences=dict(row[23] or {}),
     )
 
 
@@ -313,8 +312,7 @@ def _supplier(row: Sequence[Any]) -> SupplierFacts:
         name=row[13],
         city=row[14],
         rating=row[16],
-        delivery_days=row[17],
-        min_order=row[18],
+        min_order=row[20],
         status=row[15],
     )
 

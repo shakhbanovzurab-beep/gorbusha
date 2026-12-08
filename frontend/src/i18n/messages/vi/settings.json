@@ -46,7 +46,9 @@
     "storeDescriptionHint": "Mô tả ngắn về cửa hàng — nhà cung cấp sẽ thấy.",
     "storeAddressHint": "Thành phố, trung tâm thương mại và số gian hàng.",
     "storeContactHint": "Người trả lời câu hỏi của nhà cung cấp.",
-    "storePhoneHint": "Liên hệ về đơn hàng và giao hàng."
+    "storePhoneHint": "Liên hệ về đơn hàng và giao hàng.",
+    "supplierGroup": "Nhà cung cấp",
+    "companyName": "Tên công ty"
   },
   "avatar": {
     "change": "Đổi ảnh hồ sơ",

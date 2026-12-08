@@ -46,7 +46,9 @@
     "storeDescriptionHint": "صف المتجر باختصار — سيراه الموردون.",
     "storeAddressHint": "المدينة والمركز التجاري ورقم الجناح.",
     "storeContactHint": "الشخص الذي يرد على أسئلة الموردين.",
-    "storePhoneHint": "للاتصال بشأن الطلبات والتوصيل."
+    "storePhoneHint": "للاتصال بشأن الطلبات والتوصيل.",
+    "supplierGroup": "المورّد",
+    "companyName": "اسم الشركة"
   },
   "avatar": {
     "change": "تغيير صورة الملف الشخصي",

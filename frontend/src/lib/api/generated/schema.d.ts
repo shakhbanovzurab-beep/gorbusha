@@ -855,6 +855,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/supplier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Supplier Profile
+         * @description Save the supplier contacts a store reads in its directory.
+         */
+        patch: operations["change_supplier_profile_v1_account_supplier_patch"];
+        trace?: never;
+    };
     "/v1/account/store": {
         parameters: {
             query?: never;
@@ -10452,8 +10472,6 @@ export interface components {
             city: string;
             /** Rating */
             rating: number;
-            /** Delivery Days */
-            delivery_days: number;
             /** Products */
             products: number;
             /** Orders */
@@ -12698,8 +12716,12 @@ export interface components {
             status: string;
             /** Rating */
             rating: string | null;
-            /** Delivery Days */
-            delivery_days: number | null;
+            /** Contact Name */
+            contact_name: string;
+            /** Phone */
+            phone: string;
+            /** Telegram Username */
+            telegram_username: string;
             /** Min Order */
             min_order: number | null;
             /** Products */
@@ -14254,8 +14276,6 @@ export interface components {
             city: string;
             /** Rating */
             rating?: string | null;
-            /** Delivery Days */
-            delivery_days?: number | null;
             /** Min Order */
             min_order?: number | null;
         };
@@ -17568,8 +17588,6 @@ export interface components {
             city: string;
             /** Rating */
             rating: string | null;
-            /** Delivery Days */
-            delivery_days: number | null;
             /** Min Order */
             min_order: number | null;
             /** Status */
@@ -17596,6 +17614,27 @@ export interface components {
             quantity: number;
             /** Amount */
             amount: string;
+        };
+        /**
+         * SupplierProfilePatchIn
+         * @description The supplier card contacts.
+         */
+        SupplierProfilePatchIn: {
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Telegram Username
+             * @default
+             */
+            telegram_username: string;
         };
         /** SupplierRefOut */
         SupplierRefOut: {
@@ -17633,20 +17672,18 @@ export interface components {
         };
         /** SupplierView */
         SupplierView: {
-            /** Specialization */
-            specialization: string;
             /** Description */
             description: string;
             /** Rating */
             rating: number;
-            /** Delivery Days */
-            delivery_days: number;
             /** Min Order */
             min_order: number;
             /** Tags */
             tags: string[];
             /** Directory Status */
             directory_status: string;
+            /** Telegram Username */
+            telegram_username: string;
         };
         /** SupportAttachmentOut */
         SupportAttachmentOut: {
@@ -20832,6 +20869,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewAccountView"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_supplier_profile_v1_account_supplier_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierProfilePatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountView"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

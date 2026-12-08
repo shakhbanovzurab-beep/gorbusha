@@ -49,7 +49,9 @@ MARKET_BULK = sa.table(
     sa.column("supplier_city", sa.Text()),
     sa.column("supplier_status", sa.Text()),
     sa.column("supplier_rating", sa.Numeric(2, 1)),
-    sa.column("delivery_days", sa.Integer()),
+    sa.column("supplier_contact_name", sa.Text()),
+    sa.column("supplier_phone", sa.Text()),
+    sa.column("supplier_telegram_username", sa.Text()),
     sa.column("min_order", sa.Integer()),
     sa.column("country_preferences", sa.JSON()),
 )
@@ -72,7 +74,9 @@ MARKET_COLUMNS = (
     MARKET_BULK.c.supplier_city,
     MARKET_BULK.c.supplier_status,
     MARKET_BULK.c.supplier_rating,
-    MARKET_BULK.c.delivery_days,
+    MARKET_BULK.c.supplier_contact_name,
+    MARKET_BULK.c.supplier_phone,
+    MARKET_BULK.c.supplier_telegram_username,
     MARKET_BULK.c.min_order,
     MARKET_BULK.c.country_preferences,
 )
@@ -202,12 +206,11 @@ def _market_row(row: Sequence[Any]) -> MarketRowFacts:
             city=row[14] or "",
             status=row[15],
             rating=row[16],
-            delivery_days=row[17],
-            min_order=row[18],
+            min_order=row[20],
         ),
         offers_count=0,
         supplier_count=0,
-        country_preferences=dict(row[19] or {}),
+        country_preferences=dict(row[21] or {}),
     )
 
 

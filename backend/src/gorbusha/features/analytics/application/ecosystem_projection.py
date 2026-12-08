@@ -207,7 +207,6 @@ def _supplier_row(
     row["products"] = int(products.get(order.supplier_org_id, 0))
     if account is not None and account.supplier is not None:
         row["rating"] = float(account.supplier.rating)
-        row["delivery_days"] = account.supplier.delivery_days
 
 
 def _account_row(account: AccountFacts | None, account_id: UUID, fallback: str) -> dict[str, Any]:
@@ -222,7 +221,6 @@ def _account_row(account: AccountFacts | None, account_id: UUID, fallback: str) 
         "amount": 0.0,
         "products": 0,
         "rating": 0.0,
-        "delivery_days": 0,
     }
 
 

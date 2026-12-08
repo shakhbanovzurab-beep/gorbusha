@@ -5,6 +5,12 @@ import type { components } from "@/lib/api/generated/schema";
 export type AccountView = components["schemas"]["AccountView"];
 export type PortalScope = "supplier" | "store";
 
+export interface SupplierProfileInput {
+  contactName: string;
+  phone: string;
+  telegramUsername: string;
+}
+
 export interface StoreProfileInput {
   profile: string;
   address: string;
@@ -24,6 +30,19 @@ export async function readAccount(role: PortalScope | null): Promise<AccountView
 
 export function changeAccountName(role: PortalScope, name: string): Promise<AccountView> {
   return dataOf(apiClient.PATCH("/v1/account", { ...headed(role), body: { name } }));
+}
+
+export function changeSupplierProfile(role: PortalScope, body: SupplierProfileInput): Promise<AccountView> {
+  return dataOf(
+    apiClient.PATCH("/v1/account/supplier", {
+      ...headed(role),
+      body: {
+        contact_name: body.contactName,
+        phone: body.phone,
+        telegram_username: body.telegramUsername,
+      },
+    }),
+  );
 }
 
 export function changeStoreProfile(role: PortalScope, body: StoreProfileInput): Promise<AccountView> {

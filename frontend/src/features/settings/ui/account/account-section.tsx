@@ -14,6 +14,7 @@ import { DeleteAccount } from "./delete-account";
 import { Devices } from "./devices";
 import { StoreProfileFields } from "./store-profile-fields";
 import { SupplierMinOrder } from "./supplier-min-order";
+import { SupplierProfileFields } from "./supplier-profile-fields";
 import { TimeZoneField } from "./time-zone-field";
 
 /** Settings › Account: профиль, фото, устройства и удаление — всё из identity (`/v1/me*`). */
@@ -35,9 +36,15 @@ export function AccountSection({ me }: { me: Me }) {
       <Separator />
       <SettingsGroup>
         {role ? <AccountNameField role={role} /> : null}
-        {role === "supplier" && canManageMinOrder ? <SupplierMinOrder role={role} /> : null}
-        {role === "store" ? null : timeZone}
+        {role === null ? timeZone : null}
       </SettingsGroup>
+      {role === "supplier" ? (
+        <SettingsGroup title={t("profile.supplierGroup")}>
+          {canManageMinOrder ? <SupplierMinOrder role={role} /> : null}
+          <SupplierProfileFields scope={role} />
+          {timeZone}
+        </SettingsGroup>
+      ) : null}
       {role === "store" ? (
         <SettingsGroup title={t("profile.storeGroup")}>
           <StoreProfileFields scope="store" />

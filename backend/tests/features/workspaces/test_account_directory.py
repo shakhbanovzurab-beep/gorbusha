@@ -54,12 +54,11 @@ async def test_a_supplier_account_carries_its_profile_and_permissions(
         session.add(
             SupplierProfile(
                 org_id=org,
-                specialization="Электроника",
-                description="Поставщик",
+                description="Электроника",
                 rating=4.5,
-                delivery_days=3,
                 min_order=10_000,
                 tags=["Apple", "Samsung"],
+                telegram_username="acme_shop",
             )
         )
 
@@ -106,6 +105,7 @@ async def test_a_supplier_account_carries_its_profile_and_permissions(
     assert account.supplier.directory_status is DirectoryStatus.NEW
     assert account.supplier.min_order == 10_000
     assert account.supplier.tags == ("Apple", "Samsung")
+    assert account.supplier.telegram_username == "acme_shop"
     assert account.store is None
 
 

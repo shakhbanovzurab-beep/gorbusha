@@ -174,7 +174,7 @@ async def test_the_admin_row_and_card_name_the_persons_primary_account(
                     job_title="head",
                 )
             )
-            session.add(SupplierProfile(org_id=org, specialization="Электроника"))
+            session.add(SupplierProfile(org_id=org, description="Электроника"))
         await sign_in_admin(bench.http)
 
         row = (await bench.http.get("/v1/admin/users", params={"email": RUSSIAN})).json()["items"][

@@ -9,7 +9,7 @@ export const PARTNER_ENDPOINTS: ApiEndpointDoc[] = [
     scope: "suppliers:read",
     group: "Партнёры",
     title: "Поставщики",
-    description: "Справочник партнёров с условиями доставки, минимальным заказом и рейтингом.",
+    description: "Справочник партнёров с минимальным заказом и рейтингом.",
     accounts: ["store"],
     sampleResponse: {
       items: [
@@ -18,7 +18,6 @@ export const PARTNER_ENDPOINTS: ApiEndpointDoc[] = [
           name: "ТехноЛайн",
           city: "Москва",
           rating: 4.9,
-          delivery_days: 2,
           min_order: 50_000,
         },
       ],

@@ -17,7 +17,9 @@ class MarketSupplierOut(BaseModel):
     city: str
     status: str
     rating: Decimal | None
-    delivery_days: int | None
+    contact_name: str
+    phone: str
+    telegram_username: str
     min_order: int | None
     products: int
     offers: int
@@ -42,7 +44,9 @@ def directory_supplier_out(facts: MarketSupplierFacts) -> MarketSupplierOut:
         city=facts.city,
         status=facts.status,
         rating=facts.rating,
-        delivery_days=facts.delivery_days,
+        contact_name=facts.contact_name,
+        phone=facts.phone,
+        telegram_username=facts.telegram_username,
         min_order=facts.min_order,
         products=facts.products,
         offers=facts.offers,

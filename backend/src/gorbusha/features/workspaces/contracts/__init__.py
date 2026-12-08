@@ -108,13 +108,12 @@ __all__ = [
 class SupplierFacts:
     """The public profile of a supplier account."""
 
-    specialization: str
     description: str
     rating: Decimal
-    delivery_days: int
     min_order: int
     tags: tuple[str, ...]
     directory_status: DirectoryStatus
+    telegram_username: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -255,7 +254,7 @@ class PublicAccountReader(Protocol):
 class AccountBrief:
     """An account as the profile and the admin projection show it.
 
-    `detail` is the supplier's specialization or description, the store's profile, or the
+    `detail` is the supplier's description, the store's profile, or the
     legal name — the one line the admin reads under the company.
     """
 

@@ -2978,6 +2978,82 @@
         }
       }
     },
+    "/v1/account/supplier": {
+      "patch": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Change Supplier Profile",
+        "description": "Save the supplier contacts a store reads in its directory.",
+        "operationId": "change_supplier_profile_v1_account_supplier_patch",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierProfilePatchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/account/store": {
       "patch": {
         "tags": [
@@ -42214,10 +42290,6 @@
             "type": "number",
             "title": "Rating"
           },
-          "delivery_days": {
-            "type": "integer",
-            "title": "Delivery Days"
-          },
           "products": {
             "type": "integer",
             "title": "Products"
@@ -42238,7 +42310,6 @@
           "name",
           "city",
           "rating",
-          "delivery_days",
           "products",
           "orders",
           "amount"
@@ -47730,16 +47801,17 @@
             ],
             "title": "Rating"
           },
-          "delivery_days": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delivery Days"
+          "contact_name": {
+            "type": "string",
+            "title": "Contact Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "telegram_username": {
+            "type": "string",
+            "title": "Telegram Username"
           },
           "min_order": {
             "anyOf": [
@@ -47822,7 +47894,9 @@
           "city",
           "status",
           "rating",
-          "delivery_days",
+          "contact_name",
+          "phone",
+          "telegram_username",
           "min_order",
           "products",
           "offers",
@@ -51490,17 +51564,6 @@
               }
             ],
             "title": "Rating"
-          },
-          "delivery_days": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delivery Days"
           },
           "min_order": {
             "anyOf": [
@@ -59907,17 +59970,6 @@
             ],
             "title": "Rating"
           },
-          "delivery_days": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delivery Days"
-          },
           "min_order": {
             "anyOf": [
               {
@@ -59940,7 +59992,6 @@
           "name",
           "city",
           "rating",
-          "delivery_days",
           "min_order",
           "status"
         ],
@@ -60000,6 +60051,31 @@
         ],
         "title": "SupplierProductOut",
         "description": "A product sold in the period."
+      },
+      "SupplierProfilePatchIn": {
+        "properties": {
+          "contact_name": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Contact Name",
+            "default": ""
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Phone",
+            "default": ""
+          },
+          "telegram_username": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Telegram Username",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "SupplierProfilePatchIn",
+        "description": "The supplier card contacts."
       },
       "SupplierRefOut": {
         "properties": {
@@ -60071,10 +60147,6 @@
       },
       "SupplierView": {
         "properties": {
-          "specialization": {
-            "type": "string",
-            "title": "Specialization"
-          },
           "description": {
             "type": "string",
             "title": "Description"
@@ -60082,10 +60154,6 @@
           "rating": {
             "type": "number",
             "title": "Rating"
-          },
-          "delivery_days": {
-            "type": "integer",
-            "title": "Delivery Days"
           },
           "min_order": {
             "type": "integer",
@@ -60101,17 +60169,20 @@
           "directory_status": {
             "type": "string",
             "title": "Directory Status"
+          },
+          "telegram_username": {
+            "type": "string",
+            "title": "Telegram Username"
           }
         },
         "type": "object",
         "required": [
-          "specialization",
           "description",
           "rating",
-          "delivery_days",
           "min_order",
           "tags",
-          "directory_status"
+          "directory_status",
+          "telegram_username"
         ],
         "title": "SupplierView"
       },

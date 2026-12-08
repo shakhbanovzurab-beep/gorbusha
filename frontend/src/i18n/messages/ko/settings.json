@@ -46,7 +46,9 @@
     "storeDescriptionHint": "스토어를 간단히 설명하세요. 공급업체가 볼 수 있습니다.",
     "storeAddressHint": "도시, 쇼핑센터, 매장 번호.",
     "storeContactHint": "공급업체 문의에 응답하는 담당자.",
-    "storePhoneHint": "주문 및 배송 연락용."
+    "storePhoneHint": "주문 및 배송 연락용.",
+    "supplierGroup": "공급업체",
+    "companyName": "회사명"
   },
   "avatar": {
     "change": "프로필 사진 변경",

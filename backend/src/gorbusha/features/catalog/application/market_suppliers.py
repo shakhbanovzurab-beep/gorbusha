@@ -25,7 +25,9 @@ class MarketSupplierFacts:
     city: str
     status: str
     rating: Decimal | None
-    delivery_days: int | None
+    contact_name: str
+    phone: str
+    telegram_username: str
     min_order: int | None
     products: int
     offers: int
@@ -49,7 +51,9 @@ async def supplier_directory(
                     MARKET.c.supplier_city,
                     MARKET.c.supplier_status,
                     func.max(MARKET.c.supplier_rating),
-                    func.max(MARKET.c.delivery_days),
+                    func.max(MARKET.c.supplier_contact_name),
+                    func.max(MARKET.c.supplier_phone),
+                    func.max(MARKET.c.supplier_telegram_username),
                     func.max(MARKET.c.min_order),
                     func.count(),
                     func.coalesce(func.sum(MARKET.c.offers_count), 0),
@@ -78,14 +82,16 @@ async def supplier_directory(
             city=row[2] or "",
             status=row[3],
             rating=row[4],
-            delivery_days=row[5],
-            min_order=row[6],
-            products=int(row[7]),
-            offers=int(row[8]),
-            min_price=row[9],
-            max_price=row[10],
-            categories=tuple(sorted(row[11] or ())),
-            updated_at=row[12],
+            contact_name=row[5] or "",
+            phone=row[6] or "",
+            telegram_username=row[7] or "",
+            min_order=row[8],
+            products=int(row[9]),
+            offers=int(row[10]),
+            min_price=row[11],
+            max_price=row[12],
+            categories=tuple(sorted(row[13] or ())),
+            updated_at=row[14],
             avatar_url=avatars.get(row[0]),
         )
         for row in rows

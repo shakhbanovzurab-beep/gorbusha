@@ -75,7 +75,6 @@ class ProductDetail(BaseModel):
     supplier: str | None = Field(description="The supplier's name, for a store.")
     supplier_city: str | None = Field(description="The supplier's city, for a store.")
     supplier_rating: Decimal | None = Field(description="The supplier's rating, for a store.")
-    delivery_days: int | None = Field(description="The supplier's delivery days, for a store.")
     offers: list[ProductOffer] = Field(description="Every offer of the product, cheapest first.")
     updated_at: datetime | None = Field(description="When the product last changed.")
 
@@ -123,7 +122,6 @@ def _own_detail(found: CatalogDetailFacts) -> ProductDetail:
         supplier=None,
         supplier_city=None,
         supplier_rating=None,
-        delivery_days=None,
         offers=[
             ProductOffer(
                 vendor=offer.vendor,
@@ -158,7 +156,6 @@ def _market_detail(found: MarketDetailFacts) -> ProductDetail:
         supplier=found.supplier.name,
         supplier_city=found.supplier.city,
         supplier_rating=found.supplier.rating,
-        delivery_days=found.supplier.delivery_days,
         offers=[
             ProductOffer(
                 vendor=None,

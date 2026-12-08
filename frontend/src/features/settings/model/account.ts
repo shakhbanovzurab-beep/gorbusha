@@ -8,11 +8,13 @@ import {
   changeAccountName,
   changeMinOrder,
   changeStoreProfile,
+  changeSupplierProfile,
   deleteAccountAvatar,
   type PortalScope,
   putAccountAvatar,
   readAccount,
   type StoreProfileInput,
+  type SupplierProfileInput,
 } from "../api/account-api";
 import { avatarProblem } from "./account-actions";
 import { scaleAvatar } from "./scale-avatar";
@@ -76,6 +78,11 @@ export function useAccountActions(role: PortalScope | null) {
     onSuccess: saved,
     onError: (error: unknown) => toast.error(t("minOrderFailed"), { description: apiErrorDescription(error) }),
   });
+  const supplierProfile = useMutation({
+    mutationFn: (value: SupplierProfileInput) => changeSupplierProfile(role ?? "supplier", value),
+    onSuccess: saved,
+    onError: (error: unknown) => toast.error(settings("saveFailed"), { description: apiErrorDescription(error) }),
+  });
   const storeProfile = useMutation({
     mutationFn: (value: StoreProfileInput) => changeStoreProfile(role ?? "store", value),
     onSuccess: () => {
@@ -85,5 +92,5 @@ export function useAccountActions(role: PortalScope | null) {
     onError: (error: unknown) =>
       toast.error(settings("profile.storeSaveFailed"), { description: apiErrorDescription(error) }),
   });
-  return { name, minOrder, storeProfile };
+  return { name, minOrder, storeProfile, supplierProfile };
 }

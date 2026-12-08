@@ -46,7 +46,9 @@
     "storeDescriptionHint": "Beschrijf de winkel kort — leveranciers zien het.",
     "storeAddressHint": "Stad, winkelcentrum en paviljoen-nummer.",
     "storeContactHint": "De persoon die leveranciers te woord staat.",
-    "storePhoneHint": "Voor vragen over bestellingen en levering."
+    "storePhoneHint": "Voor vragen over bestellingen en levering.",
+    "supplierGroup": "Leverancier",
+    "companyName": "Bedrijfsnaam"
   },
   "avatar": {
     "change": "Profielfoto wijzigen",

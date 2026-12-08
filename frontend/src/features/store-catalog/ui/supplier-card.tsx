@@ -1,4 +1,4 @@
-import { Boxes, ChevronRight, Clock, MapPin, Star } from "lucide-react";
+import { Boxes, ChevronRight, MapPin, Phone, Send, Star, User } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,7 @@ import { Link } from "@/lib/navigation";
 
 import { SUPPLIER_STATUS_LABELS, SUPPLIER_STATUS_STYLE, type SupplierProfile } from "../domain/supplier";
 
-/** One real partner in the directory: who they are, what they stock and how fast they deliver. */
+/** One real partner in the directory: who they are, what they stock and how to reach them. */
 export function SupplierCard({
   supplier,
   onOpen,
@@ -39,7 +39,7 @@ export function SupplierCard({
               {SUPPLIER_STATUS_LABELS[supplier.status]}
             </span>
           </div>
-          {supplier.rating !== null || supplier.city || supplier.deliveryDays !== null ? (
+          {supplier.rating !== null || supplier.city ? (
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
               {supplier.rating !== null ? (
                 <span className="inline-flex items-center gap-1">
@@ -53,12 +53,6 @@ export function SupplierCard({
                   {supplier.city}
                 </span>
               ) : null}
-              {supplier.deliveryDays !== null ? (
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="size-3" aria-hidden="true" />
-                  {supplier.deliveryDays} дн.
-                </span>
-              ) : null}
             </div>
           ) : null}
         </div>
@@ -69,6 +63,29 @@ export function SupplierCard({
           ? supplier.categories.map((category) => CATEGORY_LABELS[category as ProductCategory]).join(", ")
           : "Поставщик каталога"}
       </p>
+
+      {supplier.contactName || supplier.phone || supplier.telegramUsername ? (
+        <div className="flex flex-col gap-1.5 border-t pt-3 text-muted-foreground text-xs">
+          {supplier.contactName ? (
+            <span className="flex items-center gap-1.5">
+              <User className="size-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{supplier.contactName}</span>
+            </span>
+          ) : null}
+          {supplier.phone ? (
+            <span className="flex items-center gap-1.5">
+              <Phone className="size-3 shrink-0" aria-hidden="true" />
+              <span className="truncate tabular-nums">{supplier.phone}</span>
+            </span>
+          ) : null}
+          {supplier.telegramUsername ? (
+            <span className="flex items-center gap-1.5">
+              <Send className="size-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">@{supplier.telegramUsername.replace(/^@/, "")}</span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border bg-border">
         <div className="flex flex-col gap-0.5 bg-card px-3 py-2">

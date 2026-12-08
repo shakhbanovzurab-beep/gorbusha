@@ -128,7 +128,7 @@ async def test_the_profile_lists_the_accounts_the_person_belongs_to(
                     job_title="head",
                 )
             )
-            session.add(SupplierProfile(org_id=org, specialization="Электроника"))
+            session.add(SupplierProfile(org_id=org, description="Электроника"))
 
         accounts = (await bench.http.get("/v1/me", headers=headers)).json()["accounts"]
 

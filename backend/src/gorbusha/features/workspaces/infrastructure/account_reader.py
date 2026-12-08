@@ -144,8 +144,8 @@ class AccountDirectory(AccountReader):
                 Organization.name,
                 Organization.legal_name,
                 Organization.city,
-                SupplierProfile.specialization,
                 SupplierProfile.description,
+                SupplierProfile.telegram_username,
                 StoreProfile.profile,
             )
             .join(Organization, Organization.id == Membership.org_id)
@@ -169,13 +169,7 @@ class AccountDirectory(AccountReader):
                     name=row.name,
                     legal_name=row.legal_name,
                     city=row.city,
-                    detail=_detail(
-                        kind,
-                        row.specialization,
-                        row.description,
-                        row.profile,
-                        row.legal_name,
-                    ),
+                    detail=_detail(kind, row.description, row.profile, row.legal_name),
                     job_title=title,
                     is_owner=row.is_owner,
                     permissions=permissions_of(
@@ -267,13 +261,12 @@ def _account_facts(
         plan_id=account.plan_id,
         supplier=(
             SupplierFacts(
-                specialization=supplier.specialization,
                 description=supplier.description,
                 rating=supplier.rating,
-                delivery_days=supplier.delivery_days,
                 min_order=supplier.min_order,
                 tags=tuple(supplier.tags),
                 directory_status=DirectoryStatus(supplier.directory_status),
+                telegram_username=supplier.telegram_username,
             )
             if supplier is not None
             else None
@@ -291,12 +284,11 @@ def _account_facts(
 
 def _detail(
     kind: AccountKind,
-    specialization: str,
     description: str,
     profile: str,
     legal_name: str,
 ) -> str | None:
-    """The one line under the company: a supplier's specialty, a store's profile, a legal name."""
+    """The one line under the company: a supplier's description, a store's profile, a legal name."""
     if kind is AccountKind.SUPPLIER:
-        return specialization or description or legal_name or None
+        return description or legal_name or None
     return profile or legal_name or None

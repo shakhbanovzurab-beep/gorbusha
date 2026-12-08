@@ -19,7 +19,11 @@ from gorbusha.features.identity.contracts import (
     Principal,
 )
 from gorbusha.features.workspaces.application.members import Members
-from gorbusha.features.workspaces.application.team import StoreProfilePatch, Team
+from gorbusha.features.workspaces.application.team import (
+    StoreProfilePatch,
+    SupplierProfilePatch,
+    Team,
+)
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
@@ -28,6 +32,7 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
     StoreProfile,
+    SupplierProfile,
 )
 from tests.harness.database_access import DatabaseAccess
 
@@ -93,6 +98,32 @@ async def seed_store(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     return owner, org
 
 
+async def seed_supplier(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
+    owner, org = uuid.uuid4(), uuid.uuid4()
+    async with homes.transactions.begin(TenancyScope(Home.RU, owner, org)) as session:
+        session.add(
+            Organization(
+                id=org,
+                slug=f"supplier-{org.hex[:8]}",
+                name="Поставщик",
+                kind=AccountKind.SUPPLIER.value,
+                created_by=owner,
+            )
+        )
+        await session.flush()
+        session.add(
+            Membership(
+                id=uuid.uuid4(),
+                org_id=org,
+                user_id=owner,
+                role="owner",
+                job_title=JobTitle.HEAD.value,
+            )
+        )
+        session.add(SupplierProfile(org_id=org))
+    return owner, org
+
+
 async def test_the_store_card_is_saved_and_read_back(homes: DatabaseAccess) -> None:
     owner, _ = await seed_store(homes)
     service = team(homes)
@@ -115,6 +146,27 @@ async def test_the_store_card_is_saved_and_read_back(homes: DatabaseAccess) -> N
     assert changed.store is not None
     assert changed.store.profile == "Магазин техники у метро"
     assert changed.store.telegram_username == "anna_shop"
+
+
+async def test_the_supplier_card_contacts_are_saved_and_read_back(
+    homes: DatabaseAccess,
+) -> None:
+    owner, _ = await seed_supplier(homes)
+
+    changed = await team(homes).change_supplier_profile(
+        principal(owner),
+        "supplier",
+        SupplierProfilePatch(
+            contact_name="Иван Петров",
+            phone="+7 900 000-00-00",
+            telegram_username="https://t.me/acme_shop",
+        ),
+    )
+
+    assert changed.contact_name == "Иван Петров"
+    assert changed.phone == "+7 900 000-00-00"
+    assert changed.supplier is not None
+    assert changed.supplier.telegram_username == "acme_shop"
 
 
 async def test_a_bad_telegram_handle_is_refused(homes: DatabaseAccess) -> None:

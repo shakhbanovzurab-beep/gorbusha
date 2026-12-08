@@ -34,7 +34,6 @@ export function TopSuppliersCard({ report }: { report: EcosystemReport }) {
                       <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
                       {supplier.rating.toFixed(1)}
                     </span>
-                    <span>{supplier.deliveryDays} дн.</span>
                   </p>
                 </div>
                 <div className="shrink-0 text-end">

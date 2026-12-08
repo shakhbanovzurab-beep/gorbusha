@@ -80,7 +80,6 @@ class OpenSupplier:
     name: str
     city: str
     rating: Decimal | None
-    delivery_days: int | None
     min_order: int | None
 
 

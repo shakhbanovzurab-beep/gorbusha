@@ -46,7 +46,9 @@
     "storeDescriptionHint": "Descreva a loja brevemente — os fornecedores verão.",
     "storeAddressHint": "Cidade, shopping e número do pavilhão.",
     "storeContactHint": "A pessoa que responde aos fornecedores.",
-    "storePhoneHint": "Para ligações sobre pedidos e entrega."
+    "storePhoneHint": "Para ligações sobre pedidos e entrega.",
+    "supplierGroup": "Fornecedor",
+    "companyName": "Nome da empresa"
   },
   "avatar": {
     "change": "Alterar foto do perfil",

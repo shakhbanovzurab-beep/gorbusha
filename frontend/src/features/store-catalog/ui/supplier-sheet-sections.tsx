@@ -1,14 +1,11 @@
-import { Boxes, Clock, MapPin, MessageSquare, Star } from "lucide-react";
+import { MapPin, Phone, Send, Star, User } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { ComplaintButton } from "@/features/complaints/ui/complaint-button";
 import type { ProductCategory } from "@/features/prices/domain/categories";
 import { CATEGORY_LABELS, money, shortDate, stockLabel } from "@/features/products/ui/format";
 import { initials, integer } from "@/features/store-portal/domain/format";
-import { Link } from "@/lib/navigation";
 
 import { SUPPLIER_STATUS_LABELS, SUPPLIER_STATUS_STYLE, type SupplierProfile } from "../domain/supplier";
 import type { SupplierSheetProduct } from "./supplier-sheet";
@@ -63,7 +60,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** Catalogue numbers, delivery terms and the categories of the partner. */
+/** Catalogue numbers and the contacts of the partner. */
 export function SupplierDetails({ supplier }: { supplier: SupplierProfile }) {
   return (
     <>
@@ -81,14 +78,27 @@ export function SupplierDetails({ supplier }: { supplier: SupplierProfile }) {
         <Metric label="Обновлено" value={supplier.updatedAt ? shortDate(supplier.updatedAt) : "—"} />
       </dl>
 
+      <section className="flex flex-col gap-3">
+        <h3 className="font-medium text-sm">Контакты</h3>
+        <Contact icon={User} value={supplier.contactName || "Контактное лицо не указано"} />
+        <Contact
+          icon={Phone}
+          value={supplier.phone || "Телефон не указан"}
+          href={supplier.phone ? `tel:${supplier.phone.replace(/[^\d+]/g, "")}` : undefined}
+        />
+        <Contact
+          icon={Send}
+          value={supplier.telegramUsername ? `@${supplier.telegramUsername.replace(/^@/, "")}` : "Telegram не указан"}
+          href={
+            supplier.telegramUsername
+              ? `https://t.me/${encodeURIComponent(supplier.telegramUsername.replace(/^@/, ""))}`
+              : undefined
+          }
+          external
+        />
+      </section>
+
       <section className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-4 text-sm">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-muted-foreground">Доставка</span>
-          <span className="inline-flex items-center gap-1 font-medium">
-            <Clock className="size-3.5" aria-hidden="true" />
-            {supplier.deliveryDays === null ? "—" : `${supplier.deliveryDays} дн.`}
-          </span>
-        </div>
         <div className="flex items-center justify-between gap-3">
           <span className="text-muted-foreground">Минимальный заказ</span>
           <span className="font-medium">{supplier.minOrder > 0 ? money(supplier.minOrder) : "без ограничения"}</span>
@@ -141,25 +151,31 @@ export function SupplierProducts({ products }: { products: SupplierSheetProduct[
   );
 }
 
-/** The two ways to move from the partner card to work with them. */
-export function SupplierActions({ supplierId, supplierName }: { supplierId: string; supplierName: string }) {
+function Contact({
+  icon: Icon,
+  value,
+  href,
+  external = false,
+}: {
+  icon: typeof MapPin;
+  value: string;
+  href?: string;
+  external?: boolean;
+}) {
   return (
-    <div className="sticky bottom-0 flex flex-col gap-2 border-t bg-background p-4">
-      <div className="grid grid-cols-2 gap-2">
-        <Button asChild variant="outline" className="w-full">
-          <Link href={`/store/messages?chat=${supplierId}`}>
-            <MessageSquare />
-            Написать
-          </Link>
-        </Button>
-        <ComplaintButton className="w-full" targetType="supplier" targetId={supplierId} targetName={supplierName} />
-      </div>
-      <Button asChild className="w-full">
-        <Link href={`/store/products?supplier=${supplierId}`}>
-          <Boxes />
-          Смотреть товары
-        </Link>
-      </Button>
+    <div className="flex items-center gap-2.5 text-sm">
+      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      {href ? (
+        <a
+          href={href}
+          className="truncate hover:underline"
+          {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+        >
+          {value}
+        </a>
+      ) : (
+        <span className="truncate">{value}</span>
+      )}
     </div>
   );
 }

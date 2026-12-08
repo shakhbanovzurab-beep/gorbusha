@@ -50,7 +50,6 @@ const RAW = {
       name: "Поставщик",
       city: "Москва",
       rating: 4.5,
-      delivery_days: 2,
       products: 2,
       orders: 1,
       amount: "1200.00",

@@ -141,7 +141,6 @@ def _supplier(fact: SupplierFacts) -> dict[str, Any]:
         "name": fact.name,
         "city": fact.city,
         "rating": fact.rating,
-        "delivery_days": fact.delivery_days,
         "min_order": fact.min_order,
         "status": fact.status,
     }

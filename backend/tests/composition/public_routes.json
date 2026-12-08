@@ -235,6 +235,7 @@
     "PATCH /v1/account",
     "PATCH /v1/account/min-order",
     "PATCH /v1/account/store",
+    "PATCH /v1/account/supplier",
     "PATCH /v1/admin/agent/threads/{thread_id}",
     "PATCH /v1/admin/ai-models/{model_id}",
     "PATCH /v1/admin/complaints/{complaint_id}",

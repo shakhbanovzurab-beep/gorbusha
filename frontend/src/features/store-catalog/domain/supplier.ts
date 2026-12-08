@@ -1,13 +1,15 @@
 export type SupplierStatus = "verified" | "new" | "active" | "paused" | "pending" | "frozen";
 
-/** A real supplier of the platform as the shop's directory shows it: range, terms and delivery. */
+/** A real supplier of the platform as the shop's directory shows it: range and contacts. */
 export interface SupplierProfile {
   id: string;
   name: string;
   city: string;
   status: SupplierStatus;
   rating: number | null;
-  deliveryDays: number | null;
+  contactName: string;
+  phone: string;
+  telegramUsername: string;
   /** Minimum order in rubles; 0 means no minimum. */
   minOrder: number;
   products: number;

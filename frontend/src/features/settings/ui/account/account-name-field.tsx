@@ -23,7 +23,7 @@ export function AccountNameField({ role }: { role: "supplier" | "store" }) {
 
   return (
     <SettingsRow
-      title={role === "store" ? t("profile.storeName") : t("profile.accountName")}
+      title={role === "store" ? t("profile.storeName") : t("profile.companyName")}
       description={role === "store" ? t("profile.storeNameHint") : undefined}
       htmlFor="settings-account-name"
     >

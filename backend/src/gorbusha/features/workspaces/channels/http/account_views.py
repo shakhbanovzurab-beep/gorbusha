@@ -9,13 +9,12 @@ from gorbusha.features.workspaces.contracts import AccountFacts
 
 
 class SupplierView(BaseModel):
-    specialization: str
     description: str
     rating: float
-    delivery_days: int
     min_order: int
     tags: list[str]
     directory_status: str
+    telegram_username: str
 
 
 class StoreView(BaseModel):
@@ -57,13 +56,12 @@ def account_view(account: AccountFacts, avatar_url: str | None = None) -> Accoun
         plan_id=account.plan_id,
         supplier=(
             SupplierView(
-                specialization=account.supplier.specialization,
                 description=account.supplier.description,
                 rating=float(account.supplier.rating),
-                delivery_days=account.supplier.delivery_days,
                 min_order=account.supplier.min_order,
                 tags=list(account.supplier.tags),
                 directory_status=account.supplier.directory_status.value,
+                telegram_username=account.supplier.telegram_username,
             )
             if account.supplier is not None
             else None

@@ -46,7 +46,9 @@
     "storeDescriptionHint": "簡短介紹商店，供應商將會看到。",
     "storeAddressHint": "城市、購物中心與攤位號碼。",
     "storeContactHint": "負責回覆供應商問題的人。",
-    "storePhoneHint": "用於訂單與配送聯絡。"
+    "storePhoneHint": "用於訂單與配送聯絡。",
+    "supplierGroup": "供應商",
+    "companyName": "公司名稱"
   },
   "avatar": {
     "change": "變更個人資料相片",

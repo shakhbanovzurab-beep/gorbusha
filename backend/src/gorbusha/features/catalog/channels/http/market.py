@@ -50,7 +50,6 @@ class SupplierOut(BaseModel):
     name: str
     city: str
     rating: Decimal | None
-    delivery_days: int | None
     min_order: int | None
     status: str
 
@@ -168,7 +167,6 @@ def supplier_out(facts: SupplierFacts) -> SupplierOut:
         name=facts.name,
         city=facts.city,
         rating=facts.rating,
-        delivery_days=facts.delivery_days,
         min_order=facts.min_order,
         status=facts.status,
     )

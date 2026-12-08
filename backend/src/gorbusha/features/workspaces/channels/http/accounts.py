@@ -16,7 +16,11 @@ from gorbusha.features.identity.contracts import Principal, bearer_principal
 from gorbusha.features.workspaces.application.lifecycle import Lifecycle
 from gorbusha.features.workspaces.application.portal import Portal
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
-from gorbusha.features.workspaces.application.team import StoreProfilePatch, Team
+from gorbusha.features.workspaces.application.team import (
+    StoreProfilePatch,
+    SupplierProfilePatch,
+    Team,
+)
 from gorbusha.features.workspaces.channels.http.account_views import (
     AccountView,
     account_view,
@@ -65,6 +69,14 @@ class AccountNamePatch(BaseModel):
     """The account's visible name, shared by every screen and device."""
 
     name: str = Field(min_length=1, max_length=60)
+
+
+class SupplierProfilePatchIn(BaseModel):
+    """The supplier card contacts."""
+
+    contact_name: str = Field(default="", max_length=120)
+    phone: str = Field(default="", max_length=40)
+    telegram_username: str = Field(default="", max_length=128)
 
 
 class StoreProfilePatchIn(BaseModel):
@@ -199,6 +211,25 @@ def _account_write_routes(
     ) -> AccountView:
         """Rename the account; every list reads the same live name."""
         account = await team.change_name(person, portal_role, body.name)
+        avatars = ports.get(ACCOUNT_AVATARS)
+        return account_view(account, await avatars.url(person.home, account.avatar_key))
+
+    @router.patch("/account/supplier")
+    async def change_supplier_profile(
+        body: SupplierProfilePatchIn,
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: PortalRoleHeader = None,
+    ) -> AccountView:
+        """Save the supplier contacts a store reads in its directory."""
+        account = await team.change_supplier_profile(
+            person,
+            portal_role,
+            SupplierProfilePatch(
+                contact_name=body.contact_name,
+                phone=body.phone,
+                telegram_username=body.telegram_username,
+            ),
+        )
         avatars = ports.get(ACCOUNT_AVATARS)
         return account_view(account, await avatars.url(person.home, account.avatar_key))
 

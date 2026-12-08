@@ -64,6 +64,15 @@ class MemberFacts:
 
 
 @dataclass(frozen=True, slots=True)
+class SupplierProfilePatch:
+    """The supplier card contacts: person, phone and Telegram."""
+
+    contact_name: str
+    phone: str
+    telegram_username: str
+
+
+@dataclass(frozen=True, slots=True)
 class StoreProfilePatch:
     """The store card a supplier sees: description, pavilion and contacts."""
 
@@ -209,6 +218,35 @@ class Team:
             if organization is None:
                 raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
             organization.name = clean
+            await session.flush()
+            account = await self._ports.get(ACCOUNT_READER).account(session, membership.org_id)
+        if account is None:
+            raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
+        return account
+
+    async def change_supplier_profile(
+        self,
+        principal: Principal,
+        role_hint: str | None,
+        patch: SupplierProfilePatch,
+    ) -> AccountFacts:
+        """Save the supplier's contact person, phone and Telegram handle."""
+        membership = await self.require(principal, role_hint, Permission.CABINET)
+        if membership.kind is not AccountKind.SUPPLIER:
+            raise AppError("account_not_supplier", HTTPStatus.UNPROCESSABLE_ENTITY)
+        telegram = _telegram(patch.telegram_username)
+        scope = TenancyScope(principal.home, principal.user_id, membership.org_id)
+        async with self._transactions.begin(scope) as session:
+            organization = await session.get(Organization, membership.org_id, with_for_update=True)
+            if organization is None:
+                raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
+            organization.contact_name = patch.contact_name.strip()[:120]
+            organization.phone = patch.phone.strip()[:40]
+            supplier = await session.get(SupplierProfile, membership.org_id, with_for_update=True)
+            if supplier is None:
+                supplier = SupplierProfile(org_id=membership.org_id)
+                session.add(supplier)
+            supplier.telegram_username = telegram
             await session.flush()
             account = await self._ports.get(ACCOUNT_READER).account(session, membership.org_id)
         if account is None:

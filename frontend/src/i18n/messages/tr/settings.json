@@ -46,7 +46,9 @@
     "storeDescriptionHint": "Mağazayı kısaca anlatın — tedarikçiler görecektir.",
     "storeAddressHint": "Şehir, alışveriş merkezi ve pavyon numarası.",
     "storeContactHint": "Tedarikçilerin sorularını yanıtlayan kişi.",
-    "storePhoneHint": "Sipariş ve teslimat aramaları için."
+    "storePhoneHint": "Sipariş ve teslimat aramaları için.",
+    "supplierGroup": "Tedarikçi",
+    "companyName": "Şirket adı"
   },
   "avatar": {
     "change": "Profil fotoğrafını değiştir",

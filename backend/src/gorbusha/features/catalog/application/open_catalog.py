@@ -286,7 +286,6 @@ class OpenCatalogService:
                 func.min(MARKET.c.supplier_name).label("supplier_name"),
                 func.min(MARKET.c.supplier_city).label("supplier_city"),
                 func.min(MARKET.c.supplier_rating).label("supplier_rating"),
-                func.min(MARKET.c.delivery_days).label("delivery_days"),
                 func.min(MARKET.c.min_order).label("min_order"),
             )
             .group_by(MARKET.c.supplier_id)
@@ -322,7 +321,6 @@ class OpenCatalogService:
                 row.supplier_name,
                 row.supplier_city,
                 row.supplier_rating,
-                row.delivery_days,
                 row.min_order,
             )
             for row in rows

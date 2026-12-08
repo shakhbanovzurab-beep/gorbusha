@@ -65,7 +65,6 @@ export interface EcosystemReport {
     name: string;
     city: string;
     rating: number;
-    deliveryDays: number;
     products: number;
     orders: number;
     amount: number;

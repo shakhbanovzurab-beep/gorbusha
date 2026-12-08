@@ -46,7 +46,9 @@
     "storeDescriptionHint": "Décrivez brièvement la boutique — les fournisseurs la verront.",
     "storeAddressHint": "Ville, centre commercial et numéro de pavillon.",
     "storeContactHint": "La personne qui répond aux fournisseurs.",
-    "storePhoneHint": "Pour les appels liés aux commandes et à la livraison."
+    "storePhoneHint": "Pour les appels liés aux commandes et à la livraison.",
+    "supplierGroup": "Fournisseur",
+    "companyName": "Nom de l’entreprise"
   },
   "avatar": {
     "change": "Changer la photo de profil",

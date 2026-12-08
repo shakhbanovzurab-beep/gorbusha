@@ -81,7 +81,6 @@ class PartnerOut(BaseModel):
     name: str
     city: str
     rating: Decimal | None = None
-    delivery_days: int | None = None
     min_order: int | None = None
 
 
@@ -245,7 +244,6 @@ def build_open_prices_router(guard: OpenGuard, ports: PortDirectory) -> APIRoute
                     name=item.name,
                     city=item.city,
                     rating=item.rating,
-                    delivery_days=item.delivery_days,
                     min_order=item.min_order,
                 )
                 for item in items

@@ -66,7 +66,6 @@ export function reportOf(raw: Raw, period: DashboardPeriod): EcosystemReport {
       name: row.name,
       city: row.city,
       rating: row.rating,
-      deliveryDays: row.delivery_days,
       products: row.products,
       orders: row.orders,
       amount: Number(row.amount),

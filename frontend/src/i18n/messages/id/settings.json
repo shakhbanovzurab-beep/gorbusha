@@ -46,7 +46,9 @@
     "storeDescriptionHint": "Jelaskan toko secara singkat — pemasok akan melihatnya.",
     "storeAddressHint": "Kota, pusat perbelanjaan, dan nomor paviliun.",
     "storeContactHint": "Orang yang menjawab pertanyaan pemasok.",
-    "storePhoneHint": "Untuk panggilan pesanan dan pengiriman."
+    "storePhoneHint": "Untuk panggilan pesanan dan pengiriman.",
+    "supplierGroup": "Pemasok",
+    "companyName": "Nama perusahaan"
   },
   "avatar": {
     "change": "Ubah foto profil",

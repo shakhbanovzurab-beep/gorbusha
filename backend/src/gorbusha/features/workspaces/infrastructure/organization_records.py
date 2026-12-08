@@ -218,11 +218,10 @@ class SupplierProfile(ModelBase):
 
     __tablename__ = "supplier_profiles"
     __table_args__ = (
-        CheckConstraint("length(specialization) <= 120", name="specialization_length"),
         CheckConstraint("length(description) <= 1000", name="description_length"),
         CheckConstraint("rating BETWEEN 0 AND 5", name="rating_range"),
-        CheckConstraint("delivery_days BETWEEN 0 AND 365", name="delivery_days_range"),
         CheckConstraint("min_order >= 0", name="min_order_non_negative"),
+        CheckConstraint("length(telegram_username) <= 64", name="telegram_length"),
         CheckConstraint(
             f"directory_status IN ({DIRECTORY_STATUSES})", name="directory_status_known"
         ),
@@ -231,11 +230,10 @@ class SupplierProfile(ModelBase):
     org_id: Mapped[UUID] = mapped_column(
         Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), primary_key=True
     )
-    specialization: Mapped[str] = mapped_column(Text, server_default="")
     description: Mapped[str] = mapped_column(Text, server_default="")
     rating: Mapped[Decimal] = mapped_column(Numeric(2, 1), server_default="0")
-    delivery_days: Mapped[int] = mapped_column(Integer, server_default="0")
     min_order: Mapped[int] = mapped_column(Integer, server_default="0")
+    telegram_username: Mapped[str] = mapped_column(Text, server_default="")
     tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'::text[]"))
     directory_status: Mapped[str] = mapped_column(Text, server_default="new")
 
