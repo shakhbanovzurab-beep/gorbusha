@@ -54,6 +54,7 @@ export function ProductsScreen() {
 
   const items = products.data?.pages.flatMap((page) => page.items) ?? [];
   const totals = products.data?.pages[0]?.totals ?? EMPTY_TOTALS;
+  const totalCount = products.data?.pages[0]?.totalCount ?? 0;
   const bulk = useProductBulk({ items, refresh: () => void products.refetch() });
 
   const actions = useProductActions({
@@ -77,7 +78,7 @@ export function ProductsScreen() {
           categories={(categories.data ?? []).map((item) => item.name)}
           onCategoryChange={setCategory}
           onCreateCategory={() => setCreatingCategory(true)}
-          found={totals.count}
+          total={totalCount}
           onAdd={() => setAdding(true)}
         />
 

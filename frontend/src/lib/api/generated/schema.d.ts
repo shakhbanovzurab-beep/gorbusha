@@ -17057,6 +17057,8 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
             totals: components["schemas"]["StoreProductTotals"];
+            /** Total Count */
+            total_count: number;
         };
         /**
          * StoreProductOut

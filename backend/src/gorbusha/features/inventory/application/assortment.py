@@ -40,6 +40,7 @@ class AssortmentPage:
     items: tuple[AssortmentItem, ...]
     next_cursor: str | None
     totals: AssortmentTotals
+    total_count: int = 0
 
 
 def filter_items(

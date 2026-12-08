@@ -62,6 +62,7 @@ class StoreProductList(BaseModel):
     items: list[StoreProductOut]
     next_cursor: str | None
     totals: StoreProductTotals
+    total_count: int
 
 
 class ManualIn(BaseModel):
@@ -326,6 +327,7 @@ def build_products_router(
                 purchase_value=page.totals.purchase_value,
                 retail_value=page.totals.retail_value,
             ),
+            total_count=page.total_count,
         )
 
     @router.post("", status_code=HTTPStatus.CREATED)

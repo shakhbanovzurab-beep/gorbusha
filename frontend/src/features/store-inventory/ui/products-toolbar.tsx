@@ -17,7 +17,7 @@ export function ProductsToolbar({
   categories,
   onCategoryChange,
   onCreateCategory,
-  found,
+  total,
   onAdd,
 }: {
   query: string;
@@ -28,7 +28,7 @@ export function ProductsToolbar({
   categories: string[];
   onCategoryChange: (category: string) => void;
   onCreateCategory: () => void;
-  found: number;
+  total: number;
   onAdd: () => void;
 }) {
   return (
@@ -43,7 +43,7 @@ export function ProductsToolbar({
             type="search"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Название, артикул или поставщик"
+            placeholder={`Всего ${integer(total)}: название, артикул или поставщик`}
             aria-label="Поиск по названию, артикулу или поставщику"
             className="ps-8"
           />
@@ -91,7 +91,6 @@ export function ProductsToolbar({
         </Button>
       </div>
 
-      <p className="text-muted-foreground text-xs">Найдено {integer(found)}</p>
     </div>
   );
 }

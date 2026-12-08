@@ -113,7 +113,7 @@ class StoreProducts:
         items = await self.assortment(home, org_id)
         visible = filter_items(items, filters)
         page, next_cursor = page_of(visible, filters)
-        return AssortmentPage(page, next_cursor, totals_of(visible))
+        return AssortmentPage(page, next_cursor, totals_of(visible), len(items))
 
     async def assortment(self, home: Home, org_id: UUID) -> tuple[AssortmentItem, ...]:
         """Everything the store can sell, before the screen's filters."""

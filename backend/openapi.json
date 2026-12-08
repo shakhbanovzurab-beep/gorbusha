@@ -58530,13 +58530,18 @@
           },
           "totals": {
             "$ref": "#/components/schemas/StoreProductTotals"
+          },
+          "total_count": {
+            "type": "integer",
+            "title": "Total Count"
           }
         },
         "type": "object",
         "required": [
           "items",
           "next_cursor",
-          "totals"
+          "totals",
+          "total_count"
         ],
         "title": "StoreProductList",
         "description": "One page of the assortment."

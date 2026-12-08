@@ -44,6 +44,7 @@ export interface ProductEditInput {
 export interface ProductPage {
   items: StoreProduct[];
   nextCursor: string | null;
+  totalCount: number;
   totals: {
     count: number;
     units: number;
@@ -62,6 +63,7 @@ export async function loadProducts(filters: {
   return {
     items: page.items.map(productOf),
     nextCursor: page.next_cursor ?? null,
+    totalCount: page.total_count,
     totals: {
       count: page.totals.count,
       units: page.totals.units,
