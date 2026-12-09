@@ -16,14 +16,16 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Final
 
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.tasks.declaration import TaskDeclaration, TaskKind
 from gorbusha.core.tasks.payloads import HomeTaskPayload
 
 # Чаще раза в минуту — это источник строк к сроку или цикл, а не запись в schedule_runs.
 SHORTEST_JOB_INTERVAL: Final = timedelta(minutes=1)
 SHORTEST_SWEEP_INTERVAL: Final = timedelta(seconds=1)
-EVERY_HOME: Final = tuple(Home)
+# Объявления задач читают те дома, которые процесс реально открывает: после ADR 0090
+# в production это только EU, в локальном двухдомном harness — оба.
+EVERY_HOME: Final = active_homes()
 
 
 def _check_tick(task: TaskDeclaration[HomeTaskPayload], homes: tuple[Home, ...]) -> None:
