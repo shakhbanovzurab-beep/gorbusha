@@ -19,7 +19,6 @@ import { useFileManager } from "./file-manager-store";
 import { FileManagerToolbar } from "./file-manager-toolbar";
 import { SelectionBar } from "./selection-bar";
 import { SelectionSurface } from "./selection-surface";
-import { StorageMeter } from "./storage-meter";
 import { FileDropZone, UploadButton } from "./upload";
 import { UploadTray } from "./upload-tray";
 

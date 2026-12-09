@@ -36,16 +36,20 @@ function StorageBar({ standing }: { standing: StorageStanding }) {
   const over = standing.used_bytes > limit;
   const percent = Math.min(100, (standing.used_bytes / limit) * 100);
   return (
-    <section aria-label={t("storage.label")} className="flex items-center gap-x-2 whitespace-nowrap text-xs">
-      <span className="text-muted-foreground tabular-nums">
+    <section
+      aria-label={t("storage.label")}
+      className="mx-auto flex w-full flex-col items-center gap-2 rounded-xl border border-sidebar-border/80 bg-sidebar-accent/50 px-3 py-2.5 text-center text-sidebar-foreground shadow-xs"
+    >
+      <span className="flex items-center justify-center gap-1.5 font-medium text-xs tabular-nums">
+        <HardDrive className="size-3.5 text-sidebar-foreground/60" aria-hidden="true" />
         {t("storage.ratio", { used, limit: formatBytes(locale, limit) })}
       </span>
       <Progress
         value={percent}
         aria-label={t("storage.ratio", { used, limit: formatBytes(locale, limit) })}
-        className={cn("h-1.5 w-16", over && "*:data-[slot=progress-indicator]:bg-destructive")}
+        className={cn("h-1.5 bg-sidebar-border/70", over && "*:data-[slot=progress-indicator]:bg-destructive")}
       />
-      <span className="text-muted-foreground tabular-nums">{Math.round(percent)}%</span>
+      <span className="text-[10px] font-medium text-muted-foreground tabular-nums">{Math.round(percent)}%</span>
     </section>
   );
 }
