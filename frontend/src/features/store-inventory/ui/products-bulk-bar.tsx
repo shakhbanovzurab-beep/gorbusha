@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Trash2, X } from "lucide-react";
+import { CheckSquare, Pencil, Trash2, X } from "lucide-react";
 
 import {
   AlertDialog,
@@ -31,23 +31,20 @@ export function ProductsBulkBar({
   onClear: () => void;
 }) {
   return (
-    <div className="fixed bottom-6 left-1/2 z-40 flex w-[min(44rem,calc(100vw-2rem))] -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card px-4 py-3 shadow-xl">
-      <p className="font-medium text-sm">Выбрано: {integer(count)}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" onClick={onEdit} disabled={pending}>
-          <Pencil />
+    <div className="fixed bottom-4 left-1/2 z-50 flex w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border bg-popover px-3 py-2 shadow-lg">
+      <span className="flex items-center gap-2 font-medium text-sm">
+        <CheckSquare className="size-4 text-muted-foreground" aria-hidden="true" />
+        Выбрано: {integer(count)}
+      </span>
+      <div className="ms-auto flex items-center gap-2">
+        <Button type="button" size="sm" variant="outline" onClick={onEdit} disabled={pending}>
+          <Pencil data-icon="inline-start" />
           Изменить
         </Button>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="text-destructive hover:text-destructive"
-              disabled={pending}
-            >
-              <Trash2 />
+            <Button type="button" size="sm" variant="outline" disabled={pending}>
+              <Trash2 data-icon="inline-start" />
               Удалить
             </Button>
           </AlertDialogTrigger>
@@ -73,9 +70,15 @@ export function ProductsBulkBar({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-        <Button type="button" size="sm" variant="ghost" onClick={onClear} disabled={pending}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Снять выбор"
+          onClick={onClear}
+          disabled={pending}
+        >
           <X />
-          Снять выбор
         </Button>
       </div>
     </div>
