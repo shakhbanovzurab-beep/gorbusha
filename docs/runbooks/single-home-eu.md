@@ -87,8 +87,8 @@ it as a rolling deploy: freeze writes for the whole copy.
 - Directory: 7 live entries changed from `home='ru'` to `home='eu'`; refresh sessions deleted.
 - Deployed image `gorbusha-backend:production` (`sha256:f85ed3d6…`), `GORBUSHA_ACTIVE_HOMES=eu`;
   `/v1/health` 200, readiness listed only `homes.eu` and `storage.eu`, a migrated user's
-  account, orders, files, catalogue and both dashboards returned 200, and a real file
-  downloaded from the EU bucket.
+  account, orders, files, catalogue and both dashboards returned 200, a real file
+  downloaded from the EU bucket, and a token signed with the old key returned 401.
 - Analytics rebuild for 30 days reconciled one drifted day; all scheduled tasks since the
   restart ran with `home=eu`.
 
