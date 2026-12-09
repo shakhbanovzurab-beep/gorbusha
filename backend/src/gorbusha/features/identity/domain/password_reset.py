@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Final
 
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, effective_home
 
 RESET_LIFETIME: Final = timedelta(minutes=60)
 SECRET_BYTES: Final = 32
@@ -46,4 +46,4 @@ def parse_reset_token(text: str) -> ResetToken | None:
     home, separator, secret = text.partition(SEPARATOR)
     if not separator or home not in Home or not secret or not secret.isascii():
         return None
-    return ResetToken(Home(home), secret)
+    return ResetToken(effective_home(Home(home)), secret)
