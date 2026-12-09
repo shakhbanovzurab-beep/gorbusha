@@ -18,7 +18,7 @@ from sqlalchemy.engine import RowMapping
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, effective_home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import Disposition, ObjectStorage
@@ -129,7 +129,7 @@ class Shares:
 
     async def public(self, home: Home, token: str) -> SharedFile:
         """The card a visitor sees before opening the bytes."""
-        row = await self._lookup(home, token)
+        row = await self._lookup(effective_home(home), token)
         return SharedFile(
             name=str(row["file_name"]),
             content_type=str(row["content_type"]),
@@ -139,6 +139,7 @@ class Shares:
 
     async def download(self, home: Home, token: str, password: str | None) -> SharedDownload:
         """Check the password and make a signed download link for the edge."""
+        home = effective_home(home)
         row = await self._lookup(home, token)
         stored = cast("str | None", row["password_hash"])
         if stored is not None:
