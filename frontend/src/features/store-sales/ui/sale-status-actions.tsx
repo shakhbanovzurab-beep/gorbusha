@@ -44,8 +44,7 @@ export function SaleStatusActions({
     setReason("");
     setReasonError("");
     setBusy(true);
-    await onStatusChange(status, "");
-    setBusy(false);
+    await onStatusChange(status, "").finally(() => setBusy(false));
   };
 
   const openRefund = () => {
@@ -61,8 +60,7 @@ export function SaleStatusActions({
       return;
     }
     setBusy(true);
-    const saved = await onStatusChange("refunded", note);
-    setBusy(false);
+    const saved = await onStatusChange("refunded", note).finally(() => setBusy(false));
     if (saved) {
       setRefunding(false);
       setReasonError("");
@@ -72,8 +70,7 @@ export function SaleStatusActions({
   const remove = async () => {
     if (busy) return;
     setBusy(true);
-    const removed = await onDelete();
-    setBusy(false);
+    const removed = await onDelete().finally(() => setBusy(false));
     if (removed) setConfirming(false);
   };
 

@@ -28,7 +28,7 @@ from gorbusha.features.workspaces.channels.http.account_views import (
 from gorbusha.features.workspaces.channels.http.store_directory_routes import (
     store_directory_routes,
 )
-from gorbusha.features.workspaces.contracts import AccountKind
+from gorbusha.features.workspaces.contracts import AccountFacts, AccountKind
 from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATARS
 from gorbusha.features.workspaces.domain.accounts import JobTitle, Permission
 
@@ -203,6 +203,14 @@ def _account_write_routes(
             modules=await team.set_tool_modules(person, portal_role, body.modules)
         )
 
+    _profile_write_routes(router, team, ports)
+    _avatar_write_routes(router, team, ports)
+
+
+def _profile_write_routes(router: APIRouter, team: Team, ports: PortDirectory) -> None:
+    """The account's name, public card and supplier minimum order."""
+    person_dependency = bearer_principal(ports)
+
     @router.patch("/account")
     async def change_account_name(
         body: AccountNamePatch,
@@ -211,8 +219,7 @@ def _account_write_routes(
     ) -> AccountView:
         """Rename the account; every list reads the same live name."""
         account = await team.change_name(person, portal_role, body.name)
-        avatars = ports.get(ACCOUNT_AVATARS)
-        return account_view(account, await avatars.url(person.home, account.avatar_key))
+        return await _account_of(account, person, ports)
 
     @router.patch("/account/supplier")
     async def change_supplier_profile(
@@ -230,8 +237,7 @@ def _account_write_routes(
                 telegram_username=body.telegram_username,
             ),
         )
-        avatars = ports.get(ACCOUNT_AVATARS)
-        return account_view(account, await avatars.url(person.home, account.avatar_key))
+        return await _account_of(account, person, ports)
 
     @router.patch("/account/store")
     async def change_store_profile(
@@ -251,8 +257,7 @@ def _account_write_routes(
                 telegram_username=body.telegram_username,
             ),
         )
-        avatars = ports.get(ACCOUNT_AVATARS)
-        return account_view(account, await avatars.url(person.home, account.avatar_key))
+        return await _account_of(account, person, ports)
 
     @router.patch("/account/min-order")
     async def change_min_order(
@@ -262,8 +267,12 @@ def _account_write_routes(
     ) -> AccountView:
         """The supplier's head sets the least order the store may place."""
         account = await team.change_min_order(person, portal_role, body.min_order)
-        avatars = ports.get(ACCOUNT_AVATARS)
-        return account_view(account, await avatars.url(person.home, account.avatar_key))
+        return await _account_of(account, person, ports)
+
+
+def _avatar_write_routes(router: APIRouter, team: Team, ports: PortDirectory) -> None:
+    """The account avatar's upload and removal."""
+    person_dependency = bearer_principal(ports)
 
     @router.put("/account/avatar", openapi_extra=AVATAR_BODY)
     async def set_account_avatar(
@@ -289,6 +298,14 @@ def _account_write_routes(
         avatars = ports.get(ACCOUNT_AVATARS)
         await avatars.clear(person.home, facts.account.org_id, person.user_id)
         return account_view(facts.account)
+
+
+async def _account_of(
+    account: AccountFacts, person: Principal, ports: PortDirectory
+) -> AccountView:
+    """The account view with the avatar URL the current home serves."""
+    avatars = ports.get(ACCOUNT_AVATARS)
+    return account_view(account, await avatars.url(person.home, account.avatar_key))
 
 
 async def _body(request: Request) -> bytes:

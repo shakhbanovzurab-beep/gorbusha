@@ -64,28 +64,7 @@ export function SupplierCard({
           : "Поставщик каталога"}
       </p>
 
-      {supplier.contactName || supplier.phone || supplier.telegramUsername ? (
-        <div className="flex flex-col gap-1.5 border-t pt-3 text-muted-foreground text-xs">
-          {supplier.contactName ? (
-            <span className="flex items-center gap-1.5">
-              <User className="size-3 shrink-0" aria-hidden="true" />
-              <span className="truncate">{supplier.contactName}</span>
-            </span>
-          ) : null}
-          {supplier.phone ? (
-            <span className="flex items-center gap-1.5">
-              <Phone className="size-3 shrink-0" aria-hidden="true" />
-              <span className="truncate tabular-nums">{supplier.phone}</span>
-            </span>
-          ) : null}
-          {supplier.telegramUsername ? (
-            <span className="flex items-center gap-1.5">
-              <Send className="size-3 shrink-0" aria-hidden="true" />
-              <span className="truncate">@{supplier.telegramUsername.replace(/^@/, "")}</span>
-            </span>
-          ) : null}
-        </div>
-      ) : null}
+      <SupplierContacts supplier={supplier} />
 
       <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border bg-border">
         <div className="flex flex-col gap-0.5 bg-card px-3 py-2">
@@ -134,5 +113,32 @@ export function SupplierCard({
         </Button>
       </div>
     </Card>
+  );
+}
+
+function SupplierContacts({ supplier }: { supplier: SupplierProfile }) {
+  if (!supplier.contactName && !supplier.phone && !supplier.telegramUsername) return null;
+
+  return (
+    <div className="flex flex-col gap-1.5 border-t pt-3 text-muted-foreground text-xs">
+      {supplier.contactName ? (
+        <span className="flex items-center gap-1.5">
+          <User className="size-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">{supplier.contactName}</span>
+        </span>
+      ) : null}
+      {supplier.phone ? (
+        <span className="flex items-center gap-1.5">
+          <Phone className="size-3 shrink-0" aria-hidden="true" />
+          <span className="truncate tabular-nums">{supplier.phone}</span>
+        </span>
+      ) : null}
+      {supplier.telegramUsername ? (
+        <span className="flex items-center gap-1.5">
+          <Send className="size-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">@{supplier.telegramUsername.replace(/^@/, "")}</span>
+        </span>
+      ) : null}
+    </div>
   );
 }

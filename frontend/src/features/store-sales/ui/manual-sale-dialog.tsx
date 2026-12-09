@@ -20,8 +20,9 @@ import type { StoreProduct } from "@/features/store-inventory/domain/product";
 import { loadProducts } from "@/features/store-inventory/model/products";
 import { integer, money } from "@/features/store-portal/domain/format";
 
+import { emptyManualSaleLine, type ManualSaleLineDraft } from "../domain/manual-sale";
 import { recordManualSale } from "../model/sales";
-import { emptyManualSaleLine, type ManualSaleLineDraft, ManualSaleLineEditor } from "./manual-sale-line-editor";
+import { ManualSaleLineEditor } from "./manual-sale-line-editor";
 
 const localNow = () => {
   const date = new Date();
@@ -84,24 +85,24 @@ export function ManualSaleDialog({
       return;
     }
     setPending(true);
-    try {
-      await recordManualSale({
-        customer: customer.trim(),
-        occurredAt: occurredAt ? new Date(occurredAt).toISOString() : null,
-        items: lines.map(({ sku, name, quantity, price, cost }) => ({ sku, name, quantity, price, cost })),
-      });
-      toast.success("Продажа добавлена");
-      setCustomer("");
-      setLines([]);
-      setLine(emptyManualSaleLine());
-      setOccurredAt(localNow());
-      onOpenChange(false);
-      onSaved();
-    } catch (error) {
-      toast.error("Не удалось добавить продажу", { description: String(error) });
-    } finally {
-      setPending(false);
-    }
+    await recordManualSale({
+      customer: customer.trim(),
+      occurredAt: occurredAt ? new Date(occurredAt).toISOString() : null,
+      items: lines.map(({ sku, name, quantity, price, cost }) => ({ sku, name, quantity, price, cost })),
+    })
+      .then(() => {
+        toast.success("Продажа добавлена");
+        setCustomer("");
+        setLines([]);
+        setLine(emptyManualSaleLine());
+        setOccurredAt(localNow());
+        onOpenChange(false);
+        onSaved();
+      })
+      .catch((error: unknown) => {
+        toast.error("Не удалось добавить продажу", { description: String(error) });
+      })
+      .finally(() => setPending(false));
   };
 
   return (

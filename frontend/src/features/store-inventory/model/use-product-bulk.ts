@@ -32,36 +32,38 @@ export function useProductBulk({ items, refresh }: { items: StoreProduct[]; refr
   const apply = async (edit: BulkEditInput): Promise<boolean> => {
     if (products.length === 0) return false;
     setPending(true);
-    try {
-      const updated = await bulkEditProducts(products, edit);
-      toast.success("Товары изменены", { description: `Обновлено: ${updated}` });
-      clear();
-      setEditing(false);
-      refresh();
-      return true;
-    } catch (error) {
-      toast.error("Не удалось изменить товары", { description: String(error) });
-      return false;
-    } finally {
-      setPending(false);
-    }
+    const updated = await bulkEditProducts(products, edit)
+      .then((count) => {
+        toast.success("Товары изменены", { description: `Обновлено: ${count}` });
+        clear();
+        setEditing(false);
+        refresh();
+        return count;
+      })
+      .catch((error: unknown) => {
+        toast.error("Не удалось изменить товары", { description: String(error) });
+        return null;
+      })
+      .finally(() => setPending(false));
+    return updated !== null;
   };
 
   const remove = async (): Promise<boolean> => {
     if (products.length === 0) return false;
     setPending(true);
-    try {
-      const deleted = await bulkRemoveProducts(products);
-      toast.success("Выбранные товары удалены", { description: `Удалено: ${deleted}` });
-      clear();
-      refresh();
-      return true;
-    } catch (error) {
-      toast.error("Не удалось удалить товары", { description: String(error) });
-      return false;
-    } finally {
-      setPending(false);
-    }
+    const deleted = await bulkRemoveProducts(products)
+      .then((count) => {
+        toast.success("Выбранные товары удалены", { description: `Удалено: ${count}` });
+        clear();
+        refresh();
+        return count;
+      })
+      .catch((error: unknown) => {
+        toast.error("Не удалось удалить товары", { description: String(error) });
+        return null;
+      })
+      .finally(() => setPending(false));
+    return deleted !== null;
   };
 
   return {

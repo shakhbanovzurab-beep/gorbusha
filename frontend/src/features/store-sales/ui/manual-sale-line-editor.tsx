@@ -9,24 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { StoreProduct } from "@/features/store-inventory/domain/product";
 import { integer } from "@/features/store-portal/domain/format";
 
-/** One line being edited in the manual sale form. */
-export interface ManualSaleLineDraft {
-  id: string;
-  sku: string;
-  name: string;
-  quantity: number;
-  price: number;
-  cost: number;
-}
-
-export const emptyManualSaleLine = (): ManualSaleLineDraft => ({
-  id: crypto.randomUUID(),
-  sku: "",
-  name: "",
-  quantity: 1,
-  price: 0,
-  cost: 0,
-});
+import type { ManualSaleLineDraft } from "../domain/manual-sale";
 
 /** The editable fields of one sale line: a catalogue pick prefills them, the rest stays manual. */
 export function ManualSaleLineEditor({
