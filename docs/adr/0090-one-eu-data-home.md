@@ -43,7 +43,8 @@ model.
 - One PostgreSQL failure domain: backups, PITR, replication and restore rehearsals cover one
   cluster. The RPO/RTO of the EU cluster becomes the platform's RPO/RTO.
 - Reports, admin aggregates and background loops must not count the same rows twice. Runtime
-  code uses `active_homes()`; `EVERY_HOME` remains in historical migrations only.
+  code and job declarations use `active_homes()`; `EVERY_HOME` remains in historical
+  migrations only.
 - The directory and platform tables stay in the EU, so directory lookups do not cross a home.
 - A future legal or latency requirement to restore RU residency needs a new ADR and a data
   transfer back; this decision is intentionally one-way.
