@@ -67,6 +67,7 @@ class EcosystemDashboard:
     storage: dict[str, Any]
     supplier_rows: tuple[dict[str, Any], ...]
     store_rows: tuple[dict[str, Any], ...]
+    series: tuple[dict[str, Any], ...]
 
 
 class EcosystemDashboardReads:
@@ -127,7 +128,23 @@ class EcosystemDashboardReads:
             storage=storage_of(latest),
             supplier_rows=supplier_rows_of(rows),
             store_rows=store_rows_of(rows),
+            series=tuple(_series(rows)),
         )
+
+
+def _series(rows: Sequence[EcosystemDaily]) -> list[dict[str, Any]]:
+    return [
+        {
+            "day": row.day,
+            "orders": row.orders,
+            "gmv": row.amount,
+            "revenue": Decimal(str(row.metrics.get("sales_revenue", 0) or 0)),
+            "sales": int(row.metrics.get("sales", 0) or 0),
+            "leo_cost_usd": Decimal(str(row.metrics.get("leo_cost_usd", 0) or 0)),
+            "storage_used": int(row.metrics.get("storage_used", 0) or 0),
+        }
+        for row in rows
+    ]
 
 
 def _latest(rows: Sequence[EcosystemDaily]) -> EcosystemDaily | None:

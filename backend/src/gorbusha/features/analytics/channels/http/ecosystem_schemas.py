@@ -209,6 +209,18 @@ class EcosystemStoreRowOut(BaseModel):
     last_sale: datetime | None
 
 
+class EcosystemPointOut(BaseModel):
+    """One business day of the dashboard's charts."""
+
+    day: date
+    orders: int
+    gmv: Decimal
+    revenue: Decimal
+    sales: int
+    leo_cost_usd: Decimal
+    storage_used: int
+
+
 class EcosystemDashboardOut(BaseModel):
     """The operator dashboard's contract."""
 
@@ -228,3 +240,4 @@ class EcosystemDashboardOut(BaseModel):
     storage: EcosystemStorageOut
     supplier_rows: list[EcosystemSupplierRowOut]
     store_rows: list[EcosystemStoreRowOut]
+    series: list[EcosystemPointOut]

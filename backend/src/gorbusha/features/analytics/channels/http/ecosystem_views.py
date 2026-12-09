@@ -11,6 +11,7 @@ from gorbusha.features.analytics.channels.http.ecosystem_schemas import (
     EcosystemFinanceOut,
     EcosystemLeoOut,
     EcosystemOrdersOut,
+    EcosystemPointOut,
     EcosystemPreviousOut,
     EcosystemRecentOut,
     EcosystemStatusOut,
@@ -62,6 +63,7 @@ def dashboard_of(facts: EcosystemDashboard) -> EcosystemDashboardOut:
         storage=EcosystemStorageOut(**facts.storage),
         supplier_rows=[EcosystemSupplierRowOut(**row) for row in facts.supplier_rows],
         store_rows=[EcosystemStoreRowOut(**row) for row in facts.store_rows],
+        series=[EcosystemPointOut(**row) for row in facts.series],
     )
 
 

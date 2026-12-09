@@ -102,6 +102,7 @@ const RAW = {
   },
   supplier_rows: [],
   store_rows: [],
+  series: [],
 } as Parameters<typeof reportOf>[0];
 
 describe("the ecosystem dashboard", () => {

@@ -118,6 +118,15 @@ export function reportOf(raw: Raw, period: DashboardPeriod): EcosystemReport {
     },
     supplierRows: raw.supplier_rows.map(supplierOf),
     storeRows: raw.store_rows.map(storeOf),
+    series: raw.series.map((row) => ({
+      day: row.day,
+      orders: row.orders,
+      gmv: Number(row.gmv),
+      revenue: Number(row.revenue),
+      sales: row.sales,
+      leoCostUsd: Number(row.leo_cost_usd),
+      storageUsed: row.storage_used,
+    })),
   };
 }
 

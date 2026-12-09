@@ -83,6 +83,7 @@ export interface EcosystemReport {
   storage: StorageFacts;
   supplierRows: SupplierRow[];
   storeRows: StoreRow[];
+  series: DashboardPoint[];
 }
 
 export interface FinanceFacts {
@@ -178,4 +179,14 @@ export interface StoreRow {
   activeProducts: number;
   lastOrder: string | null;
   lastSale: string | null;
+}
+
+export interface DashboardPoint {
+  day: string;
+  orders: number;
+  gmv: number;
+  revenue: number;
+  sales: number;
+  leoCostUsd: number;
+  storageUsed: number;
 }

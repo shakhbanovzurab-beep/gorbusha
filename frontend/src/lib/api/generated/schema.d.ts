@@ -10426,6 +10426,8 @@ export interface components {
             supplier_rows: components["schemas"]["EcosystemSupplierRowOut"][];
             /** Store Rows */
             store_rows: components["schemas"]["EcosystemStoreRowOut"][];
+            /** Series */
+            series: components["schemas"]["EcosystemPointOut"][];
         };
         /**
          * EcosystemFinanceOut
@@ -10521,6 +10523,29 @@ export interface components {
          * @enum {string}
          */
         EcosystemPeriod: "7d" | "30d" | "90d" | "all";
+        /**
+         * EcosystemPointOut
+         * @description One business day of the dashboard's charts.
+         */
+        EcosystemPointOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Orders */
+            orders: number;
+            /** Gmv */
+            gmv: string;
+            /** Revenue */
+            revenue: string;
+            /** Sales */
+            sales: number;
+            /** Leo Cost Usd */
+            leo_cost_usd: string;
+            /** Storage Used */
+            storage_used: number;
+        };
         /**
          * EcosystemPreviousOut
          * @description The equal window before the dashboard's period.

@@ -10,6 +10,7 @@ import type { DashboardPeriod } from "../model/ecosystem-types";
 import { AttentionCard } from "./attention-card";
 import { CatalogCard } from "./catalog-card";
 import { EcosystemKpis } from "./ecosystem-kpis";
+import { DashboardCharts } from "./dashboard-charts";
 import { FinanceKpis } from "./finance-kpis";
 import { LeoStorageCards } from "./leo-storage-cards";
 import { OrderStatusCard } from "./order-status-card";
@@ -52,6 +53,7 @@ export function DashboardScreen() {
     <Page tabs={tabs}>
       <EcosystemKpis report={report.data} />
       <FinanceKpis report={report.data} />
+      <DashboardCharts points={report.data.series} />
       <LeoStorageCards report={report.data} />
       <OrderStatusCard rows={report.data.orders.statuses} />
       <div className="grid gap-4 lg:grid-cols-3">
@@ -74,10 +76,7 @@ export function DashboardScreen() {
 function Page({ tabs, children }: { tabs: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-3xl tracking-tight">Дашборд</h1>
-        {tabs}
-      </header>
+      <div className="flex justify-end">{tabs}</div>
       {children}
     </div>
   );

@@ -7,7 +7,7 @@ import { Plus, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Link, useRouter } from "@/lib/navigation";
 
@@ -44,9 +44,6 @@ export function UsersScreen({ query, kind }: { query: string; kind: AccountKindF
 
   return (
     <Card>
-      <CardHeader className="border-b">
-        <CardTitle className="text-xl leading-none">Пользователи</CardTitle>
-      </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Тип аккаунта" className="flex h-8 items-center gap-0.5 rounded-lg border bg-muted/50 p-0.5">

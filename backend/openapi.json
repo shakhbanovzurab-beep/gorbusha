@@ -42253,6 +42253,13 @@
             },
             "type": "array",
             "title": "Store Rows"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/EcosystemPointOut"
+            },
+            "type": "array",
+            "title": "Series"
           }
         },
         "type": "object",
@@ -42272,7 +42279,8 @@
           "leo",
           "storage",
           "supplier_rows",
-          "store_rows"
+          "store_rows",
+          "series"
         ],
         "title": "EcosystemDashboardOut",
         "description": "The operator dashboard's contract."
@@ -42527,6 +42535,54 @@
         ],
         "title": "EcosystemPeriod",
         "description": "The operator dashboard's period."
+      },
+      "EcosystemPointOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "gmv": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Gmv"
+          },
+          "revenue": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Revenue"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "leo_cost_usd": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Leo Cost Usd"
+          },
+          "storage_used": {
+            "type": "integer",
+            "title": "Storage Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "orders",
+          "gmv",
+          "revenue",
+          "sales",
+          "leo_cost_usd",
+          "storage_used"
+        ],
+        "title": "EcosystemPointOut",
+        "description": "One business day of the dashboard's charts."
       },
       "EcosystemPreviousOut": {
         "properties": {
