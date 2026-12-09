@@ -12,10 +12,9 @@ import { Switch } from "@/components/ui/switch";
 import { usePollingResource } from "@/hooks/use-polling-resource";
 import { pluralizeRu } from "@/lib/plural";
 
-import type { Plan, PromoCode } from "../domain/contract";
-import { formatInteger } from "../domain/format";
+import type { Plan } from "../domain/contract";
 import { removePlan } from "../model/plan-actions";
-import { plansResource, promosResource } from "../model/plans-store";
+import { plansResource } from "../model/plans-store";
 import { ConfirmDialog } from "./confirm-dialog";
 import { PlanForm } from "./plan-form";
 import { PlansTable } from "./plans-table";
@@ -24,39 +23,8 @@ import { ResourceView } from "./resource-state";
 /** `plan: null` creates a new plan. */
 type Editing = { plan: Plan | null } | null;
 
-function RemovePlanText({ plan, promos }: { plan: Plan; promos: PromoCode[] | null }) {
-  if (plan.subscribers > 0) {
-    const count = `${formatInteger(plan.subscribers)} ${pluralizeRu(plan.subscribers, ["подписчик", "подписчика", "подписчиков"])}`;
-    return (
-      <>
-        <span>
-          У тарифа {count}, поэтому удалить его нельзя — он будет перенесён в архив. Действующие подписки сохранятся, но
-          купить тариф станет нельзя.
-        </span>
-        <span>Промокоды, привязанные только к этому тарифу, перестанут применяться — они будут отмечены в списке.</span>
-      </>
-    );
-  }
-  const scoped = promos?.filter((promo) => promo.plan_ids.includes(plan.id)) ?? [];
-  const orphaned = scoped.filter((promo) => promo.plan_ids.length === 1);
-  return (
-    <>
-      <span>Подписчиков у тарифа нет, он будет удалён без возможности восстановления.</span>
-      {scoped.length > 0 ? (
-        <span>
-          Тариф будет убран из промокодов: {scoped.map((promo) => promo.code).join(", ")}.
-          {orphaned.length > 0
-            ? ` ${orphaned.map((promo) => promo.code).join(", ")} останутся без тарифов и будут отключены.`
-            : null}
-        </span>
-      ) : null}
-    </>
-  );
-}
-
 export function PlansTab() {
   const state = usePollingResource(plansResource);
-  const promos = usePollingResource(promosResource);
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<Editing>(null);
   const [removing, setRemoving] = useState<Plan | null>(null);
@@ -67,14 +35,16 @@ export function PlansTab() {
     <div className="flex flex-col gap-4">
       <ResourceView state={state} errorTitle="Не удалось загрузить тарифы" onRetry={() => void plansResource.refresh()}>
         {({ plans }) => {
-          const archived = plans.filter((plan) => plan.archived).length;
-          const visible = showArchived ? plans : plans.filter((plan) => !plan.archived);
+          const visiblePlans = plans.filter((plan) => plan.slug !== "free");
+          const archived = visiblePlans.filter((plan) => plan.archived).length;
+          const visible = showArchived ? visiblePlans : visiblePlans.filter((plan) => !plan.archived);
           return (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground text-sm">
                   <span>
-                    {plans.length - archived} {pluralizeRu(plans.length - archived, ["тариф", "тарифа", "тарифов"])}
+                    {visiblePlans.length - archived}{" "}
+                    {pluralizeRu(visiblePlans.length - archived, ["тариф", "тарифа", "тарифов"])}
                     {archived > 0 ? `, ${archived} в архиве` : ""}
                   </span>
                   {archived > 0 ? (
@@ -142,7 +112,11 @@ export function PlansTab() {
         onClose={() => setRemoving(null)}
       >
         {removing ? (
-          <RemovePlanText plan={removing} promos={promos.status === "ready" ? promos.data.promo_codes : null} />
+          <span>
+            {removing.subscribers > 0
+              ? "У тарифа есть подписчики, поэтому он будет перенесён в архив. Действующие подписки сохранятся."
+              : "Подписчиков у тарифа нет, он будет удалён без возможности восстановления."}
+          </span>
         ) : null}
       </ConfirmDialog>
     </div>

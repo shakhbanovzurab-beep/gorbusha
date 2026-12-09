@@ -77,4 +77,105 @@ export interface EcosystemReport {
     pausedStores: number;
   };
   recent: RecentFlow[];
+  finance: FinanceFacts;
+  previous: PreviousFacts;
+  leo: LeoFacts;
+  storage: StorageFacts;
+  supplierRows: SupplierRow[];
+  storeRows: StoreRow[];
+}
+
+export interface FinanceFacts {
+  gmv: number;
+  orders: number;
+  units: number;
+  averageOrder: number;
+  revenue: number;
+  profit: number;
+  margin: number;
+  marginPercent: number | null;
+  sales: number;
+  averageSale: number;
+  refunds: number;
+  refundAmount: number;
+  cancelled: number;
+  cancelledAmount: number;
+  cancelledShare: number | null;
+  activeStores: number;
+  activeSuppliers: number;
+  usersTotal: number;
+  usersNew: number;
+  usersActive: number;
+}
+
+export interface PreviousFacts {
+  gmv: number;
+  orders: number;
+  revenue: number;
+  sales: number;
+}
+
+export interface LeoFacts {
+  requests: number;
+  failed: number;
+  activeUsers: number;
+  costUsd: number;
+  costRub: number | null;
+  inputTokens: number;
+  outputTokens: number;
+  cachedTokens: number;
+  audioTokens: number;
+  imageTokens: number;
+}
+
+export interface StorageFacts {
+  usedBytes: number;
+  files: number;
+  limitBytes: number;
+  over80: number;
+  over90: number;
+  over100: number;
+}
+
+export interface SupplierRow {
+  id: string;
+  name: string;
+  city: string;
+  status: string;
+  verified: boolean;
+  rating: number;
+  orders: number;
+  units: number;
+  gmv: number;
+  margin: number;
+  marginPercent: number | null;
+  stores: number;
+  cancelled: number;
+  cancelledAmount: number;
+  products: number;
+  inStock: number;
+  lastOrder: string | null;
+  lastImport: string | null;
+}
+
+export interface StoreRow {
+  id: string;
+  name: string;
+  city: string;
+  status: string;
+  orders: number;
+  purchases: number;
+  units: number;
+  averageOrder: number;
+  revenue: number;
+  profit: number;
+  margin: number;
+  marginPercent: number | null;
+  sales: number;
+  averageSale: number;
+  refunds: number;
+  refundAmount: number;
+  activeProducts: number;
+  lastOrder: string | null;
+  lastSale: string | null;
 }

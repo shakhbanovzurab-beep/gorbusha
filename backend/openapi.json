@@ -42227,6 +42227,32 @@
             },
             "type": "array",
             "title": "Recent"
+          },
+          "finance": {
+            "$ref": "#/components/schemas/EcosystemFinanceOut"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/EcosystemPreviousOut"
+          },
+          "leo": {
+            "$ref": "#/components/schemas/EcosystemLeoOut"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/EcosystemStorageOut"
+          },
+          "supplier_rows": {
+            "items": {
+              "$ref": "#/components/schemas/EcosystemSupplierRowOut"
+            },
+            "type": "array",
+            "title": "Supplier Rows"
+          },
+          "store_rows": {
+            "items": {
+              "$ref": "#/components/schemas/EcosystemStoreRowOut"
+            },
+            "type": "array",
+            "title": "Store Rows"
           }
         },
         "type": "object",
@@ -42240,10 +42266,215 @@
           "top_stores",
           "top_suppliers",
           "attention",
-          "recent"
+          "recent",
+          "finance",
+          "previous",
+          "leo",
+          "storage",
+          "supplier_rows",
+          "store_rows"
         ],
         "title": "EcosystemDashboardOut",
         "description": "The operator dashboard's contract."
+      },
+      "EcosystemFinanceOut": {
+        "properties": {
+          "gmv": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Gmv"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "average_order": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Average Order"
+          },
+          "revenue": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Revenue"
+          },
+          "profit": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Profit"
+          },
+          "margin": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Margin"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "average_sale": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Average Sale"
+          },
+          "refunds": {
+            "type": "integer",
+            "title": "Refunds"
+          },
+          "refund_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Refund Amount"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          },
+          "cancelled_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Cancelled Amount"
+          },
+          "cancelled_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled Share"
+          },
+          "active_stores": {
+            "type": "integer",
+            "title": "Active Stores"
+          },
+          "active_suppliers": {
+            "type": "integer",
+            "title": "Active Suppliers"
+          },
+          "users_total": {
+            "type": "integer",
+            "title": "Users Total"
+          },
+          "users_new": {
+            "type": "integer",
+            "title": "Users New"
+          },
+          "users_active": {
+            "type": "integer",
+            "title": "Users Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gmv",
+          "orders",
+          "units",
+          "average_order",
+          "revenue",
+          "profit",
+          "margin",
+          "margin_percent",
+          "sales",
+          "average_sale",
+          "refunds",
+          "refund_amount",
+          "cancelled",
+          "cancelled_amount",
+          "cancelled_share",
+          "active_stores",
+          "active_suppliers",
+          "users_total",
+          "users_new",
+          "users_active"
+        ],
+        "title": "EcosystemFinanceOut",
+        "description": "Money, orders, sales, cancellations and people for the period."
+      },
+      "EcosystemLeoOut": {
+        "properties": {
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "active_users": {
+            "type": "integer",
+            "title": "Active Users"
+          },
+          "cost_usd": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Cost Usd"
+          },
+          "cost_rub": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Rub"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "cached_tokens": {
+            "type": "integer",
+            "title": "Cached Tokens"
+          },
+          "audio_tokens": {
+            "type": "integer",
+            "title": "Audio Tokens"
+          },
+          "image_tokens": {
+            "type": "integer",
+            "title": "Image Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requests",
+          "failed",
+          "active_users",
+          "cost_usd",
+          "cost_rub",
+          "input_tokens",
+          "output_tokens",
+          "cached_tokens",
+          "audio_tokens",
+          "image_tokens"
+        ],
+        "title": "EcosystemLeoOut",
+        "description": "Leo's spend and use in the period."
       },
       "EcosystemOrdersOut": {
         "properties": {
@@ -42296,6 +42527,37 @@
         ],
         "title": "EcosystemPeriod",
         "description": "The operator dashboard's period."
+      },
+      "EcosystemPreviousOut": {
+        "properties": {
+          "gmv": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Gmv"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "revenue": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Revenue"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gmv",
+          "orders",
+          "revenue",
+          "sales"
+        ],
+        "title": "EcosystemPreviousOut",
+        "description": "The equal window before the dashboard's period."
       },
       "EcosystemRecentOut": {
         "properties": {
@@ -42367,6 +42629,179 @@
         "title": "EcosystemStatusOut",
         "description": "One status of the single order funnel."
       },
+      "EcosystemStorageOut": {
+        "properties": {
+          "used_bytes": {
+            "type": "integer",
+            "title": "Used Bytes"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "limit_bytes": {
+            "type": "integer",
+            "title": "Limit Bytes"
+          },
+          "over_80": {
+            "type": "integer",
+            "title": "Over 80"
+          },
+          "over_90": {
+            "type": "integer",
+            "title": "Over 90"
+          },
+          "over_100": {
+            "type": "integer",
+            "title": "Over 100"
+          }
+        },
+        "type": "object",
+        "required": [
+          "used_bytes",
+          "files",
+          "limit_bytes",
+          "over_80",
+          "over_90",
+          "over_100"
+        ],
+        "title": "EcosystemStorageOut",
+        "description": "File storage across people and the 50 GiB thresholds."
+      },
+      "EcosystemStoreRowOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "purchases": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Purchases"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "average_order": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Average Order"
+          },
+          "revenue": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Revenue"
+          },
+          "profit": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Profit"
+          },
+          "margin": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Margin"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "average_sale": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Average Sale"
+          },
+          "refunds": {
+            "type": "integer",
+            "title": "Refunds"
+          },
+          "refund_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Refund Amount"
+          },
+          "active_products": {
+            "type": "integer",
+            "title": "Active Products"
+          },
+          "last_order": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Order"
+          },
+          "last_sale": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "city",
+          "status",
+          "orders",
+          "purchases",
+          "units",
+          "average_order",
+          "revenue",
+          "profit",
+          "margin",
+          "margin_percent",
+          "sales",
+          "average_sale",
+          "refunds",
+          "refund_amount",
+          "active_products",
+          "last_order",
+          "last_sale"
+        ],
+        "title": "EcosystemStoreRowOut",
+        "description": "One store in the admin's table."
+      },
       "EcosystemStoresOut": {
         "properties": {
           "total": {
@@ -42400,6 +42835,131 @@
         ],
         "title": "EcosystemStoresOut",
         "description": "The store base and how many joined in the period."
+      },
+      "EcosystemSupplierRowOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "rating": {
+            "type": "number",
+            "title": "Rating"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "gmv": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Gmv"
+          },
+          "margin": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Margin"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "stores": {
+            "type": "integer",
+            "title": "Stores"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          },
+          "cancelled_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Cancelled Amount"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "in_stock": {
+            "type": "integer",
+            "title": "In Stock"
+          },
+          "last_order": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Order"
+          },
+          "last_import": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Import"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "city",
+          "status",
+          "verified",
+          "rating",
+          "orders",
+          "units",
+          "gmv",
+          "margin",
+          "margin_percent",
+          "stores",
+          "cancelled",
+          "cancelled_amount",
+          "products",
+          "in_stock",
+          "last_order",
+          "last_import"
+        ],
+        "title": "EcosystemSupplierRowOut",
+        "description": "One supplier in the admin's table."
       },
       "EcosystemSuppliersOut": {
         "properties": {

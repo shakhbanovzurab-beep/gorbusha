@@ -145,6 +145,8 @@ class Catalogue:
         )
         async with self._transactions.begin(CATALOGUE_SCOPE, read_only=True) as session:
             rows = (await session.scalars(statement)).all()
+        # The Free plan is billing's internal fallback, not a product the admin can sell.
+        rows = [row for row in rows if row.id != FREE_PLAN_ID]
         counts = await self._subscribers.counts([row.id for row in rows])
         return [catalogue_plan(row, counts.get(row.id, NOBODY).current) for row in rows]
 

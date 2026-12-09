@@ -13,7 +13,7 @@ const matches = (values: (string | null | undefined)[], query: string) => {
   return values.some((value) => value?.toLocaleLowerCase().includes(needle));
 };
 
-/** The operator's directory: people, support, complaints, plans and promo codes. */
+/** The operator's directory: people, support, complaints and plans. */
 export function adminSources(): GlobalSource[] {
   return [
     {
@@ -75,17 +75,7 @@ export function adminSources(): GlobalSource[] {
             snippet: plan.description,
             href: "/admin/plans",
           }));
-        const { promo_codes: promos } = await plansApi.listPromos();
-        const promoHits: GlobalHit[] = promos
-          .filter((promo) => matches([promo.code], query))
-          .map((promo) => ({
-            id: promo.id,
-            source: "plans" as const,
-            title: promo.code,
-            subtitle: promo.status,
-            href: "/admin/plans",
-          }));
-        return [...planHits, ...promoHits].slice(0, HITS_PER_SOURCE);
+        return planHits.slice(0, HITS_PER_SOURCE);
       },
     },
     {

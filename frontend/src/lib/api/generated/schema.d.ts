@@ -10418,6 +10418,86 @@ export interface components {
             attention: components["schemas"]["EcosystemAttentionOut"];
             /** Recent */
             recent: components["schemas"]["EcosystemRecentOut"][];
+            finance: components["schemas"]["EcosystemFinanceOut"];
+            previous: components["schemas"]["EcosystemPreviousOut"];
+            leo: components["schemas"]["EcosystemLeoOut"];
+            storage: components["schemas"]["EcosystemStorageOut"];
+            /** Supplier Rows */
+            supplier_rows: components["schemas"]["EcosystemSupplierRowOut"][];
+            /** Store Rows */
+            store_rows: components["schemas"]["EcosystemStoreRowOut"][];
+        };
+        /**
+         * EcosystemFinanceOut
+         * @description Money, orders, sales, cancellations and people for the period.
+         */
+        EcosystemFinanceOut: {
+            /** Gmv */
+            gmv: string;
+            /** Orders */
+            orders: number;
+            /** Units */
+            units: number;
+            /** Average Order */
+            average_order: string;
+            /** Revenue */
+            revenue: string;
+            /** Profit */
+            profit: string;
+            /** Margin */
+            margin: string;
+            /** Margin Percent */
+            margin_percent: number | null;
+            /** Sales */
+            sales: number;
+            /** Average Sale */
+            average_sale: string;
+            /** Refunds */
+            refunds: number;
+            /** Refund Amount */
+            refund_amount: string;
+            /** Cancelled */
+            cancelled: number;
+            /** Cancelled Amount */
+            cancelled_amount: string;
+            /** Cancelled Share */
+            cancelled_share: number | null;
+            /** Active Stores */
+            active_stores: number;
+            /** Active Suppliers */
+            active_suppliers: number;
+            /** Users Total */
+            users_total: number;
+            /** Users New */
+            users_new: number;
+            /** Users Active */
+            users_active: number;
+        };
+        /**
+         * EcosystemLeoOut
+         * @description Leo's spend and use in the period.
+         */
+        EcosystemLeoOut: {
+            /** Requests */
+            requests: number;
+            /** Failed */
+            failed: number;
+            /** Active Users */
+            active_users: number;
+            /** Cost Usd */
+            cost_usd: string;
+            /** Cost Rub */
+            cost_rub: string | null;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Cached Tokens */
+            cached_tokens: number;
+            /** Audio Tokens */
+            audio_tokens: number;
+            /** Image Tokens */
+            image_tokens: number;
         };
         /**
          * EcosystemOrdersOut
@@ -10441,6 +10521,20 @@ export interface components {
          * @enum {string}
          */
         EcosystemPeriod: "7d" | "30d" | "90d" | "all";
+        /**
+         * EcosystemPreviousOut
+         * @description The equal window before the dashboard's period.
+         */
+        EcosystemPreviousOut: {
+            /** Gmv */
+            gmv: string;
+            /** Orders */
+            orders: number;
+            /** Revenue */
+            revenue: string;
+            /** Sales */
+            sales: number;
+        };
         /**
          * EcosystemRecentOut
          * @description One of the newest orders, with both sides' names.
@@ -10474,6 +10568,68 @@ export interface components {
             amount: string;
         };
         /**
+         * EcosystemStorageOut
+         * @description File storage across people and the 50 GiB thresholds.
+         */
+        EcosystemStorageOut: {
+            /** Used Bytes */
+            used_bytes: number;
+            /** Files */
+            files: number;
+            /** Limit Bytes */
+            limit_bytes: number;
+            /** Over 80 */
+            over_80: number;
+            /** Over 90 */
+            over_90: number;
+            /** Over 100 */
+            over_100: number;
+        };
+        /**
+         * EcosystemStoreRowOut
+         * @description One store in the admin's table.
+         */
+        EcosystemStoreRowOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Status */
+            status: string;
+            /** Orders */
+            orders: number;
+            /** Purchases */
+            purchases: string;
+            /** Units */
+            units: number;
+            /** Average Order */
+            average_order: string;
+            /** Revenue */
+            revenue: string;
+            /** Profit */
+            profit: string;
+            /** Margin */
+            margin: string;
+            /** Margin Percent */
+            margin_percent: number | null;
+            /** Sales */
+            sales: number;
+            /** Average Sale */
+            average_sale: string;
+            /** Refunds */
+            refunds: number;
+            /** Refund Amount */
+            refund_amount: string;
+            /** Active Products */
+            active_products: number;
+            /** Last Order */
+            last_order: string | null;
+            /** Last Sale */
+            last_sale: string | null;
+        };
+        /**
          * EcosystemStoresOut
          * @description The store base and how many joined in the period.
          */
@@ -10488,6 +10644,48 @@ export interface components {
             pending: number;
             /** New In Period */
             new_in_period: number;
+        };
+        /**
+         * EcosystemSupplierRowOut
+         * @description One supplier in the admin's table.
+         */
+        EcosystemSupplierRowOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Status */
+            status: string;
+            /** Verified */
+            verified: boolean;
+            /** Rating */
+            rating: number;
+            /** Orders */
+            orders: number;
+            /** Units */
+            units: number;
+            /** Gmv */
+            gmv: string;
+            /** Margin */
+            margin: string;
+            /** Margin Percent */
+            margin_percent: number | null;
+            /** Stores */
+            stores: number;
+            /** Cancelled */
+            cancelled: number;
+            /** Cancelled Amount */
+            cancelled_amount: string;
+            /** Products */
+            products: number;
+            /** In Stock */
+            in_stock: number;
+            /** Last Order */
+            last_order: string | null;
+            /** Last Import */
+            last_import: string | null;
         };
         /**
          * EcosystemSuppliersOut

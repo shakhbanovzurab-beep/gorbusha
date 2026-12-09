@@ -135,7 +135,8 @@ class PeopleViews:
         if current is None:
             # Снимок назвал тариф, которого нет в каталоге: гадать о тарифе нельзя (inv-3).
             raise EntitlementsUnavailableError
-        listed = on_sale if current in on_sale else (*on_sale, current)
+        # The Free plan is an internal fallback, not an offer: never append it to the pricing list.
+        listed = on_sale if current in on_sale or current.free else (*on_sale, current)
         seat = await self._seat(principal, snapshot, catalogue)
         if seat is not None and seat.plan not in listed:
             listed = (*listed, seat.plan)

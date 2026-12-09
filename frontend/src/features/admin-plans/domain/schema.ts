@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { CURRENCIES, CURRENCY_SYMBOL, type Currency, PRICE_MAX } from "./contract";
 
-/* Helpers shared by the plan and promo code schemas, the route handlers and the admin forms. */
+/* Money and validation helpers shared by the plan schema and the admin form. */
 
 /** An amount in minor units; the label names the field and currency in error messages. */
 export const money = (label: string, minimum = 0) =>

@@ -10,9 +10,13 @@ import type { DashboardPeriod } from "../model/ecosystem-types";
 import { AttentionCard } from "./attention-card";
 import { CatalogCard } from "./catalog-card";
 import { EcosystemKpis } from "./ecosystem-kpis";
+import { FinanceKpis } from "./finance-kpis";
+import { LeoStorageCards } from "./leo-storage-cards";
 import { OrderStatusCard } from "./order-status-card";
 import { PeriodTabs } from "./period-tabs";
 import { RecentFlowsCard } from "./recent-flows-card";
+import { StoreTable } from "./store-table";
+import { SupplierTable } from "./supplier-table";
 import { TopStoresCard } from "./top-stores-card";
 import { TopSuppliersCard } from "./top-suppliers-card";
 
@@ -47,6 +51,8 @@ export function DashboardScreen() {
   return (
     <Page tabs={tabs}>
       <EcosystemKpis report={report.data} />
+      <FinanceKpis report={report.data} />
+      <LeoStorageCards report={report.data} />
       <OrderStatusCard rows={report.data.orders.statuses} />
       <div className="grid gap-4 lg:grid-cols-3">
         <TopStoresCard report={report.data} />
@@ -59,6 +65,8 @@ export function DashboardScreen() {
           <RecentFlowsCard report={report.data} />
         </div>
       </div>
+      <SupplierTable rows={report.data.supplierRows} />
+      <StoreTable rows={report.data.storeRows} />
     </Page>
   );
 }
@@ -67,12 +75,7 @@ function Page({ tabs, children }: { tabs: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl tracking-tight">Дашборд</h1>
-          <p className="text-muted-foreground text-sm">
-            Поставщики, магазины, заказы и каталог платформы в одном окне.
-          </p>
-        </div>
+        <h1 className="text-3xl tracking-tight">Дашборд</h1>
         {tabs}
       </header>
       {children}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArchiveRestore, MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,34 +8,26 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/compon
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu-items";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { pluralizeRu } from "@/lib/plural";
 
-import { CURRENCIES, PLAN_AUDIENCE_LABEL, PLAN_CAPABILITIES, type Plan } from "../domain/contract";
+import { CURRENCIES, type Plan } from "../domain/contract";
 import { formatInteger, formatPrices } from "../domain/format";
 import { restorePlan, setPlanActive } from "../model/plan-actions";
 
-/** "120 мин", "без лимита", "нет"; on a custom-priced plan a limit is the starting point: "от 250 ГБ". */
-function limitText(value: number | null, unit: string, custom: boolean) {
+/** "120 мин", "без лимита", "нет". */
+function limitText(value: number | null, unit: string) {
   if (value === null) return "без лимита";
   if (value === 0) return "нет";
-  return `${custom ? "от " : ""}${unit === "МБ" && value % 1024 === 0 ? `${formatInteger(value / 1024)} ГБ` : `${formatInteger(value)} ${unit}`}`;
+  return `${unit === "МБ" && value % 1024 === 0 ? `${formatInteger(value / 1024)} ГБ` : `${formatInteger(value)} ${unit}`}`;
 }
 
 function LimitsCell({ plan }: { plan: Plan }) {
-  const { limits, capabilities, custom_pricing: custom } = plan;
-  const extras = PLAN_CAPABILITIES.filter((c) => capabilities[c]).length;
+  const { limits } = plan;
   return (
     <div className="flex flex-col gap-0.5 text-xs">
-      <span>Встречи: {limitText(limits.meeting_minutes_per_month, "мин/мес", false)}</span>
+      <span>Встречи: {limitText(limits.meeting_minutes_per_month, "мин/мес")}</span>
       <span className="text-muted-foreground">
-        Файлы: {limitText(limits.file_manager_gb, "ГБ", custom)} · База знаний:{" "}
-        {limitText(limits.knowledge_base_mb, "МБ", custom)}
+        Файлы: {limitText(limits.file_manager_gb, "ГБ")} · База знаний: {limitText(limits.knowledge_base_mb, "МБ")}
       </span>
-      {extras > 0 ? (
-        <span className="text-muted-foreground">
-          + {extras} {pluralizeRu(extras, ["возможность", "возможности", "возможностей"])} для команд
-        </span>
-      ) : null}
     </div>
   );
 }
@@ -44,15 +36,10 @@ function PriceCell({ plan }: { plan: Plan }) {
   if (plan.custom_pricing) return <span>По договорённости</span>;
   const free = CURRENCIES.every((c) => plan.price_monthly[c] === 0 && plan.price_yearly[c] === 0);
   if (free) return <span>Бесплатно</span>;
-  const unit = plan.seats ? " за польз." : "";
   return (
     <div className="flex flex-col gap-0.5 whitespace-nowrap tabular-nums">
-      <span>
-        {formatPrices(plan.price_monthly)} / мес{unit}
-      </span>
-      <span className="text-muted-foreground text-xs">
-        {formatPrices(plan.price_yearly)} / год{unit}
-      </span>
+      <span>{formatPrices(plan.price_monthly)} / мес</span>
+      <span className="text-muted-foreground text-xs">{formatPrices(plan.price_yearly)} / год</span>
     </div>
   );
 }
@@ -101,18 +88,9 @@ function PlanRow({ plan, onEdit, onRemove }: RowProps) {
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-medium">{plan.name}</span>
-            {plan.is_featured ? (
-              <Badge variant="secondary">
-                <Star data-icon="inline-start" />
-                Рекомендуемый
-              </Badge>
-            ) : null}
             {plan.archived ? <Badge variant="outline">В архиве</Badge> : null}
           </div>
-          <span className="text-muted-foreground text-xs">
-            <span className="font-mono">{plan.slug}</span> · {PLAN_AUDIENCE_LABEL[plan.audience]}
-            {plan.seats ? `, ${plan.seats.min}–${plan.seats.max ?? "∞"} польз.` : null}
-          </span>
+          <span className="text-muted-foreground font-mono text-xs">{plan.slug}</span>
         </div>
       </TableCell>
       <TableCell>
@@ -122,7 +100,6 @@ function PlanRow({ plan, onEdit, onRemove }: RowProps) {
         <LimitsCell plan={plan} />
       </TableCell>
       <TableCell className="text-right tabular-nums">{formatInteger(plan.subscribers)}</TableCell>
-      <TableCell className="text-right text-muted-foreground tabular-nums">{plan.sort_order}</TableCell>
       <TableCell>
         <Switch
           checked={plan.is_active}
@@ -148,7 +125,6 @@ export function PlansTable({ plans, onEdit, onRemove }: { plans: Plan[] } & Omit
             <TableHead>Цена</TableHead>
             <TableHead>Лимиты</TableHead>
             <TableHead className="text-right">Подписчики</TableHead>
-            <TableHead className="text-right">Порядок</TableHead>
             <TableHead>Активен</TableHead>
             <TableHead className="w-10">
               <span className="sr-only">Действия</span>

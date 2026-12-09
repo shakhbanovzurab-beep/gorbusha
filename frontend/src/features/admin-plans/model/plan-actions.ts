@@ -4,11 +4,10 @@ import { toast } from "sonner";
 
 import { apiErrorDescription } from "@/lib/api/error-description";
 import { errorMessage } from "@/lib/errors";
-import { pluralizeRu } from "@/lib/plural";
 
 import { plansApi } from "../api/plans-api";
 import type { Plan, PlanDraft } from "../domain/contract";
-import { dropPlan, promosResource, putPlan } from "./plans-store";
+import { dropPlan, putPlan } from "./plans-store";
 
 /** Runs a request; resolves to null on success or the error message to show. */
 export async function attempt(run: () => Promise<void>, fallback: string): Promise<string | null> {
@@ -60,15 +59,7 @@ export async function removePlan(plan: Plan): Promise<boolean> {
       toast.success(`Тариф «${plan.name}» перенесён в архив`);
     } else {
       dropPlan(plan.id);
-      const updated = outcome.promo_codes_updated;
-      toast.success(`Тариф «${plan.name}» удалён`, {
-        description:
-          updated > 0
-            ? `Он убран из ${updated} ${pluralizeRu(updated, ["промокода", "промокодов", "промокодов"])}.`
-            : undefined,
-      });
-      // Scopes changed on the server; reload promo codes so they match.
-      if (updated > 0) void promosResource.refresh();
+      toast.success(`Тариф «${plan.name}» удалён`);
     }
     return true;
   } catch (error) {

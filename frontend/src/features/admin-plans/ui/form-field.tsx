@@ -2,11 +2,9 @@
 
 import type { ComponentProps, ReactNode } from "react";
 
-import { Field, FieldContent } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
 import { FieldDescription, FieldError, FieldLabel } from "@/components/ui/field-text";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 
 import { fieldAria } from "./field-aria";
 
@@ -29,46 +27,5 @@ export function TextField({ id, label, description, error, ...input }: Wiring & 
     <FormField id={id} label={label} description={description} error={error}>
       <Input {...input} {...fieldAria(id, description, error)} />
     </FormField>
-  );
-}
-
-export function TextAreaField({ id, label, description, error, ...input }: Wiring & ComponentProps<typeof Textarea>) {
-  return (
-    <FormField id={id} label={label} description={description} error={error}>
-      <Textarea {...input} {...fieldAria(id, description, error)} />
-    </FormField>
-  );
-}
-
-/** A labelled on/off setting with a short explanation. */
-export function SwitchField({
-  id,
-  label,
-  description,
-  checked,
-  disabled,
-  onCheckedChange,
-}: {
-  id: string;
-  label: string;
-  description: string;
-  checked: boolean;
-  disabled?: boolean;
-  onCheckedChange: (checked: boolean) => void;
-}) {
-  return (
-    <Field orientation="horizontal" className="rounded-lg border p-3" data-disabled={disabled ? true : undefined}>
-      <FieldContent>
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        <FieldDescription id={`${id}-description`}>{description}</FieldDescription>
-      </FieldContent>
-      <Switch
-        id={id}
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={onCheckedChange}
-        aria-describedby={`${id}-description`}
-      />
-    </Field>
   );
 }

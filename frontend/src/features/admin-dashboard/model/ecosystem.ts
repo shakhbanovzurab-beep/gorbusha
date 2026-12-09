@@ -6,6 +6,7 @@ import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
 
 import type { DashboardPeriod, EcosystemReport, RecentFlow, StatusRow } from "./ecosystem-types";
+import { leoOf, storeOf, supplierOf } from "./ecosystem-rows";
 
 type Raw = components["schemas"]["EcosystemDashboardOut"];
 
@@ -78,6 +79,45 @@ export function reportOf(raw: Raw, period: DashboardPeriod): EcosystemReport {
       pausedStores: raw.attention.paused_stores,
     },
     recent: raw.recent.map(flowOf),
+    finance: {
+      gmv: Number(raw.finance.gmv),
+      orders: raw.finance.orders,
+      units: raw.finance.units,
+      averageOrder: Number(raw.finance.average_order),
+      revenue: Number(raw.finance.revenue),
+      profit: Number(raw.finance.profit),
+      margin: Number(raw.finance.margin),
+      marginPercent: raw.finance.margin_percent,
+      sales: raw.finance.sales,
+      averageSale: Number(raw.finance.average_sale),
+      refunds: raw.finance.refunds,
+      refundAmount: Number(raw.finance.refund_amount),
+      cancelled: raw.finance.cancelled,
+      cancelledAmount: Number(raw.finance.cancelled_amount),
+      cancelledShare: raw.finance.cancelled_share,
+      activeStores: raw.finance.active_stores,
+      activeSuppliers: raw.finance.active_suppliers,
+      usersTotal: raw.finance.users_total,
+      usersNew: raw.finance.users_new,
+      usersActive: raw.finance.users_active,
+    },
+    previous: {
+      gmv: Number(raw.previous.gmv),
+      orders: raw.previous.orders,
+      revenue: Number(raw.previous.revenue),
+      sales: raw.previous.sales,
+    },
+    leo: leoOf(raw.leo),
+    storage: {
+      usedBytes: raw.storage.used_bytes,
+      files: raw.storage.files,
+      limitBytes: raw.storage.limit_bytes,
+      over80: raw.storage.over_80,
+      over90: raw.storage.over_90,
+      over100: raw.storage.over_100,
+    },
+    supplierRows: raw.supplier_rows.map(supplierOf),
+    storeRows: raw.store_rows.map(storeOf),
   };
 }
 
@@ -90,15 +130,7 @@ function statusOf(row: Raw["orders"]["statuses"][number]): StatusRow {
   };
 }
 
-function flowOf(row: {
-  id: string;
-  number: string;
-  store: string;
-  supplier: string;
-  amount: string;
-  status: string;
-  created_at: string;
-}): RecentFlow {
+function flowOf(row: Raw["orders"]["recent"][number]): RecentFlow {
   return {
     id: row.id,
     number: row.number,

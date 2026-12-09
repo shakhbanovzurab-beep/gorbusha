@@ -1,5 +1,5 @@
 /**
- * Admin › Plans and promo codes, from `/v1/admin/plans` and `/v1/admin/promo-codes`.
+ * Admin › Plans, from `/v1/admin/plans`.
  * snake_case to match Pydantic; errors are the platform's envelope. Money is in minor units
  * (kopecks, cents) per currency; dates are calendar days, `YYYY-MM-DD`, inclusive.
  */
@@ -37,40 +37,22 @@ export type PlanLimits = {
 };
 
 /** Which tab of the pricing page the plan is on. */
-export const PLAN_AUDIENCES = ["individual", "team", "enterprise"] as const;
-export type PlanAudience = (typeof PLAN_AUDIENCES)[number];
-export const PLAN_AUDIENCE_LABEL: Record<PlanAudience, string> = {
-  individual: "Для себя",
-  team: "Для команды",
-  enterprise: "Enterprise",
-};
+export type PlanAudience = "individual" | "team" | "enterprise";
 
 /** How many users a plan is for. When set, the price is per user per period. */
 export type PlanSeats = { min: number; max: number | null };
 
 /** Team and enterprise extras a plan may switch on. */
-export const PLAN_CAPABILITIES = [
-  "shared_workspace",
-  "member_management",
-  "centralized_billing",
-  "sso",
-  "admin_controls",
-  "priority_support",
-  "usage_analytics",
-  "frontier_models",
-] as const;
-export type PlanCapability = (typeof PLAN_CAPABILITIES)[number];
+export type PlanCapability =
+  | "shared_workspace"
+  | "member_management"
+  | "centralized_billing"
+  | "sso"
+  | "admin_controls"
+  | "priority_support"
+  | "usage_analytics"
+  | "frontier_models";
 export type PlanCapabilities = Record<PlanCapability, boolean>;
-export const PLAN_CAPABILITY_LABEL: Record<PlanCapability, string> = {
-  shared_workspace: "Общее рабочее пространство",
-  member_management: "Управление участниками",
-  centralized_billing: "Единый счёт",
-  sso: "Единый вход (SSO)",
-  admin_controls: "Безопасность и административный контроль",
-  priority_support: "Приоритетная поддержка",
-  usage_analytics: "Аналитика использования",
-  frontier_models: "Продвинутые модели",
-};
 
 export type Plan = {
   id: string;
@@ -114,86 +96,14 @@ export type PlanPatch = Partial<PlanDraft> & { archived?: boolean };
 
 export type PlansResponse = { plans: Plan[] };
 
-/**
- * DELETE removes a plan without subscribers and archives one with subscribers. A removed plan is
- * also removed from every promo code's scope; a promo code left without plans is switched off.
- */
+/** DELETE removes a plan without subscribers and archives one with subscribers. */
 export type PlanDeleteResponse = {
   result: "deleted" | "archived";
   plan: Plan | null;
-  promo_codes_updated: number;
 };
-
-/* ---------- Promo codes: GET/POST /admin/promo-codes, PATCH/DELETE /admin/promo-codes/{id} ---------- */
-
-export const DISCOUNT_TYPES = ["percent", "fixed"] as const;
-export type DiscountType = (typeof DISCOUNT_TYPES)[number];
-
-export const BILLING_PERIODS = ["month", "year", "both"] as const;
-export type BillingPeriodScope = (typeof BILLING_PERIODS)[number];
-
-export const PROMO_SCOPES = ["all", "plans"] as const;
-export type PromoScope = (typeof PROMO_SCOPES)[number];
-
-/** Derived by the server from the fields below and today's date. */
-export type PromoStatus = "active" | "scheduled" | "expired" | "exhausted" | "disabled";
-
-export type PromoCode = {
-  id: string;
-  /** Unique, upper-case `A-Z0-9_-`, 3–32 characters. */
-  code: string;
-  /** "percent" works in any currency; "fixed" only in the currencies listed in `amounts_off`. */
-  discount_type: DiscountType;
-  /** 1–100 when the type is "percent", otherwise null. */
-  percent_off: number | null;
-  /**
-   * Minor units off per currency when the type is "fixed" (at least one currency); empty for "percent".
-   * A payment in a currency missing here doesn't accept the code.
-   */
-  amounts_off: Partial<Prices>;
-  /** "all" applies to every plan, including ones added later; "plans" only to `plan_ids`. */
-  scope: PromoScope;
-  /** Empty when scope is "all". */
-  plan_ids: string[];
-  billing_period: BillingPeriodScope;
-  /** Total redemptions allowed; null is unlimited. */
-  max_redemptions: number | null;
-  /** Redemptions allowed per user; null is unlimited. */
-  per_user_limit: number | null;
-  /** Read-only. */
-  redemptions: number;
-  valid_from: string | null;
-  valid_until: string | null;
-  first_payment_only: boolean;
-  is_active: boolean;
-  status: PromoStatus;
-  created_at: string;
-};
-
-export type PromoCodeDraft = Omit<PromoCode, "id" | "redemptions" | "status" | "created_at">;
-export type PromoCodePatch = Partial<PromoCodeDraft>;
-
-export type PromoCodesResponse = { promo_codes: PromoCode[] };
 
 /* ---------- Limits shared by forms and validation ---------- */
 
 export const PLAN_NAME_MAX = 60;
-export const PLAN_DESCRIPTION_MAX = 300;
-export const PLAN_FEATURES_MAX = 20;
-export const PLAN_FEATURE_MAX = 120;
 /** 10 000 000 major units (₽, $, €) in minor units. */
 export const PRICE_MAX = 1_000_000_000;
-export const PROMO_CODE_MIN = 3;
-export const PROMO_CODE_MAX = 32;
-
-/** Whether a promo code is in force on `today` (YYYY-MM-DD), given its fields. */
-export function promoStatus(
-  promo: Pick<PromoCode, "is_active" | "valid_from" | "valid_until" | "max_redemptions" | "redemptions">,
-  today: string,
-): PromoStatus {
-  if (!promo.is_active) return "disabled";
-  if (promo.valid_until !== null && promo.valid_until < today) return "expired";
-  if (promo.max_redemptions !== null && promo.redemptions >= promo.max_redemptions) return "exhausted";
-  if (promo.valid_from !== null && promo.valid_from > today) return "scheduled";
-  return "active";
-}

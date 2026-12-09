@@ -4,7 +4,7 @@ import { PlansScreen } from "@/features/admin-plans/ui/plans-screen";
 export function Component() {
   return (
     <>
-      <PageMeta title="Тарифы и промокоды" />
+      <PageMeta title="Тарифы" />
       <PlansScreen />
     </>
   );

@@ -82,22 +82,21 @@ async def test_plans_come_in_the_cabinet_s_shape_and_the_account_s_currency(
         set(plan) == PLAN and set(plan["entitlements"]) == ENTITLEMENTS for plan in ru["plans"]
     )
     assert [plan["id"] for plan in ru["plans"]] == [
-        "free",
         "pro",
         "team",
         "enterprise",
         "business",
     ]
     assert [plan["id"] for plan in de["plans"]][-1] == "legacy"
-    currencies = {name: body["plans"][1]["price"]["currency"] for name, body in bodies.items()}
+    currencies = {name: body["plans"][0]["price"]["currency"] for name, body in bodies.items()}
     assert currencies == {"ru": "RUB", "de": "EUR", "eu": "USD", "rux": "RUB"}
-    assert ru["plans"][1]["price"] == {
+    assert ru["plans"][0]["price"] == {
         "amount_cents": 149_000,
         "currency": "RUB",
         "interval": "month",
     }
-    assert ru["plans"][3]["price"] is None
-    assert ru["plans"][2]["seats"] == {"min": 2, "max": 100}
+    assert ru["plans"][2]["price"] is None
+    assert ru["plans"][1]["seats"] == {"min": 2, "max": 100}
     assert (ru["current_plan_id"], ru["effective_plan_id"], ru["seat"]) == ("free", "free", None)
     assert (de["current_plan_id"], de["effective_plan_id"]) == ("legacy", "legacy")
     _, end = MOSCOW.month_window(people.entitlements.clock.now)

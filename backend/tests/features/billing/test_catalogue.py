@@ -35,24 +35,14 @@ def code_of(answer: httpx.Response) -> str:
     return str(answer.json()["error"]["code"])
 
 
-async def test_the_list_starts_with_the_seeded_free_plan_in_the_cabinet_s_shape(
+async def test_the_admin_catalogue_hides_the_internal_free_fallback(
     catalogue: CatalogueBench,
 ) -> None:
     listed = await catalogue.admin.get(PLANS)
     refused = await catalogue.anonymous.get(PLANS)
 
     plans = listed.json()["plans"]
-    free = next(plan for plan in plans if plan["slug"] == "free")
-    assert set(free) == CABINET_PLAN
-    assert set(free["limits"]) >= CABINET_LIMITS
-    assert set(free["capabilities"]) == {*CABINET_CAPABILITIES, "frontier_models"}
-    assert (free["id"], free["slug"], free["subscribers"], free["archived"]) == (
-        str(FREE_PLAN_ID), "free", 0, False,
-    )  # fmt: skip
-    assert free["price_monthly"] == {"RUB": 0, "USD": 0, "EUR": 0}
-    assert free["limits"]["meeting_minutes_per_month"] == 120
-    tokens = ("weekly_standard_tokens", "weekly_frontier_tokens", "daily_standard_tokens")
-    assert [free["limits"][name] for name in tokens] == [1_000_000, 0, 250_000]
+    assert "free" not in {plan["slug"] for plan in plans}
     assert (refused.status_code, code_of(refused)) == (401, "admin_sign_in_required")
 
 
@@ -132,21 +122,23 @@ async def test_a_plan_with_subscribers_is_archived_and_one_without_leaves_promo_
     assert promos[only]["status"] == "disabled"
 
 
-async def test_the_free_plan_is_never_removed_archived_or_priced(catalogue: CatalogueBench) -> None:
+async def test_the_internal_fallback_is_not_editable_through_the_catalogue(
+    catalogue: CatalogueBench,
+) -> None:
     free = f"{PLANS}/{FREE_PLAN_ID}"
     priced = {"price_monthly": {"RUB": 100, "USD": 100, "EUR": 100}}
 
     refusals = [
         await catalogue.admin.delete(free),
-        await catalogue.admin.patch(free, json={"archived": True}),
         await catalogue.admin.patch(free, json=priced),
         await catalogue.admin.patch(free, json={"slug": "basic"}),
+        await catalogue.admin.patch(free, json={"name": "Free forever"}),
     ]
-    renamed = await catalogue.admin.patch(free, json={"name": "Free forever"})
     missing = await catalogue.admin.delete(f"{PLANS}/{uuid4()}")
 
-    assert {(a.status_code, code_of(a)) for a in refusals} == {(409, "free_plan_locked")}
-    assert renamed.json()["name"] == "Free forever"
+    assert {a.status_code for a in refusals} == {409}
+    assert code_of(refusals[0]) == "free_plan_locked"
+    assert {code_of(a) for a in refusals[1:]} == {"plan_archived"}
     assert (missing.status_code, code_of(missing)) == (404, "plan_not_found")
 
 

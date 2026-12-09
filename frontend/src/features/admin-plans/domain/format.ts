@@ -1,6 +1,6 @@
 /* Russian formatting for the plans screen. Intl formatters are built once here, not per call. */
 
-import { CURRENCIES, type Currency, type Prices, type PromoCode } from "./contract";
+import { CURRENCIES, type Currency, type Prices } from "./contract";
 
 const moneyFormatters: Record<Currency, Intl.NumberFormat> = {
   RUB: new Intl.NumberFormat("ru-RU", {
@@ -26,8 +26,6 @@ const moneyFormatters: Record<Currency, Intl.NumberFormat> = {
   }),
 };
 const integer = new Intl.NumberFormat("ru-RU");
-const compact = new Intl.NumberFormat("ru-RU", { notation: "compact", maximumFractionDigits: 1 });
-const day = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** Minor units in a currency, e.g. (99000, "RUB") → «990 ₽», (1200, "USD") → «12 $». */
 export const formatMoney = (minor: number, currency: Currency) => moneyFormatters[currency].format(minor / 100);
@@ -38,10 +36,6 @@ export const formatPrices = (prices: Partial<Prices>) =>
     return amount === undefined ? [] : [formatMoney(amount, currency)];
   }).join(" · ");
 export const formatInteger = (value: number) => integer.format(value);
-/** Large counts such as tokens, e.g. 5 000 000 → «5 млн». */
-export const formatCompact = (value: number) => compact.format(value);
-/** A `YYYY-MM-DD` calendar day, e.g. «1 янв. 2026 г.». */
-export const formatDay = (iso: string) => day.format(new Date(`${iso}T00:00:00Z`));
 
 /* ---------- Form inputs: strings in, contract numbers out ---------- */
 
@@ -63,20 +57,7 @@ export function parseOptionalInt(input: string): number | null {
   return INT_PATTERN.test(value) ? Number(value) : Number.NaN;
 }
 
-export function parseInt10(input: string): number {
-  const value = input.replace(SPACES, "");
-  return INT_PATTERN.test(value) ? Number(value) : Number.NaN;
-}
-
 /** Minor units back to a form value, e.g. 199050 → «1990,5». */
 export const moneyInput = (minor: number) => String(minor / 100).replace(".", ",");
 export const optionalIntInput = (value: number | null) => (value === null ? "" : String(value));
 
-/** When a promo code is valid, e.g. «с 1 нояб. 2026 г.» or «Бессрочно». */
-export function validity(promo: PromoCode) {
-  const { valid_from: from, valid_until: until } = promo;
-  if (from && until) return `${formatDay(from)} — ${formatDay(until)}`;
-  if (from) return `с ${formatDay(from)}`;
-  if (until) return `до ${formatDay(until)}`;
-  return "Бессрочно";
-}

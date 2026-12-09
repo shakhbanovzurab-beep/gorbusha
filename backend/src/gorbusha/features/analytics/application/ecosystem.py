@@ -12,6 +12,14 @@ from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.analytics.application.ecosystem_metrics import (
+    finance_of,
+    leo_of,
+    previous_of,
+    storage_of,
+    store_rows_of,
+    supplier_rows_of,
+)
 from gorbusha.features.analytics.domain.windows import EcosystemPeriod, ecosystem_window
 from gorbusha.features.analytics.infrastructure.records import EcosystemDaily
 
@@ -53,6 +61,12 @@ class EcosystemDashboard:
     top_suppliers: tuple[dict[str, Any], ...]
     attention: dict[str, int]
     recent: tuple[dict[str, Any], ...]
+    finance: dict[str, Any]
+    previous: dict[str, Any]
+    leo: dict[str, Any]
+    storage: dict[str, Any]
+    supplier_rows: tuple[dict[str, Any], ...]
+    store_rows: tuple[dict[str, Any], ...]
 
 
 class EcosystemDashboardReads:
@@ -75,6 +89,20 @@ class EcosystemDashboardReads:
                     .order_by(EcosystemDaily.day)
                 )
             )
+            previous_rows = (
+                []
+                if period is EcosystemPeriod.ALL
+                else list(
+                    await session.scalars(
+                        select(EcosystemDaily)
+                        .where(
+                            EcosystemDaily.day >= window.previous_start,
+                            EcosystemDaily.day <= window.previous_end,
+                        )
+                        .order_by(EcosystemDaily.day)
+                    )
+                )
+            )
         latest = _latest(rows)
         return EcosystemDashboard(
             period=period,
@@ -93,6 +121,12 @@ class EcosystemDashboardReads:
             top_suppliers=_top(rows, "supplier_rows", "amount"),
             attention=_attention(latest),
             recent=tuple(_recent(rows)),
+            finance=finance_of(rows),
+            previous=previous_of(previous_rows),
+            leo=leo_of(rows),
+            storage=storage_of(latest),
+            supplier_rows=supplier_rows_of(rows),
+            store_rows=store_rows_of(rows),
         )
 
 
