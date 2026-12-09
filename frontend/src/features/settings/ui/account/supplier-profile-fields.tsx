@@ -49,7 +49,11 @@ export function SupplierProfileFields({ scope }: { scope: "supplier" }) {
 
   return (
     <div className="flex flex-col">
-      <SettingsRow title={t("profile.storeContact")} htmlFor="supplier-contact">
+      <SettingsRow
+        title={t("profile.storeContact")}
+        description={t("profile.supplierContactHint")}
+        htmlFor="supplier-contact"
+      >
         <Input
           id="supplier-contact"
           value={draft.contactName}
@@ -58,7 +62,11 @@ export function SupplierProfileFields({ scope }: { scope: "supplier" }) {
           className="w-full sm:w-80"
         />
       </SettingsRow>
-      <SettingsRow title={t("profile.storePhone")} htmlFor="supplier-phone">
+      <SettingsRow
+        title={t("profile.storePhone")}
+        description={t("profile.supplierPhoneHint")}
+        htmlFor="supplier-phone"
+      >
         <Input
           id="supplier-phone"
           type="tel"

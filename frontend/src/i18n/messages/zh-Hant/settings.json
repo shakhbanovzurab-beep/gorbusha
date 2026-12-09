@@ -48,7 +48,10 @@
     "storeContactHint": "負責回覆供應商問題的人。",
     "storePhoneHint": "用於訂單與配送聯絡。",
     "supplierGroup": "供應商",
-    "companyName": "公司名稱"
+    "companyName": "公司名稱",
+    "companyNameHint": "商店會這樣看到供應商。",
+    "supplierContactHint": "負責回覆商店問題的人。",
+    "supplierPhoneHint": "用於訂單與配送聯絡。"
   },
   "avatar": {
     "change": "變更個人資料相片",

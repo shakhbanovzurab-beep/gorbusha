@@ -48,7 +48,10 @@
     "storeContactHint": "The person who answers supplier questions.",
     "storePhoneHint": "For order and delivery calls.",
     "supplierGroup": "Supplier",
-    "companyName": "Company name"
+    "companyName": "Company name",
+    "companyNameHint": "This is how stores see the supplier.",
+    "supplierContactHint": "The person who answers store questions.",
+    "supplierPhoneHint": "For order and delivery calls."
   },
   "avatar": {
     "change": "Change profile photo",

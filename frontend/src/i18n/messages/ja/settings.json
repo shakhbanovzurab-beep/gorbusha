@@ -48,7 +48,10 @@
     "storeContactHint": "サプライヤーの質問に答える担当者。",
     "storePhoneHint": "注文と配送に関する連絡先。",
     "supplierGroup": "サプライヤー",
-    "companyName": "会社名"
+    "companyName": "会社名",
+    "companyNameHint": "店舗にはこのように表示されます。",
+    "supplierContactHint": "店舗からの問い合わせに答える担当者。",
+    "supplierPhoneHint": "注文と配送に関する連絡先。"
   },
   "avatar": {
     "change": "プロフィール写真を変更",

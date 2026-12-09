@@ -48,7 +48,10 @@
     "storeContactHint": "الشخص الذي يرد على أسئلة الموردين.",
     "storePhoneHint": "للاتصال بشأن الطلبات والتوصيل.",
     "supplierGroup": "المورّد",
-    "companyName": "اسم الشركة"
+    "companyName": "اسم الشركة",
+    "companyNameHint": "هكذا ترى المتاجر المورّد.",
+    "supplierContactHint": "الشخص الذي يرد على أسئلة المتاجر.",
+    "supplierPhoneHint": "للاتصال بشأن الطلبات والتوصيل."
   },
   "avatar": {
     "change": "تغيير صورة الملف الشخصي",

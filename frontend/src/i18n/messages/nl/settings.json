@@ -48,7 +48,10 @@
     "storeContactHint": "De persoon die leveranciers te woord staat.",
     "storePhoneHint": "Voor vragen over bestellingen en levering.",
     "supplierGroup": "Leverancier",
-    "companyName": "Bedrijfsnaam"
+    "companyName": "Bedrijfsnaam",
+    "companyNameHint": "Zo zien winkels de leverancier.",
+    "supplierContactHint": "De persoon die winkels te woord staat.",
+    "supplierPhoneHint": "Voor vragen over bestellingen en levering."
   },
   "avatar": {
     "change": "Profielfoto wijzigen",

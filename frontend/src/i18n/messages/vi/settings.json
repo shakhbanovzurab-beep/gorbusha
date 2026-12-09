@@ -48,7 +48,10 @@
     "storeContactHint": "Người trả lời câu hỏi của nhà cung cấp.",
     "storePhoneHint": "Liên hệ về đơn hàng và giao hàng.",
     "supplierGroup": "Nhà cung cấp",
-    "companyName": "Tên công ty"
+    "companyName": "Tên công ty",
+    "companyNameHint": "Cửa hàng nhìn thấy nhà cung cấp như thế này.",
+    "supplierContactHint": "Người trả lời câu hỏi của cửa hàng.",
+    "supplierPhoneHint": "Liên hệ về đơn hàng và giao hàng."
   },
   "avatar": {
     "change": "Đổi ảnh hồ sơ",

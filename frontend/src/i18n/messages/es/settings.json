@@ -48,7 +48,10 @@
     "storeContactHint": "La persona que responde a los proveedores.",
     "storePhoneHint": "Para llamadas sobre pedidos y entrega.",
     "supplierGroup": "Proveedor",
-    "companyName": "Nombre de la empresa"
+    "companyName": "Nombre de la empresa",
+    "companyNameHint": "Así ven las tiendas al proveedor.",
+    "supplierContactHint": "La persona que responde a las tiendas.",
+    "supplierPhoneHint": "Para llamadas sobre pedidos y entrega."
   },
   "avatar": {
     "change": "Cambiar foto de perfil",

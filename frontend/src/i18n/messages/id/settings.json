@@ -48,7 +48,10 @@
     "storeContactHint": "Orang yang menjawab pertanyaan pemasok.",
     "storePhoneHint": "Untuk panggilan pesanan dan pengiriman.",
     "supplierGroup": "Pemasok",
-    "companyName": "Nama perusahaan"
+    "companyName": "Nama perusahaan",
+    "companyNameHint": "Beginilah toko melihat pemasok.",
+    "supplierContactHint": "Orang yang menjawab pertanyaan toko.",
+    "supplierPhoneHint": "Untuk panggilan pesanan dan pengiriman."
   },
   "avatar": {
     "change": "Ubah foto profil",

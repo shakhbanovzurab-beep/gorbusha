@@ -48,7 +48,10 @@
     "storeContactHint": "Кто отвечает на вопросы поставщиков.",
     "storePhoneHint": "Для связи по заказам и доставке.",
     "supplierGroup": "Поставщик",
-    "companyName": "Название компании"
+    "companyName": "Название компании",
+    "companyNameHint": "Так поставщика видят магазины.",
+    "supplierContactHint": "Кто отвечает на вопросы магазинов.",
+    "supplierPhoneHint": "Для связи по заказам и доставке."
   },
   "avatar": {
     "change": "Изменить фото профиля",

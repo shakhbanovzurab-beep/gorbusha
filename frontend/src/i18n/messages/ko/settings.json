@@ -48,7 +48,10 @@
     "storeContactHint": "공급업체 문의에 응답하는 담당자.",
     "storePhoneHint": "주문 및 배송 연락용.",
     "supplierGroup": "공급업체",
-    "companyName": "회사명"
+    "companyName": "회사명",
+    "companyNameHint": "매장에서 공급업체를 이렇게 봅니다.",
+    "supplierContactHint": "매장 문의에 응답하는 담당자.",
+    "supplierPhoneHint": "주문 및 배송 연락용."
   },
   "avatar": {
     "change": "프로필 사진 변경",

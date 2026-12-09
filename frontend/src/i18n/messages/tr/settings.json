@@ -48,7 +48,10 @@
     "storeContactHint": "Tedarikçilerin sorularını yanıtlayan kişi.",
     "storePhoneHint": "Sipariş ve teslimat aramaları için.",
     "supplierGroup": "Tedarikçi",
-    "companyName": "Şirket adı"
+    "companyName": "Şirket adı",
+    "companyNameHint": "Mağazalar tedarikçiyi böyle görür.",
+    "supplierContactHint": "Mağazaların sorularını yanıtlayan kişi.",
+    "supplierPhoneHint": "Sipariş ve teslimat aramaları için."
   },
   "avatar": {
     "change": "Profil fotoğrafını değiştir",

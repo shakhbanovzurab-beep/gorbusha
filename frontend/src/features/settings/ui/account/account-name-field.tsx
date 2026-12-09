@@ -24,7 +24,7 @@ export function AccountNameField({ role }: { role: "supplier" | "store" }) {
   return (
     <SettingsRow
       title={role === "store" ? t("profile.storeName") : t("profile.companyName")}
-      description={role === "store" ? t("profile.storeNameHint") : undefined}
+      description={role === "store" ? t("profile.storeNameHint") : t("profile.companyNameHint")}
       htmlFor="settings-account-name"
     >
       <div className="flex flex-col gap-1">

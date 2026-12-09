@@ -48,7 +48,10 @@
     "storeContactHint": "जो आपूर्तिकर्ताओं के सवालों का जवाब देता है।",
     "storePhoneHint": "ऑर्डर और डिलीवरी के लिए संपर्क।",
     "supplierGroup": "आपूर्तिकर्ता",
-    "companyName": "कंपनी का नाम"
+    "companyName": "कंपनी का नाम",
+    "companyNameHint": "दुकानें आपूर्तिकर्ता को ऐसे देखती हैं।",
+    "supplierContactHint": "जो दुकानों के सवालों का जवाब देता है।",
+    "supplierPhoneHint": "ऑर्डर और डिलीवरी के लिए संपर्क।"
   },
   "avatar": {
     "change": "प्रोफ़ाइल फ़ोटो बदलें",
