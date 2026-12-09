@@ -103,10 +103,14 @@ it as a rolling deploy: freeze writes for the whole copy.
 
 ## After the window
 
-- Stop and remove the RU PostgreSQL, PgBouncer and RU bucket configuration.
-- Keep the RU backups for the agreed retention period.
+- Stop and remove the RU PostgreSQL, PgBouncer and RU bucket configuration. On the shared
+  host the services stay defined for the two-home test harness but carry the `ru-tests`
+  Compose profile, so a normal `up` does not start them.
+- Keep the RU backups and the source bucket for the agreed retention period.
 - Remove the RU env variables from the service environment.
-- Re-run the backup/restore rehearsal for the single EU cluster.
+- Re-run the backup/restore rehearsal for the single EU cluster. On 2026-12-09
+  `eu-post-cutover.dump` restored into a scratch database with the same 7 users, 5 orders,
+  2,889 products and 599 provider-cost rows.
 
 ## Rollback
 
