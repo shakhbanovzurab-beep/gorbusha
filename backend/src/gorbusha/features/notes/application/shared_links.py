@@ -55,12 +55,13 @@ class SharedLinks:
         """The home, meeting and company of the token's link; `share_not_found` without one."""
         if not well_formed(token):
             raise ShareNotFoundError
+        homes = active_homes()
         answers = await asyncio.gather(
-            *(self._lookup(home, token) for home in active_homes()), return_exceptions=True
+            *(self._lookup(home, token) for home in homes), return_exceptions=True
         )
         found: list[tuple[Home, UUID, UUID | None]] = []
         silent: HomeUnavailableError | None = None
-        for home, answer in zip(Home, answers, strict=True):
+        for home, answer in zip(homes, answers, strict=True):
             if isinstance(answer, HomeUnavailableError):
                 silent = answer
             elif isinstance(answer, BaseException):

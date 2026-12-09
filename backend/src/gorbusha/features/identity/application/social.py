@@ -184,8 +184,9 @@ class SocialSignIn:
 
     async def _linked(self, identity: SocialIdentity) -> tuple[UUID, Home] | None:
         # Привязка живёт в доме аккаунта; какой это дом, знает только сама строка: читаем оба.
-        found = await asyncio.gather(*(self._link_in(home, identity) for home in active_homes()))
-        for home, user_id in zip(Home, found, strict=True):
+        homes = active_homes()
+        found = await asyncio.gather(*(self._link_in(home, identity) for home in homes))
+        for home, user_id in zip(homes, found, strict=True):
             if user_id is not None:
                 await self._ensure_open(home, user_id)
                 await self._touch(home, user_id, identity)
