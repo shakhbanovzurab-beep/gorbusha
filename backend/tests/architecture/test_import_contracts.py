@@ -27,6 +27,8 @@ LIGHT_CONTRACTS = "Light slice contracts"
 LANGGRAPH = "LangGraph only in the agent's turn frame"
 CONTRACT_COUNT = 9
 BASE_TREE = {
+    # The shared asset package: a layer container of the real configuration.
+    "gorbusha.assets": "",
     "gorbusha.core.kernel.homes": "",
     # Порт ИИ: типы-значения лёгкие, SDK провайдера — в его адаптере, и это законно.
     "gorbusha.core.ai.calls": "import gorbusha.core.kernel.homes\n",

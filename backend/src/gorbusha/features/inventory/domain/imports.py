@@ -205,7 +205,7 @@ def parse_money(value: object) -> Decimal | None:
 
 
 def parse_stock(value: object) -> int:
-    """A whole non-negative quantity; «есть» is one and «нет» is zero."""
+    """A whole non-negative quantity; "in stock" is one and "out of stock" is zero."""
     text = _text(value)
     if not text:
         return 0
@@ -345,7 +345,7 @@ def _flag_country(text: str) -> str:
 
 
 def memory_of(name: str) -> str:
-    """The storage size written in the product's name, normalised to «128 ГБ»."""
+    """The storage size written in the product's name, normalised to "128 GB"."""
     matches = list(MEMORY_TOKEN.finditer(name))
     if not matches:
         return ""

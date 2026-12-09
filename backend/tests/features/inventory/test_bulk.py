@@ -1,4 +1,4 @@
-"""Bulk price, stock and category edits over «Мои товары» (2026-12-08)."""
+"""Bulk price, stock and category edits over the store assortment (2026-12-08)."""
 
 from decimal import Decimal
 

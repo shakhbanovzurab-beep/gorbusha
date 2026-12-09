@@ -1,4 +1,4 @@
-"""Store price-list parsing and bulk import into «Мои товары» (2026-12-08)."""
+"""Store price-list parsing and bulk import into the store assortment (2026-12-08)."""
 
 import uuid
 from collections.abc import AsyncIterator, Mapping
