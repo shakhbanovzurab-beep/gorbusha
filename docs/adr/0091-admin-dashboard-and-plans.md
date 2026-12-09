@@ -11,8 +11,9 @@
    platform tables, so the admin route never opens business tables under row-level security.
 2. **The dashboard shows live money, Leo and storage blocks.** The API adds GMV, average
    order, store revenue and profit, refunds, cancellations, active accounts, people counts,
-   Leo spend/tokens and storage thresholds, plus equal-window deltas. Supplier and store
-   tables are searchable, sortable and exportable as CSV.
+   Leo spend/tokens and storage thresholds, plus equal-window deltas and daily series for
+   orders/GMV, store revenue/profit and Leo spend charts. Supplier and store tables are
+   searchable, sortable and exportable as CSV.
 3. **The plan editor keeps only name, slug, price and limits.** Audience, seats, custom
    pricing, capabilities, feature lines, ordering and visibility are no longer edited; the
    saved plan preserves those fields where they exist and starts new plans with product
