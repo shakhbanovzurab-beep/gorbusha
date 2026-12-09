@@ -8,8 +8,10 @@ import { useDirection } from "@/components/ui/direction";
 import { Sidebar } from "@/components/ui/sidebar-panel";
 import { SidebarContent, SidebarFooter, SidebarHeader } from "@/components/ui/sidebar-sections";
 import { AdminMenu } from "@/features/admin-sign-in/ui/admin-menu";
+import { StorageMeter } from "@/features/file-manager/ui/storage-meter";
 import { useSidebarPreferences } from "@/features/preferences/model/preferences-provider";
 import { useModules } from "@/features/settings/model/modules-store";
+import { usePathname } from "@/lib/navigation";
 import type { Panel } from "@/lib/panel";
 
 import { panelHomeUrls } from "../../domain/panel";
@@ -35,6 +37,7 @@ type SidebarPartsProps = {
 };
 
 function SidebarParts({ panel, homeUrl, items, searchGroups, switcher, mark, footer }: SidebarPartsProps) {
+  const pathname = usePathname();
   return (
     <>
       <SidebarHeader>
@@ -44,7 +47,14 @@ function SidebarParts({ panel, homeUrl, items, searchGroups, switcher, mark, foo
       <SidebarContent>
         <NavMain items={items} homeUrl={homeUrl} />
       </SidebarContent>
-      <SidebarFooter>{footer}</SidebarFooter>
+      <SidebarFooter>
+        {pathname.includes("/file-manager") ? (
+          <div className="group-data-[collapsible=icon]:hidden">
+            <StorageMeter />
+          </div>
+        ) : null}
+        {footer}
+      </SidebarFooter>
     </>
   );
 }
