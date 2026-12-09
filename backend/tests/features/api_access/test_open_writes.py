@@ -35,8 +35,10 @@ from gorbusha.features.sales.domain.sales import (
     SaleStatus,
 )
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS, PUBLIC_ACCOUNTS
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.features.catalog.test_market import row, seed_supplier
+from tests.features.orders.fakes import NoAvatars
 from tests.features.orders.test_send import seed as seed_orders
 from tests.harness.connections import fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess
@@ -80,6 +82,8 @@ async def test_an_open_order_is_created_and_moved(homes: DatabaseAccess, run_slo
     ports.install(
         [
             ACCOUNT_READER.bind(AccountDirectory()),
+            PUBLIC_ACCOUNTS.bind(AccountDirectory()),
+            ACCOUNT_AVATAR_URLS.bind(NoAvatars()),
             MARKET_STOCK.bind(MarketStockService(homes.transactions, ports)),
         ]
     )
@@ -112,6 +116,8 @@ async def test_a_retried_open_order_is_one_order(homes: DatabaseAccess, run_slot
     ports.install(
         [
             ACCOUNT_READER.bind(AccountDirectory()),
+            PUBLIC_ACCOUNTS.bind(AccountDirectory()),
+            ACCOUNT_AVATAR_URLS.bind(NoAvatars()),
             MARKET_STOCK.bind(MarketStockService(homes.transactions, ports)),
         ]
     )
