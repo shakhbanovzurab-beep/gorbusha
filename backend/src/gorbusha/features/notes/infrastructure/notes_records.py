@@ -79,6 +79,12 @@ class FindingRecord(ModelBase):
         CheckConstraint("owner_speaker IS NULL OR owner_speaker >= 0", name="owner_not_negative"),
         Index("ix_meeting_findings_revision", "session_id", "revision", "position"),
         Index("ix_meeting_findings_user", "user_id"),
+        Index(
+            "ix_meeting_findings_text_trgm",
+            "text",
+            postgresql_using="gin",
+            postgresql_ops={"text": "gin_trgm_ops"},
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

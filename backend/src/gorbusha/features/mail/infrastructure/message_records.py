@@ -67,6 +67,24 @@ class Message(ModelBase):
             "seen",
             postgresql_where=text("NOT seen AND NOT deleted"),
         ),
+        Index(
+            "ix_mail_messages_subject_trgm",
+            "subject",
+            postgresql_using="gin",
+            postgresql_ops={"subject": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_mail_messages_from_name_trgm",
+            "from_name",
+            postgresql_using="gin",
+            postgresql_ops={"from_name": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_mail_messages_snippet_trgm",
+            "snippet",
+            postgresql_using="gin",
+            postgresql_ops={"snippet": "gin_trgm_ops"},
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

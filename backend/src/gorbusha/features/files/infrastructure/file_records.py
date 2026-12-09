@@ -37,6 +37,12 @@ class FileFolderRecord(ModelBase):
     __table_args__ = (
         CheckConstraint("length(name) BETWEEN 1 AND 500", name="name_length"),
         Index("ix_file_folders_user", "user_id"),
+        Index(
+            "ix_file_folders_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -71,6 +77,12 @@ class StorageFileRecord(ModelBase):
             "ix_storage_files_hidden",
             "deleted_at",
             postgresql_where=text("deleted_at IS NOT NULL"),
+        ),
+        Index(
+            "ix_storage_files_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
         ),
     )
 

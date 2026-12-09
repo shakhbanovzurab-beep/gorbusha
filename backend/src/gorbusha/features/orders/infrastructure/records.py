@@ -126,6 +126,24 @@ class Order(ModelBase):
             unique=True,
             postgresql_where=text("api_idempotency_key IS NOT NULL"),
         ),
+        Index(
+            "ix_orders_number_trgm",
+            "number",
+            postgresql_using="gin",
+            postgresql_ops={"number": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_orders_store_name_trgm",
+            "store_name",
+            postgresql_using="gin",
+            postgresql_ops={"store_name": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_orders_supplier_name_trgm",
+            "supplier_name",
+            postgresql_using="gin",
+            postgresql_ops={"supplier_name": "gin_trgm_ops"},
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

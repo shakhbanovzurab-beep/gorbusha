@@ -98,6 +98,12 @@ class MeetingRecord(ModelBase):
             "started_at",
             postgresql_where=text("transcript_archive_key IS NULL"),
         ),
+        Index(
+            "ix_sessions_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -152,6 +158,12 @@ class TranscriptLineRecord(ModelBase):
         CheckConstraint("length(text) <= 20000", name="text_length"),
         CheckConstraint("origin IN ('live', 'recording')", name="origin_known"),
         CheckConstraint("speaker_idx IS NULL OR speaker_idx >= 0", name="speaker_not_negative"),
+        Index(
+            "ix_transcript_segments_text_trgm",
+            "text",
+            postgresql_using="gin",
+            postgresql_ops={"text": "gin_trgm_ops"},
+        ),
         Index("ix_transcript_segments_order", "session_id", "start_ms", "seq"),
         {"postgresql_partition_by": monthly_partition_range("meeting_started_at")},
     )

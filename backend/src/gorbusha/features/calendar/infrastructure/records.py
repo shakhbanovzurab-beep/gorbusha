@@ -104,6 +104,18 @@ class Event(ModelBase):
         ),
         Index("ix_calendar_events_account_time", "account_id", "starts_at"),
         Index("ix_calendar_events_calendar_time", "calendar_id", "starts_at"),
+        Index(
+            "ix_calendar_events_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_calendar_events_description_trgm",
+            "description",
+            postgresql_using="gin",
+            postgresql_ops={"description": "gin_trgm_ops"},
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
