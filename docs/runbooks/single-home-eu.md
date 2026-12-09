@@ -91,6 +91,8 @@ it as a rolling deploy: freeze writes for the whole copy.
   downloaded from the EU bucket, and a token signed with the old key returned 401.
 - Analytics rebuild for 30 days reconciled one drifted day; all scheduled tasks since the
   restart ran with `home=eu`.
+- The RU PostgreSQL and PgBouncer are stopped; the source bucket keeps its 25 objects for the
+  retention period and the services start only with the `ru-tests` profile.
 
 ## Smoke tests
 
