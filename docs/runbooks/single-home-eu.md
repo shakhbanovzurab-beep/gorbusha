@@ -85,7 +85,7 @@ it as a rolling deploy: freeze writes for the whole copy.
 - Bucket: 25 objects (20,477,674 bytes) copied to `shosai-eu`, verified by SHA-256; the
   `storage_files` pointers resolve to objects of the recorded size.
 - Directory: 7 live entries changed from `home='ru'` to `home='eu'`; refresh sessions deleted.
-- Deployed image `gorbusha-backend:production` (`sha256:6b8349d1…`), `GORBUSHA_ACTIVE_HOMES=eu`;
+- Deployed image `gorbusha-backend:production` (`sha256:a51cab62…`), `GORBUSHA_ACTIVE_HOMES=eu`;
   `/v1/health` 200, readiness listed only `homes.eu` and `storage.eu`, a migrated user's
   account, orders, files, catalogue and both dashboards returned 200, a real file
   downloaded from the EU bucket, and a token signed with the old key returned 401.
