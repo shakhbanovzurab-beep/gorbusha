@@ -3,7 +3,7 @@
 """Copy every object of one S3 bucket into another and verify its content.
 
 
-The cutover copies `shosai-ru` into `shosai-eu` (ADR 0086). Object keys stay unchanged;
+The cutover copies `shosai-ru` into `shosai-eu` (ADR 0090). Object keys stay unchanged;
 the target keeps keys it already has. A dry run lists what would be copied. With
 `--execute` the script copies each object and compares size and SHA-256 of source and
 target before reporting success.
