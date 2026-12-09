@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-import pytest
-
 from gorbusha.composition.features import FEATURES, feature_settings_sections
 from gorbusha.core.config.loading import load_settings
 from gorbusha.core.config.sections import (
@@ -52,12 +50,10 @@ def test_the_documented_values_start_a_development_process() -> None:
     load_settings(section_two(), feature_settings_sections(FEATURES))
 
 
-def test_single_home_runtime_opens_only_the_eu_database_and_bucket(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("GORBUSHA_ACTIVE_HOMES", "eu")
+def test_single_home_runtime_opens_only_the_eu_database_and_bucket() -> None:
+    environ = {**section_two(), "GORBUSHA_ACTIVE_HOMES": "eu"}
 
-    settings = load_settings(section_two(), feature_settings_sections(FEATURES))
+    settings = load_settings(environ, feature_settings_sections(FEATURES))
 
     assert set(settings.homes) == {Home.EU}
     assert set(settings.storage) == {Home.EU}

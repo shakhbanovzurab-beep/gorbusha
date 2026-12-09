@@ -94,8 +94,10 @@ def load_settings(
     """
     reader = _SectionReader(environ)
     runtime = reader.read(RuntimeSettings, "")
-    homes = {home: reader.read(HomeSettings, home_prefix(home)) for home in active_homes()}
-    storage = {home: reader.read(StorageSettings, home_prefix(home)) for home in active_homes()}
+    homes = {home: reader.read(HomeSettings, home_prefix(home)) for home in active_homes(environ)}
+    storage = {
+        home: reader.read(StorageSettings, home_prefix(home)) for home in active_homes(environ)
+    }
     shared_services = reader.read(SharedServicesSettings, "")
     web = reader.read(WebSettings, "")
     server = reader.read(ServerSettings, "")

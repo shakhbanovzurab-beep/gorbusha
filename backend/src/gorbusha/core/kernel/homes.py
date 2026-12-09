@@ -1,6 +1,7 @@
 """Data homes: where the data of an account or a company lives (target architecture §4.1, §6)."""
 
 import os
+from collections.abc import Mapping
 from enum import StrEnum
 
 # Production of Gorbusha has one physical data home: EU. The enum keeps the historical
@@ -27,13 +28,14 @@ class Home(StrEnum):
 DEFAULT_ACTIVE_HOMES = (Home.RU, Home.EU)
 
 
-def active_homes() -> tuple[Home, ...]:
+def active_homes(environ: Mapping[str, str] | None = None) -> tuple[Home, ...]:
     """The homes this process may open, in configuration order.
 
     Production has one physical home (`eu`); the two-home default keeps local development
-    and the existing test harness working while the EU cutover is prepared.
+    and the existing test harness working. `load_settings` passes its own environment, so
+    a test or a command never depends on the process environment by accident.
     """
-    raw = os.environ.get("GORBUSHA_ACTIVE_HOMES", "").strip()
+    raw = (os.environ if environ is None else environ).get("GORBUSHA_ACTIVE_HOMES", "").strip()
     if not raw:
         return DEFAULT_ACTIVE_HOMES
     values = [part.lower() for part in raw.replace(",", " ").split() if part]
@@ -46,7 +48,7 @@ def active_homes() -> tuple[Home, ...]:
     return chosen
 
 
-def effective_home(home: Home) -> Home:
+def effective_home(home: Home, environ: Mapping[str, str] | None = None) -> Home:
     """The enabled home that owns `home`'s data after a single-home cutover."""
-    enabled = active_homes()
+    enabled = active_homes(environ)
     return home if home in enabled else enabled[0]
