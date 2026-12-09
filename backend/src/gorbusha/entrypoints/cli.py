@@ -105,11 +105,8 @@ def build_parser() -> argparse.ArgumentParser:
     rules = bucket_tools.add_parser(
         "bucket-rules", help="put the lifecycle and CORS rules on the homes' buckets"
     )
-    rules.add_argument(
-        "--home",
-        choices=[home.value for home in active_homes()],
-        help="one home; both when omitted",
-    )
+    home_choices = [home.value for home in active_homes()]
+    rules.add_argument("--home", choices=home_choices, help="one home; both when omitted")
     return parser
 
 
