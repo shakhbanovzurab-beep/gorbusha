@@ -32,7 +32,7 @@ export function SidebarStorageMeter() {
       <div className="flex justify-center py-1" title={label}>
         <div className="relative size-9" role="img" aria-label={label}>
           <svg viewBox="0 0 36 36" className="size-9 -rotate-90" aria-hidden="true">
-            <circle cx="18" cy="18" r="15" fill="none" strokeWidth="3" className="stroke-sidebar-border" />
+            <circle cx="18" cy="18" r="15" strokeWidth="3" className="fill-sidebar-accent/70 stroke-sidebar-border" />
             <circle
               cx="18"
               cy="18"
