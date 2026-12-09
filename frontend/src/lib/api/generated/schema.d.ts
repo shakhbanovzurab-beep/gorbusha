@@ -11292,12 +11292,12 @@ export interface components {
         HistoryRole: "user" | "assistant" | "server";
         /**
          * Home
-         * @description A data home: a separate PostgreSQL cluster in its own jurisdiction.
+         * @description A data home identifier, kept compatible with historical tokens and migrations.
          *
-         *     The value is the short code carried by the access token and by task payloads.
-         *     The directory and data without an owner live in the EU home (ADR 0005, ADR 0010).
-         *     Each home has its own bucket; the home is not part of an object key: an object lives
-         *     in the bucket of its pointer's home (ADR 0044).
+         *     Production has one physical home, the EU (ADR 0090): one PostgreSQL cluster and one
+         *     S3 bucket. The historical `ru` value remains readable so old tokens and task payloads
+         *     become the effective EU home instead of breaking. `active_homes()` is the only list
+         *     runtime code may open; `Home` itself is not an iteration source any more.
          * @enum {string}
          */
         Home: "ru" | "eu";

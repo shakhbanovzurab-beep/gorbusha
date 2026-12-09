@@ -28,7 +28,7 @@ class FileShareRecord(ModelBase):
             "password_hash IS NULL OR length(password_hash) BETWEEN 1 AND 255",
             name="password_hash_length",
         ),
-        UniqueConstraint("token_hash", name="token_hash_unique"),
+        UniqueConstraint("token_hash", name="uq_file_share_links_token_hash"),
         Index("ix_file_share_links_file", "file_id"),
         Index("ix_file_share_links_user", "user_id"),
     )
