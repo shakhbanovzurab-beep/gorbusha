@@ -8,18 +8,21 @@ import {
   FolderOpen,
   HardDrive,
   Pencil,
+  Share2,
   Star,
   StarOff,
   Trash2,
 } from "lucide-react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import type { MenuKit } from "@/components/menu-kit";
+import { formatBytes } from "@/i18n/format-units";
 
 import type { FileFolder, FileItem } from "../domain/contract";
 import { folderStats, isHeld } from "../domain/files";
 import { deleteFile, downloadFile, duplicateFile, moveFile, setFileLeo, toggleStar } from "../model/file-actions";
 import { deleteFolder, setFolderLeo } from "../model/folder-actions";
+import { useStorage } from "../model/storage-resource";
 import { useFileActionWords } from "../model/words";
 import { useFileManager } from "./file-manager-store";
 import { useLeoBlocker } from "./leo-blocker";
@@ -31,18 +34,29 @@ import { LeoFileIcon } from "./leo-file-icon";
  */
 function LeoItem({ kit: K, file }: { kit: MenuKit; file: FileItem }) {
   const t = useTranslations("fileManager");
+  const locale = useLocale();
   const words = useFileActionWords();
   const { folders } = useFileManager();
+  const storage = useStorage();
   const blocked = useLeoBlocker()(file);
   const viaFolder = file.leo?.via === "folder" ? folders.find((f) => f.id === file.folder_id) : undefined;
-  if (blocked || viaFolder)
+  let planBlock: string | null = null;
+  if (file.leo === null && storage.status === "ready") {
+    const limit = storage.data.leo_limit_bytes;
+    if (limit === 0) planBlock = t("menu.leoNotIncluded");
+    else if (limit !== null && storage.data.leo_used_bytes + file.size_bytes > limit) {
+      planBlock = t("menu.leoLimitFull", { limit: formatBytes(locale, limit) });
+    }
+  }
+  const reason = blocked ?? planBlock;
+  if (reason || viaFolder)
     return (
       <K.Item disabled>
         <LeoFileIcon />
         <span className="flex flex-col">
           {t("menu.useWithLeo")}
           <span className="text-muted-foreground text-xs">
-            {blocked ?? t("menu.usedThrough", { folder: viaFolder?.name ?? "" })}
+            {reason ?? t("menu.usedThrough", { folder: viaFolder?.name ?? "" })}
           </span>
         </span>
       </K.Item>
@@ -87,6 +101,10 @@ export function FileMenuItems({ kit: K, file }: { kit: MenuKit; file: FileItem }
         <K.Item onSelect={() => void downloadFile(file, words)}>
           <Download />
           {t("menu.download")}
+        </K.Item>
+        <K.Item onSelect={() => actions.shareFile(file)}>
+          <Share2 />
+          {t("menu.shareLink")}
         </K.Item>
         <K.Sub>
           <K.SubTrigger>

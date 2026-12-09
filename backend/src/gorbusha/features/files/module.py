@@ -36,6 +36,7 @@ from gorbusha.features.files.application.previews import Previews
 from gorbusha.features.files.application.quota_reconciliation import QuotaReconciliation
 from gorbusha.features.files.application.quota_sweep import QuotaSweep
 from gorbusha.features.files.application.quota_watch import QuotaWatch
+from gorbusha.features.files.application.shares import Shares
 from gorbusha.features.files.application.support_files import SupportFiles
 from gorbusha.features.files.application.upload_claims import UploadClaims
 from gorbusha.features.files.application.upload_links import StorageOfHomes
@@ -48,6 +49,7 @@ from gorbusha.features.files.channels.agent_tool_writes import FileWrites
 from gorbusha.features.files.channels.agent_tools import FILES_TOOLS
 from gorbusha.features.files.channels.http.admin_files import build_admin_files_router
 from gorbusha.features.files.channels.http.files import build_files_router, build_folders_router
+from gorbusha.features.files.channels.http.shares import build_shares_router
 from gorbusha.features.files.channels.http.storage import build_storage_router
 from gorbusha.features.files.channels.http.uploads import build_uploads_router
 from gorbusha.features.files.channels.subscriptions import subscriptions
@@ -72,6 +74,8 @@ from gorbusha.features.files.infrastructure.file_records import (
 from gorbusha.features.files.infrastructure.held_records import HeldObjectRecord
 from gorbusha.features.files.infrastructure.object_deleter import ObjectDeleter
 from gorbusha.features.files.infrastructure.quota_metrics import QuotaMetrics
+from gorbusha.features.files.infrastructure.share_records import FileShareRecord
+from gorbusha.features.files.infrastructure.short_links import ClckShortener
 from gorbusha.features.files.infrastructure.upload_records import (
     ObjectDeletionRecord,
     StorageUsageRecord,
@@ -87,6 +91,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     account data."""
     transactions, ports = services.transactions, services.ports
     base = services.settings.features.get(FilesSettings).files_download_base_url
+    share_base = str(services.settings.email.public_base_url).rstrip("/")
     deleter = ObjectDeleter(transactions, services.objects)
     storage = StorageOfHomes(services.objects, services.uploads)
     claims = UploadClaims()
@@ -116,6 +121,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     folders = Folders(transactions, (ports, leo))
     reader = FilesReader(transactions, (ports, services.objects))
     downloads = Downloads(transactions, (services.objects, ports), edge)
+    shares = Shares(transactions, (services.objects, edge), share_base, ClckShortener())
     items = ActionItems(services.effects, services.outbox)
     content = FileContent(ports, services.objects, (services.outbox, edits))
     tools = (
@@ -125,6 +131,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     )
     yield FeatureParts(
         http_routers=(
+            build_shares_router(shares, ports),
             build_uploads_router(UploadService(transactions, storage, (ports, deleter)), ports),
             build_files_router(
                 (manager, downloads, FileTransfers(transactions, (ports, leo))), ports
@@ -164,6 +171,7 @@ FILES = FeatureModule(
         StorageUsageRecord,
         ObjectDeletionRecord,
         HeldObjectRecord,
+        FileShareRecord,
     ),
     events=(FileUploaded, FileDeleted, FileRestored, LeoUseChanged, LeoReindexRequested),
 )

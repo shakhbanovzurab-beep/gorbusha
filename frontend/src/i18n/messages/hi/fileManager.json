@@ -102,7 +102,10 @@
     "transferWorkspace": "{workspace}…",
     "deleteFolder": "फ़ोल्डर मिटाएं",
     "download": "डाउनलोड करें",
-    "heldOverLimit": "प्लान की सीमा पार होने पर Leo ने इसे पढ़ना बंद कर दिया"
+    "heldOverLimit": "प्लान की सीमा पार होने पर Leo ने इसे पढ़ना बंद कर दिया",
+    "leoNotIncluded": "Leo आपके प्लान में शामिल नहीं है",
+    "leoLimitFull": "Leo सीमा में पर्याप्त जगह नहीं है ({limit})",
+    "shareLink": "लिंक से शेयर करें…"
   },
   "dialogs": {
     "renameFile": "फ़ाइल का नाम बदलें",
@@ -158,5 +161,24 @@
   "selection": {
     "selected": "चयनित: {count}",
     "clear": "चयन साफ़ करें"
+  },
+  "shareLink": {
+    "description": "लिंक उन सभी के लिए फ़ाइल खोलता है जिनके पास यह है। चाहें तो पासवर्ड जोड़ें।",
+    "protect": "पासवर्ड से सुरक्षित करें",
+    "password": "पासवर्ड",
+    "passwordRequired": "पासवर्ड दर्ज करें या सुरक्षा बंद करें",
+    "creating": "बनाया जा रहा है…",
+    "copied": "लिंक कॉपी हो गया",
+    "failed": "लिंक नहीं बनाया जा सका",
+    "passwordNote": "लिंक खोलने पर यह पासवर्ड मांगा जाएगा।",
+    "linkLabel": "लिंक"
+  },
+  "publicShare": {
+    "metaTitle": "शेयर की गई फ़ाइल",
+    "invalid": "लिंक मान्य नहीं है",
+    "invalidDescription": "फ़ाइल हटा दी गई या लिंक अब काम नहीं करता।",
+    "protected": "पासवर्ड से सुरक्षित",
+    "wrongPassword": "गलत पासवर्ड",
+    "opening": "खोला जा रहा है…"
   }
 }

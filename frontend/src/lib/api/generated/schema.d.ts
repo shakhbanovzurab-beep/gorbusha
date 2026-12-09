@@ -3772,6 +3772,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/files/{file_id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Share File
+         * @description Make a public link for one of the person's files.
+         */
+        post: operations["share_file_v1_files__file_id__share_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/files/share/{home}/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Share
+         * @description The card a visitor sees before opening a shared file.
+         */
+        get: operations["public_share_v1_files_share__home___token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/files/share/{home}/{token}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download Shared
+         * @description Open a protected share and return its signed download link.
+         */
+        post: operations["download_shared_v1_files_share__home___token__download_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/uploads": {
         parameters: {
             query?: never;
@@ -10943,6 +11003,31 @@ export interface components {
          */
         FileKind: "document" | "spreadsheet" | "presentation" | "pdf" | "text" | "design" | "image" | "archive" | "other";
         /**
+         * FileShareDownloadOut
+         * @description A short-lived link to the shared bytes.
+         */
+        FileShareDownloadOut: {
+            /** Url */
+            url: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /**
+         * FileShareLinkOut
+         * @description The link the owner copies.
+         */
+        FileShareLinkOut: {
+            /** Url */
+            url: string;
+            /** Short Url */
+            short_url: string | null;
+            /** Password Required */
+            password_required: boolean;
+        };
+        /**
          * FileSourceBody
          * @description A File Manager file the person may read, attached as a copy on its object.
          */
@@ -15168,6 +15253,20 @@ export interface components {
             use_kb: boolean;
         };
         /**
+         * PublicFileShareOut
+         * @description What a visitor may know before opening the bytes.
+         */
+        PublicFileShareOut: {
+            /** Name */
+            name: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Password Required */
+            password_required: boolean;
+        };
+        /**
          * PublicStatus
          * @description The status the cabinet's card shows (`LeoProposal.status`).
          * @enum {string}
@@ -16159,6 +16258,22 @@ export interface components {
             payment_terms: string;
             /** Delivery Terms */
             delivery_terms: string;
+        };
+        /**
+         * ShareBody
+         * @description An optional password; an empty value means a public link.
+         */
+        ShareBody: {
+            /** Password */
+            password?: string | null;
+        };
+        /**
+         * ShareDownloadBody
+         * @description The password of a protected share, when it has one.
+         */
+        ShareDownloadBody: {
+            /** Password */
+            password?: string | null;
         };
         /**
          * ShareExpiry
@@ -27648,6 +27763,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TopUpAnswer"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    share_file_v1_files__file_id__share_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ShareBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileShareLinkOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    public_share_v1_files_share__home___token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                home: components["schemas"]["Home"];
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicFileShareOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    download_shared_v1_files_share__home___token__download_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                home: components["schemas"]["Home"];
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ShareDownloadBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileShareDownloadOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

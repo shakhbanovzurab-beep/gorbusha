@@ -78,12 +78,7 @@ export function FolderCard({ folder, stats, view }: FolderCardProps) {
         </CardContent>
         <CardHeader>
           <CardTitle className="truncate" dir="auto">
-            {/* Stretched over the card, so the whole folder icon area opens the folder. */}
-            <Link
-              href={folderHref(folder.id, view, base)}
-              data-open-folder
-              className="outline-none after:absolute after:inset-0 after:content-[''] hover:underline"
-            >
+            <Link href={folderHref(folder.id, view, base)} data-open-folder className="outline-none hover:underline">
               {folder.name}
             </Link>
           </CardTitle>

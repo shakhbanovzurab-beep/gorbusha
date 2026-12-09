@@ -36,6 +36,7 @@ from gorbusha.features.files.application.hidden_files import HiddenFiles
 from gorbusha.features.files.application.leo_use import LeoUse
 from gorbusha.features.files.application.leo_watch import LeoWatch
 from gorbusha.features.files.application.quota_watch import QuotaWatch
+from gorbusha.features.files.application.shares import Shares
 from gorbusha.features.files.application.support_files import SupportFiles
 from gorbusha.features.files.application.upload_rules import UploadRequest
 from gorbusha.features.files.channels.agent_tool_content import FileContentWrites
@@ -67,7 +68,16 @@ from tests.features.files.upload_bench import UploadBench
 from tests.support.profiles import names_by_profile
 
 EDGE = "https://shosai.tech/dl"
+SHARE_BASE = "https://shosai.tech"
 PERSON_EMAIL = "person@shosai.example"
+
+
+class NoShortener:
+    """The tests keep the full link; clck.ru is not called from the suite."""
+
+    async def shorten(self, url: str) -> str | None:
+        del url
+        return None
 
 
 class Profiles:
@@ -95,6 +105,7 @@ class FileBench:
     manager: FileManager
     folders: Folders
     downloads: Downloads
+    shares: Shares
     transfers: FileTransfers
     hidden: HiddenFiles
     support: SupportFiles
@@ -197,6 +208,9 @@ async def file_bench(upload_bench: UploadBench) -> AsyncIterator[FileBench]:
         manager=FileManager(transactions, (ports, outbox, upload_bench.claims, leo, edits)),
         folders=folders,
         downloads=Downloads(transactions, (upload_bench.storage.objects, ports), EDGE),
+        shares=Shares(
+            transactions, (upload_bench.storage.objects, EDGE), SHARE_BASE, NoShortener()
+        ),
         transfers=FileTransfers(transactions, (ports, leo)),
         hidden=HiddenFiles(transactions, upload_bench.deleter, upload_bench.clock),
         support=SupportFiles(transactions, (ports, outbox, watch, leo, leo_watch)),

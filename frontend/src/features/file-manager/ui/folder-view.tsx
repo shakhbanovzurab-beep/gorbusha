@@ -16,6 +16,7 @@ import { ItemActionsButton } from "./file-actions";
 import { useFileManager } from "./file-manager-store";
 import { FilesSection } from "./files-section";
 import { LeoFileIcon } from "./leo-file-icon";
+import { StorageMeter } from "./storage-meter";
 
 /** "My files", which takes you back and also accepts a dropped file to move it out of the folder. */
 function MyFilesCrumb({ view }: { view: FileManagerView }) {
@@ -100,6 +101,7 @@ export function FolderView({ folderId, view }: { folderId: string; view: FileMan
       }
       showFolder={false}
       folderId={folder.id}
+      belowHeader={<StorageMeter />}
       empty={{
         title: t("folder.emptyTitle"),
         description: folder.leo ? t("folder.emptyLeo") : t("folder.empty"),

@@ -109,3 +109,13 @@ async def test_the_storage_route_shows_the_meter_and_answers_503_without_a_plan(
     assert (unknown.status_code, unknown.json()["error"]["code"]) == (
         503, "entitlements_unavailable",
     )  # fmt: skip
+
+
+async def test_a_plan_without_a_storage_limit_still_gets_fifty_gib(file_bench: FileBench) -> None:
+    who = person(Home.RU, uuid.uuid4())
+    await seed(file_bench, who, [300])
+    file_bench.uploads.plan.file_manager_gb = None
+
+    standing = await file_bench.watch.standing(Home.RU, who.user_id)
+
+    assert standing.limit_bytes == 50 * 1024**3

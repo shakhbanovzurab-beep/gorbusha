@@ -30,10 +30,10 @@ from gorbusha.features.files.domain.quota import (
     QuotaAction,
     StoredFile,
     Usage,
-    limit_bytes,
     newest_over_limit,
     quota_action,
     removal_date,
+    storage_limit,
 )
 from gorbusha.features.files.emails.storage_over_limit import STORAGE_OVER_LIMIT_KEY
 from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
@@ -72,7 +72,7 @@ class QuotaWatch:
     async def limit(self, home: Home, user_id: UUID) -> int | None:
         """The person's storage limit in bytes; raises when entitlements cannot be read."""
         snapshot = await self._ports.get(ENTITLEMENTS).snapshot(home, user_id)
-        return limit_bytes(snapshot.limits.file_manager_gb)
+        return storage_limit(snapshot.limits.file_manager_gb)
 
     async def standing(self, home: Home, user_id: UUID) -> QuotaStanding:
         """What the person holds against what the plan allows."""

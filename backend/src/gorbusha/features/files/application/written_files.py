@@ -24,7 +24,7 @@ from gorbusha.features.files.contracts.events import FileUploaded
 from gorbusha.features.files.contracts.written_files import WrittenFile
 from gorbusha.features.files.domain.keys import PersonOwner, file_key
 from gorbusha.features.files.domain.kinds import kind_of
-from gorbusha.features.files.domain.quota import limit_bytes
+from gorbusha.features.files.domain.quota import storage_limit
 from gorbusha.features.files.infrastructure import usage_store
 from gorbusha.features.files.infrastructure.file_records import FileFolderRecord, StorageFileRecord
 from gorbusha.features.files.infrastructure.usage_store import USAGE
@@ -47,7 +47,7 @@ class WrittenFilesService:
     async def bytes_left(self, home: Home, user_id: UUID) -> int | None:
         """The person's free storage by their plan; None when unlimited."""
         snapshot = await self._ports.get(ENTITLEMENTS).snapshot(home, user_id)
-        limit = limit_bytes(snapshot.limits.file_manager_gb)
+        limit = storage_limit(snapshot.limits.file_manager_gb)
         if limit is None:
             return None
         async with self._transactions.begin(TenancyScope(home, user_id), read_only=True) as session:

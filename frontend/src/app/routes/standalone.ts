@@ -40,6 +40,8 @@ export const standaloneRoutes: RouteObject[] = [
   { path: "/store/meet/:token", ...page(() => import("../pages/standalone/meet")) },
   // Трансляция: зритель входит по ссылке и гостем (meetings A12a).
   { path: "/app/live/:token", ...page(() => import("../pages/standalone/live")) },
+  // Публичная ссылка на файл: пароль, если он задан, проверяется на странице (файлы FL-D9).
+  { path: "/app/share/:home/:token", ...page(() => import("../pages/standalone/share")) },
   { path: "/unauthorized", ...page(() => import("../pages/standalone/unauthorized")) },
   // Вход в админку — по адресу из сборки (ADR 0049); без него маршрута нет.
   ...(ADMIN_LOGIN_PATH

@@ -102,7 +102,10 @@
     "transferWorkspace": "{workspace}…",
     "deleteFolder": "حذف المجلد",
     "download": "تنزيل",
-    "heldOverLimit": "توقف Leo عن قراءته: تم تجاوز حد خطتك"
+    "heldOverLimit": "توقف Leo عن قراءته: تم تجاوز حد خطتك",
+    "leoNotIncluded": "Leo غير مشمول في خطتك",
+    "leoLimitFull": "لا توجد مساحة كافية في حد Leo ({limit})",
+    "shareLink": "المشاركة عبر رابط…"
   },
   "dialogs": {
     "renameFile": "إعادة تسمية الملف",
@@ -158,5 +161,24 @@
   "selection": {
     "selected": "المحدد: {count}",
     "clear": "إلغاء التحديد"
+  },
+  "shareLink": {
+    "description": "يفتح الرابط الملف لأي شخص لديه الرابط. أضف كلمة مرور إن أردت.",
+    "protect": "حماية بكلمة مرور",
+    "password": "كلمة المرور",
+    "passwordRequired": "أدخل كلمة مرور أو أوقف الحماية",
+    "creating": "جارٍ الإنشاء…",
+    "copied": "تم نسخ الرابط",
+    "failed": "تعذّر إنشاء الرابط",
+    "passwordNote": "سيُطلب عند فتح هذا الرابط كلمة المرور.",
+    "linkLabel": "الرابط"
+  },
+  "publicShare": {
+    "metaTitle": "ملف مشترك",
+    "invalid": "الرابط غير صالح",
+    "invalidDescription": "تم حذف الملف أو لم يعد الرابط يعمل.",
+    "protected": "محمي بكلمة مرور",
+    "wrongPassword": "كلمة المرور غير صحيحة",
+    "opening": "جارٍ الفتح…"
   }
 }

@@ -15,6 +15,9 @@ from typing import Final
 from uuid import UUID
 
 GIB: Final = 1024**3
+# Every person gets storage even when the plan does not name a limit; an explicit 0 still
+# means the plan includes no File Manager (FL-D2).
+DEFAULT_FILE_MANAGER_GB: Final = 50
 OVER_LIMIT_WINDOW: Final = timedelta(days=90)
 REMINDERS_BEFORE: Final = (timedelta(days=30), timedelta(days=7), timedelta(days=1))
 HIDDEN_FOR: Final = timedelta(days=7)
@@ -45,6 +48,11 @@ class Usage:
 def limit_bytes(file_manager_gb: int | None) -> int | None:
     """The plan's storage in bytes; None is unlimited."""
     return None if file_manager_gb is None else file_manager_gb * GIB
+
+
+def storage_limit(file_manager_gb: int | None) -> int | None:
+    """The person's storage limit: the plan's value, or 50 GiB when the plan leaves it blank."""
+    return limit_bytes(DEFAULT_FILE_MANAGER_GB if file_manager_gb is None else file_manager_gb)
 
 
 def reserve(usage: Usage, limit: int | None, size: int) -> Usage:

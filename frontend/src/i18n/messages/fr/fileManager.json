@@ -102,7 +102,10 @@
     "transferWorkspace": "{workspace}…",
     "deleteFolder": "Supprimer le dossier",
     "download": "Télécharger",
-    "heldOverLimit": "Leo ne le lit plus : limite de votre forfait dépassée"
+    "heldOverLimit": "Leo ne le lit plus : limite de votre forfait dépassée",
+    "leoNotIncluded": "Leo n’est pas inclus dans votre forfait",
+    "leoLimitFull": "Pas assez de place dans la limite Leo ({limit})",
+    "shareLink": "Partager par lien…"
   },
   "dialogs": {
     "renameFile": "Renommer le fichier",
@@ -158,5 +161,24 @@
   "selection": {
     "selected": "Sélection : {count}",
     "clear": "Effacer la sélection"
+  },
+  "shareLink": {
+    "description": "Le lien ouvre le fichier à toute personne qui le possède. Ajoutez un mot de passe si vous le souhaitez.",
+    "protect": "Protéger par un mot de passe",
+    "password": "Mot de passe",
+    "passwordRequired": "Saisissez un mot de passe ou désactivez la protection",
+    "creating": "Création…",
+    "copied": "Lien copié",
+    "failed": "Impossible de créer le lien",
+    "passwordNote": "L’ouverture du lien demandera ce mot de passe.",
+    "linkLabel": "Lien"
+  },
+  "publicShare": {
+    "metaTitle": "Fichier partagé",
+    "invalid": "Le lien n’est pas valide",
+    "invalidDescription": "Le fichier a été supprimé ou le lien ne fonctionne plus.",
+    "protected": "Protégé par mot de passe",
+    "wrongPassword": "Mot de passe incorrect",
+    "opening": "Ouverture…"
   }
 }

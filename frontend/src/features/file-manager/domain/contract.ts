@@ -76,6 +76,23 @@ export type StorageStanding = {
 };
 export type UploadResponse = { files: FileItem[] };
 
+/** The link the owner copies: clck.ru's short form when available, the full URL otherwise. */
+export type ShareLink = {
+  url: string;
+  short_url: string | null;
+  password_required: boolean;
+};
+
+/** What a visitor sees before a protected share asks for its password. */
+export type PublicShare = {
+  name: string;
+  content_type: string;
+  size_bytes: number;
+  password_required: boolean;
+};
+
+export type ShareDownload = { url: string; expires_at: string };
+
 /** `leo` is the file's own choice; a file in a folder Leo reads is used either way. */
 export type FileUpdate = { name?: string; folder_id?: string | null; starred?: boolean; leo?: boolean };
 export type FolderUpdate = { name?: string; leo?: boolean };

@@ -34,7 +34,7 @@ from gorbusha.features.files.application.upload_links import (
 from gorbusha.features.files.application.upload_rules import UploadRequest, checked_request
 from gorbusha.features.files.domain.keys import PersonOwner, file_key, held_key, transient_key
 from gorbusha.features.files.domain.purposes import PURPOSES, UploadPurpose
-from gorbusha.features.files.domain.quota import limit_bytes
+from gorbusha.features.files.domain.quota import storage_limit
 from gorbusha.features.files.domain.uploads import (
     UploadState,
     completed_size_matches,
@@ -190,7 +190,7 @@ class UploadService:
 
     async def _limit(self, principal: Principal) -> int | None:
         snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.home, principal.user_id)
-        return limit_bytes(snapshot.limits.file_manager_gb)
+        return storage_limit(snapshot.limits.file_manager_gb)
 
 
 def _key_of(purpose: UploadPurpose, owner: PersonOwner, upload_id: UUID) -> str:

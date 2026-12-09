@@ -102,7 +102,10 @@
     "transferWorkspace": "{workspace}…",
     "deleteFolder": "フォルダを削除",
     "download": "ダウンロード",
-    "heldOverLimit": "プランの上限を超えたため、Leo は読むのをやめました"
+    "heldOverLimit": "プランの上限を超えたため、Leo は読むのをやめました",
+    "leoNotIncluded": "Leo はお使いのプランに含まれていません",
+    "leoLimitFull": "Leo の上限に十分な空きがありません（{limit}）",
+    "shareLink": "リンクで共有…"
   },
   "dialogs": {
     "renameFile": "ファイルの名前を変更",
@@ -158,5 +161,24 @@
   "selection": {
     "selected": "選択中：{count}",
     "clear": "選択を解除"
+  },
+  "shareLink": {
+    "description": "リンクを持っている人なら誰でもファイルを開けます。必要ならパスワードを追加できます。",
+    "protect": "パスワードで保護",
+    "password": "パスワード",
+    "passwordRequired": "パスワードを入力するか、保護をオフにしてください",
+    "creating": "作成中…",
+    "copied": "リンクをコピーしました",
+    "failed": "リンクを作成できませんでした",
+    "passwordNote": "リンクを開くとこのパスワードが求められます。",
+    "linkLabel": "リンク"
+  },
+  "publicShare": {
+    "metaTitle": "共有ファイル",
+    "invalid": "リンクは無効です",
+    "invalidDescription": "ファイルが削除されたか、リンクが無効になりました。",
+    "protected": "パスワード保護",
+    "wrongPassword": "パスワードが違います",
+    "opening": "開いています…"
   }
 }

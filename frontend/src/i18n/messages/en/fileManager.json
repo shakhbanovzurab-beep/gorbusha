@@ -102,7 +102,10 @@
     "transferWorkspace": "{workspace}…",
     "deleteFolder": "Delete folder",
     "download": "Download",
-    "heldOverLimit": "Leo stopped reading it: over your plan’s limit"
+    "heldOverLimit": "Leo stopped reading it: over your plan’s limit",
+    "leoNotIncluded": "Leo is not included in your plan",
+    "leoLimitFull": "Not enough room in the Leo limit ({limit})",
+    "shareLink": "Share by link…"
   },
   "dialogs": {
     "renameFile": "Rename file",
@@ -158,5 +161,24 @@
   "selection": {
     "selected": "{count} selected",
     "clear": "Clear selection"
+  },
+  "shareLink": {
+    "description": "The link opens the file for anyone who has it. Add a password if you want one.",
+    "protect": "Protect with a password",
+    "password": "Password",
+    "passwordRequired": "Enter a password or turn the protection off",
+    "creating": "Creating…",
+    "copied": "Link copied",
+    "failed": "Couldn’t create the link",
+    "passwordNote": "Opening the link will ask for this password.",
+    "linkLabel": "Link"
+  },
+  "publicShare": {
+    "metaTitle": "Shared file",
+    "invalid": "The link is invalid",
+    "invalidDescription": "The file was deleted or the link no longer works.",
+    "protected": "Password protected",
+    "wrongPassword": "Wrong password",
+    "opening": "Opening…"
   }
 }

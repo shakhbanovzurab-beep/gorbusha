@@ -102,7 +102,10 @@
     "transferWorkspace": "{workspace}…",
     "deleteFolder": "Klasörü sil",
     "download": "İndir",
-    "heldOverLimit": "Leo bunu okumayı bıraktı: plan sınırı aşıldı"
+    "heldOverLimit": "Leo bunu okumayı bıraktı: plan sınırı aşıldı",
+    "leoNotIncluded": "Leo paketinize dahil değil",
+    "leoLimitFull": "Leo sınırında yeterli alan yok ({limit})",
+    "shareLink": "Bağlantıyla paylaş…"
   },
   "dialogs": {
     "renameFile": "Dosyayı yeniden adlandır",
@@ -158,5 +161,24 @@
   "selection": {
     "selected": "Seçilen: {count}",
     "clear": "Seçimi temizle"
+  },
+  "shareLink": {
+    "description": "Bağlantı, sahip olan herkese dosyayı açar. İsterseniz parola ekleyin.",
+    "protect": "Parolayla koru",
+    "password": "Parola",
+    "passwordRequired": "Bir parola girin veya korumayı kapatın",
+    "creating": "Oluşturuluyor…",
+    "copied": "Bağlantı kopyalandı",
+    "failed": "Bağlantı oluşturulamadı",
+    "passwordNote": "Bağlantı açılırken bu parola istenecek.",
+    "linkLabel": "Bağlantı"
+  },
+  "publicShare": {
+    "metaTitle": "Paylaşılan dosya",
+    "invalid": "Bağlantı geçersiz",
+    "invalidDescription": "Dosya silinmiş veya bağlantı artık çalışmıyor.",
+    "protected": "Parolayla korunuyor",
+    "wrongPassword": "Yanlış parola",
+    "opening": "Açılıyor…"
   }
 }

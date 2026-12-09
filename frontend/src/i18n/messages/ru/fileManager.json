@@ -102,7 +102,10 @@
     "transferWorkspace": "{workspace}…",
     "deleteFolder": "Удалить папку",
     "download": "Скачать",
-    "heldOverLimit": "Leo перестал его читать: превышен лимит тарифа"
+    "heldOverLimit": "Leo перестал его читать: превышен лимит тарифа",
+    "leoNotIncluded": "Leo не входит в ваш тариф",
+    "leoLimitFull": "Не хватает места в лимите Leo ({limit})",
+    "shareLink": "Поделиться ссылкой…"
   },
   "dialogs": {
     "renameFile": "Переименовать файл",
@@ -158,5 +161,24 @@
   "selection": {
     "selected": "Выбрано: {count}",
     "clear": "Снять выделение"
+  },
+  "shareLink": {
+    "description": "Ссылка откроет файл тому, у кого она есть. Пароль можно добавить по желанию.",
+    "protect": "Защитить паролем",
+    "password": "Пароль",
+    "passwordRequired": "Введите пароль или выключите защиту",
+    "creating": "Создаём…",
+    "copied": "Ссылка скопирована",
+    "failed": "Не удалось создать ссылку",
+    "passwordNote": "При открытии ссылки потребуется пароль.",
+    "linkLabel": "Ссылка"
+  },
+  "publicShare": {
+    "metaTitle": "Общий файл",
+    "invalid": "Ссылка недействительна",
+    "invalidDescription": "Файл удалён или ссылка больше не работает.",
+    "protected": "Защищён паролем",
+    "wrongPassword": "Неверный пароль",
+    "opening": "Открываем…"
   }
 }

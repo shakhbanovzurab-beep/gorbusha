@@ -52,7 +52,7 @@ from gorbusha.features.files.domain.kinds import kind_of, leo_readable
 from gorbusha.features.files.domain.leo import LeoShift, knowledge_limit
 from gorbusha.features.files.domain.names import copy_name
 from gorbusha.features.files.domain.purposes import FILES_PER_REQUEST, UploadPurpose
-from gorbusha.features.files.domain.quota import limit_bytes
+from gorbusha.features.files.domain.quota import storage_limit
 from gorbusha.features.files.infrastructure import usage_store
 from gorbusha.features.files.infrastructure.file_records import FileFolderRecord, StorageFileRecord
 from gorbusha.features.identity.contracts import Principal
@@ -136,7 +136,7 @@ class FileManager:
     async def copy(self, principal: Principal, file_id: UUID, name: str | None) -> FileView:
         """A new file on the same object in the source's folder; it counts against the limit."""
         snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.home, principal.user_id)
-        limit = limit_bytes(snapshot.limits.file_manager_gb)
+        limit = storage_limit(snapshot.limits.file_manager_gb)
         async with self._transactions.begin(principal.scope()) as session:
             await self._leo.hold(session, principal.user_id)
             await usage_store.lock(session, principal.user_id)

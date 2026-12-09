@@ -28,7 +28,7 @@ from gorbusha.features.files.application.uploads import storage_refusal
 from gorbusha.features.files.contracts.events import FileUploaded, LeoReindexRequested
 from gorbusha.features.files.domain.keys import PersonOwner, file_key
 from gorbusha.features.files.domain.kinds import extension_of, kind_of, plain_text
-from gorbusha.features.files.domain.quota import limit_bytes
+from gorbusha.features.files.domain.quota import storage_limit
 from gorbusha.features.files.infrastructure import usage_store
 from gorbusha.features.files.infrastructure.file_records import FileFolderRecord, StorageFileRecord
 from gorbusha.features.identity.contracts import Principal
@@ -74,7 +74,7 @@ class FileContent:
     async def limit(self, principal: Principal) -> int | None:
         """The person's File Manager limit in bytes; None when unlimited."""
         snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.home, principal.user_id)
-        return limit_bytes(snapshot.limits.file_manager_gb)
+        return storage_limit(snapshot.limits.file_manager_gb)
 
     def key(self, user_id: UUID, file_id: UUID) -> str:
         """Where the person's new file's bytes go."""

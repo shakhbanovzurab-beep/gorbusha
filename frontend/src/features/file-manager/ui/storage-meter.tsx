@@ -34,22 +34,22 @@ function StorageBar({ standing }: { standing: StorageStanding }) {
   const limit = standing.limit_bytes;
   if (limit === null || limit === 0) return null;
   const over = standing.used_bytes > limit;
+  const percent = Math.min(100, (standing.used_bytes / limit) * 100);
   return (
-    <section aria-label={t("storage.label")} className="flex flex-col gap-2 rounded-xl border bg-card p-3 text-sm">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="flex items-center gap-2 font-medium">
-          <HardDrive className="size-4 text-muted-foreground" aria-hidden="true" />
-          {t("storage.title")}
-        </span>
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {t("storage.ratio", { used, limit: formatBytes(locale, limit) })}
-        </span>
-      </div>
+    <section aria-label={t("storage.label")} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+      <span className="flex items-center gap-1.5 font-medium text-foreground">
+        <HardDrive className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        {t("storage.title")}
+      </span>
+      <span className="text-muted-foreground tabular-nums">
+        {t("storage.ratio", { used, limit: formatBytes(locale, limit) })}
+      </span>
       <Progress
-        value={Math.min(100, (standing.used_bytes / limit) * 100)}
+        value={percent}
         aria-label={t("storage.ratio", { used, limit: formatBytes(locale, limit) })}
-        className={cn(over && "*:data-[slot=progress-indicator]:bg-destructive")}
+        className={cn("h-1.5 w-28", over && "*:data-[slot=progress-indicator]:bg-destructive")}
       />
+      <span className="text-muted-foreground tabular-nums">{Math.round(percent)}%</span>
     </section>
   );
 }

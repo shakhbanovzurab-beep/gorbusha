@@ -14,6 +14,7 @@ import { fileManagerRoot, folderHref, rootHref } from "../domain/paths";
 import { renameFile } from "../model/file-actions";
 import { createFolder, renameFolder } from "../model/folder-actions";
 import { type FileActionWords, useFileActionWords } from "../model/words";
+import { ShareDialog } from "./share-dialog";
 
 /** The grid/list choice in the current URL, so navigating between folders keeps it. Event handlers only. */
 const currentView = (): FileManagerView =>
@@ -24,6 +25,7 @@ type FileManagerActions = {
   openFolder: (folderId: string | null) => void;
   renameFile: (file: FileItem) => void;
   renameFolder: (folder: FileFolder) => void;
+  shareFile: (file: FileItem) => void;
   newFolder: () => void;
 };
 
@@ -50,11 +52,12 @@ export function useFileManager() {
 type Dialogs = {
   push: (href: string) => void;
   askName: (request: NameRequest) => void;
+  shareFile: (file: FileItem) => void;
 };
 
 /** The dialogs every page opens. */
 function makeActions(
-  { push, askName }: Dialogs,
+  { push, askName, shareFile }: Dialogs,
   t: ReturnType<typeof useTranslations<"fileManager">>,
   words: FileActionWords,
   base: string,
@@ -77,6 +80,7 @@ function makeActions(
         submitLabel: common("actions.rename"),
         onSubmit: (name) => void renameFolder(folder, name, words),
       }),
+    shareFile,
     newFolder: () =>
       askName({
         title: t("folders.new"),
@@ -100,6 +104,7 @@ export function FileManagerProvider({ data, children }: { data: FilesResponse; c
     ids: NO_SELECTION,
   });
   const [nameRequest, setNameRequest] = useState<NameRequest | null>(null);
+  const [shareTarget, setShareTarget] = useState<FileItem | null>(null);
   const selected = selection.path === pathname ? selection.ids : NO_SELECTION;
 
   useEffect(() => {
@@ -114,7 +119,11 @@ export function FileManagerProvider({ data, children }: { data: FilesResponse; c
   }, [pathname]);
 
   const value = useMemo(() => {
-    const dialogs = { push: router.push, askName: setNameRequest };
+    const dialogs = {
+      push: router.push,
+      askName: setNameRequest,
+      shareFile: setShareTarget,
+    };
     const actions = makeActions(dialogs, t, words, base);
     const setSelected = (ids: ReadonlySet<string>) => setSelection({ path: pathname, ids });
     return { ...data, filter, base, setFilter, selected, setSelected, actions };
@@ -124,6 +133,7 @@ export function FileManagerProvider({ data, children }: { data: FilesResponse; c
     <FileManagerContext value={value}>
       {children}
       <NameDialog request={nameRequest} onClose={() => setNameRequest(null)} />
+      <ShareDialog file={shareTarget} onOpenChange={(open) => (open ? undefined : setShareTarget(null))} />
     </FileManagerContext>
   );
 }

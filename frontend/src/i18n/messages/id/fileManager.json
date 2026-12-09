@@ -102,7 +102,10 @@
     "transferWorkspace": "{workspace}…",
     "deleteFolder": "Hapus folder",
     "download": "Unduh",
-    "heldOverLimit": "Leo berhenti membacanya: batas paket Anda terlampaui"
+    "heldOverLimit": "Leo berhenti membacanya: batas paket Anda terlampaui",
+    "leoNotIncluded": "Leo tidak termasuk dalam paket Anda",
+    "leoLimitFull": "Ruang di batas Leo tidak cukup ({limit})",
+    "shareLink": "Bagikan lewat tautan…"
   },
   "dialogs": {
     "renameFile": "Ganti nama file",
@@ -158,5 +161,24 @@
   "selection": {
     "selected": "Dipilih: {count}",
     "clear": "Hapus pilihan"
+  },
+  "shareLink": {
+    "description": "Tautan membuka file bagi siapa pun yang memilikinya. Tambahkan kata sandi jika mau.",
+    "protect": "Lindungi dengan kata sandi",
+    "password": "Kata sandi",
+    "passwordRequired": "Masukkan kata sandi atau matikan perlindungan",
+    "creating": "Membuat…",
+    "copied": "Tautan disalin",
+    "failed": "Tautan tidak dapat dibuat",
+    "passwordNote": "Saat membuka tautan, kata sandi ini akan diminta.",
+    "linkLabel": "Tautan"
+  },
+  "publicShare": {
+    "metaTitle": "File yang dibagikan",
+    "invalid": "Tautan tidak valid",
+    "invalidDescription": "File telah dihapus atau tautan tidak lagi berfungsi.",
+    "protected": "Dilindungi kata sandi",
+    "wrongPassword": "Kata sandi salah",
+    "opening": "Membuka…"
   }
 }

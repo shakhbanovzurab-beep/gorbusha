@@ -102,7 +102,10 @@
     "transferWorkspace": "{workspace}…",
     "deleteFolder": "Elimina cartella",
     "download": "Scarica",
-    "heldOverLimit": "Leo ha smesso di leggerlo: limite del tuo piano superato"
+    "heldOverLimit": "Leo ha smesso di leggerlo: limite del tuo piano superato",
+    "leoNotIncluded": "Leo non è incluso nel tuo piano",
+    "leoLimitFull": "Spazio insufficiente nel limite di Leo ({limit})",
+    "shareLink": "Condividi tramite link…"
   },
   "dialogs": {
     "renameFile": "Rinomina file",
@@ -158,5 +161,24 @@
   "selection": {
     "selected": "Selezionati: {count}",
     "clear": "Annulla selezione"
+  },
+  "shareLink": {
+    "description": "Il link apre il file a chiunque lo possieda. Aggiungi una password se vuoi.",
+    "protect": "Proteggi con una password",
+    "password": "Password",
+    "passwordRequired": "Inserisci una password o disattiva la protezione",
+    "creating": "Creazione…",
+    "copied": "Link copiato",
+    "failed": "Impossibile creare il link",
+    "passwordNote": "All’apertura del link verrà chiesta questa password.",
+    "linkLabel": "Link"
+  },
+  "publicShare": {
+    "metaTitle": "File condiviso",
+    "invalid": "Il link non è valido",
+    "invalidDescription": "Il file è stato eliminato o il link non funziona più.",
+    "protected": "Protetto da password",
+    "wrongPassword": "Password errata",
+    "opening": "Apertura…"
   }
 }

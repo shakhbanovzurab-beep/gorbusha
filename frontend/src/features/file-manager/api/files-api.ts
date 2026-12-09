@@ -8,6 +8,9 @@ import type {
   FilesResponse,
   FileUpdate,
   FolderUpdate,
+  PublicShare,
+  ShareDownload,
+  ShareLink,
   StorageStanding,
   UploadResponse,
 } from "../domain/contract";
@@ -35,6 +38,27 @@ export const filesApi = {
   reindex: (id: string): Promise<FileItem> => dataOf(apiClient.POST("/v1/files/{file_id}/reindex", file(id))),
   /** A 15-minute link on Gorbusha's address; the edge streams the bytes. */
   download: (id: string): Promise<DownloadLink> => dataOf(apiClient.GET("/v1/files/{file_id}/download", file(id))),
+  /** A public link for one file, optionally protected by a password. */
+  share: (id: string, password: string | null): Promise<ShareLink> =>
+    dataOf(
+      apiClient.POST("/v1/files/{file_id}/share", {
+        ...file(id),
+        body: { password },
+      }),
+    ),
+  publicShare: (home: "ru" | "eu", token: string): Promise<PublicShare> =>
+    dataOf(
+      apiClient.GET("/v1/files/share/{home}/{token}", {
+        params: { path: { home, token } },
+      }),
+    ),
+  downloadShare: (home: "ru" | "eu", token: string, password: string | null): Promise<ShareDownload> =>
+    dataOf(
+      apiClient.POST("/v1/files/share/{home}/{token}/download", {
+        params: { path: { home, token } },
+        body: { password },
+      }),
+    ),
   /** Used bytes and Leo's bytes against the plan, and the dates over the limits (FL-D2, FL-D10). */
   storage: (): Promise<StorageStanding> => dataOf(apiClient.GET("/v1/files/storage")),
 

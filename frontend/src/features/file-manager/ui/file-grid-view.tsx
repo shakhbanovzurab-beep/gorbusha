@@ -33,6 +33,7 @@ function GridFileCard({ file, folderName }: { file: FileItem; folderName: string
     id: selectableId,
     type: "file",
     data: { fileId: file.id },
+    disabled: !isSelected,
   });
   const FileIcon = fileIcons[file.kind];
   const t = useTranslations("fileManager");

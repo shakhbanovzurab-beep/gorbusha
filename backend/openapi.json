@@ -18364,6 +18364,206 @@
         }
       }
     },
+    "/v1/files/{file_id}/share": {
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Share File",
+        "description": "Make a public link for one of the person's files.",
+        "operationId": "share_file_v1_files__file_id__share_post",
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ShareBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileShareLinkOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/files/share/{home}/{token}": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Public Share",
+        "description": "The card a visitor sees before opening a shared file.",
+        "operationId": "public_share_v1_files_share__home___token__get",
+        "parameters": [
+          {
+            "name": "home",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Home"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 20,
+              "maxLength": 128,
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicFileShareOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/files/share/{home}/{token}/download": {
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Download Shared",
+        "description": "Open a protected share and return its signed download link.",
+        "operationId": "download_shared_v1_files_share__home___token__download_post",
+        "parameters": [
+          {
+            "name": "home",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Home"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 20,
+              "maxLength": 128,
+              "title": "Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ShareDownloadBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileShareDownloadOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me/uploads": {
       "post": {
         "tags": [
@@ -43498,6 +43698,57 @@
         "title": "FileKind",
         "description": "The cabinet's kinds of files."
       },
+      "FileShareDownloadOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "FileShareDownloadOut",
+        "description": "A short-lived link to the shared bytes."
+      },
+      "FileShareLinkOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "short_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Url"
+          },
+          "password_required": {
+            "type": "boolean",
+            "title": "Password Required"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "short_url",
+          "password_required"
+        ],
+        "title": "FileShareLinkOut",
+        "description": "The link the owner copies."
+      },
       "FileSourceBody": {
         "properties": {
           "file_id": {
@@ -54015,6 +54266,35 @@
         "title": "ProxyVisionRequest",
         "description": "Screenshots of a task, with the person's question or without one."
       },
+      "PublicFileShareOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "password_required": {
+            "type": "boolean",
+            "title": "Password Required"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "content_type",
+          "size_bytes",
+          "password_required"
+        ],
+        "title": "PublicFileShareOut",
+        "description": "What a visitor may know before opening the bytes."
+      },
       "PublicStatus": {
         "type": "string",
         "enum": [
@@ -56446,6 +56726,44 @@
           "delivery_terms"
         ],
         "title": "SettingsOut"
+      },
+      "ShareBody": {
+        "properties": {
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "title": "ShareBody",
+        "description": "An optional password; an empty value means a public link."
+      },
+      "ShareDownloadBody": {
+        "properties": {
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "title": "ShareDownloadBody",
+        "description": "The password of a protected share, when it has one."
       },
       "ShareExpiry": {
         "type": "string",

@@ -39,7 +39,7 @@ from gorbusha.features.files.contracts.held_objects import HeldObject, ObjectLin
 from gorbusha.features.files.domain.kinds import opens_inline
 from gorbusha.features.files.domain.previews import PREVIEW_TYPE, previewable
 from gorbusha.features.files.domain.purposes import PURPOSES, UploadPurpose
-from gorbusha.features.files.domain.quota import limit_bytes
+from gorbusha.features.files.domain.quota import storage_limit
 from gorbusha.features.files.infrastructure import usage_store
 from gorbusha.features.files.infrastructure.download_links import edge_link
 from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
@@ -69,7 +69,7 @@ class HeldObjectsService:
     async def limit(self, home: Home, user_id: UUID) -> int | None:
         """The person's storage limit in bytes, from their plan."""
         snapshot = await self._ports.get(ENTITLEMENTS).snapshot(home, user_id)
-        return limit_bytes(snapshot.limits.file_manager_gb)
+        return storage_limit(snapshot.limits.file_manager_gb)
 
     async def from_upload(
         self, session: AsyncSession, upload_id: UUID, purpose: UploadPurpose

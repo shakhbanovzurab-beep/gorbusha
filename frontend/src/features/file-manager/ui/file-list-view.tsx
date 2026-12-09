@@ -31,6 +31,7 @@ function FileRow({ file, folderName }: { file: FileItem; folderName: string | nu
     id: selectableId,
     type: "file",
     data: { fileId: file.id },
+    disabled: !isSelected,
   });
   const FileIcon = fileIcons[file.kind];
   const t = useTranslations("fileManager");
