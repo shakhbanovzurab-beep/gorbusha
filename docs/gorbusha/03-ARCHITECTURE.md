@@ -8,10 +8,10 @@
   document is updated first, together with the decision that changed it.
 - **Code layout:** `backend/src/gorbusha/` after the G0 rename. Until G0 lands, the existing
   `backend/src/shosai/` is the working tree and the mapping in §5 applies.
-- **2026-12-09 — one EU data home:** production moves to one PostgreSQL cluster behind
-  PgBouncer and one S3 bucket, both in the EU. The two-home topology below is historical
-  until the cutover in [ADR 0086](../adr/0086-one-eu-data-home.md) is complete. Production
-  sets `GORBUSHA_ACTIVE_HOMES=eu`; the `Home` enum remains for old tokens and migrations.
+- **2026-12-09 — one EU data home:** production runs on one PostgreSQL cluster behind
+  PgBouncer and one S3 bucket, both in the EU; the cutover is recorded in
+  [ADR 0086](../adr/0086-one-eu-data-home.md). Production sets
+  `GORBUSHA_ACTIVE_HOMES=eu`; the `Home` enum remains for old tokens and migrations.
 
 ## Diagram
 

@@ -20,16 +20,49 @@ it as a rolling deploy: freeze writes for the whole copy.
 2. Drain or pause the task streams; keep the task streams' state until the EU app has passed
    smoke tests.
 3. Copy the RU business tables into EU. Exclude `alembic_version`, `home_identity`,
-   `partition_policies`, `analytics_projection_state` and every EU platform table. The EU
-   platform tables are already populated; the common business tables are empty before the
-   copy.
-4. Compare row counts per copied table and run foreign-key and RLS checks.
+   `partition_policies`, `analytics_projection_state`, `schedule_runs`, `outbox_messages`,
+   `processed_events` and `refresh_sessions`; every EU platform table is already populated.
+   The common business tables are empty before the copy.
+
+   ```sh
+   docker exec gorbusha-infra-postgres-ru-1 pg_dump -U shosai_migrator -d shosai \
+     --data-only --schema=public \
+     --exclude-table-data=public.alembic_version \
+     --exclude-table-data=public.home_identity \
+     --exclude-table-data=public.partition_policies \
+     --exclude-table-data=public.analytics_projection_state \
+     --exclude-table-data=public.schedule_runs \
+     --exclude-table-data=public.outbox_messages \
+     --exclude-table-data=public.processed_events \
+     --exclude-table-data=public.refresh_sessions \
+     --no-owner --no-privileges > /secure/ru-data.sql
+
+   # The migration role is not a superuser: run the trigger-bypassing load as postgres.
+   { echo "SET session_replication_role = replica;"; cat /secure/ru-data.sql; \
+     echo "RESET session_replication_role;"; } |
+     docker exec -i gorbusha-infra-postgres-eu-1 psql -U postgres -d shosai -v ON_ERROR_STOP=1
+   ```
+
+4. Compare row counts per copied table and run foreign-key and RLS checks. For every
+   copied table the EU count equals the RU count; `effect_keys` and `provider_costs` add the
+   rows the EU already had. A generated `LEFT JOIN` check over `pg_constraint` must report
+   zero orphan rows for every foreign key.
 5. Copy every object from `shosai-ru` to `shosai-eu` under the same key. Compare size and
    checksum; do not delete the source bucket until the app has passed smoke tests.
+
+   ```sh
+   cd backend && S3_ENDPOINT_URL=http://127.0.0.1:18333 \
+     uv run python ../scripts/ops/copy_bucket.py \
+     --source shosai-ru --target shosai-eu --execute
+   ```
+
+   Re-running the command is safe: an object whose size and ETag already match is skipped.
 6. Update the EU directory: `directory_entries.home = 'eu'` for every live entry. Do not copy
    the RU directory (it does not exist in the RU cluster).
 7. Invalidate refresh sessions and access tokens. After the cutover, every migrated user
    signs in again. This also removes any task payload or UI state carrying an old home.
+   Delete the EU refresh sessions and replace the signing ring with a new single key
+   (`IDENTITY_TOKEN_KEYS=k2:<new secret>`); old access tokens then fail verification.
 8. Set in `/srv/gorbusha/app.env`:
 
    ```dotenv
@@ -40,6 +73,24 @@ it as a rolling deploy: freeze writes for the whole copy.
    variables. The RU variables may stay in the file during the first boot but are not read.
 9. Deploy the backend and edge images, run `migrate upgrade`, and start the processes with the
    EU-only environment.
+
+## Cutover log — 2026-12-09
+
+- Revision before and after: `x8a9b0c1d2e3` in both clusters.
+- Backups: `ru-final.dump` and `eu-final.dump` in
+  `/srv/gorbusha/backups/20261209-single-home/`; the RU dump restored into a scratch database
+  with matching counts.
+- Copied: 7 users, 7 organizations, 7 memberships, 5 orders, 2,889 catalog products, 5 storage
+  files, 578 effect keys and 564 provider-cost rows; all 125 foreign keys had zero orphans.
+- Bucket: 25 objects (20,477,674 bytes) copied to `shosai-eu`, verified by SHA-256; the
+  `storage_files` pointers resolve to objects of the recorded size.
+- Directory: 7 live entries changed from `home='ru'` to `home='eu'`; refresh sessions deleted.
+- Deployed image `gorbusha-backend:production` (`sha256:f85ed3d6…`), `GORBUSHA_ACTIVE_HOMES=eu`;
+  `/v1/health` 200, readiness listed only `homes.eu` and `storage.eu`, a migrated user's
+  account, orders, files, catalogue and both dashboards returned 200, and a real file
+  downloaded from the EU bucket.
+- Analytics rebuild for 30 days reconciled one drifted day; all scheduled tasks since the
+  restart ran with `home=eu`.
 
 ## Smoke tests
 
