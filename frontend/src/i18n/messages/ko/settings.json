@@ -66,7 +66,7 @@
   "deleteAccount": {
     "group": "위험 구역",
     "title": "계정 삭제",
-    "description": "계정과 그 안의 모든 데이터를 삭제해요. 7일 안에는 마음을 바꿀 수 있어요.",
+    "description": "계정과 그 안의 모든 데이터를 삭제해요.\n7일 안에는 마음을 바꿀 수 있어요.",
     "confirmTitle": "계정을 삭제할까요?",
     "confirmDescription": "7일 후 계정이 삭제돼요. 채팅, 노트, 파일, 프롬프트, 메모리, 설정이 함께 삭제되고 구독도 모두 해지돼요. 취소하려면 그 전에 로그인해 주세요.",
     "confirmLabel": "확인하려면 <address>{email}</address>을(를) 입력해 주세요",

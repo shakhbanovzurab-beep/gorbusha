@@ -66,7 +66,7 @@
   "deleteAccount": {
     "group": "Tehlikeli bölge",
     "title": "Hesabı sil",
-    "description": "Hesabınızı ve içindeki her şeyi silin. Fikrinizi değiştirmek için 7 gününüz var.",
+    "description": "Hesabınızı ve içindeki her şeyi silin.\nFikrinizi değiştirmek için 7 gününüz var.",
     "confirmTitle": "Hesabınız silinsin mi?",
     "confirmDescription": "Hesabınız 7 gün sonra silinir: sohbetler, notlar, dosyalar, istemler, bellek ve ayarlar; varsa aboneliğiniz iptal edilir. Silmeyi iptal etmek için bu süre dolmadan giriş yapın.",
     "confirmLabel": "Onaylamak için <address>{email}</address> yazın",

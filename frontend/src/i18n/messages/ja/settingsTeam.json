@@ -51,7 +51,7 @@
   "revoke": "取り消す",
   "invitationRevoked": "招待を取り消しました",
   "minOrder": "最小注文額",
-  "minOrderHint": "店舗はこの金額未満では注文できません。0 は下限なしです。",
+  "minOrderHint": "店舗はこの金額未満では注文できません。\n0 は下限なしです。",
   "minOrderSave": "保存",
   "minOrderSaved": "最小注文額を保存しました",
   "minOrderFailed": "最小注文額を保存できませんでした",

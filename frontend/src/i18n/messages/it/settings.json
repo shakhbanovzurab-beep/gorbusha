@@ -66,7 +66,7 @@
   "deleteAccount": {
     "group": "Zona pericolosa",
     "title": "Elimina account",
-    "description": "Elimina il tuo account e tutto ciò che contiene. Hai 7 giorni per cambiare idea.",
+    "description": "Elimina il tuo account e tutto ciò che contiene.\nHai 7 giorni per cambiare idea.",
     "confirmTitle": "Eliminare il tuo account?",
     "confirmDescription": "Il tuo account verrà eliminato tra 7 giorni: chat, note, file, prompt, memoria e impostazioni, e l’eventuale abbonamento verrà disdetto. Accedi prima di allora per annullare.",
     "confirmLabel": "Digita <address>{email}</address> per confermare",

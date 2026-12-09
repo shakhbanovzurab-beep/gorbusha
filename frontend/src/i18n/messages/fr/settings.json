@@ -66,7 +66,7 @@
   "deleteAccount": {
     "group": "Zone de danger",
     "title": "Supprimer le compte",
-    "description": "Supprimez votre compte et tout son contenu. Vous avez 7 jours pour changer d’avis.",
+    "description": "Supprimez votre compte et tout son contenu.\nVous avez 7 jours pour changer d’avis.",
     "confirmTitle": "Supprimer votre compte ?",
     "confirmDescription": "Votre compte sera supprimé dans 7 jours : conversations, notes, fichiers, prompts, mémoire et paramètres, et tout abonnement en cours sera résilié. Connectez-vous d’ici là pour annuler.",
     "confirmLabel": "Saisissez <address>{email}</address> pour confirmer",

@@ -51,7 +51,7 @@
   "revoke": "撤銷",
   "invitationRevoked": "已撤銷邀請",
   "minOrder": "最低訂購金額",
-  "minOrderHint": "商店無法下低於此金額的訂單。0 表示沒有下限。",
+  "minOrderHint": "商店無法下低於此金額的訂單。\n0 表示沒有下限。",
   "minOrderSave": "儲存",
   "minOrderSaved": "已儲存最低訂購金額",
   "minOrderFailed": "無法儲存最低訂購金額",

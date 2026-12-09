@@ -51,7 +51,7 @@
   "revoke": "İptal et",
   "invitationRevoked": "Davet iptal edildi",
   "minOrder": "Minimum sipariş",
-  "minOrderHint": "Mağazalar bu tutarın altında sipariş veremez. 0 sınır yok demektir.",
+  "minOrderHint": "Mağazalar bu tutarın altında sipariş veremez.\n0 sınır yok demektir.",
   "minOrderSave": "Kaydet",
   "minOrderSaved": "Minimum sipariş kaydedildi",
   "minOrderFailed": "Minimum sipariş kaydedilemedi",

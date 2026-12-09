@@ -51,7 +51,7 @@
   "revoke": "Widerrufen",
   "invitationRevoked": "Einladung widerrufen",
   "minOrder": "Mindestbestellung",
-  "minOrderHint": "Geschäfte können keine Bestellungen unter diesem Betrag aufgeben. 0 bedeutet kein Minimum.",
+  "minOrderHint": "Geschäfte können keine Bestellungen unter diesem Betrag aufgeben.\n0 bedeutet kein Minimum.",
   "minOrderSave": "Speichern",
   "minOrderSaved": "Mindestbestellung gespeichert",
   "minOrderFailed": "Mindestbestellung konnte nicht gespeichert werden",

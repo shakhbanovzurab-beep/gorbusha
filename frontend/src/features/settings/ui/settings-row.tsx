@@ -18,7 +18,7 @@ export function SettingsRow({
         <label htmlFor={htmlFor} className="font-medium text-sm">
           {title}
         </label>
-        {description ? <p className="text-muted-foreground text-sm">{description}</p> : null}
+        {description ? <p className="whitespace-pre-line text-muted-foreground text-sm">{description}</p> : null}
       </div>
       <div className="shrink-0">{children}</div>
     </div>

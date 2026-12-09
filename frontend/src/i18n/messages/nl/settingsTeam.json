@@ -51,7 +51,7 @@
   "revoke": "Intrekken",
   "invitationRevoked": "Uitnodiging ingetrokken",
   "minOrder": "Minimale bestelling",
-  "minOrderHint": "Winkels kunnen niet onder dit bedrag bestellen. 0 betekent geen minimum.",
+  "minOrderHint": "Winkels kunnen niet onder dit bedrag bestellen.\n0 betekent geen minimum.",
   "minOrderSave": "Opslaan",
   "minOrderSaved": "Minimale bestelling opgeslagen",
   "minOrderFailed": "Minimale bestelling opslaan mislukt",

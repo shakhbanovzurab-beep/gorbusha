@@ -51,7 +51,7 @@
   "revoke": "Revoke",
   "invitationRevoked": "Invitation revoked",
   "minOrder": "Minimum order",
-  "minOrderHint": "Stores cannot place orders below this amount. Set 0 for no minimum.",
+  "minOrderHint": "Stores cannot place orders below this amount.\nSet 0 for no minimum.",
   "minOrderSave": "Save",
   "minOrderSaved": "Minimum order saved",
   "minOrderFailed": "Couldn’t save the minimum order",

@@ -51,7 +51,7 @@
   "revoke": "Révoquer",
   "invitationRevoked": "Invitation révoquée",
   "minOrder": "Commande minimale",
-  "minOrderHint": "Les magasins ne peuvent pas commander moins que ce montant. 0 signifie aucun minimum.",
+  "minOrderHint": "Les magasins ne peuvent pas commander moins que ce montant.\n0 signifie aucun minimum.",
   "minOrderSave": "Enregistrer",
   "minOrderSaved": "Commande minimale enregistrée",
   "minOrderFailed": "Impossible d’enregistrer la commande minimale",

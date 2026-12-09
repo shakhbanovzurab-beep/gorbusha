@@ -51,7 +51,7 @@
   "revoke": "Revoca",
   "invitationRevoked": "Invito revocato",
   "minOrder": "Ordine minimo",
-  "minOrderHint": "I negozi non possono ordinare meno di questo importo. 0 significa nessun minimo.",
+  "minOrderHint": "I negozi non possono ordinare meno di questo importo.\n0 significa nessun minimo.",
   "minOrderSave": "Salva",
   "minOrderSaved": "Ordine minimo salvato",
   "minOrderFailed": "Impossibile salvare l’ordine minimo",

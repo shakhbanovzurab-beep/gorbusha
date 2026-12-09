@@ -66,7 +66,7 @@
   "deleteAccount": {
     "group": "Zona de peligro",
     "title": "Eliminar cuenta",
-    "description": "Elimina tu cuenta y todo lo que contiene. Tienes 7 días para cambiar de opinión.",
+    "description": "Elimina tu cuenta y todo lo que contiene.\nTienes 7 días para cambiar de opinión.",
     "confirmTitle": "¿Eliminar tu cuenta?",
     "confirmDescription": "Tu cuenta se eliminará en 7 días: chats, notas, archivos, prompts, memoria y configuración, y se cancelará cualquier suscripción. Inicia sesión antes de esa fecha para cancelar la eliminación.",
     "confirmLabel": "Escribe <address>{email}</address> para confirmar",

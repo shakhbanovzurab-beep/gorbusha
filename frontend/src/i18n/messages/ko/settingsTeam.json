@@ -51,7 +51,7 @@
   "revoke": "취소",
   "invitationRevoked": "초대가 취소되었습니다",
   "minOrder": "최소 주문",
-  "minOrderHint": "매장은 이 금액 미만으로 주문할 수 없습니다. 0은 최소 금액 없음입니다.",
+  "minOrderHint": "매장은 이 금액 미만으로 주문할 수 없습니다.\n0은 최소 금액 없음입니다.",
   "minOrderSave": "저장",
   "minOrderSaved": "최소 주문이 저장되었습니다",
   "minOrderFailed": "최소 주문을 저장하지 못했습니다",

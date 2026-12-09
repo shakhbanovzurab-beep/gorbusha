@@ -51,7 +51,7 @@
   "revoke": "Thu hồi",
   "invitationRevoked": "Đã thu hồi lời mời",
   "minOrder": "Đơn hàng tối thiểu",
-  "minOrderHint": "Cửa hàng không thể đặt dưới mức này. 0 nghĩa là không có mức tối thiểu.",
+  "minOrderHint": "Cửa hàng không thể đặt dưới mức này.\n0 nghĩa là không có mức tối thiểu.",
   "minOrderSave": "Lưu",
   "minOrderSaved": "Đã lưu đơn hàng tối thiểu",
   "minOrderFailed": "Không lưu được đơn hàng tối thiểu",

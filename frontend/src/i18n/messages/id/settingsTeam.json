@@ -51,7 +51,7 @@
   "revoke": "Cabut",
   "invitationRevoked": "Undangan dicabut",
   "minOrder": "Pesanan minimum",
-  "minOrderHint": "Toko tidak dapat memesan di bawah jumlah ini. 0 berarti tanpa minimum.",
+  "minOrderHint": "Toko tidak dapat memesan di bawah jumlah ini.\n0 berarti tanpa minimum.",
   "minOrderSave": "Simpan",
   "minOrderSaved": "Pesanan minimum disimpan",
   "minOrderFailed": "Tidak dapat menyimpan pesanan minimum",

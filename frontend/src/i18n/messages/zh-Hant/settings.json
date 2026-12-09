@@ -66,7 +66,7 @@
   "deleteAccount": {
     "group": "危險區域",
     "title": "刪除帳號",
-    "description": "刪除你的帳號和其中所有內容。你有 7 天的時間可以改變心意。",
+    "description": "刪除你的帳號和其中所有內容。\n你有 7 天的時間可以改變心意。",
     "confirmTitle": "要刪除你的帳號嗎？",
     "confirmDescription": "你的帳號將在 7 天後刪除，包括對話、筆記、檔案、提示詞、記憶和設定，所有訂閱也會取消。在此之前登入即可取消刪除。",
     "confirmLabel": "輸入 <address>{email}</address> 以確認",
