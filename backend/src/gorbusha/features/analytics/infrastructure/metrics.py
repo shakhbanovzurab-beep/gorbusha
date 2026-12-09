@@ -4,7 +4,7 @@ from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter
 
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 
 DRIFT: Final = "shosai_analytics_projection_drift_total"
 
@@ -19,7 +19,7 @@ class AnalyticsMetrics:
             ["home"],
             registry=registry,
         )
-        for home in Home:
+        for home in active_homes():
             self._drift.labels(home=home.value)
 
     def drifted(self, home: Home, accounts: int) -> None:

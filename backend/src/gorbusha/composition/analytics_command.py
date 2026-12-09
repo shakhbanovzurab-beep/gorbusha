@@ -16,7 +16,7 @@ from gorbusha.composition.platform import open_platform
 from gorbusha.composition.startup import load_process_settings
 from gorbusha.composition.telemetry import open_telemetry
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import active_homes
 from gorbusha.features.analytics.contracts.maintenance import ANALYTICS_MAINTENANCE
 
 EXIT_OK: Final = 0
@@ -37,7 +37,7 @@ async def run_analytics_rebuild(environ: Mapping[str, str], days: int) -> int:
         open_platform(settings, role, telemetry, FEATURES) as platform,
     ):
         maintenance = platform.services.ports.get(ANALYTICS_MAINTENANCE)
-        for home in Home:
+        for home in active_homes():
             drifted = await maintenance.rebuild(home, days)
             log.info(
                 "Витрина пересобрана",

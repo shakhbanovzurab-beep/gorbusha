@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Final
 
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, effective_home
 
 COUNTRY_CODE: Final = re.compile(r"[A-Z]{2}")
 RUSSIA: Final = "RU"
@@ -28,7 +28,8 @@ class CountryCode:
 
 def home_for_country(country: CountryCode) -> Home:
     """Russia's accounts live in the Russian home, every other country's in the EU home."""
-    return Home.RU if country.value == RUSSIA else Home.EU
+    preferred = Home.RU if country.value == RUSSIA else Home.EU
+    return effective_home(preferred)
 
 
 def russian_visitor(country: str | None, language: str | None) -> bool:
@@ -43,4 +44,5 @@ def russian_visitor(country: str | None, language: str | None) -> bool:
 
 def home_for_visitor(country: str | None, language: str | None) -> Home:
     """The home that first records a visitor's data before they name their country."""
-    return Home.RU if russian_visitor(country, language) else Home.EU
+    preferred = Home.RU if russian_visitor(country, language) else Home.EU
+    return effective_home(preferred)

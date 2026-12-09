@@ -15,7 +15,7 @@ from enum import StrEnum
 from typing import Final
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, effective_home
 
 ACCESS_TOKEN_LIFETIME: Final = timedelta(minutes=30)
 REFRESH_TOKEN_LIFETIME: Final = timedelta(days=7)
@@ -143,7 +143,7 @@ def _home(payload: Mapping[str, object]) -> Home | None:
         return None
     if not isinstance(value, str) or value not in Home:
         raise InvalidTokenError("unknown_home")
-    return Home(value)
+    return effective_home(Home(value))
 
 
 def _token_version(payload: Mapping[str, object]) -> int:

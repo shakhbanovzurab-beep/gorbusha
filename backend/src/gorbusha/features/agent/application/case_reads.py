@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 
 from gorbusha.core.account_data.handlers import AccountRef
 from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.case_replay import StoredCase
@@ -63,7 +63,7 @@ class CaseReads:
             .group_by(CASE.rating, CASE.language, CASE.model)
             .order_by(CASE.rating, CASE.language, CASE.model)
         )
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(
                 TenancyScope(home), read_only=True, sweep=True
             ) as session:
@@ -84,7 +84,7 @@ class CaseReads:
         if language is not None:
             statement = statement.where(CASE.language == language)
         found: list[tuple[datetime, CaseRef]] = []
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(
                 TenancyScope(home), read_only=True, sweep=True
             ) as session:
@@ -95,7 +95,7 @@ class CaseReads:
 
     async def find(self, case_id: UUID) -> CaseRef | None:
         """The case by id, in whichever home keeps it."""
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(
                 TenancyScope(home), read_only=True, sweep=True
             ) as session:

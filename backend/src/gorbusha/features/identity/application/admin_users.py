@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.ai.spend.reports import ZERO, SpendReports, UserSpend
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
@@ -119,7 +119,7 @@ class AdminUsers:
         pattern = f"%{_escaped(text)}%"
         after = None if request.cursor is None else (CODEC.decode(request.cursor).id,)
         found = await asyncio.gather(
-            *(self._named_in(home, pattern, after, request.limit) for home in Home)
+            *(self._named_in(home, pattern, after, request.limit) for home in active_homes())
         )
         merged = sorted(
             (pair for pairs in found for pair in pairs), key=lambda pair: pair[0].id, reverse=True
@@ -160,7 +160,7 @@ class AdminUsers:
         at = datetime.now(UTC)
         # Строки расходов остаются в доме, где записаны: после переноса их два.
         homes_spend = await asyncio.gather(
-            *(self._reports.user_spend(each, user_id, at) for each in Home)
+            *(self._reports.user_spend(each, user_id, at) for each in active_homes())
         )
         spend = UserSpend(
             sum((part.today_usd for part in homes_spend), ZERO),

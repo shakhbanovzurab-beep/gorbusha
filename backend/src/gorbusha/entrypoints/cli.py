@@ -51,7 +51,7 @@ from gorbusha.composition.process import run_process
 from gorbusha.composition.roles import api_role, scheduler_role, workers_role, ws_role
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.observability.debug_logs import DebugScope
 from gorbusha.core.observability.debug_switches import LONGEST
 from gorbusha.core.tasks.queues import TaskQueue
@@ -106,7 +106,9 @@ def build_parser() -> argparse.ArgumentParser:
         "bucket-rules", help="put the lifecycle and CORS rules on the homes' buckets"
     )
     rules.add_argument(
-        "--home", choices=[home.value for home in Home], help="one home; both when omitted"
+        "--home",
+        choices=[home.value for home in active_homes()],
+        help="one home; both when omitted",
     )
     return parser
 
@@ -285,7 +287,7 @@ def one_shot(
     if role is ProcessRole.IDENTITY:
         return run_admin_password_hash()
     if role is ProcessRole.FILES:
-        homes = list(Home) if arguments.home is None else [Home(arguments.home)]
+        homes = list(active_homes()) if arguments.home is None else [Home(arguments.home)]
         return run_bucket_rules(environ, homes)
     if role is ProcessRole.ANALYTICS:
         return run_analytics_rebuild(environ, arguments.days)

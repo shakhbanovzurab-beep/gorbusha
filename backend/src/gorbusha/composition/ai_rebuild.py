@@ -27,7 +27,7 @@ from gorbusha.core.db.home_checks import HomeGate, HomeState
 from gorbusha.core.db.metrics import DatabaseMetrics
 from gorbusha.core.db.migrations import MigrationHistory
 from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import active_homes
 from gorbusha.core.kv.connection import REDIS_FAILURES, connect_redis
 from gorbusha.core.observability.logs import configure_logging
 from gorbusha.core.observability.metrics import ObservabilityMetrics, build_metrics_registry
@@ -55,7 +55,7 @@ async def run_rebuild(environ: Mapping[str, str]) -> int:
 async def _rebuilt(settings: Settings, stack: AsyncExitStack) -> int:
     registry = build_metrics_registry()
     databases = HomeDatabases.create(
-        {home: settings.homes[home].database_url for home in Home}, ProcessRole.AI
+        {home: settings.homes[home].database_url for home in active_homes()}, ProcessRole.AI
     )
     stack.push_async_callback(databases.dispose)
     metrics = DatabaseMetrics(registry)

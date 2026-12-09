@@ -18,7 +18,7 @@ from sqlalchemy import text, update
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.domain.keys import (
@@ -119,7 +119,7 @@ class ApiKeyAuthenticator:
 
     async def _find(self, secret: str) -> _Found | None:
         prefix = prefix_of(secret)
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
                 row = (await session.execute(LOOKUP, {"prefix": prefix})).mappings().one_or_none()
             if row is not None:

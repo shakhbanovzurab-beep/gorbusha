@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import (
 
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.db.tracing import trace_statements
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 
 DRIVER: Final = "postgresql+psycopg"
 CONNECT_TIMEOUT_SECONDS: Final = 5
@@ -129,7 +129,7 @@ class HomeDatabases:
     """The engines of every home in this process and the sessions opened on them."""
 
     def __init__(self, engines: Mapping[Home, AsyncEngine], profile: DatabaseProfile) -> None:
-        missing = [home.value for home in Home if home not in engines]
+        missing = [home.value for home in active_homes() if home not in engines]
         if missing:
             message = f"нет движков для домов: {', '.join(missing)}"
             raise ValueError(message)

@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from gorbusha.composition.features import FEATURES, feature_settings_sections
 from gorbusha.core.config.loading import load_settings
 from gorbusha.core.config.sections import (
@@ -16,7 +18,9 @@ ENV_EXAMPLE = Path(__file__).resolve().parents[4] / ".env.example"
 SECTION_TWO = "# 2. "
 SECTION_THREE = "# 3. "
 # Переменные раздела 2, которые читает не F1, а слайс (S07 knowledge).
-READ_BY_SLICES = {"QDRANT_URL", "QDRANT_API_KEY"}
+# Variables read outside a pydantic settings section. `GORBUSHA_ACTIVE_HOMES` selects the
+# homes a process may open (ADR 0086); the two Qdrant keys belong to a slice.
+READ_BY_SLICES = {"QDRANT_URL", "QDRANT_API_KEY", "GORBUSHA_ACTIVE_HOMES"}
 
 
 def section_two() -> dict[str, str]:
@@ -46,3 +50,14 @@ def test_every_setting_is_documented_and_nothing_stale_is() -> None:
 
 def test_the_documented_values_start_a_development_process() -> None:
     load_settings(section_two(), feature_settings_sections(FEATURES))
+
+
+def test_single_home_runtime_opens_only_the_eu_database_and_bucket(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GORBUSHA_ACTIVE_HOMES", "eu")
+
+    settings = load_settings(section_two(), feature_settings_sections(FEATURES))
+
+    assert set(settings.homes) == {Home.EU}
+    assert set(settings.storage) == {Home.EU}

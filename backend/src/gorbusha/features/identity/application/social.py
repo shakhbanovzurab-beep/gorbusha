@@ -20,7 +20,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.domain.accounts import AccountState, sign_in_refusal
@@ -184,7 +184,7 @@ class SocialSignIn:
 
     async def _linked(self, identity: SocialIdentity) -> tuple[UUID, Home] | None:
         # Привязка живёт в доме аккаунта; какой это дом, знает только сама строка: читаем оба.
-        found = await asyncio.gather(*(self._link_in(home, identity) for home in Home))
+        found = await asyncio.gather(*(self._link_in(home, identity) for home in active_homes()))
         for home, user_id in zip(Home, found, strict=True):
             if user_id is not None:
                 await self._ensure_open(home, user_id)

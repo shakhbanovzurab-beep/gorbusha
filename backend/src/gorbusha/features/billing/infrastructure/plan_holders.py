@@ -15,7 +15,7 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.types import Uuid
 
 from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.billing.application.catalogue import PlanHolding
 
@@ -34,7 +34,7 @@ class SubscriptionHolders:
         """The holding per plan; plans nobody holds are absent."""
         if not plan_ids:
             return {}
-        per_home = await asyncio.gather(*(self._home(home, plan_ids) for home in Home))
+        per_home = await asyncio.gather(*(self._home(home, plan_ids) for home in active_homes()))
         total: dict[UUID, PlanHolding] = {}
         for counts in per_home:
             for plan_id, holding in counts.items():

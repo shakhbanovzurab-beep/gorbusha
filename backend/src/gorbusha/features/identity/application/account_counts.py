@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 
 from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.contracts.accounts import HomeAccounts
 from gorbusha.features.identity.infrastructure.records import User
@@ -31,7 +31,7 @@ class AccountCountsReader:
         """Each home's accounts by state, and those registered in the last `days` days."""
         since = self._clock() - timedelta(days=days)
         found = []
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
                 states = await session.execute(
                     select(User.state, func.count()).group_by(User.state)

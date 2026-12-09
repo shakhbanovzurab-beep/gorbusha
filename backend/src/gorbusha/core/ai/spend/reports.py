@@ -21,7 +21,7 @@ from sqlalchemy import Select, func, select
 from gorbusha.core.ai.costs.records import ProviderCost
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 
 ZERO: Final = Decimal(0)
@@ -221,7 +221,7 @@ class SpendReports:
     async def _both(self, statement: Select[*tuple[Any, ...]]) -> Sequence[Any]:
         """The statement's rows from the RU home, then the EU home."""
         rows: list[Any] = []
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
                 rows += (await session.execute(statement)).all()
         return rows

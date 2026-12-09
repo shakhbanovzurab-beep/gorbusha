@@ -68,7 +68,7 @@ from gorbusha.core.idempotency.batch import EffectBatch
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
 from gorbusha.core.idempotency.system import effect_key_task_handlers
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kv.connection import connect_redis
 from gorbusha.core.kv.locks import DistributedLocks
 from gorbusha.core.kv.metrics import KeyValueMetrics
@@ -212,7 +212,7 @@ async def open_platform(
 async def _open_homes(process: _Process, stack: AsyncExitStack) -> _Homes:
     telemetry = process.telemetry
     databases = HomeDatabases.create(
-        {home: process.settings.homes[home].database_url for home in Home},
+        {home: process.settings.homes[home].database_url for home in active_homes()},
         process.role,
         tracer_provider=telemetry.tracer_provider,
     )
@@ -285,8 +285,8 @@ def _core_services(
 
 def _core_probes(homes: _Homes, clients: _Clients) -> tuple[DependencyProbe, ...]:
     return (
-        *(home_probe(home, homes.databases, homes.gate) for home in Home),
+        *(home_probe(home, homes.databases, homes.gate) for home in active_homes()),
         redis_probe("valkey", clients.valkey),
         redis_probe("cache", clients.cache),
-        *(storage_probe(home, clients.objects[home]) for home in Home),
+        *(storage_probe(home, clients.objects[home]) for home in active_homes()),
     )

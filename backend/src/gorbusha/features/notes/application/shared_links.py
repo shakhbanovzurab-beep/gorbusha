@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.db.errors import HomeUnavailableError
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.application.account_window import account_hidden
 from gorbusha.features.notes.domain.sharing import LinkState, resolves, well_formed
@@ -56,7 +56,7 @@ class SharedLinks:
         if not well_formed(token):
             raise ShareNotFoundError
         answers = await asyncio.gather(
-            *(self._lookup(home, token) for home in Home), return_exceptions=True
+            *(self._lookup(home, token) for home in active_homes()), return_exceptions=True
         )
         found: list[tuple[Home, UUID, UUID | None]] = []
         silent: HomeUnavailableError | None = None

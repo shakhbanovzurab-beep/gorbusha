@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.workspaces.contracts import AuditAction, AuditEntry, AuditLog
 from gorbusha.features.workspaces.domain.accounts import AccountStatus
@@ -112,7 +112,7 @@ class AdminAccounts:
 
     async def _home_of(self, account_id: UUID) -> Home:
         """The home that holds the account; the account's own scope admits reading it."""
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(
                 TenancyScope(home, org_id=account_id), read_only=True
             ) as session:

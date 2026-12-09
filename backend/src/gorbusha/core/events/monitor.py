@@ -14,7 +14,7 @@ from gorbusha.core.db.errors import HomeUnavailableError
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.events.metrics import EventMetrics
 from gorbusha.core.events.records import OutboxMessage
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.observability.outage_log import OutageLog
 
@@ -31,11 +31,13 @@ class OutboxMonitor:
     def __init__(self, transactions: HomeTransactions, metrics: EventMetrics) -> None:
         self._transactions = transactions
         self._metrics = metrics
-        self._outages = {home: OutageLog("База дома не ответила замеру outbox") for home in Home}
+        self._outages = {
+            home: OutageLog("База дома не ответила замеру outbox") for home in active_homes()
+        }
 
     async def refresh(self) -> bool:
         """Read every home at once and set its gauges; False when a home did not answer."""
-        answered = await asyncio.gather(*(self._refresh_home(home) for home in Home))
+        answered = await asyncio.gather(*(self._refresh_home(home) for home in active_homes()))
         return all(answered)
 
     async def _refresh_home(self, home: Home) -> bool:

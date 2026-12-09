@@ -15,7 +15,7 @@ from sqlalchemy import select, text
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.telegram_commands import (
@@ -369,7 +369,7 @@ class Telegram:
         return account.kind
 
     async def _find(self, account_id: UUID) -> _Found | None:
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
                 row = (
                     (await session.execute(LOOKUP, {"account_id": account_id}))

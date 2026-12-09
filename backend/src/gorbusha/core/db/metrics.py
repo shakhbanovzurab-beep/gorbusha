@@ -15,7 +15,7 @@ from prometheus_client.registry import Collector
 from sqlalchemy.pool import QueuePool
 
 from gorbusha.core.db.engines import HomeDatabases
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 
 type UnavailableReason = Literal["pool_timeout", "connect_failed", "unverified"]
 type HomeStateName = Literal["unverified", "verified", "unreachable", "wrong_home", "behind"]
@@ -45,7 +45,7 @@ class DatabaseMetrics:
             states=list(HOME_STATES),
             registry=registry,
         )
-        for home in Home:
+        for home in active_homes():
             self._home_state.labels(home=home.value).state("unverified")
 
     def count_unavailable(self, home: Home, reason: UnavailableReason) -> None:
@@ -75,7 +75,7 @@ class PoolOccupancy(Collector):
             "Размер пула базы дома в процессе",
             labels=("home",),
         )
-        for home in Home:
+        for home in active_homes():
             pool = self._databases.engine(home).pool
             if not isinstance(pool, QueuePool):
                 continue

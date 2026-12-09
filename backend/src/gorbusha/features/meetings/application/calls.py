@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.db.errors import HomeUnavailableError
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.sender import TaskSender
@@ -131,7 +131,7 @@ class Calls:
     async def find(self, lk_room_name: str) -> FoundRoom | None:
         """The room with this LiveKit name in whichever home holds it."""
         answers = await asyncio.gather(
-            *(self._lookup(home, lk_room_name) for home in Home), return_exceptions=True
+            *(self._lookup(home, lk_room_name) for home in active_homes()), return_exceptions=True
         )
         found = [answer for answer in answers if isinstance(answer, FoundRoom)]
         if found:

@@ -16,7 +16,7 @@ from sqlalchemy import delete
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.infrastructure.records import EcosystemDaily
@@ -77,7 +77,7 @@ class EcosystemProjector:
         """Replace the ecosystem row of one business day; how many accounts were read."""
         combined = HomeEcosystem()
         accounts = 0
-        for home in Home:
+        for home in active_homes():
             metrics = await self._read(home, day)
             accounts += len(metrics.store_rows) + len(metrics.supplier_rows)
             _combine(combined, metrics)

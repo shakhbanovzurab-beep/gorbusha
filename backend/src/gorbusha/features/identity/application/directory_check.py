@@ -22,7 +22,7 @@ from sqlalchemy import select
 
 from gorbusha.core.db.errors import HomeUnavailableError
 from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.domain.registration import DirectoryState
 from gorbusha.features.identity.infrastructure.records import DirectoryEntry, User
@@ -51,7 +51,7 @@ class DirectoryCheck:
     async def run(self, now: datetime | None = None) -> Mapping[Home, int] | None:
         """The orphans per home that could be read; None when the directory could not."""
         cutoff = (now or datetime.now(UTC)) - ORPHAN_AGE
-        orphans: dict[Home, list[UUID]] = {home: [] for home in Home}
+        orphans: dict[Home, list[UUID]] = {home: [] for home in active_homes()}
         unread: set[Home] = set()
         after: bytes | None = None
         while True:

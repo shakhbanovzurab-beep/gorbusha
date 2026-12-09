@@ -21,7 +21,7 @@ from gorbusha.core.config.loading import Settings
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.config.sections import home_prefix
 from gorbusha.core.db.migrations import MigrationTarget, current_revision, upgrade
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import active_homes
 from gorbusha.core.observability.logs import configure_logging
 from gorbusha.core.observability.metrics import ObservabilityMetrics, build_metrics_registry
 
@@ -45,7 +45,7 @@ def migration_targets(settings: Settings) -> list[MigrationTarget]:
     """Each home's migration address and application role, RU first."""
     targets: list[MigrationTarget] = []
     problems: list[str] = []
-    for home in Home:
+    for home in active_homes():
         prefix = home_prefix(home)
         home_settings = settings.homes[home]
         role = urlsplit(home_settings.database_url.get_secret_value()).username

@@ -16,7 +16,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.decisions.infrastructure.records import (
     DecisionRow,
@@ -183,7 +183,7 @@ class PolicyAdmin:
             )
         )
         total = 0
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(
                 TenancyScope(home), read_only=True, sweep=True
             ) as session:

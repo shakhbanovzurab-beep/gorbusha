@@ -10,7 +10,7 @@ from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.features.connectors.domain.catalogue import App, Provider
 from gorbusha.features.connectors.domain.refresh import RefreshOutcome
 from gorbusha.features.connectors.domain.states import Problem
@@ -79,7 +79,7 @@ class ConnectorsMetrics:
             self._revoke_failures.labels(provider=provider.value)
             for outcome in RefreshOutcome:
                 self._refreshes.labels(provider=provider.value, outcome=outcome.value)
-        for home in Home:
+        for home in active_homes():
             self._undecryptable.labels(home=home.value).set(0)
 
     def refreshed(self, provider: Provider, outcome: RefreshOutcome) -> None:

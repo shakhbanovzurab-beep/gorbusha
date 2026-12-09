@@ -8,6 +8,10 @@
   document is updated first, together with the decision that changed it.
 - **Code layout:** `backend/src/gorbusha/` after the G0 rename. Until G0 lands, the existing
   `backend/src/shosai/` is the working tree and the mapping in §5 applies.
+- **2026-12-09 — one EU data home:** production moves to one PostgreSQL cluster behind
+  PgBouncer and one S3 bucket, both in the EU. The two-home topology below is historical
+  until the cutover in [ADR 0086](../adr/0086-one-eu-data-home.md) is complete. Production
+  sets `GORBUSHA_ACTIVE_HOMES=eu`; the `Home` enum remains for old tokens and migrations.
 
 ## Diagram
 
@@ -47,10 +51,9 @@ flowchart LR
     Studio[studio]
   end
 
-  PG_RU[(PostgreSQL RU home)]
   PG_EU[(PostgreSQL EU home)]
   Valkey[(Valkey)]
-  S3[(S3 per home)]
+  S3[(S3 EU bucket)]
   LiveKit[LiveKit]
   AI[AI providers]
   Pay[Payments]
@@ -67,7 +70,6 @@ flowchart LR
   WS --> Messaging
   Workers --> Slices
   Scheduler --> Workers
-  Slices --> PG_RU
   Slices --> PG_EU
   Slices --> Valkey
   Slices --> S3
@@ -205,11 +207,10 @@ memberships, not from a client-supplied id.
 | Workers | plane | TaskIQ on Valkey Streams: price-list parsing, listing recompute, analytics projections, webhook delivery, e-mail, support notifications, cleanup, meeting post-processing |
 | Scheduler | plane | Periodic jobs: daily rollups, stale imports, webhook retries, reservation expiry, token/secret rotation, retention |
 | LiveKit | plane | Video rooms, egress, recording, room chat/board |
-| PostgreSQL RU | Russia | Source of truth of the RU home |
-| PostgreSQL EU | EU | Source of truth of the EU home; directory and platform tables |
+| PostgreSQL EU | EU | The one source of truth: accounts, business data, directory and platform tables |
 | Valkey | EU | Task streams, locks, rate limits, WS state, presence, idempotency caches |
 | Redis cache | plane | LRU cache only; losing it is harmless |
-| S3 per home | RU/EU | Price-list files, attachments, avatars, recordings, mail attachments, exports |
+| S3 EU | EU | Price-list files, attachments, avatars, recordings, mail attachments, exports |
 | AI providers | external | OpenRouter (Leo), embeddings only if mail/Leo search needs them; reached from the plane |
 | Payments | external | TBank, CloudPayments, bank statement API |
 | Telegram | external | Bot API for API access and support notifications |
@@ -223,9 +224,9 @@ search later needs embeddings, use PostgreSQL `pgvector` in the home rather than
 
 One image, one application, four roles:
 
-- `api` — serves HTTP and the messaging WS; pool 10 per home;
+- `api` — serves HTTP and the messaging WS; pool 10 for the EU home;
 - `ws` — optional split of the WS gateway if messaging load grows; pool 2;
-- `workers` — all queues; pool 5 per home;
+- `workers` — all queues; pool 5 for the EU home;
 - `scheduler` — one process, enqueues only; pool 2.
 
 The `api` role may serve the messaging WS initially, because the WS load is small compared with Gorbusha's audio
@@ -258,7 +259,7 @@ backend/src/gorbusha/
     alerting/           business events to the operator's Telegram
   composition/          explicit slice list, metadata, ports, process wiring
   entrypoints/          api, ws, workers, scheduler, CLI
-  migrations/           one Alembic history for both homes
+  migrations/           one Alembic history for the EU home
 ```
 
 ### 5.1 Slice card format
@@ -524,7 +525,7 @@ Each slice has: **scope**, **owns** (tables), **routes**, **depends on** (contra
 
 ## 7. Data model
 
-All tables are per home. `account_id` is the tenancy key on account resources; `user_id` on personal rows.
+All tables live in the EU home after ADR 0086. `account_id` is the tenancy key on account resources; `user_id` on personal rows.
 Timestamps are `timestamptz` UTC; calendar days keep their day in the person's zone; daily/monthly totals use
 the business zone (`Europe/Moscow`).
 
@@ -578,7 +579,7 @@ Precedence: override → product rule → category rule → vendor rule → all 
 | `order_items` | `id`, `order_id`, `listing_id`, `product_key`, `name`, `sku`, `quantity`, `unit_price`, `line_total` |
 | `order_events` | `id`, `order_id`, `status`, `at`, `actor_user_id`, `comment` |
 | `stock_reservations` | `id`, `order_id`, `listing_id`, `quantity`, `state active|released|consumed`, `created_at`, `closed_at` |
-| `order_sequences` | per home sequence for `ЗК-#####` |
+| `order_sequences` | the EU sequence for `ЗК-#####` |
 | `sales` | `id`, `store_account_id`, `number`, `at`, `channel telegram|site|retail|api`, `customer`, `status paid|pending|refunded`, `bot_username`, `manager_user_id`, `total_amount`, `cost_amount`, `currency`, `external_id`, unique `(store_account_id, external_id)` |
 | `sale_items` | `id`, `sale_id`, `sku`, `name`, `quantity`, `price`, `cost` |
 
@@ -896,11 +897,11 @@ standby + PITR, managed Valkey replica, bucket versioning/lifecycle, LiveKit res
 
 ### 15.1 Deployment
 
-- One image, four roles; Docker Compose on the plane; managed PostgreSQL per home, managed Valkey, S3 per home.
+- One image, four roles; Docker Compose on the plane; one managed PostgreSQL in the EU, managed Valkey and one S3 bucket (ADR 0086).
 - NGINX edge: TLS, static cabinet, `/v1`, `/v1/ws`, `/app/*`, `/store/*`, `/admin/*`, LiveKit/TURN names.
 - CI builds the image from a green commit, runs migrations in a controlled step, deploys staging, then plane.
 - Rolling deploy with `server.shutdown` for WS; migrations expand-only, backward compatible.
-- Backups: PITR per home, S3 versioning/lifecycle, restore rehearsal.
+- Backups: PITR of the EU cluster, S3 versioning/lifecycle, restore rehearsal.
 
 ### 15.2 Stack
 

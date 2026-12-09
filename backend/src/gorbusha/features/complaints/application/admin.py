@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -71,7 +71,7 @@ class AdminComplaints:
         """Every matching complaint of both homes, newest first, with counts."""
         rows: list[tuple[Home, Complaint]] = []
         counts = {status: 0 for status in (*STATUSES, "all")}
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(
                 TenancyScope(home), read_only=True, operator=True
             ) as session:
@@ -217,7 +217,7 @@ class AdminComplaints:
 
     async def find_home(self, complaint_id: UUID) -> Home:
         """The home that holds a complaint."""
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(
                 TenancyScope(home), read_only=True, operator=True
             ) as session:

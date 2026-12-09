@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -143,7 +143,7 @@ class RegistrationAccountsService:
 
     async def registered(self, inn: str) -> bool:
         """Whether an account of either home already holds this INN."""
-        for home in (Home.RU, Home.EU):
+        for home in active_homes():
             async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
                 found = await session.scalar(
                     text("SELECT registered_company_inn(:inn)"), {"inn": inn}

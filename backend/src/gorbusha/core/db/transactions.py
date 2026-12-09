@@ -19,7 +19,7 @@ own tenancy instead of a second copy the caller could get wrong.
 import time
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final
 
 import structlog
@@ -31,7 +31,7 @@ from gorbusha.core.db.engines import HomeDatabases
 from gorbusha.core.db.errors import HomeUnavailableError, connection_failure
 from gorbusha.core.db.home_checks import HomeGate
 from gorbusha.core.db.metrics import DatabaseMetrics, UnavailableReason
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, effective_home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.observability.log_context import id_fields
 
@@ -121,6 +121,9 @@ class HomeTransactions:
         reads every statement of the transaction from one snapshot; it costs nothing when the
         transaction runs one statement, so only multi-statement reads ask for it.
         """
+        home = effective_home(scope.home)
+        if home is not scope.home:
+            scope = replace(scope, home=home)
         profile = self._databases.profile
         if sweep and not profile.sweeps:
             message = "обход по всем тенантам разрешён только воркерам и планировщику"

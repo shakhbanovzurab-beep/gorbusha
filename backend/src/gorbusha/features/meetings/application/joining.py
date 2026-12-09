@@ -23,7 +23,7 @@ from sqlalchemy import select, text
 from gorbusha.core.db.errors import HomeUnavailableError
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.contracts import ENTITLEMENTS
@@ -152,7 +152,7 @@ class JoinDesk:
         if not is_invite_token(token):
             raise JoinRefusedError(JoinRefusal.NOT_FOUND)
         answers = await asyncio.gather(
-            *(self._lookup(home, token) for home in Home), return_exceptions=True
+            *(self._lookup(home, token) for home in active_homes()), return_exceptions=True
         )
         found = [answer for answer in answers if isinstance(answer, FoundRoom)]
         if found:

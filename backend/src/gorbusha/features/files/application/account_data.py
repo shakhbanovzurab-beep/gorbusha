@@ -38,6 +38,7 @@ from gorbusha.features.files.domain.uploads import UploadState
 from gorbusha.features.files.infrastructure import usage_store
 from gorbusha.features.files.infrastructure.file_records import FileFolderRecord, StorageFileRecord
 from gorbusha.features.files.infrastructure.held_records import HeldObjectRecord
+from gorbusha.features.files.infrastructure.share_records import FileShareRecord
 from gorbusha.features.files.infrastructure.upload_records import StorageUsageRecord, UploadRecord
 
 OWNER: Final = "files"
@@ -51,6 +52,7 @@ MODELS: Final = (
     UploadRecord,
     StorageUsageRecord,
     HeldObjectRecord,
+    FileShareRecord,
 )
 ACCOUNT_DATA: Final = AccountDataSpec(
     OWNER, tuple(TableCoverage(model.__tablename__, Treatment.ERASE) for model in MODELS)
@@ -151,6 +153,9 @@ class FilesAccountData:
         keys = await self._keys(account)
         async with self._transactions.begin(TenancyScope(account.home, account.user_id)) as session:
             await usage_store.lock(session, account.user_id)
+            await session.execute(
+                delete(FileShareRecord).where(FileShareRecord.user_id == account.user_id)
+            )
             await session.execute(delete(StorageFileRecord).where(personal_files(account.user_id)))
             await session.execute(
                 delete(HeldObjectRecord).where(
@@ -177,10 +182,17 @@ class FilesAccountData:
                 .where(HeldObjectRecord.user_id == account.user_id, personal_held())
                 .limit(1)
             )
+            shares = await session.scalar(
+                select(FileShareRecord.id)
+                .where(FileShareRecord.user_id == account.user_id)
+                .limit(1)
+            )
         if left is not None:
             found.append("storage_files")
         if held is not None:
             found.append("held_objects")
+        if shares is not None:
+            found.append("file_share_links")
         return tuple(found)
 
     async def _keys(self, account: AccountRef) -> list[str]:

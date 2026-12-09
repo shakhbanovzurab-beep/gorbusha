@@ -18,7 +18,7 @@ from gorbusha.composition.platform import Platform
 from gorbusha.core.email.system import EMAIL_SWEEP_SOURCE
 from gorbusha.core.events.monitor import OutboxMonitor
 from gorbusha.core.events.system import RELAY_EVERY, RELAY_OUTBOX
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.observability.outage_log import OutageLog
 from gorbusha.core.runtime.loops import ScheduledLoop
 from gorbusha.core.schedule.metrics import ScheduleMetrics
@@ -75,11 +75,11 @@ def core_loops(platform: Platform) -> tuple[ScheduledLoop, ...]:
                 RELAY_EVERY,
                 home_tick(sender, RELAY_OUTBOX, home),
             )
-            for home in Home
+            for home in active_homes()
         ),
         *(
             ScheduledLoop(f"schedule.walk.{home.value}", WALK_EVERY, partial(walker.walk, home))
-            for home in Home
+            for home in active_homes()
         ),
         *(
             ScheduledLoop(
@@ -87,6 +87,7 @@ def core_loops(platform: Platform) -> tuple[ScheduledLoop, ...]:
             )
             for source in (EMAIL_SWEEP_SOURCE, *platform.parts.due_sources)
             for home in source.homes
+            if home in active_homes()
         ),
         ScheduledLoop("tasks.queue_monitor", MONITOR_EVERY, queues.refresh),
         ScheduledLoop("events.outbox_monitor", MONITOR_EVERY, outbox.refresh),

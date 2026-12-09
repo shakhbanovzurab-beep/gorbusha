@@ -15,7 +15,7 @@ from sqlalchemy.sql import Select
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import Disposition, ObjectStorage
@@ -103,7 +103,7 @@ class OperatorTickets:
         """Every matching ticket of both homes, newest first, with per-status counts."""
         rows: list[Ticket] = []
         counts = {status: 0 for status in ("open", "pending", "resolved", "all")}
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(
                 TenancyScope(home), read_only=True, operator=True
             ) as session:
@@ -270,7 +270,7 @@ class OperatorTickets:
         return statement
 
     async def _home_of(self, ticket_id: UUID) -> Home:
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(
                 TenancyScope(home), read_only=True, operator=True
             ) as session:

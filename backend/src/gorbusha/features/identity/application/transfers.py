@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -121,7 +121,7 @@ class Transfers:
 
     async def view(self, transfer_id: UUID) -> TransferView:
         """The transfer, from whichever home holds its journal."""
-        found = await asyncio.gather(*(self._read(home, transfer_id) for home in Home))
+        found = await asyncio.gather(*(self._read(home, transfer_id) for home in active_homes()))
         for view in found:
             if view is not None:
                 return view

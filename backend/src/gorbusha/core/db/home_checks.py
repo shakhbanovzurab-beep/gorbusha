@@ -24,7 +24,7 @@ from gorbusha.core.db.engines import HomeDatabases
 from gorbusha.core.db.errors import RETRY_AFTER_SECONDS, HomeUnavailableError, connection_failure
 from gorbusha.core.db.metrics import DatabaseMetrics
 from gorbusha.core.db.migrations import MigrationHistory, RevisionState
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 
 IDENTITY_STATEMENT: Final = text(
     "SELECT (SELECT home FROM home_identity) AS home, "
@@ -124,11 +124,11 @@ class HomeGate:
         self._clock = clock
         self._states = dict.fromkeys(Home, HomeState.UNVERIFIED)
         self._next_attempt = dict.fromkeys(Home, 0.0)
-        self._locks = {home: asyncio.Lock() for home in Home}
+        self._locks = {home: asyncio.Lock() for home in active_homes()}
 
     async def verify_at_start(self) -> tuple[HomeCheck, ...]:
         """Check every home at once; raise if any is another home's or behind the code."""
-        checks = tuple(await asyncio.gather(*(self._check(home) for home in Home)))
+        checks = tuple(await asyncio.gather(*(self._check(home) for home in active_homes())))
         fatal = [check for check in checks if check.state in FATAL_STATES]
         if fatal:
             raise HomeMisconfiguredError(fatal)

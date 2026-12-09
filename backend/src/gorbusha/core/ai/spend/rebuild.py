@@ -44,7 +44,7 @@ from gorbusha.core.ai.spend.counters import (
 )
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 
 MICRO_FACTOR: Final = 1_000_000
@@ -120,7 +120,7 @@ class CounterRebuild:
         ttls: dict[str, int] = {}
         held: set[UUID] = set()
         statement = self._statement([UUID(hex=key) for key in waiting])
-        for home in Home:
+        for home in active_homes():
             async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
                 for found, user, account, origin, call_class, hour, amount in (
                     await session.execute(statement)

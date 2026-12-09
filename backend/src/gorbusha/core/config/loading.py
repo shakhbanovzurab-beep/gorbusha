@@ -32,7 +32,7 @@ from gorbusha.core.config.sections import (
     home_prefix,
 )
 from gorbusha.core.config.values import Environment
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.kernel.homes import Home, active_homes
 
 MISSING_ERROR_TYPE = "missing"
 
@@ -94,8 +94,8 @@ def load_settings(
     """
     reader = _SectionReader(environ)
     runtime = reader.read(RuntimeSettings, "")
-    homes = {home: reader.read(HomeSettings, home_prefix(home)) for home in Home}
-    storage = {home: reader.read(StorageSettings, home_prefix(home)) for home in Home}
+    homes = {home: reader.read(HomeSettings, home_prefix(home)) for home in active_homes()}
+    storage = {home: reader.read(StorageSettings, home_prefix(home)) for home in active_homes()}
     shared_services = reader.read(SharedServicesSettings, "")
     web = reader.read(WebSettings, "")
     server = reader.read(ServerSettings, "")
