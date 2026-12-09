@@ -103,9 +103,7 @@
     "deleteFolder": "Map verwijderen",
     "download": "Downloaden",
     "heldOverLimit": "Leo leest het niet meer: limiet van je abonnement overschreden",
-    "leoNotIncluded": "Leo zit niet in je abonnement",
-    "leoLimitFull": "Niet genoeg ruimte binnen de Leo-limiet ({limit})",
-    "shareLink": "Delen via link…"
+    "shareLink": "Delen"
   },
   "dialogs": {
     "renameFile": "Naam van bestand wijzigen",
@@ -163,7 +161,7 @@
     "clear": "Selectie wissen"
   },
   "shareLink": {
-    "description": "De link opent het bestand voor iedereen die hem heeft. Voeg desgewenst een wachtwoord toe.",
+    "description": "De link opent het bestand voor iedereen die hem heeft.\nVoeg desgewenst een wachtwoord toe.",
     "protect": "Met wachtwoord beveiligen",
     "password": "Wachtwoord",
     "passwordRequired": "Voer een wachtwoord in of schakel de beveiliging uit",
@@ -171,7 +169,8 @@
     "copied": "Link gekopieerd",
     "failed": "Link maken mislukt",
     "passwordNote": "Bij het openen van de link wordt dit wachtwoord gevraagd.",
-    "linkLabel": "Link"
+    "linkLabel": "Link",
+    "copyLink": "Link kopiëren"
   },
   "publicShare": {
     "metaTitle": "Gedeeld bestand",

@@ -103,9 +103,7 @@
     "deleteFolder": "フォルダを削除",
     "download": "ダウンロード",
     "heldOverLimit": "プランの上限を超えたため、Leo は読むのをやめました",
-    "leoNotIncluded": "Leo はお使いのプランに含まれていません",
-    "leoLimitFull": "Leo の上限に十分な空きがありません（{limit}）",
-    "shareLink": "リンクで共有…"
+    "shareLink": "共有"
   },
   "dialogs": {
     "renameFile": "ファイルの名前を変更",
@@ -163,7 +161,7 @@
     "clear": "選択を解除"
   },
   "shareLink": {
-    "description": "リンクを持っている人なら誰でもファイルを開けます。必要ならパスワードを追加できます。",
+    "description": "リンクを持っている人なら誰でもファイルを開けます。\n必要ならパスワードを追加できます。",
     "protect": "パスワードで保護",
     "password": "パスワード",
     "passwordRequired": "パスワードを入力するか、保護をオフにしてください",
@@ -171,7 +169,8 @@
     "copied": "リンクをコピーしました",
     "failed": "リンクを作成できませんでした",
     "passwordNote": "リンクを開くとこのパスワードが求められます。",
-    "linkLabel": "リンク"
+    "linkLabel": "リンク",
+    "copyLink": "リンクをコピー"
   },
   "publicShare": {
     "metaTitle": "共有ファイル",

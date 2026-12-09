@@ -103,9 +103,7 @@
     "deleteFolder": "Excluir pasta",
     "download": "Baixar",
     "heldOverLimit": "O Leo parou de ler: limite do seu plano excedido",
-    "leoNotIncluded": "O Leo não está incluído no seu plano",
-    "leoLimitFull": "Não há espaço suficiente no limite do Leo ({limit})",
-    "shareLink": "Compartilhar por link…"
+    "shareLink": "Compartilhar"
   },
   "dialogs": {
     "renameFile": "Renomear arquivo",
@@ -163,7 +161,7 @@
     "clear": "Limpar seleção"
   },
   "shareLink": {
-    "description": "O link abre o arquivo para quem o tiver. Adicione uma senha se quiser.",
+    "description": "O link abre o arquivo para quem o tiver.\nAdicione uma senha se quiser.",
     "protect": "Proteger com senha",
     "password": "Senha",
     "passwordRequired": "Informe uma senha ou desative a proteção",
@@ -171,7 +169,8 @@
     "copied": "Link copiado",
     "failed": "Não foi possível criar o link",
     "passwordNote": "Ao abrir o link, esta senha será solicitada.",
-    "linkLabel": "Link"
+    "linkLabel": "Link",
+    "copyLink": "Copiar link"
   },
   "publicShare": {
     "metaTitle": "Arquivo compartilhado",

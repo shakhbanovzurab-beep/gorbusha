@@ -13,10 +13,9 @@ import {
   StarOff,
   Trash2,
 } from "lucide-react";
-import { useLocale, useTranslations } from "use-intl";
+import { useTranslations } from "use-intl";
 
 import type { MenuKit } from "@/components/menu-kit";
-import { formatBytes } from "@/i18n/format-units";
 
 import type { FileFolder, FileItem } from "../domain/contract";
 import { folderStats, isHeld } from "../domain/files";
@@ -34,29 +33,18 @@ import { LeoFileIcon } from "./leo-file-icon";
  */
 function LeoItem({ kit: K, file }: { kit: MenuKit; file: FileItem }) {
   const t = useTranslations("fileManager");
-  const locale = useLocale();
   const words = useFileActionWords();
   const { folders } = useFileManager();
-  const storage = useStorage();
   const blocked = useLeoBlocker()(file);
   const viaFolder = file.leo?.via === "folder" ? folders.find((f) => f.id === file.folder_id) : undefined;
-  let planBlock: string | null = null;
-  if (file.leo === null && storage.status === "ready") {
-    const limit = storage.data.leo_limit_bytes;
-    if (limit === 0) planBlock = t("menu.leoNotIncluded");
-    else if (limit !== null && storage.data.leo_used_bytes + file.size_bytes > limit) {
-      planBlock = t("menu.leoLimitFull", { limit: formatBytes(locale, limit) });
-    }
-  }
-  const reason = blocked ?? planBlock;
-  if (reason || viaFolder)
+  if (blocked || viaFolder)
     return (
       <K.Item disabled>
         <LeoFileIcon />
         <span className="flex flex-col">
           {t("menu.useWithLeo")}
           <span className="text-muted-foreground text-xs">
-            {reason ?? t("menu.usedThrough", { folder: viaFolder?.name ?? "" })}
+            {blocked ?? t("menu.usedThrough", { folder: viaFolder?.name ?? "" })}
           </span>
         </span>
       </K.Item>

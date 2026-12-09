@@ -103,9 +103,7 @@
     "deleteFolder": "폴더 삭제",
     "download": "다운로드",
     "heldOverLimit": "플랜 한도를 넘어 Leo가 더 이상 읽지 않아요",
-    "leoNotIncluded": "Leo는 현재 플랜에 포함되어 있지 않습니다",
-    "leoLimitFull": "Leo 한도에 공간이 부족합니다({limit})",
-    "shareLink": "링크로 공유…"
+    "shareLink": "공유"
   },
   "dialogs": {
     "renameFile": "파일 이름 변경",
@@ -163,7 +161,7 @@
     "clear": "선택 해제"
   },
   "shareLink": {
-    "description": "링크를 가진 사람은 누구나 파일을 열 수 있습니다. 필요하면 비밀번호를 추가하세요.",
+    "description": "링크를 가진 사람은 누구나 파일을 열 수 있습니다.\n필요하면 비밀번호를 추가하세요.",
     "protect": "비밀번호로 보호",
     "password": "비밀번호",
     "passwordRequired": "비밀번호를 입력하거나 보호를 끄세요",
@@ -171,7 +169,8 @@
     "copied": "링크를 복사했습니다",
     "failed": "링크를 만들지 못했습니다",
     "passwordNote": "링크를 열면 이 비밀번호를 입력해야 합니다.",
-    "linkLabel": "링크"
+    "linkLabel": "링크",
+    "copyLink": "링크 복사"
   },
   "publicShare": {
     "metaTitle": "공유 파일",

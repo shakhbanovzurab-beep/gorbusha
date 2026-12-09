@@ -103,9 +103,7 @@
     "deleteFolder": "Xóa thư mục",
     "download": "Tải xuống",
     "heldOverLimit": "Leo đã ngừng đọc tệp này: vượt giới hạn của gói",
-    "leoNotIncluded": "Leo không có trong gói của bạn",
-    "leoLimitFull": "Không đủ chỗ trong giới hạn Leo ({limit})",
-    "shareLink": "Chia sẻ bằng liên kết…"
+    "shareLink": "Chia sẻ"
   },
   "dialogs": {
     "renameFile": "Đổi tên tệp",
@@ -163,7 +161,7 @@
     "clear": "Bỏ chọn"
   },
   "shareLink": {
-    "description": "Liên kết mở tệp cho bất kỳ ai có nó. Thêm mật khẩu nếu bạn muốn.",
+    "description": "Liên kết mở tệp cho bất kỳ ai có nó.\nThêm mật khẩu nếu bạn muốn.",
     "protect": "Bảo vệ bằng mật khẩu",
     "password": "Mật khẩu",
     "passwordRequired": "Nhập mật khẩu hoặc tắt bảo vệ",
@@ -171,7 +169,8 @@
     "copied": "Đã sao chép liên kết",
     "failed": "Không thể tạo liên kết",
     "passwordNote": "Khi mở liên kết, mật khẩu này sẽ được yêu cầu.",
-    "linkLabel": "Liên kết"
+    "linkLabel": "Liên kết",
+    "copyLink": "Sao chép liên kết"
   },
   "publicShare": {
     "metaTitle": "Tệp được chia sẻ",

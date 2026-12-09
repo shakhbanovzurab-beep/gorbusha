@@ -143,7 +143,7 @@ async def test_leo_s_switch_and_a_deletion_go_through_plan_and_refusals_are_type
     switch = await writes.plan_leo_use(SetLeoUse(file_id=notes.id, use=True), context(who))
     assert isinstance(switch, PlannedEffect)
     file_bench.uploads.plan.knowledge_base_mb = 0
-    refused = await writes.execute_leo_use(switch, context(who), f"{uuid.uuid4()}:0")
+    unlimited = await writes.execute_leo_use(switch, context(who), f"{uuid.uuid4()}:0")
     file_bench.uploads.plan.knowledge_base_mb = 100
     switched = await writes.execute_leo_use(switch, context(who), f"{uuid.uuid4()}:0")
     deletion = await writes.plan_delete(DeleteFile(file_id=notes.id), context(who))
@@ -157,16 +157,13 @@ async def test_leo_s_switch_and_a_deletion_go_through_plan_and_refusals_are_type
     assert (unreadable.code, dict(unreadable.params)) == (
         ToolErrorCode.FAILED, {"reason": "leo_unreadable"},
     )  # fmt: skip
-    assert refused.error is not None
-    assert (refused.error.code, dict(refused.error.params)) == (
-        ToolErrorCode.LIMIT_REACHED, {"limit_bytes": 0},
-    )  # fmt: skip
+    assert unlimited.output is not None
     assert switched.output is not None
     assert switched.output.use is True
     assert deleted.output is not None
     assert [f.id for f in files] == [picture.id]
     assert await file_bench.leo_events(who) == [(notes.id, True)]
-    assert await audited(file_bench, who) == 2
+    assert await audited(file_bench, who) == 3
 
 
 async def test_a_folder_switch_by_leo_makes_its_files_used(file_bench: FileBench) -> None:

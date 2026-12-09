@@ -135,13 +135,13 @@ async def test_the_knowledge_limit_counts_only_readable_files_in_use(
             await file_bench.manager.update(who, file_id, changes)
         refusals.append(refused.value.params["limit_bytes"])
     file_bench.uploads.plan.knowledge_base_mb = 0
-    with pytest.raises(AppError, match="leo_limit") as not_included:
-        await file_bench.manager.update(who, second, FileChanges(leo=True))
+    included = await file_bench.manager.update(who, second, FileChanges(leo=True))
     _, files = await file_bench.manager.listing(who)
 
-    assert (refusals, not_included.value.params["limit_bytes"]) == ([MIB, MIB, MIB], 0)
-    assert {view.name for view in files if view.leo is not None} == {"First.txt"}
-    assert await file_bench.leo_events(who) == [(first, True)]
+    assert refusals == [MIB, MIB, MIB]
+    assert included.leo is not None
+    assert {view.name for view in files if view.leo is not None} == {"First.txt", "Second.txt"}
+    assert await file_bench.leo_events(who) == [(first, True), (second, True)]
 
 
 async def test_a_lowered_limit_still_lets_leo_stop_using_files(file_bench: FileBench) -> None:

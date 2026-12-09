@@ -37,10 +37,7 @@ function StorageBar({ standing }: { standing: StorageStanding }) {
   const percent = Math.min(100, (standing.used_bytes / limit) * 100);
   return (
     <section aria-label={t("storage.label")} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-      <span className="flex items-center gap-1.5 font-medium text-foreground">
-        <HardDrive className="size-3.5 text-muted-foreground" aria-hidden="true" />
-        {t("storage.title")}
-      </span>
+      <HardDrive className="size-3.5 text-muted-foreground" aria-hidden="true" />
       <span className="text-muted-foreground tabular-nums">
         {t("storage.ratio", { used, limit: formatBytes(locale, limit) })}
       </span>

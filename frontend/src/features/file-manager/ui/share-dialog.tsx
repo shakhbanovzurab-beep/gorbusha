@@ -27,7 +27,6 @@ import { createShareLink } from "../model/share-actions";
 /** Makes a public link for one file; a password is optional and checked by the public page. */
 export function ShareDialog({ file, onOpenChange }: { file: FileItem | null; onOpenChange: (open: boolean) => void }) {
   const t = useTranslations("fileManager");
-  const common = useTranslations("common");
   const [protectedByPassword, setProtectedByPassword] = useState(false);
   const [password, setPassword] = useState("");
   const [link, setLink] = useState<ShareLink | null>(null);
@@ -43,15 +42,27 @@ export function ShareDialog({ file, onOpenChange }: { file: FileItem | null; onO
     onOpenChange(false);
   };
 
-  const create = async () => {
+  const copy = async (target: ShareLink) => {
+    await copyText(target.short_url ?? target.url);
+    setCopied(true);
+    toast.success(t("shareLink.copied"));
+  };
+
+  const createAndCopy = async () => {
     if (!file) return;
+    if (link) {
+      await copy(link);
+      return;
+    }
     if (protectedByPassword && password.trim() === "") {
       toast.error(t("shareLink.passwordRequired"));
       return;
     }
     setPending(true);
     try {
-      setLink(await createShareLink(file.id, protectedByPassword ? password : null));
+      const created = await createShareLink(file.id, protectedByPassword ? password : null);
+      setLink(created);
+      await copy(created);
     } catch (error) {
       toast.error(t("shareLink.failed"), { description: apiErrorDescription(error) });
     } finally {
@@ -59,31 +70,19 @@ export function ShareDialog({ file, onOpenChange }: { file: FileItem | null; onO
     }
   };
 
-  const copy = async () => {
-    if (!link) return;
-    await copyText(link.short_url ?? link.url);
-    setCopied(true);
-    toast.success(t("shareLink.copied"));
-  };
-
   return (
     <Dialog open={file !== null} onOpenChange={(next) => (next ? undefined : close())}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("dialogs.shareTitle", { name: file?.name ?? "" })}</DialogTitle>
-          <DialogDescription>{t("shareLink.description")}</DialogDescription>
+          <DialogDescription className="whitespace-pre-line">{t("shareLink.description")}</DialogDescription>
         </DialogHeader>
 
         {link ? (
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="share-link">{t("shareLink.linkLabel")}</Label>
-              <div className="flex items-center gap-2">
-                <Input id="share-link" readOnly value={link.short_url ?? link.url} dir="ltr" />
-                <Button type="button" size="icon" onClick={() => void copy()} aria-label={common("actions.copyLink")}>
-                  {copied ? <Check /> : <Copy />}
-                </Button>
-              </div>
+              <Input id="share-link" readOnly value={link.short_url ?? link.url} dir="ltr" />
             </div>
             {link.password_required ? (
               <p className="flex items-center gap-2 text-muted-foreground text-sm">
@@ -118,21 +117,16 @@ export function ShareDialog({ file, onOpenChange }: { file: FileItem | null; onO
           </div>
         )}
 
-        <DialogFooter>
-          {link ? (
-            <Button type="button" onClick={close}>
-              {common("actions.close")}
-            </Button>
-          ) : (
-            <>
-              <Button type="button" variant="outline" onClick={close} disabled={pending}>
-                {common("actions.cancel")}
-              </Button>
-              <Button type="button" onClick={() => void create()} disabled={pending || !file}>
-                {pending ? t("shareLink.creating") : common("actions.create")}
-              </Button>
-            </>
-          )}
+        <DialogFooter className="sm:justify-center">
+          <Button
+            type="button"
+            onClick={() => void createAndCopy()}
+            disabled={pending || !file}
+            className="w-full sm:w-auto"
+          >
+            {copied ? <Check /> : <Copy />}
+            {pending ? t("shareLink.creating") : t("shareLink.copyLink")}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

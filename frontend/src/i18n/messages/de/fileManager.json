@@ -103,9 +103,7 @@
     "deleteFolder": "Ordner löschen",
     "download": "Herunterladen",
     "heldOverLimit": "Leo liest sie nicht mehr: Limit deines Tarifs überschritten",
-    "leoNotIncluded": "Leo ist nicht in deinem Tarif enthalten",
-    "leoLimitFull": "Nicht genug Platz im Leo-Limit ({limit})",
-    "shareLink": "Per Link teilen…"
+    "shareLink": "Teilen"
   },
   "dialogs": {
     "renameFile": "Datei umbenennen",
@@ -163,7 +161,7 @@
     "clear": "Auswahl aufheben"
   },
   "shareLink": {
-    "description": "Der Link öffnet die Datei für alle, die ihn haben. Füge bei Bedarf ein Passwort hinzu.",
+    "description": "Der Link öffnet die Datei für alle, die ihn haben.\nFüge bei Bedarf ein Passwort hinzu.",
     "protect": "Mit Passwort schützen",
     "password": "Passwort",
     "passwordRequired": "Gib ein Passwort ein oder schalte den Schutz aus",
@@ -171,7 +169,8 @@
     "copied": "Link kopiert",
     "failed": "Link konnte nicht erstellt werden",
     "passwordNote": "Beim Öffnen des Links wird dieses Passwort verlangt.",
-    "linkLabel": "Link"
+    "linkLabel": "Link",
+    "copyLink": "Link kopieren"
   },
   "publicShare": {
     "metaTitle": "Geteilte Datei",

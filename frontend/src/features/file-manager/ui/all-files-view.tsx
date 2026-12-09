@@ -6,7 +6,6 @@ import type { FileManagerView } from "../domain/files";
 import { useFileManager } from "./file-manager-store";
 import { FilesSection } from "./files-section";
 import { LeoLimitNotice } from "./leo-limit-notice";
-import { StorageMeter } from "./storage-meter";
 
 /** The file manager's home: the storage meter, then folders and every file in one list. */
 export function AllFilesView({ view }: { view: FileManagerView }) {
@@ -22,12 +21,7 @@ export function AllFilesView({ view }: { view: FileManagerView }) {
       showFolder={false}
       showFolders
       folderId={null}
-      belowHeader={
-        <>
-          <StorageMeter />
-          <LeoLimitNotice />
-        </>
-      }
+      belowHeader={<LeoLimitNotice />}
       empty={{
         title: t("allFiles.emptyTitle"),
         description: t("allFiles.emptyDescription"),

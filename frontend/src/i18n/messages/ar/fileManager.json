@@ -103,9 +103,7 @@
     "deleteFolder": "حذف المجلد",
     "download": "تنزيل",
     "heldOverLimit": "توقف Leo عن قراءته: تم تجاوز حد خطتك",
-    "leoNotIncluded": "Leo غير مشمول في خطتك",
-    "leoLimitFull": "لا توجد مساحة كافية في حد Leo ({limit})",
-    "shareLink": "المشاركة عبر رابط…"
+    "shareLink": "مشاركة"
   },
   "dialogs": {
     "renameFile": "إعادة تسمية الملف",
@@ -163,7 +161,7 @@
     "clear": "إلغاء التحديد"
   },
   "shareLink": {
-    "description": "يفتح الرابط الملف لأي شخص لديه الرابط. أضف كلمة مرور إن أردت.",
+    "description": "يفتح الرابط الملف لأي شخص لديه الرابط.\nأضف كلمة مرور إن أردت.",
     "protect": "حماية بكلمة مرور",
     "password": "كلمة المرور",
     "passwordRequired": "أدخل كلمة مرور أو أوقف الحماية",
@@ -171,7 +169,8 @@
     "copied": "تم نسخ الرابط",
     "failed": "تعذّر إنشاء الرابط",
     "passwordNote": "سيُطلب عند فتح هذا الرابط كلمة المرور.",
-    "linkLabel": "الرابط"
+    "linkLabel": "الرابط",
+    "copyLink": "نسخ الرابط"
   },
   "publicShare": {
     "metaTitle": "ملف مشترك",

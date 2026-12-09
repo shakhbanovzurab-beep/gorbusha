@@ -40,8 +40,13 @@ def leo_use(*, readable: bool, own: bool, folder: bool, held: bool = False) -> L
 
 
 def knowledge_limit(knowledge_base_mb: int | None) -> int | None:
-    """The plan's knowledge limit in bytes; None is unlimited."""
-    return None if knowledge_base_mb is None else knowledge_base_mb * MIB
+    """The plan's knowledge limit in bytes; None or 0 is unlimited.
+
+    The marketplace has no tariff gating: everyone with platform access uses Leo. An
+    explicit positive value remains supported for a future plan, while 0 stays the value
+    current plans carry and must not turn Leo off.
+    """
+    return None if knowledge_base_mb in (None, 0) else knowledge_base_mb * MIB
 
 
 def fits_knowledge(in_use_bytes: int, added_bytes: int, limit: int | None) -> bool:

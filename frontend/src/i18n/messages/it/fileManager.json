@@ -103,9 +103,7 @@
     "deleteFolder": "Elimina cartella",
     "download": "Scarica",
     "heldOverLimit": "Leo ha smesso di leggerlo: limite del tuo piano superato",
-    "leoNotIncluded": "Leo non è incluso nel tuo piano",
-    "leoLimitFull": "Spazio insufficiente nel limite di Leo ({limit})",
-    "shareLink": "Condividi tramite link…"
+    "shareLink": "Condividi"
   },
   "dialogs": {
     "renameFile": "Rinomina file",
@@ -163,7 +161,7 @@
     "clear": "Annulla selezione"
   },
   "shareLink": {
-    "description": "Il link apre il file a chiunque lo possieda. Aggiungi una password se vuoi.",
+    "description": "Il link apre il file a chiunque lo possieda.\nAggiungi una password se vuoi.",
     "protect": "Proteggi con una password",
     "password": "Password",
     "passwordRequired": "Inserisci una password o disattiva la protezione",
@@ -171,7 +169,8 @@
     "copied": "Link copiato",
     "failed": "Impossibile creare il link",
     "passwordNote": "All’apertura del link verrà chiesta questa password.",
-    "linkLabel": "Link"
+    "linkLabel": "Link",
+    "copyLink": "Copia link"
   },
   "publicShare": {
     "metaTitle": "File condiviso",

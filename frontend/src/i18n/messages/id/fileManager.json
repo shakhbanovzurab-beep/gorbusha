@@ -103,9 +103,7 @@
     "deleteFolder": "Hapus folder",
     "download": "Unduh",
     "heldOverLimit": "Leo berhenti membacanya: batas paket Anda terlampaui",
-    "leoNotIncluded": "Leo tidak termasuk dalam paket Anda",
-    "leoLimitFull": "Ruang di batas Leo tidak cukup ({limit})",
-    "shareLink": "Bagikan lewat tautan…"
+    "shareLink": "Bagikan"
   },
   "dialogs": {
     "renameFile": "Ganti nama file",
@@ -163,7 +161,7 @@
     "clear": "Hapus pilihan"
   },
   "shareLink": {
-    "description": "Tautan membuka file bagi siapa pun yang memilikinya. Tambahkan kata sandi jika mau.",
+    "description": "Tautan membuka file bagi siapa pun yang memilikinya.\nTambahkan kata sandi jika mau.",
     "protect": "Lindungi dengan kata sandi",
     "password": "Kata sandi",
     "passwordRequired": "Masukkan kata sandi atau matikan perlindungan",
@@ -171,7 +169,8 @@
     "copied": "Tautan disalin",
     "failed": "Tautan tidak dapat dibuat",
     "passwordNote": "Saat membuka tautan, kata sandi ini akan diminta.",
-    "linkLabel": "Tautan"
+    "linkLabel": "Tautan",
+    "copyLink": "Salin tautan"
   },
   "publicShare": {
     "metaTitle": "File yang dibagikan",

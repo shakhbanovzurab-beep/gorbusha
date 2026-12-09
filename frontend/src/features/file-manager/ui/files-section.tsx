@@ -19,6 +19,7 @@ import { useFileManager } from "./file-manager-store";
 import { FileManagerToolbar } from "./file-manager-toolbar";
 import { SelectionBar } from "./selection-bar";
 import { SelectionSurface } from "./selection-surface";
+import { StorageMeter } from "./storage-meter";
 import { FileDropZone, UploadButton } from "./upload";
 import { UploadTray } from "./upload-tray";
 
@@ -94,6 +95,7 @@ export function FilesSection({
           <span className="text-muted-foreground text-sm tabular-nums">{format.number(total)}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <StorageMeter />
           <FileManagerToolbar />
           <ToggleGroup
             type="single"
