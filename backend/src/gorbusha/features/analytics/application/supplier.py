@@ -14,7 +14,7 @@ from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.analytics.domain.windows import SupplierPeriod, supplier_window
+from gorbusha.features.analytics.domain.windows import SupplierPeriod, Window, supplier_window
 from gorbusha.features.analytics.infrastructure.records import AccountDaily, OrderFunnel
 from gorbusha.features.workspaces.contracts.batches import PUBLIC_ACCOUNTS
 
@@ -74,6 +74,30 @@ class SupplierDashboard:
     top_brands: tuple[dict[str, Any], ...]
 
 
+@dataclass(frozen=True, slots=True)
+class _SupplierPeriod:
+    """The rows and funnel of one request, before they are folded."""
+
+    period: SupplierPeriod
+    window: Window
+    current: list[AccountDaily]
+    previous: list[AccountDaily]
+    funnel: list[OrderFunnel]
+    top_stores: tuple[dict[str, Any], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class _SupplierTotals:
+    """The money and order totals of the requested and previous windows."""
+
+    total: Decimal
+    previous: Decimal
+    orders: int
+    previous_orders: int
+    average_order: Decimal
+    previous_average: Decimal
+
+
 class SupplierDashboardReads:
     """Reads one supplier's days and lets the route shape the contract."""
 
@@ -91,6 +115,16 @@ class SupplierDashboardReads:
         self, home: Home, account_id: UUID, period: SupplierPeriod, today: date | None = None
     ) -> SupplierDashboard:
         window = supplier_window(period, today or self._business.date_of(datetime.now(UTC)))
+        rows, funnel = await self._load(home, account_id, window)
+        current, previous = _split(rows, window)
+        top_stores = _merged(current, "top_stores", "amount")
+        top_stores = await _live_top_stores(self._transactions, self._ports, home, top_stores)
+        return _dashboard(_SupplierPeriod(period, window, current, previous, funnel, top_stores))
+
+    async def _load(
+        self, home: Home, account_id: UUID, window: Window
+    ) -> tuple[list[AccountDaily], list[OrderFunnel]]:
+        """The account's daily rows around the window and the funnel inside it."""
         async with self._transactions.begin(
             TenancyScope(home, org_id=account_id), read_only=True
         ) as session:
@@ -114,62 +148,105 @@ class SupplierDashboardReads:
                     )
                 )
             )
-        current = [row for row in rows if window.contains(row.day)]
-        previous = [row for row in rows if window.previous_start <= row.day <= window.previous_end]
-        first = current[0].day if current else window.end
-        days = (window.end - first).days + 1 if period is SupplierPeriod.ALL else window.days
-        total = sum((row.revenue for row in current), Decimal())
-        before = sum((row.revenue for row in previous), Decimal())
-        orders = sum(row.orders for row in current)
-        previous_orders = sum(row.orders for row in previous)
-        average_order = (total / orders).quantize(Decimal("0.01")) if orders else Decimal()
-        previous_average = (
-            (before / previous_orders).quantize(Decimal("0.01")) if previous_orders else Decimal()
-        )
-        latest = current[-1] if current else None
-        catalogue = Catalogue(
-            products=0 if latest is None else latest.catalog_products,
-            out_of_stock=0 if latest is None else latest.out_of_stock,
-            fresh_at=None if latest is None else latest.fresh_at,
-        )
-        statuses = _statuses(funnel)
-        top_stores = _merged(current, "top_stores", "amount")
-        if self._ports is not None and top_stores:
-            ids = {UUID(str(item["id"])) for item in top_stores if "id" in item}
-            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
-                live = await self._ports.get(PUBLIC_ACCOUNTS).public_accounts(session, ids)
-            top_stores = tuple(
-                {**item, "name": live[UUID(str(item["id"]))].name}
-                if "id" in item and UUID(str(item["id"])) in live
-                else item
-                for item in top_stores
-            )
-        buyers = len(top_stores)
-        previous_buyers = len(_merged(previous, "top_stores", "amount"))
-        pending = next((row.count for row in statuses if row.key == "sent"), 0)
-        return SupplierDashboard(
-            period=period,
-            points=_points(current, window.start, window.end, period),
-            total=total,
-            previous=before,
-            delta=_delta(total, before),
-            average_per_day=(total / days).quantize(Decimal("0.01")),
-            orders=orders,
-            orders_delta=_delta(Decimal(orders), Decimal(previous_orders)),
-            average_order=average_order,
-            average_order_delta=_delta(average_order, previous_average),
-            buyers=buyers,
-            buyers_delta=_delta(Decimal(buyers), Decimal(previous_buyers)),
-            pending_orders=pending,
-            active_products=max(0, catalogue.products - catalogue.out_of_stock),
-            margin=sum((row.margin for row in current), Decimal()),
-            catalogue=catalogue,
-            statuses=statuses,
-            top_stores=top_stores,
-            top_categories=_merged(current, "top_categories", "amount"),
-            top_products=_merged(current, "top_products", "amount"),
-            top_brands=_merged(current, "top_brands", "amount"),
-        )
+        return rows, funnel
+
+
+def _split(
+    rows: Sequence[AccountDaily], window: Window
+) -> tuple[list[AccountDaily], list[AccountDaily]]:
+    """The rows inside the window and the equal window immediately before it."""
+    return (
+        [row for row in rows if window.contains(row.day)],
+        [row for row in rows if window.previous_start <= row.day <= window.previous_end],
+    )
+
+
+async def _live_top_stores(
+    transactions: HomeTransactions,
+    ports: PortDirectory | None,
+    home: Home,
+    top_stores: tuple[dict[str, Any], ...],
+) -> tuple[dict[str, Any], ...]:
+    """Replace the stored partner names with the live account names."""
+    if ports is None or not top_stores:
+        return top_stores
+    ids = {UUID(str(item["id"])) for item in top_stores if "id" in item}
+    async with transactions.begin(TenancyScope(home), read_only=True) as session:
+        live = await ports.get(PUBLIC_ACCOUNTS).public_accounts(session, ids)
+    return tuple(
+        {**item, "name": live[UUID(str(item["id"]))].name}
+        if "id" in item and UUID(str(item["id"])) in live
+        else item
+        for item in top_stores
+    )
+
+
+def _dashboard(source: _SupplierPeriod) -> SupplierDashboard:
+    """Fold the loaded rows and funnel into the supplier dashboard facts."""
+    totals = _totals(source.current, source.previous, source.period, source.window)
+    latest = source.current[-1] if source.current else None
+    catalogue = _catalogue(latest)
+    statuses = _statuses(source.funnel)
+    previous_buyers = len(_merged(source.previous, "top_stores", "amount"))
+    pending = next((row.count for row in statuses if row.key == "sent"), 0)
+    return SupplierDashboard(
+        period=source.period,
+        points=_points(source.current, source.window.start, source.window.end, source.period),
+        total=totals.total,
+        previous=totals.previous,
+        delta=_delta(totals.total, totals.previous),
+        average_per_day=(totals.total / _days_count(source)).quantize(Decimal("0.01")),
+        orders=totals.orders,
+        orders_delta=_delta(Decimal(totals.orders), Decimal(totals.previous_orders)),
+        average_order=totals.average_order,
+        average_order_delta=_delta(totals.average_order, totals.previous_average),
+        buyers=len(source.top_stores),
+        buyers_delta=_delta(Decimal(len(source.top_stores)), Decimal(previous_buyers)),
+        pending_orders=pending,
+        active_products=max(0, catalogue.products - catalogue.out_of_stock),
+        margin=sum((row.margin for row in source.current), Decimal()),
+        catalogue=catalogue,
+        statuses=statuses,
+        top_stores=source.top_stores,
+        top_categories=_merged(source.current, "top_categories", "amount"),
+        top_products=_merged(source.current, "top_products", "amount"),
+        top_brands=_merged(source.current, "top_brands", "amount"),
+    )
+
+
+def _totals(
+    current: Sequence[AccountDaily],
+    previous: Sequence[AccountDaily],
+    period: SupplierPeriod,
+    window: Window,
+) -> _SupplierTotals:
+    """The money and order totals of the requested and previous windows."""
+    total = sum((row.revenue for row in current), Decimal())
+    before = sum((row.revenue for row in previous), Decimal())
+    orders = sum(row.orders for row in current)
+    previous_orders = sum(row.orders for row in previous)
+    average = (total / orders).quantize(Decimal("0.01")) if orders else Decimal()
+    previous_average = (
+        (before / previous_orders).quantize(Decimal("0.01")) if previous_orders else Decimal()
+    )
+    return _SupplierTotals(total, before, orders, previous_orders, average, previous_average)
+
+
+def _catalogue(latest: AccountDaily | None) -> Catalogue:
+    return Catalogue(
+        products=0 if latest is None else latest.catalog_products,
+        out_of_stock=0 if latest is None else latest.out_of_stock,
+        fresh_at=None if latest is None else latest.fresh_at,
+    )
+
+
+def _days_count(source: _SupplierPeriod) -> int:
+    first = source.current[0].day if source.current else source.window.end
+    return (
+        (source.window.end - first).days + 1
+        if source.period is SupplierPeriod.ALL
+        else source.window.days
+    )
 
 
 def _points(

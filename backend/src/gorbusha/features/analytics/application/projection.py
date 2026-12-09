@@ -195,51 +195,60 @@ def _group(
     sales: Mapping[UUID, StoreSalesTotals],
     changed: Sequence[UUID],
 ) -> tuple[dict[UUID, _Aggregate], dict[UUID, _Aggregate]]:
-    stores: dict[UUID, _Aggregate] = {
-        account: _Aggregate()
-        for account in existing
-        if account in accounts and accounts[account].kind is AccountKind.STORE
-    }
-    suppliers: dict[UUID, _Aggregate] = {
-        account: _Aggregate()
-        for account in existing
-        if account in accounts and accounts[account].kind is AccountKind.SUPPLIER
-    }
-    for account in sales:
-        stores.setdefault(account, _Aggregate())
+    stores = _existing(existing, accounts, AccountKind.STORE)
+    suppliers = _existing(existing, accounts, AccountKind.SUPPLIER)
+    stores.update({account: _Aggregate() for account in sales})
     for account in changed:
         if account in accounts and accounts[account].kind is AccountKind.SUPPLIER:
             suppliers.setdefault(account, _Aggregate())
     for order in orders:
-        if order.store_org_id == order.supplier_org_id:
-            continue
-        store = stores.setdefault(order.store_org_id, _Aggregate())
-        supplier = suppliers.setdefault(order.supplier_org_id, _Aggregate())
-        status = order.status
-        for aggregate in (store, supplier):
-            bucket = aggregate.statuses.setdefault(status, {"count": 0, "amount": Decimal()})
-            bucket["count"] += 1
-            bucket["amount"] += order.amount
-        if status == "cancelled":
-            continue
-        store.orders += 1
-        store.amount += order.amount
-        supplier.orders += 1
-        supplier.amount += order.amount
-        supplier.cost += order.cost
-        if status not in ("delivered", "cancelled"):
-            store.positions += sum(item.quantity for item in order.items)
-        _partner(supplier.partners, order.store_org_id, order.store_name, order.amount)
-        _partner(store.partners, order.supplier_org_id, order.supplier_name, order.amount)
-        for item in order.items:
-            product = supplier.products.setdefault(
-                item.product_id,
-                {"id": str(item.product_id), "name": item.name, "sku": item.sku,
-                 "quantity": 0, "amount": 0.0},
-            )  # fmt: skip
-            product["quantity"] += item.quantity
-            product["amount"] += float(item.price * item.quantity)
+        if order.store_org_id != order.supplier_org_id:
+            _apply_order(order, stores, suppliers)
     return stores, suppliers
+
+
+def _existing(
+    accounts: set[UUID], known: dict[UUID, AccountFacts], kind: AccountKind
+) -> dict[UUID, _Aggregate]:
+    """The accounts of one kind that already have a row on this day."""
+    return {
+        account: _Aggregate()
+        for account in accounts
+        if account in known and known[account].kind is kind
+    }
+
+
+def _apply_order(
+    order: OrderSnapshot,
+    stores: dict[UUID, _Aggregate],
+    suppliers: dict[UUID, _Aggregate],
+) -> None:
+    """Fold one order into its store and supplier aggregates."""
+    store = stores.setdefault(order.store_org_id, _Aggregate())
+    supplier = suppliers.setdefault(order.supplier_org_id, _Aggregate())
+    for aggregate in (store, supplier):
+        bucket = aggregate.statuses.setdefault(order.status, {"count": 0, "amount": Decimal()})
+        bucket["count"] += 1
+        bucket["amount"] += order.amount
+    if order.status == "cancelled":
+        return
+    store.orders += 1
+    store.amount += order.amount
+    supplier.orders += 1
+    supplier.amount += order.amount
+    supplier.cost += order.cost
+    if order.status != "delivered":
+        store.positions += sum(item.quantity for item in order.items)
+    _partner(supplier.partners, order.store_org_id, order.store_name, order.amount)
+    _partner(store.partners, order.supplier_org_id, order.supplier_name, order.amount)
+    for item in order.items:
+        product = supplier.products.setdefault(
+            item.product_id,
+            {"id": str(item.product_id), "name": item.name, "sku": item.sku,
+             "quantity": 0, "amount": 0.0},
+        )  # fmt: skip
+        product["quantity"] += item.quantity
+        product["amount"] += float(item.price * item.quantity)
 
 
 def _partner(

@@ -67,6 +67,19 @@ class StoreDashboard:
     attention: Attention
 
 
+@dataclass(frozen=True, slots=True)
+class _StoreInputs:
+    """The loaded rows and side facts of one store dashboard request."""
+
+    period: StorePeriod
+    window: Window
+    current: list[AccountDaily]
+    previous: list[AccountDaily]
+    purchased: int
+    active_products: int
+    suppliers: tuple[dict[str, Any], ...]
+
+
 class StoreDashboardReads:
     """Reads one store's days; the route shapes the contract."""
 
@@ -84,6 +97,18 @@ class StoreDashboardReads:
         self, home: Home, account_id: UUID, period: StorePeriod, today: date | None = None
     ) -> StoreDashboard:
         window = store_window(period, today or self._business.date_of(datetime.now(UTC)))
+        rows, purchased = await self._load(home, account_id, window)
+        current, previous = _windows(rows, window)
+        suppliers = await self._live_suppliers(home, _merged(current, "top_suppliers", "amount"))
+        active_products = await self._active_products(home, account_id)
+        return _dashboard(
+            _StoreInputs(period, window, current, previous, purchased, active_products, suppliers)
+        )
+
+    async def _load(
+        self, home: Home, account_id: UUID, window: Window
+    ) -> tuple[list[AccountDaily], int]:
+        """The account's daily rows and the units bought from other accounts."""
         async with self._transactions.begin(
             TenancyScope(home, org_id=account_id), read_only=True
         ) as session:
@@ -112,67 +137,78 @@ class StoreDashboardReads:
                     and order.supplier_org_id != account_id
                     and order.status != "cancelled"
                 )
-        current, previous = _windows(rows, window)
-        latest = current[-1] if current else None
-        total = sum((row.purchases for row in current), Decimal())
-        before = sum((row.purchases for row in previous), Decimal())
-        revenue = sum((row.revenue for row in current), Decimal())
-        before_revenue = sum((row.revenue for row in previous), Decimal())
-        profit = sum((row.margin for row in current), Decimal())
-        before_profit = sum((row.margin for row in previous), Decimal())
-        sales = sum(row.sales for row in current)
-        before_sales = sum(row.sales for row in previous)
-        orders = sum(row.orders for row in current)
-        statuses = _status_counts(latest)
-        shipped = statuses.get("shipped", 0)
-        draft = _number(latest, "draft_orders")
-        out_of_stock = _number(latest, "out_of_stock")
-        active_products = (
-            (await self._ports.get(INVENTORY_ANALYTICS).totals(home, account_id)).products
-            if self._ports is not None
-            else 0
+        return rows, purchased
+
+    async def _active_products(self, home: Home, account_id: UUID) -> int:
+        if self._ports is None:
+            return 0
+        return (await self._ports.get(INVENTORY_ANALYTICS).totals(home, account_id)).products
+
+    async def _live_suppliers(
+        self, home: Home, suppliers: tuple[dict[str, Any], ...]
+    ) -> tuple[dict[str, Any], ...]:
+        if self._ports is None or not suppliers:
+            return suppliers
+        ids = {UUID(str(item["id"])) for item in suppliers if "id" in item}
+        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+            live = await self._ports.get(PUBLIC_ACCOUNTS).public_accounts(session, ids)
+        return tuple(
+            {**item, "name": live[UUID(str(item["id"]))].name}
+            if "id" in item and UUID(str(item["id"])) in live
+            else item
+            for item in suppliers
         )
-        suppliers = _merged(current, "top_suppliers", "amount")
-        if self._ports is not None and suppliers:
-            ids = {UUID(str(item["id"])) for item in suppliers if "id" in item}
-            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
-                live = await self._ports.get(PUBLIC_ACCOUNTS).public_accounts(session, ids)
-            suppliers = tuple(
-                {**item, "name": live[UUID(str(item["id"]))].name}
-                if "id" in item and UUID(str(item["id"])) in live
-                else item
-                for item in suppliers
-            )
-        return StoreDashboard(
-            period=period,
-            points=_points(current, window.start, window.end, period, "purchases"),
-            revenue_points=_points(current, window.start, window.end, period, "revenue"),
-            profit_points=_points(current, window.start, window.end, period, "margin"),
-            total=total,
-            previous=before,
-            delta=_delta(total, before),
-            revenue=revenue,
-            revenue_delta=_delta(revenue, before_revenue),
-            profit=profit,
-            profit_delta=_delta(profit, before_profit),
-            sales=sales,
-            sales_delta=_delta(Decimal(sales), Decimal(before_sales)),
-            purchased_units=purchased,
-            active_products=active_products,
-            pending_positions=_number(latest, "pending_positions"),
-            active_orders=sum(statuses.get(status, 0) for status in ACTIVE),
-            shipped_orders=shipped,
-            draft_orders=draft,
-            suppliers=len(suppliers),
-            average_order=_average(total, orders),
-            out_of_stock=out_of_stock,
-            top_suppliers=suppliers,
-            top_products=_merged(current, "top_products", "amount"),
-            top_brands=_merged(current, "top_brands", "amount"),
-            categories=_items(latest, "catalog_categories"),
-            recent=_items(latest, "recent_orders"),
-            attention=Attention(drafts=draft, shipped=shipped, out_of_stock=out_of_stock),
-        )
+
+
+def _dashboard(source: _StoreInputs) -> StoreDashboard:
+    current = source.current
+    previous = source.previous
+    window = source.window
+    period = source.period
+    latest = current[-1] if current else None
+    total = sum((row.purchases for row in current), Decimal())
+    before = sum((row.purchases for row in previous), Decimal())
+    revenue = sum((row.revenue for row in current), Decimal())
+    before_revenue = sum((row.revenue for row in previous), Decimal())
+    profit = sum((row.margin for row in current), Decimal())
+    before_profit = sum((row.margin for row in previous), Decimal())
+    sales = sum(row.sales for row in current)
+    before_sales = sum(row.sales for row in previous)
+    orders = sum(row.orders for row in current)
+    statuses = _status_counts(latest)
+    shipped = statuses.get("shipped", 0)
+    draft = _number(latest, "draft_orders")
+    out_of_stock = _number(latest, "out_of_stock")
+    return StoreDashboard(
+        period=period,
+        points=_points(current, window.start, window.end, period, "purchases"),
+        revenue_points=_points(current, window.start, window.end, period, "revenue"),
+        profit_points=_points(current, window.start, window.end, period, "margin"),
+        total=total,
+        previous=before,
+        delta=_delta(total, before),
+        revenue=revenue,
+        revenue_delta=_delta(revenue, before_revenue),
+        profit=profit,
+        profit_delta=_delta(profit, before_profit),
+        sales=sales,
+        sales_delta=_delta(Decimal(sales), Decimal(before_sales)),
+        purchased_units=source.purchased,
+        active_products=source.active_products,
+        pending_positions=_number(latest, "pending_positions"),
+        active_orders=sum(statuses.get(status, 0) for status in ACTIVE),
+        shipped_orders=shipped,
+        draft_orders=draft,
+        suppliers=len(source.suppliers),
+        average_order=_average(total, orders),
+        out_of_stock=out_of_stock,
+        top_suppliers=source.suppliers,
+        top_products=_merged(current, "top_products", "amount"),
+        top_brands=_merged(current, "top_brands", "amount"),
+        categories=_items(latest, "catalog_categories"),
+        recent=_items(latest, "recent_orders"),
+        attention=Attention(drafts=draft, shipped=shipped, out_of_stock=out_of_stock),
+    )
 
 
 def _windows(

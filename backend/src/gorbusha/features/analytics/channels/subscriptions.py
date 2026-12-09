@@ -10,7 +10,8 @@ from typing import Any, Final
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
+from gorbusha.core.events.domain_event import DomainEvent
+from gorbusha.core.events.subscriptions import EventHandler, EventSubscription, ReceivedEvent
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.analytics.application.pending import mark_pending
@@ -50,56 +51,32 @@ def subscriptions(business: BusinessCalendar) -> tuple[EventSubscription[Any], .
             session, business.date_of(received.event.occurred_at), received.occurred_at
         )
 
-    return (
-        EventSubscription(
-            consumer="analytics.order_created",
-            event=OrderCreated,
-            queue=TaskQueue.DEFAULT,
-            deadline=DEADLINE,
-            handle=order_created,
-        ),
-        EventSubscription(
-            consumer="analytics.order_status",
-            event=OrderStatusChanged,
-            queue=TaskQueue.DEFAULT,
-            deadline=DEADLINE,
-            handle=order_status,
-        ),
-        EventSubscription(
-            consumer="analytics.price_list",
-            event=PriceListUpdated,
-            queue=TaskQueue.DEFAULT,
-            deadline=DEADLINE,
-            handle=price_list,
-        ),
-        EventSubscription(
-            consumer="analytics.price_changed",
-            event=PriceChanged,
-            queue=TaskQueue.DEFAULT,
-            deadline=DEADLINE,
-            handle=price_changed,
-        ),
-        EventSubscription(
-            consumer="analytics.stock_changed",
-            event=StockChanged,
-            queue=TaskQueue.DEFAULT,
-            deadline=DEADLINE,
-            handle=stock_changed,
-        ),
-        EventSubscription(
-            consumer="analytics.sale_recorded",
-            event=SaleRecorded,
-            queue=TaskQueue.DEFAULT,
-            deadline=DEADLINE,
-            handle=sale_recorded,
-        ),
-        EventSubscription(
-            consumer="analytics.sale_deleted",
-            event=SaleDeleted,
-            queue=TaskQueue.DEFAULT,
-            deadline=DEADLINE,
-            handle=sale_deleted,
-        ),
+    return tuple(
+        _subscription(consumer, event, handler)
+        for consumer, event, handler in (
+            ("analytics.order_created", OrderCreated, order_created),
+            ("analytics.order_status", OrderStatusChanged, order_status),
+            ("analytics.price_list", PriceListUpdated, price_list),
+            ("analytics.price_changed", PriceChanged, price_changed),
+            ("analytics.stock_changed", StockChanged, stock_changed),
+            ("analytics.sale_recorded", SaleRecorded, sale_recorded),
+            ("analytics.sale_deleted", SaleDeleted, sale_deleted),
+        )
+    )
+
+
+def _subscription[E: DomainEvent](
+    consumer: str,
+    event: type[E],
+    handler: EventHandler[E],
+) -> EventSubscription[E]:
+    """One consumer of a source event, all on the default queue with the same deadline."""
+    return EventSubscription(
+        consumer=consumer,
+        event=event,
+        queue=TaskQueue.DEFAULT,
+        deadline=DEADLINE,
+        handle=handler,
     )
 
 

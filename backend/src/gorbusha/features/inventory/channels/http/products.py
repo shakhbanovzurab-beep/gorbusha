@@ -21,7 +21,11 @@ from gorbusha.features.inventory.application.products import (
     PurchaseSettings,
     StoreProducts,
 )
-from gorbusha.features.inventory.channels.http.access import StoreAccess, require_store
+from gorbusha.features.inventory.channels.http.access import (
+    StoreAccess,
+    StoreDependency,
+    require_store,
+)
 from gorbusha.features.inventory.domain.products import AssortmentItem, ManualDraft, ProductPatch
 
 
@@ -265,7 +269,15 @@ def build_products_router(
     """The store's bought goods, manual items and their settings."""
     router = APIRouter(prefix="/v1/store/products", tags=["inventory"])
     dependency = require_store(transactions, ports)
+    _import_routes(router, imports, dependency)
+    _bulk_routes(router, products, dependency)
+    _product_routes(router, products, dependency)
+    return router
 
+
+def _import_routes(
+    router: APIRouter, imports: StoreProductImports, dependency: StoreDependency
+) -> None:
     @router.post("/import")
     async def import_products(
         access: Annotated[StoreAccess, Depends(dependency)], body: StoreImportIn
@@ -284,6 +296,8 @@ def build_products_router(
             ],
         )
 
+
+def _bulk_routes(router: APIRouter, products: StoreProducts, dependency: StoreDependency) -> None:
     @router.post("/bulk")
     async def bulk_edit(
         access: Annotated[StoreAccess, Depends(dependency)], body: BulkEditIn
@@ -302,6 +316,10 @@ def build_products_router(
         deleted = await products.bulk_delete(access.home, access.account_id, _targets(body.targets))
         return BulkResultOut(deleted=deleted)
 
+
+def _product_routes(
+    router: APIRouter, products: StoreProducts, dependency: StoreDependency
+) -> None:
     @router.get("")
     async def list_products(
         access: Annotated[StoreAccess, Depends(dependency)],
@@ -372,8 +390,6 @@ def build_products_router(
     ) -> None:
         """Delete a manual item or clear a bought product's settings."""
         await products.delete(access.home, access.account_id, product_id)
-
-    return router
 
 
 def _targets(values: list[BulkTargetIn]) -> tuple[BulkTarget, ...]:
