@@ -1,4 +1,4 @@
-# ADR 0086 — One physical data home in the EU
+# ADR 0090 — One physical data home in the EU
 
 - **Status:** accepted by the owner on 2026-12-09.
 - **Supersedes:** the two-home parts of [ADR 0004](0004-migrated-accounts-start-in-russian-home.md),

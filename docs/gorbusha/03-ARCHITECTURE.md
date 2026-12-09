@@ -10,7 +10,7 @@
   `backend/src/shosai/` is the working tree and the mapping in §5 applies.
 - **2026-12-09 — one EU data home:** production runs on one PostgreSQL cluster behind
   PgBouncer and one S3 bucket, both in the EU; the cutover is recorded in
-  [ADR 0086](../adr/0086-one-eu-data-home.md). Production sets
+  [ADR 0090](../adr/0090-one-eu-data-home.md). Production sets
   `GORBUSHA_ACTIVE_HOMES=eu`; the `Home` enum remains for old tokens and migrations.
 
 ## Diagram
@@ -525,7 +525,7 @@ Each slice has: **scope**, **owns** (tables), **routes**, **depends on** (contra
 
 ## 7. Data model
 
-All tables live in the EU home after ADR 0086. `account_id` is the tenancy key on account resources; `user_id` on personal rows.
+All tables live in the EU home after ADR 0090. `account_id` is the tenancy key on account resources; `user_id` on personal rows.
 Timestamps are `timestamptz` UTC; calendar days keep their day in the person's zone; daily/monthly totals use
 the business zone (`Europe/Moscow`).
 
@@ -897,7 +897,7 @@ standby + PITR, managed Valkey replica, bucket versioning/lifecycle, LiveKit res
 
 ### 15.1 Deployment
 
-- One image, four roles; Docker Compose on the plane; one managed PostgreSQL in the EU, managed Valkey and one S3 bucket (ADR 0086).
+- One image, four roles; Docker Compose on the plane; one managed PostgreSQL in the EU, managed Valkey and one S3 bucket (ADR 0090).
 - NGINX edge: TLS, static cabinet, `/v1`, `/v1/ws`, `/app/*`, `/store/*`, `/admin/*`, LiveKit/TURN names.
 - CI builds the image from a green commit, runs migrations in a controlled step, deploys staging, then plane.
 - Rolling deploy with `server.shutdown` for WS; migrations expand-only, backward compatible.

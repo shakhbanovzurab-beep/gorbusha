@@ -15,7 +15,7 @@ from enum import StrEnum
 class Home(StrEnum):
     """A data home identifier, kept compatible with historical tokens and migrations.
 
-    Production has one physical home, the EU (ADR 0086): one PostgreSQL cluster and one
+    Production has one physical home, the EU (ADR 0090): one PostgreSQL cluster and one
     S3 bucket. The historical `ru` value remains readable so old tokens and task payloads
     become the effective EU home instead of breaking. `active_homes()` is the only list
     runtime code may open; `Home` itself is not an iteration source any more.

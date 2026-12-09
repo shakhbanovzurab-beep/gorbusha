@@ -17,7 +17,7 @@ SECTION_TWO = "# 2. "
 SECTION_THREE = "# 3. "
 # Переменные раздела 2, которые читает не F1, а слайс (S07 knowledge).
 # Variables read outside a pydantic settings section. `GORBUSHA_ACTIVE_HOMES` selects the
-# homes a process may open (ADR 0086); the two Qdrant keys belong to a slice.
+# homes a process may open (ADR 0090); the two Qdrant keys belong to a slice.
 READ_BY_SLICES = {"QDRANT_URL", "QDRANT_API_KEY", "GORBUSHA_ACTIVE_HOMES"}
 
 

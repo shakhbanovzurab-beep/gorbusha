@@ -1,6 +1,6 @@
 # Single-home EU cutover
 
-This is the maintenance runbook for [ADR 0086](../adr/0086-one-eu-data-home.md). It moves
+This is the maintenance runbook for [ADR 0090](../adr/0090-one-eu-data-home.md). It moves
 the last RU data into the EU cluster and bucket and then removes the RU services. Do not run
 it as a rolling deploy: freeze writes for the whole copy.
 
