@@ -27,11 +27,10 @@ function FileRow({ file, folderName }: { file: FileItem; folderName: string | nu
   const { selected } = useFileManager();
   const selectableId = `file:${file.id}`;
   const isSelected = selected.has(selectableId);
-  const { ref, isDragging } = useDraggable({
+  const { ref, handleRef, isDragging } = useDraggable({
     id: selectableId,
     type: "file",
     data: { fileId: file.id },
-    disabled: !isSelected,
   });
   const FileIcon = fileIcons[file.kind];
   const t = useTranslations("fileManager");
@@ -44,15 +43,13 @@ function FileRow({ file, folderName }: { file: FileItem; folderName: string | nu
       <TableRow
         ref={ref}
         data-selectable-id={selectableId}
-        className={cn(
-          "cursor-grab active:cursor-grabbing",
-          isSelected && "bg-primary/5 ring-2 ring-primary ring-inset",
-          isDragging && "opacity-40",
-        )}
+        className={cn("", isSelected && "bg-primary/5 ring-2 ring-primary ring-inset", isDragging && "opacity-40")}
       >
         <TableCell className="ps-0">
           <div className="flex min-w-0 items-center gap-3">
-            <FileIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span ref={handleRef} data-drag-handle className="cursor-grab active:cursor-grabbing">
+              <FileIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </span>
             <span className="max-w-72 truncate font-medium" dir="auto">
               {file.name}
             </span>

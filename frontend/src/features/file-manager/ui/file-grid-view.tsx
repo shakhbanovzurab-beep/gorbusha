@@ -29,11 +29,10 @@ function GridFileCard({ file, folderName }: { file: FileItem; folderName: string
   const { selected } = useFileManager();
   const selectableId = `file:${file.id}`;
   const isSelected = selected.has(selectableId);
-  const { ref, isDragging } = useDraggable({
+  const { ref, handleRef, isDragging } = useDraggable({
     id: selectableId,
     type: "file",
     data: { fileId: file.id },
-    disabled: !isSelected,
   });
   const FileIcon = fileIcons[file.kind];
   const t = useTranslations("fileManager");
@@ -48,14 +47,16 @@ function GridFileCard({ file, folderName }: { file: FileItem; folderName: string
         size="sm"
         data-selectable-id={selectableId}
         className={cn(
-          "group/file cursor-grab transition-opacity active:cursor-grabbing",
+          "group/file transition-opacity",
           isSelected && "bg-primary/5 ring-2 ring-primary",
           isDragging && "opacity-40",
         )}
       >
         <CardContent>
           <div className="relative flex h-36 items-center justify-center rounded-lg bg-muted/50">
-            <FileIcon className="size-12 text-muted-foreground" aria-hidden="true" />
+            <span ref={handleRef} data-drag-handle className="cursor-grab active:cursor-grabbing">
+              <FileIcon className="size-12 text-muted-foreground" aria-hidden="true" />
+            </span>
             <FileBadges
               file={file}
               folderName={null}

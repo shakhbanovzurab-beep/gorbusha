@@ -25,10 +25,8 @@ export function SelectionSurface({ children }: { children: ReactNode }) {
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     const target = event.target as Element;
-    if (target.closest("button, a, input, [role='menu']")) return;
+    if (target.closest("button, a, input, [role='menu'], [data-drag-handle]")) return;
     const targetId = targetIdOf(target);
-    // A selected file is dragged to a folder by dnd-kit; any other card starts the marquee.
-    if (targetId?.startsWith("file:") && selected.has(targetId)) return;
     const element = root.current;
     if (!element) return;
     event.preventDefault();
