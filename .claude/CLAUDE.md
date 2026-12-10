@@ -1,69 +1,78 @@
-# Shosai
+# Gorbusha
 
-> **Gorbusha transition (2026-11-22).** The product in this repository is being reworked into **Gorbusha**, a
-> B2B electronics marketplace built on the Gorbusha frontend. The product-specific sections below and
-> [docs/design/ARCHITECTURE.md](../docs/design/ARCHITECTURE.md) still describe the Shosai reference until
-> package **G0** rebrands them. The Gorbusha audit, reconciliation, target architecture and implementation plan
-> are in [docs/gorbusha/](../docs/gorbusha/README.md); where the two differ, the Gorbusha target and its
-> decisions are the plan of record. The engineering rules, mandatory skills, quality gates, testing rules,
-> security rules and git workflow in this file remain in force.
+> **Gorbusha transition (2026-11-22).** This repository is being reworked from the earlier AI-workspace
+> reference into **Gorbusha**, the B2B electronics marketplace described below. Parts of
+> [docs/design/ARCHITECTURE.md](../docs/design/ARCHITECTURE.md) still describe that reference until package
+> **G0** rebrands them. The Gorbusha audit, reconciliation, target architecture and implementation plan are in
+> [docs/gorbusha/](../docs/gorbusha/README.md); where the two differ, the Gorbusha target and its decisions are
+> the plan of record. The engineering rules, mandatory skills, quality gates, testing rules, security rules and
+> git workflow in this file remain in force.
 
-Shosai is an AI workspace. It brings a person's knowledge, meetings, documents, tasks, calendar, communications and AI into one system, so they can keep what they know, understand information and automate routine work.
+**Gorbusha.tech** is a B2B platform that unites four large suppliers — "the four whales" — who import consumer electronics and home appliances of leading global brands (Apple, Samsung, Xiaomi, Dyson and others) into the country.
 
-**Design it as a Swiss army knife.** Every new capability is another blade of one tool, not a separate tool. Features share the user's context and strengthen each other. They integrate through contracts, events and shared context, never through one feature reaching into another's internals.
+The platform is one trading space: each of the four suppliers publishes its assortment there, and registered stores browse it and buy wholesale.
 
-`shosai` is a full, rethought rewrite of the earlier `whisperer` project. The product was renamed from Whisperer to Shosai ([ADR 0037](../docs/adr/0037-rebrand-whisperer-to-shosai.md)); the draft keeps its old name and path. Rules below describe the target state. Carry over behaviour and lessons from the old code; do not assume its file or function names exist here.
+**Design it as one tool.** Every new capability extends the same trading space, not a separate tool. Features share the account's context and strengthen each other. They integrate through contracts, events and shared context, never through one feature reaching into another's internals.
+
+`gorbusha` grew out of a full, rethought rewrite of the earlier `whisperer` project ([ADR 0037](../docs/adr/0037-rebrand-whisperer-to-shosai.md) records that rebrand; the draft keeps its old name and path). Rules below describe the target state. Carry over behaviour and lessons from the old code; do not assume its file or function names exist here.
 
 ## Philosophy
 
-Whisperer → Shosai is not a rebrand. It rethinks the whole platform: its philosophy, its user experience and its architecture.
+### Business model
 
-Shosai is a digital Japanese study — 書斎 (*shosai*), a room for focused work, reflection and solitude, where a person does not have to hold the whole operational side of their life in their head.
+Two sides work on the platform:
 
-> **Shosai is a personal workspace with memory and initiative. It takes on the operational load so the person can focus on what truly needs their thinking.**
+- **Suppliers ("the four whales")** — four independent companies. They publish their product offers on Gorbusha and use it as an additional sales channel to reach wholesale buyers.
+- **Stores** — retail outlets and companies. They register on the platform, find goods and buy electronics wholesale from the suppliers present there.
 
-This principle decides product, interface, architecture and priorities. When a choice is unclear, choose what lowers the user's operational load and protects their attention.
+The reference scale is **4 suppliers and about 200 stores**.
 
-### The core idea
+**Monetization** is a monthly subscription: a store pays a fixed **5 000 RUB per month** for access. Suppliers get an additional channel to acquire wholesale buyers; stores get one place to work with the assortment of several large suppliers.
 
-The person thinks. Shosai remembers, connects and helps act.
+> **Gorbusha takes the operational load of wholesale trade off both sides: one catalogue instead of four price lists, one purchase flow instead of scattered calls and messages.**
 
-Shosai relieves the user of having to:
+This principle decides product, interface, architecture and priorities. When a choice is unclear, choose what lowers the user's operational load and protects their attention: less manual re-entering of data, fewer switches between tools, fewer steps from finding a product to a placed order.
 
-- **Remember** — agreements, promises, ideas, facts, deadlines and the context of conversations.
-- **Track** — unfinished tasks, commitments, changes and next steps.
-- **Connect** — information from meetings, emails, documents, notes, knowledge and projects.
-- **Watch** — what needs attention, what is blocked, what was forgotten, what is due.
-- **Organise** — turn scattered information into one coherent system of work.
-- **Coordinate** — move from thought to decision, from decision to action, from action to result.
+### Two cabinets
 
-Shosai must not turn the user's life into endless management of Shosai itself. Less manual organising, less re-entering data, fewer switches between tools and less reminding the AI of context — each of these is a measure of success.
+The platform has two separate interfaces, one per kind of account, each with its own sidebar.
 
-### The user experience
+**Supplier sidebar**
 
-1. **A quiet space.** No visual noise, no stream of notifications, no interface that has to be tended. The user opens Shosai to work, not to organise work.
-2. **Memory that works by itself.** Shosai keeps context, extracts what matters and links it to its sources. The user never has to explain again what was discussed and why it matters.
-3. **One whole picture.** Meetings, tasks, knowledge, email and projects are not separate apps but parts of one system. The links between them are what let Shosai understand a situation rather than merely store data.
-4. **Action without micromanagement.** The AI does safe routine work on its own, proposes the actions that are needed and asks for confirmation only where confirmation truly matters.
+1. **Dashboard** — a summary of the supplier's key metrics and activity on the platform.
+2. **Products** — the product catalogue: adding, editing and updating items, prices and stock.
+3. **Sales** — incoming orders, sales history and deal statuses.
+4. **Stores** — the stores registered on the platform, information about them and the history of interaction.
+5. **Messages** — the built-in messenger for talking to stores.
+
+**Store sidebar**
+
+1. **Dashboard** — a summary of the store's purchases, sales and key metrics on the platform.
+2. **Catalogue** — one catalogue of products from all four suppliers, with search, filters and offer comparison.
+3. **Purchases** — placing and managing wholesale orders, tracking their statuses and the purchase history.
+4. **My products** — the store's own assortment: adding and editing items.
+5. **Sales** — the store's sales, their history and dynamics.
+6. **Suppliers** — the suppliers present on the platform, information about them and their offers.
+7. **Messages** — the built-in messenger for talking to suppliers.
 
 ### Leo
 
-Leo is not a chatbot or an on-demand assistant. Leo is the intelligent core of Shosai: it understands context, notices unfinished commitments, connects events and helps carry work through to a result. Its initiative always comes with reliability, transparency and user control — the user can see what Leo did and why, and can correct or stop it.
+Leo is Gorbusha's AI assistant, working in the account's context with its catalogue, orders, analytics and messages. Leo is not a chatbot bolted on the side: it notices what needs attention, connects events and helps carry work through to a result. Its initiative always comes with reliability, transparency and user control — the user can see what Leo did and why, and can correct or stop it.
 
 ### Give attention back
 
-Shosai does not try to automate every second of the user's life. Its job is not to take attention but to give it back. A feature that demands attention without returning more of it does not belong in Shosai.
+A feature that demands attention without returning more of it does not belong in Gorbusha.
 
 ## Rewrite from the draft
 
 | Directory | Role |
 |---|---|
 | `/root/whisperer` | **The draft.** The old working project. A reference only: read it to learn behaviour, UI, API and WebSocket contracts, and lessons. Do not modify it. |
-| `/root/shosai` | **The final version.** All work happens here. |
+| `/root/gorbusha` | **The final version.** All work happens here. |
 
 **Scope.** Only the draft's `backend/` and `frontend/` and the files tied to them: Dockerfiles, Compose files, `deploy/` configuration, CI workflows, and `specs/` and `docs/` as a source of requirements. Out of scope: the macOS, iOS, Linux and Windows clients, `pwa-app/`, `shared/` (the Swift `WhispererKit`), `hubspot-app/`, `content-factory/`, `article/`. Never decrypt or read `secrets/`.
 
-**Goal.** Build Shosai from scratch to the [philosophy](#philosophy), this file, the [target architecture](#target-architecture) and the [Leo architecture](../docs/design/leo/ARCHITECTURE.md), with the **new web design** in `frontend/` as the product and visual reference ([ADR 0022](../docs/adr/0022-new-web-design-replaces-draft-parity.md)). Parity with the draft is not a goal, neither in looks nor in behaviour: a feature is designed from what Shosai's user needs, not from what the draft did.
+**Goal.** Build Gorbusha from scratch to the [philosophy](#philosophy), this file, the [target architecture](#target-architecture) and the [Leo architecture](../docs/design/leo/ARCHITECTURE.md), with the **new web design** in `frontend/` as the product and visual reference ([ADR 0022](../docs/adr/0022-new-web-design-replaces-draft-parity.md)). Parity with the draft is not a goal, neither in looks nor in behaviour: a feature is designed from what Gorbusha's user needs, not from what the draft did.
 
 **The draft is a reference, not a specification.** Consult it when it helps: business rules worth keeping, edge cases it already solved, lessons from its bugs, provider quirks. Do not copy its code, structure or data model, and do not keep a behaviour only because the draft had it.
 
@@ -73,7 +82,7 @@ Shosai does not try to automate every second of the user's life. Its job is not 
 
 **Order.** Features can be rewritten in any order; there is no required sequence.
 
-**Plan and status.** The work is split into packages in [docs/plan/REWRITE_PLAN.md](../docs/plan/REWRITE_PLAN.md); each package's state is in [docs/plan/STATUS.md](../docs/plan/STATUS.md); each package has a launch prompt in [docs/plan/prompts/](../docs/plan/prompts/). Shosai's domain is **https://shosai.tech**; today it runs the test environment ([ADR 0040](../docs/adr/0040-shosai-tech-is-the-domain.md)). `whisperer.one` is the draft's production server on a separate machine: v2 work does not touch it, and it matters only as the address the shipped native clients call.
+**Plan and status.** The work is split into packages in [docs/plan/REWRITE_PLAN.md](../docs/plan/REWRITE_PLAN.md); each package's state is in [docs/plan/STATUS.md](../docs/plan/STATUS.md); each package has a launch prompt in [docs/plan/prompts/](../docs/plan/prompts/). Gorbusha's domain is **https://gorbusha.tech** (the earlier domain decision is [ADR 0040](../docs/adr/0040-shosai-tech-is-the-domain.md)). `whisperer.one` is the draft's production server on a separate machine: v2 work does not touch it, and it matters only as the address the shipped native clients call.
 
 ### Hosting constraints now
 
@@ -120,7 +129,7 @@ Do not write comments in English because this file is in English. A test in each
 
 ## Production by default
 
-All code written for Shosai is production code. Every change must be ready to run in production once its checks pass.
+All code written for Gorbusha is production code. Every change must be ready to run in production once its checks pass.
 
 Not allowed: temporary solutions, a `TODO` instead of an implementation, "fix later", demo or MVP shortcuts, technical debt without a stated reason, experimental architecture without need.
 
@@ -186,7 +195,7 @@ This table is the base. The complete stack — drivers, managed services, AI pro
 | | Redis | latest stable | Cache, locks, rate limits, ephemeral state |
 | | S3-compatible storage | — | Files, recordings, documents |
 | **Async work** | TaskIQ | latest stable | Background jobs and workers |
-| **AI** | Leo | — | Shosai's AI agent |
+| **AI** | Leo | — | Gorbusha's AI assistant |
 | | LangGraph | latest stable | Agent orchestration, stateful workflows |
 | | MCP | latest spec | Tool and external-agent integration |
 | **Observability** | structlog | latest stable | Structured logging |
@@ -286,7 +295,7 @@ Bundle size, re-renders, memory, network requests, lazy loading, code splitting,
 
 ## Performance
 
-Shosai is designed for 10 000 DAU, verified by calculation up to 100 000 DAU (the design point in §3 of the [target architecture](#target-architecture)). It runs as one compute plane on Docker Compose with managed services. Performance is an architectural requirement, not a later optimization phase.
+Gorbusha is designed for 10 000 DAU, verified by calculation up to 100 000 DAU (the design point in §3 of the [target architecture](#target-architecture)). It runs as one compute plane on Docker Compose with managed services. Performance is an architectural requirement, not a later optimization phase.
 
 **Bottleneck audit is always on.** While building any feature, look for the places that will not hold under load and remove them.
 
@@ -441,7 +450,7 @@ What the projects must provide for CI to pass:
 
 - **Backend:** `uv.lock`; dev dependencies `ruff`, `mypy`, `import-linter`, `pytest`, `pytest-cov`, `python-doctor`, `pip-audit`; import-linter contracts. Tests read databases and services only from `TEST_*` variables (ADR 0009) — CI provides the `compose.dev.yaml` services there.
 - **Frontend:** `package-lock.json`; `.nvmrc` with the Node version; npm scripts `typecheck`, `test` (single run, not watch mode), `build` and `doctor`.
-- **Contracts:** after a change under `contracts/`, run `uv run shosai-contracts render` if `draft/*.json` changed, then `uv run pytest` and `uv run python-doctor . --score` there.
+- **Contracts:** after a change under `contracts/`, run `uv run gorbusha-contracts render` if `draft/*.json` changed, then `uv run pytest` and `uv run python-doctor . --score` there.
 
 For the file length limit, generated code is exempt: files under a `generated/` or `__generated__/` directory, Alembic migrations (`alembic/versions/`, `migrations/versions/`), and files with an `@generated` marker in their first five lines.
 
@@ -505,7 +514,7 @@ Points listed here are open: do not assume an answer; check the old `whisperer` 
 Nothing is open now. The AI interface libraries were decided by the owner on 2026-10-23 ([ADR 0068](../docs/adr/0068-leo-agent-slice.md) AG-D6; see "React practices").
 
 <!-- REPOWISE:START — Do not edit below this line. Auto-generated by Repowise. -->
-## Codebase Intelligence for shosai (Repowise)
+## Codebase Intelligence for gorbusha (Repowise)
 
 Indexed by [Repowise](https://repowise.dev). Last indexed: 2026-09-30 (commit 01ddcba). Confidence: 100%.Scope: standard index · template content · full Git. Missing or unavailable evidence is not a negative finding. Run `repowise update --full` to continue the model-backed upgrade (cost is previewed before generation).Machine-readable scope: `{"analysis": {"skipped": [], "unavailable": []}, "content_provenance": "template", "dropped_files": {"generated": {"count": 0, "paths": [], "truncated": false}}, "file_pages": {"configured_cap": null, "effective_cap": null, "eligible": 0, "generated": 0, "omitted": 0}, "git_commit_cap": 500, "git_history_coverage": {"complete_through_depth": 5, "deep_commits": 0, "deep_files": 0, "eligible_files": 0, "fallback_files": 0, "files_with_history": 0, "global_commits": 5, "per_file_limit": 500, "recent_files": 0, "retained_commits": 0, "unavailable_files": 0, "workers": 1}, "git_tier": "full", "provider": {"embedder": "mock", "model": null, "model_cost_possible": false, "name": null, "reused": false}, "run_mode": "standard", "search": {"full_text": "available", "next_command": "repowise reindex", "semantic": "unavailable"}, "upgrade": {"completed_stages": [], "next_stage": "generation", "retryable": true, "status": "pending"}, "version": 1}`
 
@@ -534,7 +543,7 @@ Indexed by [Repowise](https://repowise.dev). Last indexed: 2026-09-30 (commit 01
 
 ### Architecture
 **Files:** 4 | **Lines:** 3465
-shosai is a markdown codebase of 4 files. ---
+gorbusha is a markdown codebase of 4 files. ---
 *Built from the code's structure. It states what is there, not why it is that
 way. The explanatory prose is a separate, model-written layer.*
 
