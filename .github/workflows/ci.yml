@@ -164,9 +164,10 @@ jobs:
     needs: detect
     if: needs.detect.outputs.backend == 'true'
     runs-on: ubuntu-24.04
-    # 45, not 30: the first run after a new ffmpeg version downloads its packages
-    # from the Ubuntu mirror, which can take most of half an hour (see Install ffmpeg).
-    timeout-minutes: 45
+    # 60: the suite alone takes about 47 minutes on a hosted runner (measured on
+    # 2026-12-10: 95% done at 43 minutes), and the first run after a new ffmpeg version
+    # also downloads its packages from the Ubuntu mirror (see Install ffmpeg).
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: backend
