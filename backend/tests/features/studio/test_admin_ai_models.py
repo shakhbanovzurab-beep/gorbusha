@@ -8,11 +8,14 @@ from decimal import Decimal
 
 import httpx
 import pytest_asyncio
+from cryptography.fernet import Fernet
 from pydantic import SecretStr
 
 from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.keys import ProviderKeyStore
 from gorbusha.core.ai.spend.reports import SpendReports
-from gorbusha.core.ai.spend.standing import OpenRouterCredits
+from gorbusha.core.ai.spend.standing import Credits, OpenRouterCredits
+from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
@@ -48,12 +51,20 @@ async def screen(homes: DatabaseAccess) -> AsyncIterator[ScreenBench]:
     """The routes over the slot, with a stand-in admin session and a management key."""
     bench = catalogue_bench(homes)
     management = ScriptedOpenRouter()
-    credits = OpenRouterCredits(management.client())
     reports = SpendReports(homes.transactions, MOSCOW)
+    fallback = SecretStr("sk-or-v1-0123456789abcdef9f2c")
+    ring = FernetKeyRing(SecretStr(Fernet.generate_key().decode()))
+    keys = ProviderKeyStore(homes.transactions, ring, fallback)
+
+    async def credits(token: str, *, fresh: bool) -> Credits | None:
+        del token
+        return await OpenRouterCredits(management.client()).credits(fresh=fresh)
+
     view = AiModelsScreen(
         homes.transactions,
-        (reports, credits, bench.listing),
-        SecretStr("sk-or-v1-0123456789abcdef9f2c"),
+        (reports, bench.listing),
+        keys,
+        credits,
         clock=lambda: NOW,
     )
     ports = PortDirectory()
@@ -118,7 +129,7 @@ async def test_the_screen_shows_the_catalogue_its_prices_spend_and_the_balance(
         "credits": {"total": 25.0, "used": 5.5, "remaining": 19.5}, "source": "backend",
         "sync_error": None,
     }  # fmt: skip
-    (model,) = body["models"]
+    model = next(item for item in body["models"] if item["id"] == model_id)
     assert (model["id"], model["enabled"], model["is_default"], model["tier"]) == (
         "google-gemini-3-8-flash", True, True, "standard",
     )  # fmt: skip
@@ -127,12 +138,32 @@ async def test_the_screen_shows_the_catalogue_its_prices_spend_and_the_balance(
     )  # fmt: skip
     spend = body["spend"]
     assert spend["month"] == 0.5
-    assert spend["outside_catalogue"] == {"spend": 0.1, "requests": 1}
+    scribe = next(item for item in body["models"] if item["id"] == "elevenlabs-scribe-v2")
+    assert (scribe["month_spend"], scribe["month_requests"]) == (0.1, 1)
+    assert spend["outside_catalogue"] == {"spend": 0.0, "requests": 0}
     assert len(spend["daily"]) == 30
     assert spend["daily"][-1]["cost"] == spend["today"] == 0.5
-    assert body["defaults"] == [
-        {"role": "leo", "model_id": "google-gemini-3-8-flash", "fallback_model_id": None}
-    ]
+    assert {
+        "role": "leo",
+        "model_id": "google-gemini-3-8-flash",
+        "fallback_model_id": None,
+    } in body["defaults"]
+
+
+async def test_the_operator_connects_a_token_and_the_screen_reads_its_balance(
+    screen: ScreenBench,
+) -> None:
+    screen.management.answer("credits", balance(40.0, 4.0))
+    screen.management.answer("credits", balance(40.0, 4.0))
+
+    answer = await screen.admin.put(
+        "/v1/admin/ai-models/provider", json={"api_key": "sk-or-v1-new-0123456789abcdef"}
+    )
+
+    assert answer.status_code == 200, answer.text
+    provider = answer.json()
+    assert (provider["key_configured"], provider["key_hint"]) == (True, "…cdef")
+    assert provider["credits"] == {"total": 40.0, "used": 4.0, "remaining": 36.0}
 
 
 async def test_each_refusal_has_its_code_and_status(screen: ScreenBench) -> None:

@@ -10,7 +10,7 @@ another. The connection check asks OpenRouter's balance now and times the answer
 
 import asyncio
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -22,14 +22,16 @@ from sqlalchemy import select
 
 from gorbusha.core.ai.calls import ModelRef, Provider
 from gorbusha.core.ai.errors import AiCallError
+from gorbusha.core.ai.keys import ProviderKeyStore
 from gorbusha.core.ai.listing import ModelListing
 from gorbusha.core.ai.results import Unit
 from gorbusha.core.ai.spend.reports import ReportPeriod, SpendReports, SummaryGroup, SummaryRow
-from gorbusha.core.ai.spend.standing import Credits, OpenRouterCredits
+from gorbusha.core.ai.spend.standing import Credits
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.features.studio.application.catalogue_admin import EU
 from gorbusha.features.studio.domain.catalogue import CatalogueModel
 from gorbusha.features.studio.domain.defaults import RoleDefault
+from gorbusha.features.studio.domain.errors import StudioRule, StudioRuleError
 from gorbusha.features.studio.infrastructure.catalogue_store import default_of, model_of
 from gorbusha.features.studio.infrastructure.platform_records import (
     CatalogueRecord,
@@ -120,13 +122,15 @@ class AiModelsScreen:
     def __init__(
         self,
         transactions: HomeTransactions,
-        sources: tuple[SpendReports, OpenRouterCredits, ModelListing],
-        key: SecretStr | None,
+        sources: tuple[SpendReports, ModelListing],
+        keys: ProviderKeyStore,
+        credits: Callable[..., Awaitable[Credits | None]],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
-        self._reports, self._credits, self._listing = sources
-        self._key = key
+        self._reports, self._listing = sources
+        self._keys = keys
+        self._credits = credits
         self._clock = clock
 
     async def screen(self) -> Screen:
@@ -170,13 +174,34 @@ class AiModelsScreen:
 
     async def key_state(self, *, fresh: bool = False) -> KeyState:
         """The key and the balance; a balance OpenRouter does not give is an error code."""
-        configured, hint = self._key is not None, key_hint(self._key)
+        key = await self._keys.openrouter()
+        configured, hint = key is not None, key_hint(key)
+        if key is None:
+            return KeyState(configured=False, hint=None, credits=None, sync_error=None)
         try:
-            credits = await self._credits.credits(fresh=fresh)
+            credits = await self._credits(key.get_secret_value(), fresh=fresh)
         except AiCallError as error:
             log.warning("Баланс OpenRouter не прочитан", failure=error.failure.value)
             return KeyState(configured, hint, None, UNREACHABLE)
         return KeyState(configured, hint, credits, None)
+
+    async def store_key(self, token: str) -> KeyState:
+        """Check the token against OpenRouter, then keep it encrypted; force a fresh balance."""
+        token = token.strip()
+        if not token:
+            raise StudioRuleError(StudioRule.OPENROUTER_UNREACHABLE)
+        try:
+            credits = await self._credits(token, fresh=True)
+        except AiCallError as error:
+            log.warning("Ключ OpenRouter не принят", failure=error.failure.value)
+            raise StudioRuleError(StudioRule.OPENROUTER_UNREACHABLE) from error
+        if credits is None:
+            raise StudioRuleError(StudioRule.OPENROUTER_UNREACHABLE)
+        try:
+            await self._keys.set_openrouter(token)
+        except ValueError as error:
+            raise StudioRuleError(StudioRule.OPENROUTER_UNREACHABLE) from error
+        return await self.key_state(fresh=True)
 
     async def check(self) -> ConnectionCheck:
         """Ask OpenRouter's balance now and time it."""

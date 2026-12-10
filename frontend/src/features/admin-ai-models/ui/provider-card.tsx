@@ -22,6 +22,7 @@ import { businessZoneLabel, useBusinessZone } from "@/features/admin-sign-in/mod
 import type { ConnectionCheckResponse, OpenRouterCredits, ProviderStatus } from "../domain/contract";
 import { formatTime, formatUsd } from "../domain/format";
 import { problemText } from "../domain/problems";
+import { ConnectProviderDialog } from "./connect-provider-dialog";
 import { checkConnection } from "../model/catalogue-actions";
 
 export function ProviderCard({ provider }: { provider: ProviderStatus }) {
@@ -56,8 +57,9 @@ export function ProviderCard({ provider }: { provider: ProviderStatus }) {
         ) : null}
       </CardContent>
 
-      <CardFooter>
+      <CardFooter className="flex flex-wrap items-center justify-between gap-2">
         <ConnectionCheck />
+        <ConnectProviderDialog />
       </CardFooter>
     </Card>
   );

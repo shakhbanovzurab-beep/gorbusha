@@ -8,7 +8,7 @@ F6 step 5. Every failure leaves as `AiCallError` with a closed code; the answer'
 never logged, only its status and length.
 """
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from typing import Final
 
 import httpx
@@ -82,11 +82,22 @@ def openrouter_client(api_key: str, base_url: str = OPENROUTER_API) -> httpx.Asy
     )
 
 
+type KeyProvider = Callable[[], Awaitable[str | None]]
+
+
 class OpenRouter:
     """Calls OpenRouter and turns its answers into the port's results."""
 
-    def __init__(self, client: httpx.AsyncClient) -> None:
+    def __init__(self, client: httpx.AsyncClient, key: KeyProvider | None = None) -> None:
         self._client = client
+        self._key = key
+
+    async def _headers(self) -> dict[str, str]:
+        """The token in force now; the client's own header is the fallback."""
+        if self._key is None:
+            return {}
+        key = await self._key()
+        return {} if not key else {"Authorization": f"Bearer {key}"}
 
     async def chat(self, model: ModelRef, request: ChatRequest) -> ChatResult:
         """One answer, with tool calls and web search when the request asks for them."""
@@ -108,7 +119,11 @@ class OpenRouter:
         calls = StreamedToolCalls()
         try:
             async with self._client.stream(
-                "POST", "chat/completions", json=body, timeout=STREAM_TIMEOUT
+                "POST",
+                "chat/completions",
+                json=body,
+                timeout=STREAM_TIMEOUT,
+                headers=await self._headers(),
             ) as response:
                 if response.status_code != httpx.codes.OK:
                     text = (await response.aread()).decode(errors="replace")
@@ -212,7 +227,9 @@ class OpenRouter:
     async def decide(self, model: ModelRef, request: DecisionRequest) -> Decision:
         """Typed answers to the questions about the state; one round trip."""
         url = self._client.base_url.join(DECISIONS_PATH)
-        built = self._client.build_request("POST", url, json=decision_body(model.model, request))
+        built = self._client.build_request(
+            "POST", url, json=decision_body(model.model, request), headers=await self._headers()
+        )
         answer = await call_json(self._client, Provider.OPENROUTER, built)
         usage = decision_usage(answer.get("usage"))
         try:
@@ -223,7 +240,7 @@ class OpenRouter:
             raise PaidCallError(broken.failure, usage) from None
 
     async def _post(self, path: str, body: Json) -> Json:
-        request = self._client.build_request("POST", path, json=body)
+        request = self._client.build_request("POST", path, json=body, headers=await self._headers())
         return await call_json(self._client, Provider.OPENROUTER, request)
 
     @staticmethod

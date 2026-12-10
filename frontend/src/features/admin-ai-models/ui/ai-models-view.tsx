@@ -5,8 +5,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePollingResource } from "@/hooks/use-polling-resource";
 
 import { aiModelsResource } from "../model/ai-models-store";
-import { DefaultsCard } from "./defaults-card";
-import { ModelsTable } from "./models-table";
 import { ProviderCard } from "./provider-card";
 import { SpendChart } from "./spend-chart";
 import { SpendKpis } from "./spend-kpis";
@@ -28,7 +26,7 @@ export function AiModelsView() {
       />
     );
 
-  const { provider, spend, models, defaults } = state.data;
+  const { provider, spend, models } = state.data;
   return (
     <div className="flex flex-col gap-4" aria-busy={state.refreshing}>
       <div className="grid gap-4 xl:grid-cols-3">
@@ -43,8 +41,6 @@ export function AiModelsView() {
         </div>
         <TopModels models={models} spend={spend} />
       </div>
-      <DefaultsCard models={models} defaults={defaults} />
-      <ModelsTable models={models} defaults={defaults} />
     </div>
   );
 }

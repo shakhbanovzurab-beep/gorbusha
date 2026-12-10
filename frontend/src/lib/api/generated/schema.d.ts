@@ -7220,6 +7220,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/ai-models/provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Connect Provider
+         * @description Check an OpenRouter token, keep it encrypted and return the fresh balance.
+         */
+        put: operations["connect_provider_v1_admin_ai_models_provider_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/ai-models/check": {
         parameters: {
             query?: never;
@@ -7836,6 +7856,14 @@ export interface components {
             published_at: string;
             /** Restored From */
             restored_from: number | null;
+        };
+        /**
+         * AdminProviderKeyBody
+         * @description The operator's OpenRouter token; it is checked, sealed and never echoed.
+         */
+        AdminProviderKeyBody: {
+            /** Api Key */
+            api_key: string;
         };
         /**
          * AdminProviderStatus
@@ -35667,6 +35695,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminRoleDefault"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    connect_provider_v1_admin_ai_models_provider_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                shosai_admin?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminProviderKeyBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProviderStatus"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

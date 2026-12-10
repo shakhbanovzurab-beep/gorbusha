@@ -33910,6 +33910,67 @@
         }
       }
     },
+    "/v1/admin/ai-models/provider": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Connect Provider",
+        "description": "Check an OpenRouter token, keep it encrypted and return the fresh balance.",
+        "operationId": "connect_provider_v1_admin_ai_models_provider_put",
+        "parameters": [
+          {
+            "name": "shosai_admin",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Gorbusha Admin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProviderKeyBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProviderStatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/ai-models/check": {
       "post": {
         "tags": [
@@ -35783,6 +35844,23 @@
         ],
         "title": "AdminPlatformVersionSummary",
         "description": "A version without its config, for the history list."
+      },
+      "AdminProviderKeyBody": {
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 8,
+            "title": "Api Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "api_key"
+        ],
+        "title": "AdminProviderKeyBody",
+        "description": "The operator's OpenRouter token; it is checked, sealed and never echoed."
       },
       "AdminProviderStatus": {
         "properties": {

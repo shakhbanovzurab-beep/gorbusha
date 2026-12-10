@@ -11,6 +11,7 @@ from sqlalchemy import MetaData, Table
 
 from gorbusha.composition.features import FEATURES
 from gorbusha.core.ai.costs.records import ProviderCost
+from gorbusha.core.ai.keys import ProviderKeyRecord
 from gorbusha.core.ai.pricing.records import ProviderPrice
 from gorbusha.core.db.home_identity import HomeIdentity
 from gorbusha.core.db.model_base import NAMING_CONVENTION, ModelBase
@@ -35,6 +36,7 @@ CORE_MODELS: tuple[type[ModelBase], ...] = (
     ProviderCost,
     EmailMessage,
     EmailSuppression,
+    ProviderKeyRecord,
 )
 
 

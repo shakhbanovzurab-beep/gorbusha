@@ -11,19 +11,51 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { usePollingResource } from "@/hooks/use-polling-resource";
 
 import type { AiModel, RoleDefault } from "../domain/contract";
 import { COLUMNS, compare, type Sort, type SortKey } from "../domain/models-sort";
 import { heldByDefaults } from "../domain/roles";
+import { aiModelsResource } from "../model/ai-models-store";
 import { AddModelDialog } from "./add-model-dialog";
 import { SortHeader } from "./models-table-header";
 import { ModelRow } from "./models-table-row";
 
-export function ModelsTable({ models, defaults }: { models: AiModel[]; defaults: RoleDefault[] }) {
+/** The OpenRouter catalogue: models, prices, use and the switch that opens them to Leo and Studio. */
+export function ModelsTable() {
+  const state = usePollingResource(aiModelsResource);
+
+  if (state.status === "loading")
+    return (
+      <Card aria-busy="true">
+        <CardHeader>
+          <CardTitle className="font-normal">Модели</CardTitle>
+          <CardDescription>Каталог OpenRouter.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-52 rounded-lg" />
+        </CardContent>
+      </Card>
+    );
+
+  if (state.status === "error")
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-normal">Модели</CardTitle>
+          <CardDescription className="text-destructive">{state.message}</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+
+  return <Catalogue models={state.data.models} defaults={state.data.defaults} />;
+}
+
+function Catalogue({ models, defaults }: { models: AiModel[]; defaults: RoleDefault[] }) {
   const [sort, setSort] = useState<Sort>({ key: "month_spend", desc: true });
   const rows = models.toSorted((a, b) => compare(a, b, sort));
-  const enabled = models.filter((model) => model.enabled);
 
   function onSort(key: SortKey) {
     setSort((current) =>
@@ -35,15 +67,11 @@ export function ModelsTable({ models, defaults }: { models: AiModel[]; defaults:
     <Card>
       <CardHeader className="border-b">
         <CardTitle className="font-normal">Модели</CardTitle>
-        <CardDescription>
-          Включённые модели доступны пользователям Leo и Studio. Цены — в долларах за 1 млн токенов. Включено{" "}
-          {enabled.length} из {models.length}.
-        </CardDescription>
+        <CardDescription>Каталог OpenRouter: модели Leo и транскрибации встреч.</CardDescription>
         <CardAction>
           <AddModelDialog />
         </CardAction>
       </CardHeader>
-
       <CardContent className="px-0">
         <Table className="[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
           <TableHeader className="[&_tr]:border-border/50">
@@ -67,10 +95,8 @@ export function ModelsTable({ models, defaults }: { models: AiModel[]; defaults:
           </TableBody>
         </Table>
       </CardContent>
-
       <CardFooter className="text-muted-foreground text-xs">
-        Модель, которая держит умолчание роли, нельзя выключить — сначала назначьте роли другую. Выключенную модель
-        можно убрать из каталога; расходы по ней остаются в отчётах.
+        Модель, которая держит умолчание роли, нельзя выключить — сначала назначьте роли другую.
       </CardFooter>
     </Card>
   );

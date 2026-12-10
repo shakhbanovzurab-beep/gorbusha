@@ -21,6 +21,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
+from gorbusha.core.ai.keys import ProviderKeyStore
+from gorbusha.core.ai.spend.standing import Credits, OpenRouterCredits, management_client
+from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.studio.application.account_data import ACCOUNT_DATA, StudioAccountData
@@ -64,10 +67,21 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         services.transactions, (*sources, StudioMetrics(services.registry)), line
     )
     admin = CatalogueAdmin(services.transactions, sources, line)
+    crypto = services.settings.crypto
+    ring = FernetKeyRing.from_settings(crypto) if crypto.fernet_key is not None else None
+    keys = ProviderKeyStore(
+        services.transactions, ring, services.settings.ai.openrouter_management_key
+    )
+
+    async def credits(token: str, *, fresh: bool) -> Credits | None:
+        client = management_client(token)
+        try:
+            return await OpenRouterCredits(client).credits(fresh=fresh)
+        finally:
+            await client.aclose()
+
     screen = AiModelsScreen(
-        services.transactions,
-        (services.ai_spend.reports, services.ai_spend.credits, services.ai_listing),
-        services.settings.ai.openrouter_api_key,
+        services.transactions, (services.ai_spend.reports, services.ai_listing), keys, credits
     )
     prompts = PlatformPrompts(services.transactions, (services.effects, snapshot))
     metrics = RouteMetrics(services.registry)

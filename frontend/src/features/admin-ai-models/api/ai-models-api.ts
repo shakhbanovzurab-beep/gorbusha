@@ -6,6 +6,7 @@ import type {
   AiModelsResponse,
   ConnectionCheckResponse,
   ModelRole,
+  ProviderStatus,
   RoleDefault,
   Tier,
   TierDecision,
@@ -31,4 +32,6 @@ export const aiModelsApi = {
       }),
     ),
   check: (): Promise<ConnectionCheckResponse> => dataOf(apiClient.POST("/v1/admin/ai-models/check")),
+  connectProvider: (apiKey: string): Promise<ProviderStatus> =>
+    dataOf(apiClient.PUT("/v1/admin/ai-models/provider", { body: { api_key: apiKey } })),
 };

@@ -23,13 +23,19 @@ from gorbusha.composition.ai_spend import spend_control, user_guards
 from gorbusha.core.ai.adapters.gemini_live import GEMINI_API, GeminiLive, gemini_client
 from gorbusha.core.ai.adapters.mistral_ocr import MISTRAL_API, MistralOcr, mistral_client
 from gorbusha.core.ai.adapters.openai_realtime import OPENAI_REALTIME, OpenAiRealtime
-from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API, OpenRouter, openrouter_client
+from gorbusha.core.ai.adapters.openrouter import (
+    OPENROUTER_API,
+    KeyProvider,
+    OpenRouter,
+    openrouter_client,
+)
 from gorbusha.core.ai.admission import Admission, AiClients
 from gorbusha.core.ai.calls import Provider
 from gorbusha.core.ai.costs.billing import BillingMarks
 from gorbusha.core.ai.costs.reconciliation import CostReconciliation, reconcile_costs_handler
 from gorbusha.core.ai.costs.settlement import CostSettlements
 from gorbusha.core.ai.costs.writer import CostWriter, WorkSender, record_cost_handler
+from gorbusha.core.ai.keys import ProviderKeyStore
 from gorbusha.core.ai.listing import ModelListing, OpenRouterModels
 from gorbusha.core.ai.metrics import AiMetrics
 from gorbusha.core.ai.port import AiProviders
@@ -50,6 +56,7 @@ from gorbusha.core.ai.spend.operator import SpendOperator
 from gorbusha.core.ai.telemetry import CallTelemetry
 from gorbusha.core.config.loading import Settings
 from gorbusha.core.config.sections import AiSettings
+from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.exchange_rates.fetch import rate_fetch_handler
@@ -146,8 +153,10 @@ def spend_alert(
     )  # fmt: skip
 
 
-def open_clients(settings: Settings, stack: AsyncExitStack) -> AiClients:
-    """The provider adapters of the process."""
+def open_clients(
+    settings: Settings, stack: AsyncExitStack, openrouter_key: KeyProvider | None = None
+) -> AiClients:
+    """The provider adapters of the process; OpenRouter's key may change without a restart."""
     ai = settings.ai
     openrouter = provider_client(
         "openrouter",
@@ -160,7 +169,7 @@ def open_clients(settings: Settings, stack: AsyncExitStack) -> AiClients:
         "mistral", ai.mistral_api_key, ai.mistral_base_url, (MISTRAL_API, mistral_client), stack
     )
     return AiClients(
-        openrouter=OpenRouter(openrouter) if openrouter is not None else None,
+        openrouter=OpenRouter(openrouter, openrouter_key) if openrouter is not None else None,
         openai_realtime=realtime_client(ai),
         gemini_live=gemini_live(ai, stack),
         mistral=MistralOcr(mistral) if mistral is not None else None,
@@ -195,7 +204,15 @@ async def open_ai(
     transactions, registry = dependencies.transactions, dependencies.registry
     outbound = httpx.AsyncClient(timeout=OUTBOUND_TIMEOUT)
     stack.push_async_callback(outbound.aclose)
-    clients = open_clients(settings, stack)
+    crypto = settings.crypto
+    ring = FernetKeyRing.from_settings(crypto) if crypto.fernet_key is not None else None
+    keys = ProviderKeyStore(transactions, ring, settings.ai.openrouter_api_key)
+
+    async def openrouter_key() -> str | None:
+        key = await keys.openrouter()
+        return None if key is None else key.get_secret_value()
+
+    clients = open_clients(settings, stack, openrouter_key)
     metrics = AiMetrics(registry)
     marks = BillingMarks(dependencies.valkey, registry)
     rates = ExchangeRates(transactions, registry)

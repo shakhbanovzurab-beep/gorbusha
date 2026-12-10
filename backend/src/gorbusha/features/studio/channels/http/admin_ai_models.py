@@ -21,6 +21,8 @@ from gorbusha.features.studio.channels.http.admin_ai_models_views import (
     AdminAiModels,
     AdminAiModelSwitch,
     AdminConnectionCheck,
+    AdminProviderKeyBody,
+    AdminProviderStatus,
     AdminRoleDefault,
     AdminRoleDefaultBody,
     AdminTierDecision,
@@ -28,6 +30,7 @@ from gorbusha.features.studio.channels.http.admin_ai_models_views import (
     default_view,
     leo_default_of,
     model_of,
+    provider_of,
     screen_of,
 )
 from gorbusha.features.studio.channels.http.refusals import refused
@@ -88,6 +91,13 @@ def build_admin_ai_models_router(
         with refused():
             default = await admin.set_default(role, body.model_id, body.fallback_model_id)
         return default_view(default)
+
+    @router.put("/provider")
+    async def connect_provider(body: AdminProviderKeyBody) -> AdminProviderStatus:
+        """Check an OpenRouter token, keep it encrypted and return the fresh balance."""
+        with refused():
+            state = await screen.store_key(body.api_key)
+        return provider_of(state)
 
     @router.post("/check")
     async def check_connection() -> AdminConnectionCheck:

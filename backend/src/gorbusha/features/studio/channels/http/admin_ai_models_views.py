@@ -116,6 +116,14 @@ class AdminConnectionCheck(BaseModel):
     provider: AdminProviderStatus
 
 
+class AdminProviderKeyBody(BaseModel):
+    """The operator's OpenRouter token; it is checked, sealed and never echoed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    api_key: str = Field(min_length=8, max_length=256)
+
+
 class AdminAiModelAdd(BaseModel):
     """A model to list, by OpenRouter's id; the tier its price proposes unless given."""
 

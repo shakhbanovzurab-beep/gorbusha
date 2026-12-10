@@ -10,7 +10,7 @@ import { usePollingResource } from "@/hooks/use-polling-resource";
 
 import type { AiModel, RoleDefault } from "../domain/contract";
 import { formatInteger } from "../domain/format";
-import { candidatesFor, defaultOf } from "../domain/roles";
+import { candidatesFor, defaultOf, transcriptCandidates } from "../domain/roles";
 import { aiModelsResource, setRoleDefault } from "../model/ai-models-store";
 
 const NONE = "";
@@ -23,8 +23,8 @@ export function LeoModelCard() {
     return (
       <Card aria-busy="true">
         <CardHeader>
-          <CardTitle className="font-normal">Модель Leo</CardTitle>
-          <CardDescription>Основная и запасная модели агентской системы.</CardDescription>
+          <CardTitle className="font-normal">Модели Leo и Studio</CardTitle>
+          <CardDescription>Leo работает через OpenRouter; транскрибация встреч — отдельная модель Studio.</CardDescription>
         </CardHeader>
         <CardContent>
           <Skeleton className="h-20 rounded-lg" />
@@ -56,6 +56,8 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
   const candidates = candidatesFor(models, true);
   const primary = candidates.find((model) => model.id === current?.model_id);
   const fallbacks = candidates.filter((model) => model.id !== current?.model_id);
+  const transcript = defaultOf(defaults, "transcript");
+  const transcribers = transcriptCandidates(models);
 
   const change = (modelId: string, fallbackId: string | null) => void setRoleDefault("leo", modelId, fallbackId);
 
@@ -63,7 +65,7 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 font-normal">
-          Модель Leo
+          Модели Leo и Studio
           {primary ? <Badge variant="secondary">{primary.provider}</Badge> : null}
         </CardTitle>
         <CardDescription>
@@ -71,7 +73,7 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="leo-primary-model" className="text-xs">
               Основная модель
@@ -108,6 +110,29 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
             >
               <NativeSelectOption value={NONE}>Нет</NativeSelectOption>
               {fallbacks.map((model) => (
+                <NativeSelectOption key={model.id} value={model.id}>
+                  {model.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="transcript-model" className="text-xs">
+              Транскрибация встреч (Studio)
+            </Label>
+            <NativeSelect
+              id="transcript-model"
+              aria-label="Модель транскрибации встреч"
+              value={transcript?.model_id ?? NONE}
+              onChange={(event) =>
+                event.currentTarget.value
+                  ? void setRoleDefault("transcript", event.currentTarget.value, null)
+                  : undefined
+              }
+              disabled={transcribers.length === 0}
+            >
+              {transcript ? null : <NativeSelectOption value={NONE}>Не выбрана</NativeSelectOption>}
+              {transcribers.map((model) => (
                 <NativeSelectOption key={model.id} value={model.id}>
                   {model.name}
                 </NativeSelectOption>

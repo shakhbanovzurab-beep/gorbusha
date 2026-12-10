@@ -21,13 +21,19 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Spinner } from "@/components/ui/spinner";
 
 import type { Tier } from "../domain/contract";
-import { addModel } from "../model/catalogue-actions";
+import { addModel, type AddAssignment } from "../model/catalogue-actions";
 
 const BY_PRICE = "price";
 const TIERS: { value: Tier | typeof BY_PRICE; label: string }[] = [
   { value: BY_PRICE, label: "По цене" },
   { value: "standard", label: "Стандартный" },
   { value: "frontier", label: "Frontier" },
+];
+const ASSIGNMENTS: { value: AddAssignment; label: string }[] = [
+  { value: "none", label: "Только в каталог" },
+  { value: "leo_primary", label: "Leo — основная" },
+  { value: "leo_fallback", label: "Leo — запасная" },
+  { value: "transcript", label: "Транскрибация встреч (Studio)" },
 ];
 
 /** Добавление модели по её id в OpenRouter; описание и возможности сервер берёт из списка OpenRouter. */
@@ -50,6 +56,7 @@ export function AddModelDialog() {
 function AddModelForm({ onDone }: { onDone: () => void }) {
   const [openrouterId, setOpenrouterId] = useState("");
   const [tier, setTier] = useState<string>(BY_PRICE);
+  const [assignment, setAssignment] = useState<AddAssignment>("none");
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
 
@@ -57,7 +64,7 @@ function AddModelForm({ onDone }: { onDone: () => void }) {
     event.preventDefault();
     const chosen = tier === "standard" || tier === "frontier" ? tier : null;
     startSaving(async () => {
-      const failure = await addModel(openrouterId, chosen);
+      const failure = await addModel(openrouterId, chosen, assignment);
       if (failure === null) onDone();
       else setProblem(failure);
     });
@@ -86,6 +93,24 @@ function AddModelForm({ onDone }: { onDone: () => void }) {
             required
           />
           {problem ? <FieldError>{problem}</FieldError> : null}
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="ai-model-assignment">Назначение</FieldLabel>
+          <NativeSelect
+            id="ai-model-assignment"
+            value={assignment}
+            onChange={(event) => setAssignment(event.currentTarget.value as AddAssignment)}
+          >
+            {ASSIGNMENTS.map((option) => (
+              <NativeSelectOption key={option.value} value={option.value}>
+                {option.label}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <FieldDescription>
+            Провайдер — OpenRouter. Модель Leo может быть основной или запасной; транскрибация встреч относится к
+            Studio.
+          </FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor="ai-model-tier">Уровень</FieldLabel>
