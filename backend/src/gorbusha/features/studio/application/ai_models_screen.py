@@ -191,12 +191,11 @@ class AiModelsScreen:
         if not token:
             raise StudioRuleError(StudioRule.OPENROUTER_UNREACHABLE)
         try:
-            credits = await self._credits(token, fresh=True)
+            await self._credits(token, fresh=True)
         except AiCallError as error:
-            log.warning("Ключ OpenRouter не принят", failure=error.failure.value)
-            raise StudioRuleError(StudioRule.OPENROUTER_UNREACHABLE) from error
-        if credits is None:
-            raise StudioRuleError(StudioRule.OPENROUTER_UNREACHABLE)
+            # The token may be an inference key without the management scope: keep it and
+            # let the balance answer carry the error instead of refusing the connection.
+            log.warning("Баланс нового ключа OpenRouter не прочитан", failure=error.failure.value)
         try:
             await self._keys.set_openrouter(token)
         except ValueError as error:
