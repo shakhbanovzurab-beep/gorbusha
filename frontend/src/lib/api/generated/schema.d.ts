@@ -2393,7 +2393,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/analytics/ecosystem": {
+    "/v1/admin/analytics/ecosystem": {
         parameters: {
             query?: never;
             header?: never;
@@ -2404,7 +2404,7 @@ export interface paths {
          * Ecosystem Dashboard
          * @description Both bases, one order funnel, the catalogue and what needs attention.
          */
-        get: operations["ecosystem_dashboard_v1_analytics_ecosystem_get"];
+        get: operations["ecosystem_dashboard_v1_admin_analytics_ecosystem_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -24589,7 +24589,7 @@ export interface operations {
             };
         };
     };
-    ecosystem_dashboard_v1_analytics_ecosystem_get: {
+    ecosystem_dashboard_v1_admin_analytics_ecosystem_get: {
         parameters: {
             query?: {
                 period?: components["schemas"]["EcosystemPeriod"];

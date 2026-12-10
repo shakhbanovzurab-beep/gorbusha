@@ -396,7 +396,7 @@ Each slice has: **scope**, **owns** (tables), **routes**, **depends on** (contra
   ecosystem metrics, order funnel, top lists, catalogue health, margin.
 - **Owns:** `analytics_account_daily`, `analytics_ecosystem_daily`, `analytics_order_funnel`,
   `analytics_catalog_health`, `analytics_projection_state`.
-- **Routes:** `/v1/analytics/dashboard`, `/v1/analytics/store`, `/v1/analytics/ecosystem`.
+- **Routes:** `/v1/analytics/dashboard`, `/v1/analytics/store`, `/v1/admin/analytics/ecosystem`.
 - **Depends on:** orders, catalog, sales, accounts; consumes their events and rebuilds from source.
 - **Emits:** none.
 - **Permissions:** `cabinet`; operator for ecosystem.

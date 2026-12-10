@@ -1,4 +1,4 @@
-"""The operator's ecosystem dashboard (`/v1/analytics/ecosystem`, G6.4)."""
+"""The operator's ecosystem dashboard (`/v1/admin/analytics/ecosystem`, G6.4)."""
 
 from typing import Annotated
 
@@ -14,7 +14,7 @@ from gorbusha.features.identity.contracts import require_admin
 
 def build_ecosystem_router(reads: EcosystemDashboardReads, ports: PortDirectory) -> APIRouter:
     """The operator's dashboard; only the admin's live session reads it."""
-    router = APIRouter(prefix="/v1/analytics", tags=["analytics"])
+    router = APIRouter(prefix="/v1/admin/analytics", tags=["analytics"])
     dependency = require_admin(ports)
 
     @router.get("/ecosystem")

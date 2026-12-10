@@ -1,6 +1,6 @@
 import type { LeoFacts, SupplierRow, StoreRow } from "./ecosystem-types";
 
-/** Raw nested rows from `/v1/analytics/ecosystem`, shaped for the dashboard. */
+/** Raw nested rows from `/v1/admin/analytics/ecosystem`, shaped for the dashboard. */
 export type RawLeo = {
   requests: number;
   failed: number;

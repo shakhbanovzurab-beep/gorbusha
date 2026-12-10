@@ -22,7 +22,7 @@ export function useEcosystemReport(period: DashboardPeriod) {
 }
 
 async function read(period: DashboardPeriod): Promise<Raw> {
-  return dataOf(apiClient.GET("/v1/analytics/ecosystem", { params: { query: { period } } }));
+  return dataOf(apiClient.GET("/v1/admin/analytics/ecosystem", { params: { query: { period } } }));
 }
 
 export function reportOf(raw: Raw, period: DashboardPeriod): EcosystemReport {

@@ -68,7 +68,7 @@ accounts that ordered from *that* supplier.
 | `/store/file-manager`, `/store/file-manager/folders/:folderId` | store | `pages/store/file-manager`, `pages/store/folder` | `file-manager` | API/mocks |
 | `/store/support` | store | `pages/store/support` | `support` | `/v1/support/tickets` |
 | `/store/upgrade` | store | `pages/store/upgrade` | `upgrade` | `/v1/billing/plans` + checkout mock |
-| `/admin/dashboard` | admin | `pages/admin/dashboard` | `admin-dashboard` | `/v1/analytics/ecosystem` |
+| `/admin/dashboard` | admin | `pages/admin/dashboard` | `admin-dashboard` | `/v1/admin/analytics/ecosystem` |
 | `/admin/users`, `/admin/users/:id` | admin | `pages/admin/users`, `pages/admin/user` | `admin-users` | `/v1/admin/users` + demo fields |
 | `/admin/billing` | admin | `pages/admin/billing` | `admin-billing` | `/api/admin/billing/*` mock |
 | `/admin/ai-models` | admin | `pages/admin/ai-models` | `admin-ai-models` | `/v1/admin/ai-models*` |
@@ -291,7 +291,7 @@ inconsistency: the meetings screen produces links to a route that does not exist
 
 | Screen | What it shows | Actions | Backend need |
 |---|---|---|---|
-| Dashboard | Ecosystem KPIs: stores (total/active/paused/pending/new), suppliers (total/verified), one order funnel (count, units, amount, statuses), catalog (products, in/out/no stock, suppliers, average price, categories), attention; top stores/suppliers; one recent-flow list; period 7/30/90/all. | Period. | `/v1/analytics/ecosystem` behind the admin session. The two old order cards were the same orders seen from two sides; one funnel replaced them (GB-D10). |
+| Dashboard | Ecosystem KPIs: stores (total/active/paused/pending/new), suppliers (total/verified), one order funnel (count, units, amount, statuses), catalog (products, in/out/no stock, suppliers, average price, categories), attention; top stores/suppliers; one recent-flow list; period 7/30/90/all. | Period. | `/v1/admin/analytics/ecosystem` behind the admin session. The two old order cards were the same orders seen from two sides; one funnel replaced them (GB-D10). |
 | Users | One directory of suppliers and stores: person, kind, company, state, data home, created, last login; search by name/company/e-mail; filter by kind; detail with profile, sessions, sign-ins, spend, block/unblock. | Block/unblock; open detail. | `accounts` + identity; add `account_kind`, company, city, account detail. Account-level blocking needs a decision (GB-D9). |
 | Billing | RUB KPIs, revenue chart, payment statuses, payouts, transactions, refunds, invoices. | Refund, download invoice, filter. | Billing/payments reuse; **new** admin finance read model. |
 | AI models | Catalogue, provider credits/spend/forecast, defaults per role, tier decisions, enable/disable, add/check. | CRUD. | Studio/agent reuse. |
@@ -458,7 +458,7 @@ Detailed shapes are in [04-API_CONTRACTS.md](04-API_CONTRACTS.md). Grouped by ow
 | `mail` | `/v1/mail/*` |
 | `support` | `/v1/support/*`, `/v1/admin/support/*` |
 | `billing` | `/v1/billing/plans`, `/v1/billing/checkout`, `/v1/billing/sales-inquiry`, `/v1/settings/billing`, `/v1/settings/usage`, `/v1/admin/billing*` |
-| `analytics` | `/v1/analytics/dashboard`, `/v1/analytics/store`, `/v1/analytics/ecosystem` |
+| `analytics` | `/v1/analytics/dashboard`, `/v1/analytics/store`, `/v1/admin/analytics/ecosystem` |
 | `agent` | `/v1/agent/*` (existing), tools for catalog/orders/messaging/accounts |
 | `studio` | `/v1/studio/models`, `/v1/admin/ai-models*` (existing) |
 | `admin` composition | `/v1/admin/users*`, `/v1/admin/livekit*`, `/v1/admin/support*` |
@@ -472,7 +472,7 @@ These are findings, not requests to change the frontend silently. Each has a dec
 |---|---|---|---|
 | G1 | Supplier dashboard breaks revenue down by employees/departments/directions, but no screen creates such attribution and orders have no such fields. | The widget cannot be truthful. | **Done in G6:** the dashboard reads `/v1/analytics/dashboard` with store, category and product dimensions; the unsupported dimensions are gone, and the API returns `dimensions: null` until the owner defines a source (GB-D10). |
 | G2 | Store market reads the purchase price (`CatalogOffer.price`) and supplier, not the supplier's sale price. | Stores would buy at cost; margin is lost. | Backend market projection exposes the sale price; frontend data source swaps without UI change (GB-D3). |
-| G3 | Admin dashboard treats "store orders" and "store purchases" as two flows and two datasets. They are one order seen from two sides. | Duplicate cards, double counting in the operator's head. | **Done in G6:** `/v1/analytics/ecosystem` has one order funnel and one recent-flow list; an order is counted once (GB-D10). |
+| G3 | Admin dashboard treats "store orders" and "store purchases" as two flows and two datasets. They are one order seen from two sides. | Duplicate cards, double counting in the operator's head. | **Done in G6:** `/v1/admin/analytics/ecosystem` has one order funnel and one recent-flow list; an order is counted once (GB-D10). |
 | G4 | Meetings links to `/app/notes/:id` and reads notes recordings, but no notes route is mounted. | Dead links; recordings cannot be opened. | Restore the note route or remove the link; keep `notes` as the recordings backend either way (GB-D7). |
 | G5 | Sales has no creation path; channels are named but nothing ingests a sale. | The sales screen can only ever show demo data. | Add `sales` ingestion through the open API and Telegram bot (GB-D5). **Done in G5.** |
 | G6 | No account onboarding or moderation UI: no registration route, no admin "create supplier/store", no approve/pause action. | Accounts cannot be created or moderated in production. | Define onboarding: operator-created accounts + invitations, self-service later; add admin endpoints and a minimal screen (GB-D9). |

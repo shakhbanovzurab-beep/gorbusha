@@ -25,7 +25,7 @@ derived read model, and every number can be rebuilt from orders, catalogue and s
 4. **Store dashboard.** `GET /v1/analytics/store?period=7|30|90|all` returns spend points,
    total/previous/delta, active/shipped/draft orders, supplier count, average order,
    out-of-stock, top suppliers, categories, recent orders and the attention counters.
-5. **Operator ecosystem.** `GET /v1/analytics/ecosystem?period=7d|30d|90d|all`, behind the
+5. **Operator ecosystem.** `GET /v1/admin/analytics/ecosystem?period=7d|30d|90d|all`, behind the
    admin session, reads a combined EU row rebuilt from both homes. One order funnel replaced
    the two duplicate cards; an order is counted once even though both its store and supplier
    see it in their own homes.

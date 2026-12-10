@@ -412,7 +412,7 @@ The `entitlements` shape is reduced to the limits the product enforces; unknown 
 |---|---|---|---|
 | GET | `/v1/analytics/dashboard` | `?period=day|week|month|year&employees=&departments=&directions=` | `SupplierDashboard` |
 | GET | `/v1/analytics/store` | `?period=7|30|90|all` | `StoreDashboard` |
-| GET | `/v1/analytics/ecosystem` | `?period=7d|30d|90d|all` | `EcosystemDashboard` |
+| GET | `/v1/admin/analytics/ecosystem` | `?period=7d|30d|90d|all` | `EcosystemDashboard` |
 
 **`SupplierDashboard`:** `period`, `points[{day, amount}]`, `total`, `previous`, `delta`,
 `average_per_day`, `average_order`, `orders`, `margin`, `catalogue{products, out_of_stock, fresh_at}`,
