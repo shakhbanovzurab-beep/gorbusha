@@ -16,7 +16,6 @@ from typing import Final
 import httpx
 import pytest
 import pytest_asyncio
-from redis.asyncio import Redis
 from gorbusha_contracts import (
     Candidate,
     CompatClass,
@@ -27,6 +26,7 @@ from gorbusha_contracts import (
     render_text,
 )
 from gorbusha_contracts.jsonvalue import Json
+from redis.asyncio import Redis
 from sqlalchemy import select
 
 from gorbusha.composition.features import FEATURES

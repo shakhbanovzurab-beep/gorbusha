@@ -7,11 +7,8 @@ import pytest
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.homes import Home
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
-from gorbusha.features.inventory.application.products import (
-    BulkEdit,
-    BulkTarget,
-    PurchaseSettings,
-)
+from gorbusha.features.inventory.application.bulk_products import BulkEdit, BulkTarget
+from gorbusha.features.inventory.application.products import PurchaseSettings
 from gorbusha.features.inventory.domain.products import ManualDraft, ProductPatch
 from tests.features.inventory.test_products import products, seed
 from tests.harness.database_access import DatabaseAccess

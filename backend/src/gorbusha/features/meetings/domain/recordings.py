@@ -41,7 +41,10 @@ _RANK: Final = {
 
 
 class RecordingFailure(StrEnum):
-    """Why a recording failed; kept on the row and counted by `gorbusha_meetings_recordings_total`."""
+    """Why a recording failed.
+
+    Kept on the row and counted by `gorbusha_meetings_recordings_total`.
+    """
 
     START_REFUSED = "start_refused"
     EGRESS_FAILED = "egress_failed"

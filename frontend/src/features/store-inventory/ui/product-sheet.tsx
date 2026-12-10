@@ -15,6 +15,51 @@ import { ProductSummary } from "./product-summary";
 
 const numberOrNull = (value: string) => (value.trim() === "" ? null : Number(value));
 
+type Draft = Record<
+  | "name"
+  | "sku"
+  | "supplierName"
+  | "category"
+  | "memory"
+  | "color"
+  | "country"
+  | "purchasePrice"
+  | "retailPrice"
+  | "stockAdjustment",
+  string
+>;
+
+// Черновик формы из карточки: пустые поля становятся пустыми строками, остаток — нулём.
+function draftOf(product: StoreProduct | null): Draft {
+  return {
+    name: product?.name ?? "",
+    sku: product?.sku ?? "",
+    supplierName: product?.supplierName ?? "",
+    category: product?.category ?? "",
+    memory: product?.memory ?? "",
+    color: product?.color ?? "",
+    country: product?.country ?? "",
+    purchasePrice: String(product?.purchasePrice ?? ""),
+    retailPrice: String(product?.retailPrice ?? ""),
+    stockAdjustment: String(product?.stockAdjustment ?? 0),
+  };
+}
+
+function inputOf(draft: Draft): ProductEditInput {
+  return {
+    name: draft.name.trim(),
+    sku: draft.sku.trim(),
+    supplierName: draft.supplierName.trim(),
+    category: draft.category.trim(),
+    memory: draft.memory.trim(),
+    color: draft.color.trim(),
+    country: draft.country.trim(),
+    purchasePrice: numberOrNull(draft.purchasePrice),
+    retailPrice: numberOrNull(draft.retailPrice),
+    stockAdjustment: Math.trunc(Number(draft.stockAdjustment) || 0),
+  };
+}
+
 /** Карточка товара: цены и остаток закупки или ручной позиции. */
 export function ProductSheet({
   product,
@@ -27,38 +72,19 @@ export function ProductSheet({
   onSave: (product: StoreProduct, input: ProductEditInput) => Promise<boolean>;
   onDelete: (product: StoreProduct) => Promise<boolean>;
 }) {
-  const [name, setName] = useState(product?.name ?? "");
-  const [sku, setSku] = useState(product?.sku ?? "");
-  const [supplierName, setSupplierName] = useState(product?.supplierName ?? "");
-  const [category, setCategory] = useState(product?.category ?? "");
-  const [memory, setMemory] = useState(product?.memory ?? "");
-  const [color, setColor] = useState(product?.color ?? "");
-  const [country, setCountry] = useState(product?.country ?? "");
-  const [purchasePrice, setPurchasePrice] = useState(String(product?.purchasePrice ?? ""));
-  const [retailPrice, setRetailPrice] = useState(String(product?.retailPrice ?? ""));
-  const [stockAdjustment, setStockAdjustment] = useState(String(product?.stockAdjustment ?? 0));
+  const [draft, setDraft] = useState(() => draftOf(product));
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const field = (key: keyof Draft) => (value: string) => setDraft((current) => ({ ...current, [key]: value }));
 
   if (!product) return null;
   const manual = product.source === "manual";
 
   const save = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!name.trim() || !sku.trim()) return;
+    if (!draft.name.trim() || !draft.sku.trim()) return;
     setSaving(true);
-    void onSave(product, {
-      name: name.trim(),
-      sku: sku.trim(),
-      supplierName: supplierName.trim(),
-      category: category.trim(),
-      memory: memory.trim(),
-      color: color.trim(),
-      country: country.trim(),
-      purchasePrice: numberOrNull(purchasePrice),
-      retailPrice: numberOrNull(retailPrice),
-      stockAdjustment: Math.trunc(Number(stockAdjustment) || 0),
-    }).then((saved) => {
+    void onSave(product, inputOf(draft)).then((saved) => {
       setSaving(false);
       if (saved) onOpenChange(false);
     });
@@ -89,42 +115,42 @@ export function ProductSheet({
 
             {manual ? (
               <ManualFields
-                name={name}
-                sku={sku}
-                supplierName={supplierName}
-                category={category}
-                memory={memory}
-                color={color}
-                country={country}
-                purchasePrice={purchasePrice}
-                onName={setName}
-                onSku={setSku}
-                onSupplierName={setSupplierName}
-                onCategory={setCategory}
-                onMemory={setMemory}
-                onColor={setColor}
-                onCountry={setCountry}
-                onPurchasePrice={setPurchasePrice}
+                name={draft.name}
+                sku={draft.sku}
+                supplierName={draft.supplierName}
+                category={draft.category}
+                memory={draft.memory}
+                color={draft.color}
+                country={draft.country}
+                purchasePrice={draft.purchasePrice}
+                onName={field("name")}
+                onSku={field("sku")}
+                onSupplierName={field("supplierName")}
+                onCategory={field("category")}
+                onMemory={field("memory")}
+                onColor={field("color")}
+                onCountry={field("country")}
+                onPurchasePrice={field("purchasePrice")}
               />
             ) : (
               <div className="grid gap-1.5">
                 <Label htmlFor="edit-category">Категория</Label>
                 <Input
                   id="edit-category"
-                  value={category}
+                  value={draft.category}
                   maxLength={120}
-                  onChange={(event) => setCategory(event.target.value)}
+                  onChange={(event) => field("category")(event.target.value)}
                   placeholder="Например, смартфоны"
                 />
               </div>
             )}
 
             <PriceFields
-              retailPrice={retailPrice}
-              stockAdjustment={stockAdjustment}
+              retailPrice={draft.retailPrice}
+              stockAdjustment={draft.stockAdjustment}
               manual={manual}
-              onRetailPrice={setRetailPrice}
-              onStockAdjustment={setStockAdjustment}
+              onRetailPrice={field("retailPrice")}
+              onStockAdjustment={field("stockAdjustment")}
             />
           </div>
 

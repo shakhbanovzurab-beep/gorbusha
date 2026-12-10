@@ -46,7 +46,8 @@ class DatabaseProfile:
     pool_size: int
     statement_timeout: timedelta
     pool_timeout: timedelta = timedelta(seconds=2)
-    # Обходы по всем тенантам под ролью gorbusha_sweeper — у воркеров и планировщика (ADR 0053 п. 2).
+    # Обходы по всем тенантам под ролью gorbusha_sweeper — у воркеров и планировщика
+    # (ADR 0053 п. 2).
     sweeps: bool = False
     # Обход только на чтение: инженерная команда агента листает оценочные случаи, ничего не меняя.
     sweeps_read_only: bool = False

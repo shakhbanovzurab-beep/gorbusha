@@ -22,44 +22,32 @@ from gorbusha.features.inventory.application.assortment import (
     page_of,
     totals_of,
 )
+from gorbusha.features.inventory.application.bulk_products import (
+    BulkEdit,
+    BulkTarget,
+    apply_bulk_edit,
+    remove_targets,
+)
 from gorbusha.features.inventory.application.markup import read_markup
+from gorbusha.features.inventory.application.product_rows import (
+    ProductFacts,
+    apply_manual,
+    check_sku,
+    facts_of,
+    setting_of,
+)
 from gorbusha.features.inventory.domain.products import (
     AssortmentItem,
     ManualDraft,
-    MarkupKind,
     ProductPatch,
     Purchase,
     Setting,
-    SkuTakenError,
     Sold,
-    StoreMarkup,
     build_assortment,
-    check_manual_sku,
-    normalize_sku,
-    price_with_markup,
 )
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES, PurchaseLine
 from gorbusha.features.sales.contracts.inventory import STORE_SALES, SoldLine
-
-
-@dataclass(frozen=True, slots=True)
-class ProductFacts:
-    """A manual product or a settings row as the API returns it."""
-
-    id: UUID
-    product_id: UUID | None
-    sku: str
-    name: str
-    supplier_name: str
-    category: str
-    memory: str
-    color: str
-    country: str
-    purchase_price: Decimal | None
-    retail_price: Decimal | None
-    stock_adjustment: int
-    updated_at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,41 +57,6 @@ class PurchaseSettings:
     retail_price: Decimal | None
     stock_adjustment: int
     category: str = ""
-
-
-@dataclass(frozen=True, slots=True)
-class BulkTarget:
-    """One selected product: its settings row, or a bought product without one."""
-
-    id: UUID | None = None
-    product_id: UUID | None = None
-
-
-@dataclass(slots=True)
-class _BulkContext:
-    """The transaction and the maps a bulk row may need."""
-
-    session: AsyncSession
-    org_id: UUID
-    by_id: dict[UUID, StoreProduct]
-    by_product: dict[UUID, StoreProduct]
-    prices: dict[UUID, Decimal]
-    purchased: dict[UUID, int]
-    latest_sku: dict[UUID, str]
-    sold: dict[str, int]
-    now: datetime
-
-
-@dataclass(frozen=True, slots=True)
-class BulkEdit:
-    """The fields a bulk update applies; an absent field stays as it was."""
-
-    stock: int | None = None
-    stock_delta: int | None = None
-    category: str | None = None
-    retail_price_set: bool = False
-    retail_price: Decimal | None = None
-    markup_percent: Decimal | None = None
 
 
 class StoreProducts:
@@ -153,7 +106,7 @@ class StoreProducts:
         async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
             purchases = await self._purchases(session, org_id)
             settings = await self._settings(session, org_id)
-            _check_sku(draft.sku, settings, purchases)
+            check_sku(draft.sku, settings, purchases)
             row = StoreProduct(
                 id=new_id(),
                 org_id=org_id,
@@ -174,7 +127,7 @@ class StoreProducts:
             )
             session.add(row)
             await session.flush()
-            return _facts(row)
+            return facts_of(row)
 
     async def set_purchase_settings(
         self,
@@ -245,60 +198,14 @@ class StoreProducts:
         self, home: Home, org_id: UUID, targets: tuple[BulkTarget, ...], edit: BulkEdit
     ) -> int:
         """Apply the same edit to several products; a bought good gets its settings row."""
-        now = datetime.now(UTC)
-        updated = 0
         async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
-            rows = list(
-                await session.scalars(select(StoreProduct).where(StoreProduct.org_id == org_id))
-            )
-            by_id = {row.id: row for row in rows}
-            by_product = {row.product_id: row for row in rows if row.product_id is not None}
-            purchases = await self._purchases(session, org_id)
-            prices: dict[UUID, Decimal] = {}
-            purchased: dict[UUID, int] = {}
-            latest_sku: dict[UUID, str] = {}
-            for line in purchases:
-                prices[line.product_id] = line.price
-                purchased[line.product_id] = purchased.get(line.product_id, 0) + line.quantity
-                latest_sku[line.product_id] = line.sku or ""
-            sold = {
-                normalize_sku(line.sku): line.quantity for line in await self._sold(session, org_id)
-            }
-            context = _BulkContext(
-                session, org_id, by_id, by_product, prices, purchased, latest_sku, sold, now
-            )
-            for target in targets:
-                row = _bulk_row(target, context)
-                if row is None:
-                    continue
-                _apply_bulk(row, edit, context)
-                row.updated_at = now
-                updated += 1
-            await session.flush()
-        return updated
+            lines = (await self._purchases(session, org_id), await self._sold(session, org_id))
+            return await apply_bulk_edit(session, org_id, targets, edit, lines)
 
     async def bulk_delete(self, home: Home, org_id: UUID, targets: tuple[BulkTarget, ...]) -> int:
         """Remove the settings rows of the selected products; bought goods stay in orders."""
-        removed = 0
         async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
-            rows = list(
-                await session.scalars(select(StoreProduct).where(StoreProduct.org_id == org_id))
-            )
-            by_id = {row.id: row for row in rows}
-            by_product = {row.product_id: row for row in rows if row.product_id is not None}
-            for target in targets:
-                row = (
-                    by_id.get(target.id)
-                    if target.id is not None
-                    else by_product.get(target.product_id)
-                    if target.product_id
-                    else None
-                )
-                if row is None:
-                    continue
-                await session.delete(row)
-                removed += 1
-        return removed
+            return await remove_targets(session, org_id, targets)
 
     async def delete(self, home: Home, org_id: UUID, product_id: UUID) -> None:
         """Delete a manual item, or clear a bought product's settings."""
@@ -316,9 +223,9 @@ class StoreProducts:
                 raise AppError("store_product_sku_required", HTTPStatus.UNPROCESSABLE_ENTITY)
             purchases = await self._purchases(session, org_id)
             settings = await self._settings(session, org_id)
-            _check_sku(patch.sku, settings, purchases, exclude_id=row.id)
+            check_sku(patch.sku, settings, purchases, exclude_id=row.id)
             row.sku = patch.sku.strip()
-        _apply_manual(row, patch)
+        apply_manual(row, patch)
 
     async def _purchases(self, session: AsyncSession, org_id: UUID) -> tuple[PurchaseLine, ...]:
         return await self._ports.get(STORE_PURCHASES).delivered_lines(session, org_id)
@@ -333,142 +240,4 @@ class StoreProducts:
             .where(StoreProduct.org_id == org_id)
             .order_by(StoreProduct.created_at, StoreProduct.id)
         )
-        return tuple(_setting(row) for row in rows)
-
-
-def _apply_manual(row: StoreProduct, patch: ProductPatch) -> None:
-    if "name" in patch.provided:
-        if patch.name is None:
-            raise AppError("store_product_name_required", HTTPStatus.UNPROCESSABLE_ENTITY)
-        row.name = patch.name.strip()
-    if "supplier_name" in patch.provided:
-        row.supplier_name = (patch.supplier_name or "").strip()
-    if "category" in patch.provided:
-        row.category = (patch.category or "").strip()[:120]
-    if "memory" in patch.provided:
-        row.memory = (patch.memory or "").strip()[:40]
-    if "color" in patch.provided:
-        row.color = (patch.color or "").strip()[:80]
-    if "country" in patch.provided:
-        row.country = (patch.country or "").strip()[:80]
-    if "purchase_price" in patch.provided:
-        row.purchase_price = patch.purchase_price
-
-
-def _bulk_row(target: BulkTarget, context: _BulkContext) -> StoreProduct | None:
-    if target.id is not None:
-        return context.by_id.get(target.id)
-    if target.product_id is None:
-        return None
-    found = context.by_product.get(target.product_id)
-    if found is not None or target.product_id not in context.prices:
-        return found
-    row = StoreProduct(
-        id=new_id(),
-        org_id=context.org_id,
-        product_id=target.product_id,
-        sku=None,
-        name=None,
-        supplier_name=None,
-        category="",
-        purchase_price=None,
-        retail_price=None,
-        stock_adjustment=0,
-        manual=False,
-        created_at=context.now,
-        updated_at=context.now,
-    )
-    context.session.add(row)
-    context.by_product[target.product_id] = row
-    return row
-
-
-def _apply_bulk(row: StoreProduct, edit: BulkEdit, context: _BulkContext) -> None:
-    if edit.category is not None:
-        row.category = edit.category.strip()[:120]
-    if edit.stock is not None:
-        row.stock_adjustment = _adjustment_for(row, edit.stock, context)
-    elif edit.stock_delta is not None:
-        floor = 0 if row.manual else -999999
-        row.stock_adjustment = max(floor, min(999999, row.stock_adjustment + edit.stock_delta))
-    if edit.retail_price_set:
-        row.retail_price = edit.retail_price
-    elif edit.markup_percent is not None:
-        base = (
-            row.purchase_price
-            if row.manual
-            else (None if row.product_id is None else context.prices.get(row.product_id))
-        )
-        if base is not None:
-            row.retail_price = price_with_markup(
-                base, StoreMarkup(MarkupKind.PERCENT, edit.markup_percent)
-            )
-
-
-def _adjustment_for(row: StoreProduct, stock: int, context: _BulkContext) -> int:
-    if row.manual:
-        base = -context.sold.get(normalize_sku(row.sku or ""), 0)
-    else:
-        product = row.product_id
-        base = (
-            0
-            if product is None
-            else context.purchased.get(product, 0)
-            - context.sold.get(normalize_sku(context.latest_sku.get(product, "")), 0)
-        )
-    return max(-999999, min(999999, stock - base))
-
-
-def _check_sku(
-    sku: str,
-    settings: tuple[Setting, ...],
-    purchases: tuple[PurchaseLine, ...],
-    *,
-    exclude_id: UUID | None = None,
-) -> None:
-    try:
-        check_manual_sku(
-            sku,
-            settings,
-            {(line.sku or "").strip().casefold() for line in purchases if line.sku},
-            exclude_id=exclude_id,
-        )
-    except SkuTakenError as error:
-        raise AppError("store_product_sku_taken", HTTPStatus.CONFLICT) from error
-
-
-def _setting(row: StoreProduct) -> Setting:
-    return Setting(
-        id=row.id,
-        product_id=row.product_id,
-        sku=row.sku,
-        name=row.name,
-        supplier_name=row.supplier_name,
-        category=row.category,
-        memory=row.memory,
-        color=row.color,
-        country=row.country,
-        purchase_price=row.purchase_price,
-        retail_price=row.retail_price,
-        stock_adjustment=row.stock_adjustment,
-        manual=row.manual,
-        updated_at=row.updated_at,
-    )
-
-
-def _facts(row: StoreProduct) -> ProductFacts:
-    return ProductFacts(
-        id=row.id,
-        product_id=row.product_id,
-        sku=row.sku or "",
-        name=row.name or "",
-        supplier_name=row.supplier_name or "",
-        category=row.category or "",
-        memory=row.memory or "",
-        color=row.color or "",
-        country=row.country or "",
-        purchase_price=row.purchase_price,
-        retail_price=row.retail_price,
-        stock_adjustment=row.stock_adjustment,
-        updated_at=row.updated_at,
-    )
+        return tuple(setting_of(row) for row in rows)

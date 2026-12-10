@@ -66,7 +66,9 @@ async def test_a_long_task_is_not_redelivered_while_its_lease_is_renewed(valkey:
         await eventually(settled_by_one_of(benches, task.name), within=LEASE_SECONDS * 4)
 
     succeeded = [
-        bench.sample("gorbusha_task_runs_total", queue="default", task=task.name, outcome="succeeded")
+        bench.sample(
+            "gorbusha_task_runs_total", queue="default", task=task.name, outcome="succeeded"
+        )
         for bench in benches
     ]
     assert runs.notes == ["долго"]
@@ -203,7 +205,9 @@ async def test_stopping_waits_for_the_running_task(valkey: Redis) -> None:
         stop.set()
 
     assert (
-        bench.sample("gorbusha_task_runs_total", queue="default", task=task.name, outcome="succeeded")
+        bench.sample(
+            "gorbusha_task_runs_total", queue="default", task=task.name, outcome="succeeded"
+        )
         == 1
     )
     assert await bench.depth() == 0

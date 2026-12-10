@@ -32,6 +32,21 @@ interface ImportResult {
   error?: string;
 }
 
+// Файлы импортируются строго по очереди: импорты одного магазина обновляют одни и те же
+// артикулы, и параллельный запуск дал бы гонку. Ошибка файла не останавливает остальные.
+function importOneByOne(files: ImportFile[]): Promise<ImportResult[]> {
+  return files.reduce<Promise<ImportResult[]>>(
+    (previous, item) =>
+      previous.then((done) =>
+        importPriceList(item.file).then(
+          (summary) => [...done, { key: item.key, name: item.file.name, summary }],
+          (error: unknown) => [...done, { key: item.key, name: item.file.name, error: String(error) }],
+        ),
+      ),
+    Promise.resolve([]),
+  );
+}
+
 /** Bulk-imports a supplier price list into «Мои товары» through the same S3 upload as /app. */
 export function PriceImportDialog({
   open,
@@ -69,18 +84,7 @@ export function PriceImportDialog({
   const run = async () => {
     if (files.length === 0) return;
     setPending(true);
-    const done: ImportResult[] = [];
-    for (const item of files) {
-      try {
-        done.push({
-          key: item.key,
-          name: item.file.name,
-          summary: await importPriceList(item.file),
-        });
-      } catch (error) {
-        done.push({ key: item.key, name: item.file.name, error: String(error) });
-      }
-    }
+    const done = await importOneByOne(files);
     setPending(false);
     setResults(done);
     setFiles([]);

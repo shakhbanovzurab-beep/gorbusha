@@ -25,7 +25,7 @@ from gorbusha.features.analytics.application.ecosystem_projection_model import (
 )
 from gorbusha.features.analytics.infrastructure.records import EcosystemDaily
 from gorbusha.features.catalog.contracts.analytics import CATALOG_ANALYTICS
-from gorbusha.features.files.domain.quota import DEFAULT_FILE_MANAGER_GB, GIB
+from gorbusha.features.files.contracts import DEFAULT_STORAGE_LIMIT_BYTES
 from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS
 from gorbusha.features.sales.contracts.analytics import SALES_ANALYTICS
 from gorbusha.features.workspaces.contracts import (
@@ -86,7 +86,7 @@ class EcosystemProjector:
                 (
                     await session.execute(
                         text("SELECT * FROM analytics_ecosystem_metrics(:start, :end, :limit)"),
-                        {"start": start, "end": end, "limit": DEFAULT_FILE_MANAGER_GB * GIB},
+                        {"start": start, "end": end, "limit": DEFAULT_STORAGE_LIMIT_BYTES},
                     )
                 )
                 .mappings()

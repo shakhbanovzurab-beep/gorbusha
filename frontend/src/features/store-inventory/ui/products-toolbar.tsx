@@ -90,7 +90,6 @@ export function ProductsToolbar({
           Добавить товар
         </Button>
       </div>
-
     </div>
   );
 }

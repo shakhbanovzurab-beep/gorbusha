@@ -24,14 +24,10 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import Disposition, ObjectStorage
 from gorbusha.features.files.application.file_edits import file_gone
 from gorbusha.features.files.domain.kinds import opens_inline
-from gorbusha.features.files.domain.share import (
-    hash_password,
-    new_token,
-    password_matches,
-    token_hash,
-)
+from gorbusha.features.files.domain.share import new_token, token_hash
 from gorbusha.features.files.infrastructure.download_links import edge_link
 from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
+from gorbusha.features.files.infrastructure.share_passwords import hash_password, password_matches
 from gorbusha.features.files.infrastructure.share_records import FileShareRecord
 from gorbusha.features.files.infrastructure.short_links import Shortener
 from gorbusha.features.identity.contracts import Principal

@@ -73,7 +73,8 @@ def decisions() -> dict[str, Any]:
             PER_MINUTE,
             [
                 Series(
-                    "согласия", per_minute('gorbusha_decision_consents_total{point="voice.approval"}')
+                    "согласия",
+                    per_minute('gorbusha_decision_consents_total{point="voice.approval"}'),
                 )
             ],
         ).panel(),

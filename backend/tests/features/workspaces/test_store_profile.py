@@ -18,12 +18,12 @@ from gorbusha.features.identity.contracts import (
     AccountProfile,
     Principal,
 )
-from gorbusha.features.workspaces.application.members import Members
-from gorbusha.features.workspaces.application.team import (
+from gorbusha.features.workspaces.application.account_profiles import (
     StoreProfilePatch,
     SupplierProfilePatch,
-    Team,
 )
+from gorbusha.features.workspaces.application.members import Members
+from gorbusha.features.workspaces.application.team import Team
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory

@@ -68,9 +68,9 @@ def test_a_draft_link_suppresses_newsletters_in_the_russian_home() -> None:
         V2_TOKEN.replace(USER_ID.hex, UUID(int=1).hex),
         V2_TOKEN + "x",
         token_of(
-            UnsubscribeLinks("https://gorbusha.example", SecretStr("another-secret-" * 3), None).url(
-                Home.EU, USER_ID, EmailKind.NOTIFICATION
-            )
+            UnsubscribeLinks(
+                "https://gorbusha.example", SecretStr("another-secret-" * 3), None
+            ).url(Home.EU, USER_ID, EmailKind.NOTIFICATION)
         ),
         draft_token(USER_ID, SecretStr("not-the-draft-secret")),
         draft_token(USER_ID)[:-1],

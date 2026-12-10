@@ -53,7 +53,9 @@ async def test_an_outage_holds_back_the_event_and_releases_the_rest_of_the_pass(
     assert rows[untried]["due_in"] <= 0
     assert retry == RelayPass(published=[untried])
     assert last == RelayPass(published=[failed])
-    held_back = bench.sample("gorbusha_outbox_held_back_total", home="eu", reason="queue_unavailable")
+    held_back = bench.sample(
+        "gorbusha_outbox_held_back_total", home="eu", reason="queue_unavailable"
+    )
     assert held_back == 1
 
 

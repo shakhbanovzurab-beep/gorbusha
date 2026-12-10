@@ -12,7 +12,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Final
 
-from prometheus_client import CollectorRegistry
 from gorbusha_contracts import (
     Candidate,
     CompatClass,
@@ -24,6 +23,7 @@ from gorbusha_contracts import (
 )
 from gorbusha_contracts.inputs import BaselineOperation
 from gorbusha_contracts.jsonvalue import Json
+from prometheus_client import CollectorRegistry
 
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.meetings.application.recording import Recordings

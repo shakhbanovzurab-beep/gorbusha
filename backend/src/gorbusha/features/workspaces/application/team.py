@@ -6,13 +6,12 @@ account is used, supplier first. Reads show the account and its active members; 
 require the `team` permission and go through the existing membership rules.
 """
 
-import re
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 
 from gorbusha.core.db.transactions import HomeTransactions
 from gorbusha.core.kernel.errors import AppError
@@ -22,6 +21,18 @@ from gorbusha.features.identity.contracts import (
     ACCOUNT_PROFILE_READER,
     AccountProfile,
     Principal,
+)
+from gorbusha.features.workspaces.application.account_profiles import (
+    AccountEdit,
+    EditRule,
+    StoreProfilePatch,
+    SupplierProfilePatch,
+    read_tool_modules,
+    rename_account,
+    save_min_order,
+    save_store_profile,
+    save_supplier_profile,
+    save_tool_modules,
 )
 from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.contracts import (
@@ -41,12 +52,7 @@ from gorbusha.features.workspaces.domain.memberships import MembershipState
 from gorbusha.features.workspaces.domain.tools import normalize_tool_modules
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
-    Organization,
-    StoreProfile,
-    SupplierProfile,
 )
-
-TELEGRAM = re.compile(r"^[A-Za-z0-9_]{5,32}$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,26 +67,6 @@ class MemberFacts:
     permissions: frozenset[Permission]
     is_owner: bool
     is_you: bool
-
-
-@dataclass(frozen=True, slots=True)
-class SupplierProfilePatch:
-    """The supplier card contacts: person, phone and Telegram."""
-
-    contact_name: str
-    phone: str
-    telegram_username: str
-
-
-@dataclass(frozen=True, slots=True)
-class StoreProfilePatch:
-    """The store card a supplier sees: description, pavilion and contacts."""
-
-    profile: str
-    address: str
-    contact_name: str
-    phone: str
-    telegram_username: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,9 +110,7 @@ class Team:
         async with self._transactions.begin(
             TenancyScope(principal.home, principal.user_id, membership.org_id), read_only=True
         ) as session:
-            raw = await session.scalar(
-                select(Organization.tool_modules).where(Organization.id == membership.org_id)
-            )
+            raw = await read_tool_modules(session, membership.org_id)
         return normalize_tool_modules(raw)
 
     async def set_tool_modules(
@@ -141,11 +125,7 @@ class Team:
         async with self._transactions.begin(
             TenancyScope(principal.home, principal.user_id, membership.org_id)
         ) as session:
-            await session.execute(
-                update(Organization)
-                .where(Organization.id == membership.org_id)
-                .values(tool_modules=clean)
-            )
+            await save_tool_modules(session, membership.org_id, clean)
         return clean
 
     async def read(self, principal: Principal, role_hint: str | None) -> TeamFacts:
@@ -208,98 +188,56 @@ class Team:
         self, principal: Principal, role_hint: str | None, name: str
     ) -> AccountFacts:
         """The account's visible name; every member with the cabinet right may change it."""
-        membership = await self.require(principal, role_hint, Permission.CABINET)
-        clean = name.strip()
-        if not clean:
-            raise AppError("account_name_blank", HTTPStatus.UNPROCESSABLE_ENTITY)
-        scope = TenancyScope(principal.home, principal.user_id, membership.org_id)
-        async with self._transactions.begin(scope) as session:
-            organization = await session.get(Organization, membership.org_id, with_for_update=True)
-            if organization is None:
-                raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
-            organization.name = clean
-            await session.flush()
-            account = await self._ports.get(ACCOUNT_READER).account(session, membership.org_id)
-        if account is None:
-            raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
-        return account
+        return await self._edit_account(
+            principal,
+            role_hint,
+            EditRule(Permission.CABINET, None),
+            lambda session, org_id: rename_account(session, org_id, name),
+        )
 
     async def change_supplier_profile(
-        self,
-        principal: Principal,
-        role_hint: str | None,
-        patch: SupplierProfilePatch,
+        self, principal: Principal, role_hint: str | None, patch: SupplierProfilePatch
     ) -> AccountFacts:
         """Save the supplier's contact person, phone and Telegram handle."""
-        membership = await self.require(principal, role_hint, Permission.CABINET)
-        if membership.kind is not AccountKind.SUPPLIER:
-            raise AppError("account_not_supplier", HTTPStatus.UNPROCESSABLE_ENTITY)
-        telegram = _telegram(patch.telegram_username)
-        scope = TenancyScope(principal.home, principal.user_id, membership.org_id)
-        async with self._transactions.begin(scope) as session:
-            organization = await session.get(Organization, membership.org_id, with_for_update=True)
-            if organization is None:
-                raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
-            organization.contact_name = patch.contact_name.strip()[:120]
-            organization.phone = patch.phone.strip()[:40]
-            supplier = await session.get(SupplierProfile, membership.org_id, with_for_update=True)
-            if supplier is None:
-                supplier = SupplierProfile(org_id=membership.org_id)
-                session.add(supplier)
-            supplier.telegram_username = telegram
-            await session.flush()
-            account = await self._ports.get(ACCOUNT_READER).account(session, membership.org_id)
-        if account is None:
-            raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
-        return account
+        return await self._edit_account(
+            principal,
+            role_hint,
+            EditRule(Permission.CABINET, AccountKind.SUPPLIER),
+            lambda session, org_id: save_supplier_profile(session, org_id, patch),
+        )
 
     async def change_store_profile(
-        self,
-        principal: Principal,
-        role_hint: str | None,
-        patch: StoreProfilePatch,
+        self, principal: Principal, role_hint: str | None, patch: StoreProfilePatch
     ) -> AccountFacts:
         """Save the store's public description, pavilion, contacts and Telegram handle."""
-        membership = await self.require(principal, role_hint, Permission.CABINET)
-        if membership.kind is not AccountKind.STORE:
-            raise AppError("account_not_store", HTTPStatus.UNPROCESSABLE_ENTITY)
-        telegram = _telegram(patch.telegram_username)
-        scope = TenancyScope(principal.home, principal.user_id, membership.org_id)
-        async with self._transactions.begin(scope) as session:
-            organization = await session.get(Organization, membership.org_id, with_for_update=True)
-            if organization is None:
-                raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
-            organization.address = patch.address.strip()[:300]
-            organization.contact_name = patch.contact_name.strip()[:120]
-            organization.phone = patch.phone.strip()[:40]
-            store = await session.get(StoreProfile, membership.org_id, with_for_update=True)
-            if store is None:
-                store = StoreProfile(org_id=membership.org_id, profile="", telegram_username="")
-                session.add(store)
-            store.profile = patch.profile.strip()[:300]
-            store.telegram_username = telegram
-            await session.flush()
-            account = await self._ports.get(ACCOUNT_READER).account(session, membership.org_id)
-        if account is None:
-            raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
-        return account
+        return await self._edit_account(
+            principal,
+            role_hint,
+            EditRule(Permission.CABINET, AccountKind.STORE),
+            lambda session, org_id: save_store_profile(session, org_id, patch),
+        )
 
     async def change_min_order(
         self, principal: Principal, role_hint: str | None, min_order: int
     ) -> AccountFacts:
         """The supplier's head sets the least order the store may place."""
-        membership = await self.require(principal, role_hint, Permission.TEAM)
-        if membership.kind is not AccountKind.SUPPLIER:
-            raise AppError("account_not_supplier", HTTPStatus.UNPROCESSABLE_ENTITY)
+        return await self._edit_account(
+            principal,
+            role_hint,
+            EditRule(Permission.TEAM, AccountKind.SUPPLIER),
+            lambda session, org_id: save_min_order(session, org_id, min_order),
+        )
+
+    async def _edit_account(
+        self, principal: Principal, role_hint: str | None, rule: EditRule, change: AccountEdit
+    ) -> AccountFacts:
+        membership = await self.require(principal, role_hint, rule.permission)
+        if rule.kind is not None and membership.kind is not rule.kind:
+            # Коды ошибок прежние: account_not_supplier и account_not_store.
+            raise AppError(f"account_not_{rule.kind.value}", HTTPStatus.UNPROCESSABLE_ENTITY)
         scope = TenancyScope(principal.home, principal.user_id, membership.org_id)
         async with self._transactions.begin(scope) as session:
-            profile = await session.get(SupplierProfile, membership.org_id, with_for_update=True)
-            if profile is None:
-                # A supplier made before the profile row existed gets it on the first save.
-                profile = SupplierProfile(org_id=membership.org_id, min_order=max(0, min_order))
-                session.add(profile)
-            else:
-                profile.min_order = max(0, min_order)
+            await change(session, membership.org_id)
             await session.flush()
             account = await self._ports.get(ACCOUNT_READER).account(session, membership.org_id)
         if account is None:
@@ -343,18 +281,6 @@ class Team:
         await self._members.transfer_ownership(
             TenancyScope(principal.home, principal.user_id, membership.org_id), target_id
         )
-
-
-def _telegram(value: str) -> str:
-    text = value.strip()
-    for prefix in ("https://t.me/", "http://t.me/", "t.me/"):
-        if text.casefold().startswith(prefix):
-            text = text[len(prefix) :]
-            break
-    text = text.removeprefix("@").rstrip("/")
-    if text and TELEGRAM.fullmatch(text) is None:
-        raise AppError("store_telegram_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-    return text
 
 
 def _require(membership: AccountMembership, permission: Permission) -> None:

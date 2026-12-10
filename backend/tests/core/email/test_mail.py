@@ -152,7 +152,8 @@ async def test_a_suppressed_newsletter_is_skipped_and_account_mail_still_goes(
     bench = mail_bench(homes.transactions, 1)
     news = OutgoingEmail(
         recipient="person@example.org", kind=EmailKind.NEWSLETTER, template="core.mail_check",
-        locale="en", params={"sample_code": "1", "url": "https://gorbusha.example"}, user_id=USER_ID,
+        locale="en", params={"sample_code": "1", "url": "https://gorbusha.example"},
+        user_id=USER_ID,
     )  # fmt: skip
     async with homes.transactions.begin(EU) as session:
         await session.execute(

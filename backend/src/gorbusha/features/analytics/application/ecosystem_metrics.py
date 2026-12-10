@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 from gorbusha.features.analytics.infrastructure.records import EcosystemDaily
-from gorbusha.features.files.domain.quota import DEFAULT_FILE_MANAGER_GB, GIB
+from gorbusha.features.files.contracts import DEFAULT_STORAGE_LIMIT_BYTES
 
 
 def _metric(rows: Sequence[EcosystemDaily], key: str) -> float:
@@ -114,7 +114,7 @@ def storage_of(latest: EcosystemDaily | None) -> dict[str, Any]:
     return {
         "used_bytes": int(metrics.get("storage_used", 0) or 0),
         "files": int(metrics.get("storage_files", 0) or 0),
-        "limit_bytes": DEFAULT_FILE_MANAGER_GB * GIB,
+        "limit_bytes": DEFAULT_STORAGE_LIMIT_BYTES,
         "over_80": int(metrics.get("storage_over_80", 0) or 0),
         "over_90": int(metrics.get("storage_over_90", 0) or 0),
         "over_100": int(metrics.get("storage_over_100", 0) or 0),

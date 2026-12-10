@@ -147,7 +147,9 @@ async def test_a_message_that_is_not_a_task_is_dead_lettered(valkey: Redis) -> N
 
     async with running(bench.broker()):
         await eventually(
-            counted(bench, "gorbusha_task_dead_letters_total", queue="default", reason="unparseable")
+            counted(
+                bench, "gorbusha_task_dead_letters_total", queue="default", reason="unparseable"
+            )
         )
 
     [entry] = await bench.dead_letters()

@@ -59,15 +59,16 @@ export function ShareDialog({ file, onOpenChange }: { file: FileItem | null; onO
       return;
     }
     setPending(true);
-    try {
-      const created = await createShareLink(file.id, protectedByPassword ? password : null);
-      setLink(created);
-      await copy(created);
-    } catch (error) {
-      toast.error(t("shareLink.failed"), { description: apiErrorDescription(error) });
-    } finally {
-      setPending(false);
-    }
+    // Цепочка промисов вместо try/catch: такой синтаксис React Compiler оптимизирует.
+    await createShareLink(file.id, protectedByPassword ? password : null)
+      .then(async (created) => {
+        setLink(created);
+        await copy(created);
+      })
+      .catch((error: unknown) => {
+        toast.error(t("shareLink.failed"), { description: apiErrorDescription(error) });
+      })
+      .finally(() => setPending(false));
   };
 
   return (

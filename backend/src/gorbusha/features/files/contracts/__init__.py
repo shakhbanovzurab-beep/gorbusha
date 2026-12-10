@@ -23,9 +23,11 @@ from gorbusha.core.ports.keys import PortKey
 from gorbusha.core.storage.port import ObjectStream
 from gorbusha.features.files.domain.kinds import FileKind
 from gorbusha.features.files.domain.purposes import UploadPurpose
+from gorbusha.features.files.domain.quota import DEFAULT_FILE_MANAGER_GB, GIB
 from gorbusha.features.workspaces.contracts import Viewer
 
 __all__ = [
+    "DEFAULT_STORAGE_LIMIT_BYTES",
     "FILE_READER",
     "INDEX_STATUS",
     "UPLOADS",
@@ -41,6 +43,9 @@ __all__ = [
     "UploadPurpose",
     "Uploads",
 ]
+
+# Лимит хранилища по умолчанию, когда тариф его не называет (FL-D2): его читает аналитика.
+DEFAULT_STORAGE_LIMIT_BYTES: Final = DEFAULT_FILE_MANAGER_GB * GIB
 
 
 @dataclass(frozen=True, slots=True)

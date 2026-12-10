@@ -17,10 +17,10 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.errors import ObjectNotFoundError
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.files.contracts import UPLOADS, UploadPurpose
+from gorbusha.features.inventory.domain.import_values import normalize_sku
 from gorbusha.features.inventory.domain.imports import (
     ImportRow,
     RowProblem,
-    normalize_sku,
     parse_product_sheets,
 )
 from gorbusha.features.inventory.infrastructure.records import StoreProduct

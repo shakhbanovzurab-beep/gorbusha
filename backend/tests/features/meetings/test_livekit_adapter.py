@@ -74,7 +74,10 @@ def test_a_pass_carries_the_session_its_rights_and_attributes_for_ten_minutes() 
     )
     claims = jwt.decode(issued.token, SECRET, algorithms=["HS256"], issuer=KEY)
 
-    assert (issued.url, issued.expires_at) == ("wss://rtc.gorbusha.tech", NOW + timedelta(minutes=10))
+    assert (issued.url, issued.expires_at) == (
+        "wss://rtc.gorbusha.tech",
+        NOW + timedelta(minutes=10),
+    )
     assert claims["sub"] == "guest-0123456789ab__0a1b2c3d"
     assert claims["name"] == "Анна"
     assert claims["attributes"] == {"device.os": "macos"}

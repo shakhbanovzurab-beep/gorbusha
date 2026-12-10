@@ -28,7 +28,9 @@ def sample_environ(**overrides: str) -> dict[str, str]:
             f"{prefix}S3_ACCESS_KEY_ID": "local-s3-access",
             f"{prefix}S3_SECRET_ACCESS_KEY": SAMPLE_PASSWORD,
         }
-        environ[f"TEST_HOME_{home.name}_DATABASE_URL"] = sample_url("gorbusha_app", application_port)
+        environ[f"TEST_HOME_{home.name}_DATABASE_URL"] = sample_url(
+            "gorbusha_app", application_port
+        )
         environ[f"TEST_HOME_{home.name}_MIGRATION_DATABASE_URL"] = sample_url(
             "gorbusha_migrator", migration_port
         )

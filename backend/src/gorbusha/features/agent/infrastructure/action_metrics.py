@@ -1,8 +1,8 @@
 """Leo's actions in numbers (Leo §11.3; agent step 9a): closed label sets, no ids, no text.
 
 `gorbusha_agent_actions_total{origin, outcome}` counts actions by how they ended — succeeded,
-failed, rejected, expired and the rest of the state machine's ends; `gorbusha_agent_approval_seconds`
-is how long the person took from the card to the approval, and
+failed, rejected, expired and the rest of the state machine's ends;
+`gorbusha_agent_approval_seconds` is how long the person took from the card to the approval, and
 `gorbusha_agent_action_execution_seconds` from the approval to the action's end. The objective
 on approved actions — carried out or refused with a code within 30 s — reads
 `gorbusha_agent_approved_actions_total{result}`: `in_time`, `late`, or `unknown` when nobody can

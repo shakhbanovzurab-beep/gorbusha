@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Package } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
@@ -20,6 +18,7 @@ import { ProductForm } from "./product-form";
 import { ProductSheet } from "./product-sheet";
 import { ProductsBulkBar } from "./products-bulk-bar";
 import { ProductsBulkDialog } from "./products-bulk-dialog";
+import { ProductsResults, resultsStatus } from "./products-results";
 import { ProductsStats } from "./products-stats";
 import { ProductsTable } from "./products-table";
 import { ProductsToolbar } from "./products-toolbar";
@@ -55,6 +54,7 @@ export function ProductsScreen() {
   const items = products.data?.pages.flatMap((page) => page.items) ?? [];
   const totals = products.data?.pages[0]?.totals ?? EMPTY_TOTALS;
   const totalCount = products.data?.pages[0]?.totalCount ?? 0;
+  const categoryNames = (categories.data ?? []).map((item) => item.name);
   const bulk = useProductBulk({ items, refresh: () => void products.refetch() });
 
   const actions = useProductActions({
@@ -75,7 +75,7 @@ export function ProductsScreen() {
           stock={stock}
           onStockChange={setStock}
           category={category}
-          categories={(categories.data ?? []).map((item) => item.name)}
+          categories={categoryNames}
           onCategoryChange={setCategory}
           onCreateCategory={() => setCreatingCategory(true)}
           total={totalCount}
@@ -92,31 +92,11 @@ export function ProductsScreen() {
           />
         ) : null}
 
-        {products.isPending ? (
-          <div className="rounded-xl border bg-card px-6 py-16 text-center text-muted-foreground text-sm">
-            Загружаем товары…
-          </div>
-        ) : products.isError ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
-            <p className="font-medium">Не удалось загрузить товары</p>
-            <Button type="button" variant="outline" onClick={() => void products.refetch()}>
-              Повторить
-            </Button>
-          </div>
-        ) : items.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
-            <Package className="size-8 text-muted-foreground" aria-hidden="true" />
-            <div>
-              <p className="font-medium">Товаров не найдено</p>
-              <p className="text-muted-foreground text-sm">
-                Закупите товары у поставщиков или добавьте позицию вручную.
-              </p>
-            </div>
-            <Button type="button" variant="outline" onClick={() => setAdding(true)}>
-              Добавить товар
-            </Button>
-          </div>
-        ) : (
+        <ProductsResults
+          status={resultsStatus(products, items.length)}
+          onRetry={() => void products.refetch()}
+          onAdd={() => setAdding(true)}
+        >
           <ProductsTable
             products={items}
             selected={bulk.selectedKeys}
@@ -124,7 +104,7 @@ export function ProductsScreen() {
             onToggle={bulk.toggle}
             onToggleAll={(checked) => bulk.toggleAll(checked)}
           />
-        )}
+        </ProductsResults>
 
         {products.hasNextPage ? (
           <div className="flex justify-center">
@@ -154,7 +134,7 @@ export function ProductsScreen() {
       <ProductsBulkDialog
         key={bulk.editing ? "open" : "closed"}
         open={bulk.editing}
-        categories={(categories.data ?? []).map((item) => item.name)}
+        categories={categoryNames}
         onOpenChange={bulk.setEditing}
         onApply={bulk.apply}
       />

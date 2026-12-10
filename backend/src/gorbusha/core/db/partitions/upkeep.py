@@ -40,7 +40,10 @@ class PartitionMetrics:
     def __init__(self, registry: CollectorRegistry) -> None:
         labels = ("home", "table")
         self._created = Counter(
-            "gorbusha_partitions_created", "Созданные помесячные партиции", labels, registry=registry
+            "gorbusha_partitions_created",
+            "Созданные помесячные партиции",
+            labels,
+            registry=registry,
         )
         self._dropped = Counter(
             "gorbusha_partitions_dropped",

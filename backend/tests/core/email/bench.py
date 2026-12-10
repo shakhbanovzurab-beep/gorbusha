@@ -58,7 +58,8 @@ def mail_settings(smtp_port: int) -> EmailSettings:
         smtp_host="127.0.0.1", smtp_port=smtp_port, smtp_security=SmtpSecurity.NONE,
         smtp_account_user=ACCOUNT_MAILBOX, smtp_notifications_user=NOTIFICATIONS_MAILBOX,
         smtp_account_password=None, smtp_notifications_password=None,
-        public_base_url=HttpUrl("https://gorbusha.example"), support_email="support@gorbusha.example",
+        public_base_url=HttpUrl("https://gorbusha.example"),
+        support_email="support@gorbusha.example",
         email_sender_name="Gorbusha", email_link_secret=LINK_SECRET,
         draft_unsubscribe_secret=DRAFT_SECRET,
     )  # fmt: skip
