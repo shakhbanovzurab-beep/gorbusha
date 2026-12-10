@@ -1009,7 +1009,7 @@ dev = [
     { name = "pytest-cov" },
     { name = "python-doctor" },
     { name = "ruff" },
-    { name = "shosai-contracts" },
+    { name = "gorbusha-contracts" },
     { name = "types-aiobotocore", extra = ["s3"] },
     { name = "types-openpyxl" },
 ]
@@ -1071,7 +1071,7 @@ dev = [
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "python-doctor", specifier = ">=2026.5.11" },
     { name = "ruff", specifier = ">=0.16.10" },
-    { name = "shosai-contracts", editable = "../contracts" },
+    { name = "gorbusha-contracts", editable = "../contracts" },
     { name = "types-aiobotocore", extras = ["s3"], specifier = ">=3.9.2" },
     { name = "types-openpyxl", specifier = ">=3.1.5.20261017" },
 ]
@@ -2932,7 +2932,7 @@ wheels = [
 ]
 
 [[package]]
-name = "shosai-contracts"
+name = "gorbusha-contracts"
 version = "1.0.0"
 source = { editable = "../contracts" }
 

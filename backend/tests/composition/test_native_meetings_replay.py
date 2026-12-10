@@ -17,7 +17,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from redis.asyncio import Redis
-from shosai_contracts import (
+from gorbusha_contracts import (
     Candidate,
     CompatClass,
     Scope,
@@ -26,7 +26,7 @@ from shosai_contracts import (
     parse_routes,
     render_text,
 )
-from shosai_contracts.jsonvalue import Json
+from gorbusha_contracts.jsonvalue import Json
 from sqlalchemy import select
 
 from gorbusha.composition.features import FEATURES

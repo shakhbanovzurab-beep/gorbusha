@@ -4,7 +4,7 @@ import { attempt, type Outcome } from "./outcome";
 
 /**
  * Подключить десктоп-приложение: одноразовый код под сессией браузера и возврат в приложение. Переход —
- * документа целиком: схему `shosai://` браузер открывает только по явному переходу страницы.
+ * документа целиком: схему `gorbusha://` браузер открывает только по явному переходу страницы.
  */
 export async function connectDesktop(request: DesktopRequest): Promise<Outcome<void>> {
   const outcome = await attempt(() => issueDesktopCode(request.codeChallenge));

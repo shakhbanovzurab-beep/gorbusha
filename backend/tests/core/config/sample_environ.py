@@ -55,14 +55,14 @@ def local_environ(**overrides: str) -> dict[str, str]:
         prefix = f"HOME_{home.name}_"
         environ |= {
             f"{prefix}DATABASE_URL": (
-                f"postgresql://shosai_app:{SAMPLE_SECRET}@127.0.0.1:{application_port}/shosai"
+                f"postgresql://gorbusha_app:{SAMPLE_SECRET}@127.0.0.1:{application_port}/gorbusha"
             ),
             f"{prefix}MIGRATION_DATABASE_URL": (
-                f"postgresql://shosai_migrator:{SAMPLE_SECRET}@127.0.0.1:{migration_port}/shosai"
+                f"postgresql://gorbusha_migrator:{SAMPLE_SECRET}@127.0.0.1:{migration_port}/gorbusha"
             ),
             f"{prefix}S3_ENDPOINT_URL": "http://127.0.0.1:18333",
             f"{prefix}S3_REGION": "local",
-            f"{prefix}S3_BUCKET": f"shosai-{home.value}",
+            f"{prefix}S3_BUCKET": f"gorbusha-{home.value}",
             f"{prefix}S3_ACCESS_KEY_ID": "local-s3-access",
             f"{prefix}S3_SECRET_ACCESS_KEY": SAMPLE_SECRET,
         }
@@ -84,12 +84,12 @@ def production_environ(**overrides: str) -> dict[str, str]:
         GOOGLE_LIVE_API_KEY=SAMPLE_SECRET,
         MISTRAL_API_KEY=SAMPLE_SECRET,
         SMTP_SECURITY="tls",
-        SMTP_ACCOUNT_USER="account@shosai.example",
+        SMTP_ACCOUNT_USER="account@gorbusha.example",
         SMTP_ACCOUNT_PASSWORD=SAMPLE_SECRET,
-        SMTP_NOTIFICATIONS_USER="info@shosai.example",
+        SMTP_NOTIFICATIONS_USER="info@gorbusha.example",
         SMTP_NOTIFICATIONS_PASSWORD=SAMPLE_SECRET,
         EMAIL_LINK_SECRET=SAMPLE_LINK_SECRET,
-        FILES_DOWNLOAD_BASE_URL="https://shosai.example/dl",
+        FILES_DOWNLOAD_BASE_URL="https://gorbusha.example/dl",
         NOTES_MODEL="probe/notes",
         AGENT_STANDARD_MODEL="probe/leo",
         AGENT_UTILITY_MODEL="probe/leo-utility",
@@ -103,9 +103,9 @@ def production_environ(**overrides: str) -> dict[str, str]:
     return environ
 
 
-def production_database_url(home: Home, *, role: str = "shosai_app") -> str:
+def production_database_url(home: Home, *, role: str = "gorbusha_app") -> str:
     """A production-like address of a home's database: TLS with certificate and host checks."""
     return (
-        f"postgresql://{role}:{SAMPLE_SECRET}@db.{home.value}.example:6432/shosai"
+        f"postgresql://{role}:{SAMPLE_SECRET}@db.{home.value}.example:6432/gorbusha"
         "?sslmode=verify-full&sslrootcert=system"
     )

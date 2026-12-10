@@ -47,4 +47,4 @@ What a person or a company has paid for and what they may use: the plan catalogu
 ## Leo's tools and the inv-4 monitor
 
 - `account.get_plan` and `account.get_usage` join identity's `account` toolset: read tools over the run's person only (the tool context's scope), returning the plan's limits with this month's minutes, and this week's tokens per tier with the route of the next request; a database out of reach is `unavailable`.
-- inv-4: `UnrecordedPayment` pages on any increase of `shosai_billing_unrecorded_payments_total`, exported at zero by every role; reconciliation (step 8) feeds it. Runbook: `unrecorded-payment`.
+- inv-4: `UnrecordedPayment` pages on any increase of `gorbusha_billing_unrecorded_payments_total`, exported at zero by every role; reconciliation (step 8) feeds it. Runbook: `unrecorded-payment`.

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Final
 
 from prometheus_client import CollectorRegistry
-from shosai_contracts import (
+from gorbusha_contracts import (
     Candidate,
     CompatClass,
     Scope,
@@ -22,8 +22,8 @@ from shosai_contracts import (
     parse_routes,
     render_text,
 )
-from shosai_contracts.inputs import BaselineOperation
-from shosai_contracts.jsonvalue import Json
+from gorbusha_contracts.inputs import BaselineOperation
+from gorbusha_contracts.jsonvalue import Json
 
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.meetings.application.recording import Recordings
@@ -38,7 +38,7 @@ from tests.harness.database_access import DatabaseAccess
 ROOMS_SLICE: Final = "S06"
 EXTERNAL: Final = Scope(slices=frozenset({ROOMS_SLICE}), classes=frozenset({CompatClass.EXTERNAL}))
 EDGE: Final = (
-    Path(__file__).parents[4] / "deploy/staging/nginx/templates/conf.d/shosai.conf.template"
+    Path(__file__).parents[4] / "deploy/staging/nginx/templates/conf.d/gorbusha.conf.template"
 )
 REDIRECT: Final = re.compile(r'location ~ "([^"]+)" \{(?:[^{}]*?)return 302 (\S+);', re.DOTALL)
 TOKEN: Final = "AbCdEf123456_-xy"

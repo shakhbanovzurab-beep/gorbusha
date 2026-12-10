@@ -2,8 +2,8 @@
 
 import json
 
-from shosai_contracts.inputs import Scope
-from shosai_contracts.model import Finding, Report, Severity
+from gorbusha_contracts.inputs import Scope
+from gorbusha_contracts.model import Finding, Report, Severity
 
 SEVERITY_ORDER = (Severity.ERROR, Severity.WARNING, Severity.INFO)
 

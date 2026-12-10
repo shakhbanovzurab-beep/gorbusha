@@ -63,7 +63,7 @@ receivers:
         parse_mode: HTML
         send_resolved: true
         disable_notifications: false
-        message: '{{ template "shosai.telegram" . }}'
+        message: '{{ template "gorbusha.telegram" . }}'
 
   - name: telegram-ticket
     telegram_configs:
@@ -72,7 +72,7 @@ receivers:
         parse_mode: HTML
         send_resolved: false
         disable_notifications: true
-        message: '{{ template "shosai.telegram" . }}'
+        message: '{{ template "gorbusha.telegram" . }}'
 
   - name: telegram-notice
     telegram_configs:
@@ -81,7 +81,7 @@ receivers:
         parse_mode: HTML
         send_resolved: false
         disable_notifications: true
-        message: '{{ template "shosai.telegram" . }}'
+        message: '{{ template "gorbusha.telegram" . }}'
 
   - name: heartbeat
     webhook_configs:

@@ -70,7 +70,7 @@ describe("the API-access wire", () => {
       status: "active",
       bot_username: "shop_bot",
       bot_token_prefix: "1234…",
-      webhook_url: "https://shosai.example/v1/telegram/webhook/a-1",
+      webhook_url: "https://gorbusha.example/v1/telegram/webhook/a-1",
       webhook_secret_prefix: "tgsec_ab…",
       chat_id: "42",
       events: ["order.created"],

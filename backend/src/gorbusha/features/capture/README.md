@@ -31,4 +31,4 @@ A tool call runs beside the loops through the agent (`VoiceConversation.call`), 
 
 ## Data, settings, metrics
 
-The table is in the registry of a person's data (`application/account_data.py`): exported, erased and moved between homes with the person. `CAPTURE_VOICE_MODEL` — `.env.example` section 2. Metrics: `shosai_capture_voice_conversations_total{end}`, `shosai_capture_voice_conversation_seconds`, beside the gateway's `shosai_ws_*` for the route.
+The table is in the registry of a person's data (`application/account_data.py`): exported, erased and moved between homes with the person. `CAPTURE_VOICE_MODEL` — `.env.example` section 2. Metrics: `gorbusha_capture_voice_conversations_total{end}`, `gorbusha_capture_voice_conversation_seconds`, beside the gateway's `gorbusha_ws_*` for the route.

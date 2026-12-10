@@ -3,7 +3,7 @@
 While `FERNET_KEYS_PREVIOUS` holds an old key, the weekly job re-encrypts every secret of the
 home under the active key, each in its owner's scope; once a full pass is done the runbook
 removes the old key. Without an old key the job only checks that every secret still opens.
-Either way it sets `shosai_connectors_undecryptable_secrets` for the home, which must stay 0.
+Either way it sets `gorbusha_connectors_undecryptable_secrets` for the home, which must stay 0.
 """
 
 from collections.abc import Sequence

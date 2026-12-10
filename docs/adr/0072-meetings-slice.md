@@ -102,8 +102,8 @@ Two facts of today's host shape the rest:
 ### Hosting now (MR-D14, owner)
 
 14. **Everything on this host.**
-    - **TURN/TLS on 443** through NGINX's stream module, routed by SNI (`ssl_preread`): `turn.shosai.tech` goes to LiveKit's TURN, and every other name to the HTTP edge, with the proxy protocol so client addresses survive for the rate limits and logs.
-    - **Signalling** at `rtc.shosai.tech`. Both names point at 129.101.125.250.
+    - **TURN/TLS on 443** through NGINX's stream module, routed by SNI (`ssl_preread`): `turn.gorbusha.tech` goes to LiveKit's TURN, and every other name to the HTTP edge, with the proxy protocol so client addresses survive for the rate limits and logs.
+    - **Signalling** at `rtc.gorbusha.tech`. Both names point at 129.101.125.250.
     - **Staging limits:**
       - at most 4 participants per room;
       - one video recording at a time, with a length limit (*agent-derived:* 30 minutes, and a 540p 15 fps preset);

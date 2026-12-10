@@ -24,7 +24,7 @@ class SlotStorage:
     def requests(self, operation: str, outcome: str) -> float:
         """How many requests of an operation ended with an outcome."""
         labels = {"home": self.home, "operation": operation, "outcome": outcome}
-        return self.registry.get_sample_value("shosai_storage_requests_total", labels) or 0.0
+        return self.registry.get_sample_value("gorbusha_storage_requests_total", labels) or 0.0
 
 
 def slot_storage(bucket: SlotBucket, tracer_provider: TracerProvider | None = None) -> SlotStorage:

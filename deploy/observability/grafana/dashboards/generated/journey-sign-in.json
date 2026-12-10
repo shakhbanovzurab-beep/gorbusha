@@ -3,7 +3,7 @@
   "title": "Вход в аккаунт",
   "description": "Что Gorbusha обещает на пути «Вход в аккаунт» и как это выполняется.",
   "tags": [
-    "shosai"
+    "gorbusha"
   ],
   "editable": false,
   "graphTooltip": 1,
@@ -11,7 +11,7 @@
     {
       "type": "dashboards",
       "tags": [
-        "shosai"
+        "gorbusha"
       ],
       "asDropdown": true,
       "title": "Другие панели",

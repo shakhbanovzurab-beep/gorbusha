@@ -61,7 +61,7 @@ async def test_each_statement_is_a_client_span_under_the_current_one(
         assert span.parent.span_id == request.get_span_context().span_id
         assert attributes["db.system.name"] == "postgresql"
         assert attributes["gorbusha.home"] == "ru"
-        assert str(attributes["db.namespace"]).startswith("shosai_test_")
+        assert str(attributes["db.namespace"]).startswith("gorbusha_test_")
         assert SECRET_NOTE not in str(attributes)
         assert str(scope.user_id) not in str(attributes)
 

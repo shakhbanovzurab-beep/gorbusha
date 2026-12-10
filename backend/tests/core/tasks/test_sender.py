@@ -40,7 +40,7 @@ async def test_a_task_is_one_message_with_its_payload_and_request(valkey: Redis)
     assert message.args == []
     assert message.kwargs == {"payload": {"note": "квартал", "link": None}}
     assert message.labels["request_id"] == "req-42"
-    assert bench.sample("shosai_tasks_sent_total", queue="critical", task=REPORT.name) == 1
+    assert bench.sample("gorbusha_tasks_sent_total", queue="critical", task=REPORT.name) == 1
 
 
 async def test_a_task_this_process_does_not_handle_is_refused(valkey: Redis) -> None:
@@ -83,12 +83,12 @@ async def test_a_full_queue_answers_503_and_keeps_its_tasks(valkey: Redis) -> No
     assert [m.kwargs["payload"]["note"] for m in await stored(valkey, TaskQueue.CRITICAL)] == [
         "первая"
     ]
-    assert bench.sample("shosai_task_send_failures_total", queue="critical", reason="full") == 1
+    assert bench.sample("gorbusha_task_send_failures_total", queue="critical", reason="full") == 1
 
 
 async def test_a_silent_valkey_answers_503_within_the_enqueue_deadline() -> None:
     async with silent_server() as port:
-        client = connect_redis(redis_url(port), "shosai-tests")
+        client = connect_redis(redis_url(port), "gorbusha-tests")
         bench = workbench(client, HANDLERS)
         started = time.monotonic()
 
@@ -98,13 +98,13 @@ async def test_a_silent_valkey_answers_503_within_the_enqueue_deadline() -> None
         assert time.monotonic() - started < 0.5
         await client.aclose()
     failures = bench.sample(
-        "shosai_task_send_failures_total", queue="critical", reason="unavailable"
+        "gorbusha_task_send_failures_total", queue="critical", reason="unavailable"
     )
     assert failures == 1
 
 
 async def test_a_stopped_valkey_answers_503_for_a_tick() -> None:
-    client = connect_redis(redis_url(closed_port()), "shosai-tests")
+    client = connect_redis(redis_url(closed_port()), "gorbusha-tests")
     bench = workbench(client, HANDLERS)
 
     with pytest.raises(TaskQueueUnavailableError):
@@ -124,7 +124,7 @@ async def test_a_tick_is_skipped_while_the_previous_one_is_in_flight(valkey: Red
     assert first.labels["tick_marker"] == "ru"
     assert await valkey.get(tick_key(SWEEP.name, "ru")) == first.task_id.encode()
     assert second.labels["tick_marker"] == "eu"
-    assert bench.sample("shosai_task_ticks_skipped_total", task=SWEEP.name) == 1
+    assert bench.sample("gorbusha_task_ticks_skipped_total", task=SWEEP.name) == 1
     ttl = await valkey.pttl(tick_key(SWEEP.name, "ru"))
     assert SWEEP.deadline.total_seconds() * 1000 < ttl <= SWEEP.hold_limit.total_seconds() * 1000
 

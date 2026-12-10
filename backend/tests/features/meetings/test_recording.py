@@ -65,7 +65,7 @@ BUCKET = StorageSettings.model_validate(
     {
         "s3_endpoint_url": "http://127.0.0.1:18333",
         "s3_region": "local",
-        "s3_bucket": "shosai-ru",
+        "s3_bucket": "gorbusha-ru",
         "s3_access_key_id": "local-s3-access",
         "s3_secret_access_key": "local-s3-secret",
     }
@@ -100,7 +100,7 @@ def recordings_of(
 
 def ended(registry: CollectorRegistry, outcome: str) -> float | None:
     """How many recordings ended with this outcome, by the process's metric."""
-    return registry.get_sample_value("shosai_meetings_recordings_total", {"outcome": outcome})
+    return registry.get_sample_value("gorbusha_meetings_recordings_total", {"outcome": outcome})
 
 
 async def live_room(homes: DatabaseAccess, sfu: SfuDouble, owner: uuid.UUID) -> uuid.UUID:
@@ -128,7 +128,7 @@ async def test_a_paid_owner_records_into_their_file_key_and_the_file_lands_in_fi
     record = await recordings.start(person, room_id)
     egress_id, target = next(iter(sfu.targets.items()))
     assert (record.state, target.key) == ("starting", f"u/{owner}/f/{record.id}")
-    assert (target.endpoint, target.bucket) == ("http://s3:8333", "shosai-ru")
+    assert (target.endpoint, target.bucket) == ("http://s3:8333", "gorbusha-ru")
     assert json.loads(next(iter(sfu.metadata.values())))["marks"]["recording"] is True
 
     with pytest.raises(AppError) as busy:

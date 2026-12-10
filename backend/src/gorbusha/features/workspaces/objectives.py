@@ -15,7 +15,7 @@ WORKSPACES_MONITORS = (
             "человеку вне его пространств. Сейчас их скрывает вторая линия защиты в базе, "
             "но правило доступа сломано, и данные одной компании могут попасть к другой."
         ),
-        condition=StaysAtMost("shosai_workspaces_policy_rls_disagreements"),
+        condition=StaysAtMost("gorbusha_workspaces_policy_rls_disagreements"),
     ),
     InvariantMonitor(
         name="workspace_over_seats",
@@ -25,6 +25,6 @@ WORKSPACES_MONITORS = (
             "Участников и приглашений больше оплаченных мест: компания пользуется тем, "
             "за что не платит, или оплата уменьшилась без пересчёта мест."
         ),
-        condition=StaysAtMost("shosai_workspaces_over_seats"),
+        condition=StaysAtMost("gorbusha_workspaces_over_seats"),
     ),
 )

@@ -60,7 +60,7 @@ CORE_MONITORS: tuple[InvariantMonitor, ...] = (
             "Обычно так бывает, когда новая версия выложена в неправильном порядке. Работа "
             "этой задачи — письмо, обработка, синхронизация — не выполнена."
         ),
-        condition=NeverIncreases("shosai_task_unknown_total"),
+        condition=NeverIncreases("gorbusha_task_unknown_total"),
     ),
     InvariantMonitor(
         name="outbox_event_stale",
@@ -72,7 +72,7 @@ CORE_MONITORS: tuple[InvariantMonitor, ...] = (
             "Сейчас такое сообщение ждёт отправки дольше 5 минут — связанная работа не "
             "происходит."
         ),
-        condition=StaysAtMost("shosai_outbox_oldest_age_seconds", 300),
+        condition=StaysAtMost("gorbusha_outbox_oldest_age_seconds", 300),
     ),
     InvariantMonitor(
         name="dead_letter_present",
@@ -82,7 +82,7 @@ CORE_MONITORS: tuple[InvariantMonitor, ...] = (
             "Задача пять раз подряд закончилась ошибкой, и сервер перестал её повторять. Сама"
             " она уже не выполнится: её нужно разобрать и перезапустить вручную."
         ),
-        condition=StaysAtMost("shosai_task_dead_letter_entries"),
+        condition=StaysAtMost("gorbusha_task_dead_letter_entries"),
     ),
     InvariantMonitor(
         name="provider_call_without_cost_row",
@@ -92,7 +92,7 @@ CORE_MONITORS: tuple[InvariantMonitor, ...] = (
             "Сервис обратился к провайдеру ИИ, а запись о стоимости этого обращения не "
             "сохранилась. Наши расходы на ИИ сейчас занижены."
         ),
-        condition=NeverIncreases("shosai_ai_calls_without_cost_row_total"),
+        condition=NeverIncreases("gorbusha_ai_calls_without_cost_row_total"),
     ),
     InvariantMonitor(
         name="billed_call_without_cost_row",
@@ -102,7 +102,7 @@ CORE_MONITORS: tuple[InvariantMonitor, ...] = (
             "Ежечасная сверка нашла обращения к ИИ, за которые провайдер берёт деньги, а у "
             "нас о них нет записей. Наши расходы на ИИ занижены."
         ),
-        condition=StaysAtMost("shosai_ai_cost_rows_missing"),
+        condition=StaysAtMost("gorbusha_ai_cost_rows_missing"),
     ),
 )
 

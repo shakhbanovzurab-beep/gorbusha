@@ -4,8 +4,8 @@
  * вкладка работает одна — сервер всё равно прощает повтор старого refresh в течение 10 секунд.
  */
 
-const CHANNEL = "shosai-session";
-const LOCK = "shosai-session-refresh";
+const CHANNEL = "gorbusha-session";
+const LOCK = "gorbusha-session-refresh";
 
 export type TabMessage = { kind: "token"; token: string } | { kind: "signed-out" };
 

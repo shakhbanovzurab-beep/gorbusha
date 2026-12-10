@@ -61,7 +61,7 @@ def passwordless_routers(
         SocialServices(
             transactions=transactions, directory=directory, states=states, consent=consent,
             providers=dict(providers), state_key=b"social-state-key-of-the-tests-32b",
-            directory_key=DIRECTORY_KEY, base_url="https://shosai.example",
+            directory_key=DIRECTORY_KEY, base_url="https://gorbusha.example",
         )
     )  # fmt: skip
     accounts = SocialAccounts(

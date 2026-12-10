@@ -18,13 +18,13 @@ class EffectKeyMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._repeats = Counter(
-            "shosai_effect_key_repeats",
+            "gorbusha_effect_key_repeats",
             "Повторы ключа эффекта: исход возвращён или ключ занят другим запросом",
             ("scope", "outcome"),
             registry=registry,
         )
         self._purged = Counter(
-            "shosai_effect_keys_purged",
+            "gorbusha_effect_keys_purged",
             "Ключи эффектов, удалённые по истечении срока",
             ("home",),
             registry=registry,

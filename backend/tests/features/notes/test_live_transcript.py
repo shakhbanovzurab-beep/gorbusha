@@ -149,7 +149,7 @@ async def test_the_settle_sweep_gives_a_late_spoken_meeting_its_run_and_counts_l
     assert (first, again) == (1, 0)
     assert runs == ["live"]
     assert (
-        meeting_bench.registry.get_sample_value("shosai_notes_transcript_lines_missing_total") == 2
+        meeting_bench.registry.get_sample_value("gorbusha_notes_transcript_lines_missing_total") == 2
     )
     assert unsettled is None
     assert third == 1

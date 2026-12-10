@@ -3,7 +3,7 @@
 Every hour, from the EU, after the claim sweep has settled the claims older than 10
 minutes: each entry not freed by an erasure and unchanged for 10 minutes is looked up in
 its home, a page of the directory at a time. The count per home becomes the monitor's
-gauge `shosai_identity_directory_orphans{home}`, zero while every address leads to an
+gauge `gorbusha_identity_directory_orphans{home}`, zero while every address leads to an
 account. The pass reads the whole directory, so it runs hourly rather than with the
 5-minute sweep: an orphan comes only from a fault, and an hour is soon enough to page.
 A home out of reach keeps its gauge as it was and says so in the log, since an unread
@@ -42,7 +42,7 @@ class DirectoryCheck:
     def __init__(self, transactions: HomeTransactions, registry: CollectorRegistry) -> None:
         self._transactions = transactions
         self._orphans = Gauge(
-            "shosai_identity_directory_orphans",
+            "gorbusha_identity_directory_orphans",
             "Записи каталога старше 10 минут, у которых нет аккаунта в их доме",
             ("home",),
             registry=registry,

@@ -62,7 +62,7 @@ async def test_a_pass_queues_one_delivery_per_subscriber_outside_any_transaction
     assert sender.held_connections == [0] * 6
     rows = await outbox_rows(run_slot.claimed.connections[Home.RU])
     assert [(row["published"], row["attempts"]) for row in rows] == [(True, 0)] * 3
-    assert bench.sample("shosai_outbox_published_total", home="ru") == 3
+    assert bench.sample("gorbusha_outbox_published_total", home="ru") == 3
 
 
 async def test_an_event_nobody_subscribes_to_is_published_without_deliveries(
@@ -183,9 +183,9 @@ async def test_a_tick_drains_a_thousand_due_rows_within_its_deadline(
     assert await bench.tasks.depth(TaskQueue.DEFAULT) == 1000
     rows = await outbox_rows(run_slot.claimed.connections[Home.RU])
     assert all(row["published"] for row in rows)
-    assert bench.sample("shosai_outbox_relay_tick_passes_sum", home="ru") == 10
-    assert bench.sample("shosai_outbox_relay_tick_rows_sum", home="ru") == 1000
-    assert bench.sample("shosai_outbox_relay_budget_exhausted_total", home="ru") == 0
+    assert bench.sample("gorbusha_outbox_relay_tick_passes_sum", home="ru") == 10
+    assert bench.sample("gorbusha_outbox_relay_tick_rows_sum", home="ru") == 1000
+    assert bench.sample("gorbusha_outbox_relay_budget_exhausted_total", home="ru") == 0
 
 
 async def test_a_tick_stops_at_its_budget_and_the_next_one_goes_on(
@@ -201,7 +201,7 @@ async def test_a_tick_stops_at_its_budget_and_the_next_one_goes_on(
 
     assert first == RelayPass(published=ids[:2])
     assert second == RelayPass(published=ids[2:4])
-    assert bench.sample("shosai_outbox_relay_budget_exhausted_total", home="eu") == 2
+    assert bench.sample("gorbusha_outbox_relay_budget_exhausted_total", home="eu") == 2
 
 
 async def test_a_queue_outage_ends_the_tick_after_its_pass(
@@ -220,7 +220,7 @@ async def test_a_queue_outage_ends_the_tick_after_its_pass(
     assert tick == RelayPass(held_back=ids[:1], released=ids[1:2])
     rows = await outbox_rows(run_slot.claimed.connections[Home.RU])
     assert [(row["published"], row["attempts"]) for row in rows] == [(False, 1)] + [(False, 0)] * 3
-    assert bench.sample("shosai_outbox_relay_tick_passes_sum", home="ru") == 1
+    assert bench.sample("gorbusha_outbox_relay_tick_passes_sum", home="ru") == 1
 
 
 @pytest.mark.parametrize(

@@ -1,26 +1,26 @@
 # Стек наблюдаемости на staging (F5 шаг 10): отдельный проект Compose рядом с плоскостью, в
-# /srv/shosai/observability. Перезапуск или сбой плоскости не гасит мониторинг, который о нём сообщает.
+# /srv/gorbusha/observability. Перезапуск или сбой плоскости не гасит мониторинг, который о нём сообщает.
 #
-#   cd /srv/shosai/observability && docker compose up -d     # COMPOSE_FILE и образ — в .env рядом
+#   cd /srv/gorbusha/observability && docker compose up -d     # COMPOSE_FILE и образ — в .env рядом
 #
-# Конфигурации, правила и дашборды — из образа конфигурации коммита (SHOSAI_OBSERVABILITY_IMAGE,
+# Конфигурации, правила и дашборды — из образа конфигурации коммита (GORBUSHA_OBSERVABILITY_IMAGE,
 # F5-D6), не с диска: release.sh меняет образ вместе с образами бэкенда и edge. Данные Loki и Tempo —
 # на своих файловых системах заданного размера (deploy/staging/telemetry-disks.sh, план F5 §3.4).
 
-name: shosai-staging-observability
+name: gorbusha-staging-observability
 
 x-config: &config
   type: image
-  source: ${SHOSAI_OBSERVABILITY_IMAGE:?образ конфигурации наблюдаемости не задан}
+  source: ${GORBUSHA_OBSERVABILITY_IMAGE:?образ конфигурации наблюдаемости не задан}
 
 services:
   telemetry-volumes:
     volumes:
       - type: bind
-        source: /srv/shosai/telemetry/loki
+        source: /srv/gorbusha/telemetry/loki
         target: /loki
       - type: bind
-        source: /srv/shosai/telemetry/tempo
+        source: /srv/gorbusha/telemetry/tempo
         target: /tempo
 
   collector:
@@ -38,7 +38,7 @@ services:
         target: /etc/loki/rules/fake
         image: {subpath: loki/rules}
       - type: bind
-        source: /srv/shosai/telemetry/loki
+        source: /srv/gorbusha/telemetry/loki
         target: /loki
 
   tempo:
@@ -47,7 +47,7 @@ services:
         target: /etc/tempo/tempo.yaml
         image: {subpath: tempo/tempo.yaml}
       - type: bind
-        source: /srv/shosai/telemetry/tempo
+        source: /srv/gorbusha/telemetry/tempo
         target: /var/tempo
 
   prometheus:
@@ -68,7 +68,7 @@ services:
   alertmanager:
     volumes:
       - <<: *config
-        target: /etc/alertmanager/shosai
+        target: /etc/alertmanager/gorbusha
         image: {subpath: alertmanager}
 
   grafana:

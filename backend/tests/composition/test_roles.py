@@ -42,7 +42,7 @@ from tests.harness.settings import HarnessSettings
 # Один тик на дом у relay и у развёртки почты: повторные отметки тика не ставят.
 EXPECTED_TICKS = Counter({"events.relay_outbox": 2, "email.sweep": 2})
 WAIT_SECONDS = 10.0
-LOOP_SUCCESS = "shosai_loop_last_success_timestamp_seconds"
+LOOP_SUCCESS = "gorbusha_loop_last_success_timestamp_seconds"
 
 
 async def get(bench: PlatformBench, path: str) -> httpx.Response:
@@ -64,7 +64,7 @@ async def critical_ticks(valkey: Redis, until: Counter[str]) -> Counter[str]:
     """The ticks queued on `critical` by task name, once they reach `until` or time runs out."""
     deadline = time.monotonic() + WAIT_SECONDS
     while True:
-        queued = await stream_entries_of(valkey, "shosai:tasks:critical")
+        queued = await stream_entries_of(valkey, "gorbusha:tasks:critical")
         ticks = Counter(
             TaskiqMessage.model_validate_json(fields[b"data"]).task_name for _, fields in queued
         )
@@ -190,7 +190,7 @@ async def test_the_scheduler_runs_the_core_loops_and_the_slices_loops(
         scheduler_role(bench.platform, bench.telemetry) as tasks,
     ):
         await eventually(
-            lambda: all(bench.sample(LOOP_SUCCESS, shosai_loop_name=loop) for loop in core)
+            lambda: all(bench.sample(LOOP_SUCCESS, gorbusha_loop_name=loop) for loop in core)
         )
         await eventually(lambda: "notes:sweep" in lifecycle.events)
         # Под нагрузкой маркер такта может не уложиться в 50 мс: такт ставит следующая

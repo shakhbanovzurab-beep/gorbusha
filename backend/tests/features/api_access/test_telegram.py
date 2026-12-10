@@ -135,7 +135,7 @@ async def test_a_bot_connects_runs_a_command_and_disconnects(
             bot,
             box(),
             TelegramCommands(ports),
-            "https://shosai.example",
+            "https://gorbusha.example",
             ports,
         )
     )

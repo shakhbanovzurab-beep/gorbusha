@@ -10,12 +10,12 @@ import type { Plugin } from "vite";
 
 const MERMAID = /[\\/]mermaid[\\/]dist[\\/]/;
 const ELK_CHUNK = /^\.\/elk-[A-Z0-9]+\.mjs$/;
-const STUB = "\0shosai:mermaid-elk-stub";
+const STUB = "\0gorbusha:mermaid-elk-stub";
 
 /** Без ELK в production-сборке; в `npm run dev` Mermaid собран оптимизатором Vite и ELK в нём остаётся. */
 export function mermaidWithoutElk(): Plugin {
   return {
-    name: "shosai:mermaid-without-elk",
+    name: "gorbusha:mermaid-without-elk",
     apply: "build",
     enforce: "pre",
     resolveId(source, importer) {

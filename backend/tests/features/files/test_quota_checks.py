@@ -61,8 +61,8 @@ async def test_the_reconciliation_counts_drifted_counters_and_orphaned_objects(
         ).run(Home.RU)
 
     assert found == (1, 1)
-    assert registry.get_sample_value("shosai_files_quota_drift", {"home": "ru"}) == 1
-    assert registry.get_sample_value("shosai_files_orphaned_objects", {"home": "ru"}) == 1
+    assert registry.get_sample_value("gorbusha_files_quota_drift", {"home": "ru"}) == 1
+    assert registry.get_sample_value("gorbusha_files_orphaned_objects", {"home": "ru"}) == 1
 
 
 async def test_a_plan_change_marks_at_once_and_a_workspace_plan_is_skipped(

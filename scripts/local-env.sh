@@ -12,7 +12,7 @@ REPOSITORY_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly REPOSITORY_ROOT
 readonly COMPOSE_FILE="${REPOSITORY_ROOT}/compose.dev.yaml"
 # Совпадает с `name:` в compose.dev.yaml; по нему отбираются тома для сброса.
-readonly PROJECT_NAME="shosai-local"
+readonly PROJECT_NAME="gorbusha-local"
 readonly WAIT_TIMEOUT_SECONDS=180
 
 compose() {

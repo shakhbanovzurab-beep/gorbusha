@@ -1,16 +1,16 @@
 #!/bin/sh
 # Сертификат Let's Encrypt для edge staging (F4-D7). Запуск от root на сервере staging:
-#   sh certificate.sh issue /srv/shosai   — первый выпуск: certbot сам слушает порт 80 (edge ещё нет);
-#   sh certificate.sh renew /srv/shosai   — продление через webroot работающего edge (таймер systemd);
-#   sh certificate.sh expand /srv/shosai  — добавить в сертификат новое имя через работающий edge.
+#   sh certificate.sh issue /srv/gorbusha   — первый выпуск: certbot сам слушает порт 80 (edge ещё нет);
+#   sh certificate.sh renew /srv/gorbusha   — продление через webroot работающего edge (таймер systemd);
+#   sh certificate.sh expand /srv/gorbusha  — добавить в сертификат новое имя через работающий edge.
 # Имена сертификата: домен, адрес Grafana (F5-D1), сигнализация и TURN звонков (meetings A15) — один
 # сертификат на все: edge завершает TLS каждого из них, LiveKit своего сертификата не держит.
 # После выпуска или продления цепочка и ключ копируются в tls/edge для NGINX (uid 101), и edge
 # перечитывает конфигурацию. Адрес почты Let's Encrypt не передаётся: уведомлений он больше не шлёт.
 set -eu
 action="${1:?issue, expand или renew}"
-target="${2:?каталог staging, например /srv/shosai}"
-domain="${SHOSAI_SERVER_NAME:-shosai.tech}"
+target="${2:?каталог staging, например /srv/gorbusha}"
+domain="${GORBUSHA_SERVER_NAME:-gorbusha.tech}"
 grafana="grafana.$domain"
 rtc="rtc.$domain"
 turn="turn.$domain"

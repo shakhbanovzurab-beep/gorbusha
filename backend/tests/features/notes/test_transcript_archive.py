@@ -190,13 +190,13 @@ async def test_an_archived_meeting_reads_exports_moves_and_erases_as_before(
         assert await objects[home].head(archive_key(spoken)) is None
     assert (
         registry.get_sample_value(
-            "shosai_notes_transcripts_archived_total", {"home": "ru", "outcome": "archived"}
+            "gorbusha_notes_transcripts_archived_total", {"home": "ru", "outcome": "archived"}
         )
         == 2
     )
     assert (
         registry.get_sample_value(
-            "shosai_notes_transcript_partitions_dropped_total", {"home": "ru"}
+            "gorbusha_notes_transcript_partitions_dropped_total", {"home": "ru"}
         )
         == 1
     )

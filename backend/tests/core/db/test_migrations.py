@@ -99,7 +99,7 @@ def test_a_scoped_step_runs_only_in_its_homes() -> None:
         ran_in.append(scope.home)
 
     for home in Home:
-        step(MigrationScope(home=home, application_role="shosai_app"))
+        step(MigrationScope(home=home, application_role="gorbusha_app"))
 
     assert ran_in == [Home.EU]
 

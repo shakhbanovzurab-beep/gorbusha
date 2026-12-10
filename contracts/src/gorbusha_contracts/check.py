@@ -9,15 +9,15 @@ not served yet.
 
 from dataclasses import dataclass, field
 
-from shosai_contracts.http_check import (
+from gorbusha_contracts.http_check import (
     compare_operation,
     normalize_path,
     operations,
     response_is_untyped,
 )
-from shosai_contracts.inputs import Baseline, BaselineOperation, Candidate, RouteKey, Scope
-from shosai_contracts.jsonvalue import ContractInputError, JsonObject
-from shosai_contracts.model import (
+from gorbusha_contracts.inputs import Baseline, BaselineOperation, Candidate, RouteKey, Scope
+from gorbusha_contracts.jsonvalue import ContractInputError, JsonObject
+from gorbusha_contracts.model import (
     CompatClass,
     Coverage,
     Difference,
@@ -26,10 +26,10 @@ from shosai_contracts.model import (
     Report,
     locate,
 )
-from shosai_contracts.schema_compare import DocumentPair
-from shosai_contracts.schema_shape import SchemaDocument
-from shosai_contracts.ws_catalogue import Endpoint
-from shosai_contracts.ws_check import (
+from gorbusha_contracts.schema_compare import DocumentPair
+from gorbusha_contracts.schema_shape import SchemaDocument
+from gorbusha_contracts.ws_catalogue import Endpoint
+from gorbusha_contracts.ws_check import (
     compare_connection,
     compare_frame,
     frame_class,

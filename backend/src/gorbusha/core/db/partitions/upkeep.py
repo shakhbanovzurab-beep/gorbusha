@@ -3,7 +3,7 @@
 One tick per home and day runs `maintain_monthly_partitions` for every table in
 `partition_policies`, each in its own transaction, so one table's lock or failure never
 holds back the others. It creates the partitions due ahead, drops the expired ones and
-reports how far ahead the table can take rows: `shosai_partition_coverage_seconds` below
+reports how far ahead the table can take rows: `gorbusha_partition_coverage_seconds` below
 a month pages long before an insert could find no partition (§16.4).
 """
 
@@ -40,16 +40,16 @@ class PartitionMetrics:
     def __init__(self, registry: CollectorRegistry) -> None:
         labels = ("home", "table")
         self._created = Counter(
-            "shosai_partitions_created", "Созданные помесячные партиции", labels, registry=registry
+            "gorbusha_partitions_created", "Созданные помесячные партиции", labels, registry=registry
         )
         self._dropped = Counter(
-            "shosai_partitions_dropped",
+            "gorbusha_partitions_dropped",
             "Помесячные партиции, удалённые по сроку хранения",
             labels,
             registry=registry,
         )
         self._coverage = Gauge(
-            "shosai_partition_coverage_seconds",
+            "gorbusha_partition_coverage_seconds",
             "Сколько секунд вперёд таблица принимает строки: до конца последней партиции",
             labels,
             registry=registry,

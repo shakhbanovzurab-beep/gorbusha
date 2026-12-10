@@ -1,20 +1,20 @@
 """`draft/consumers.md` from `draft/consumers.json`: route classification and consumers."""
 
-from shosai_contracts.http_check import (
+from gorbusha_contracts.http_check import (
     Operation,
     normalize_path,
     operations,
     response_is_untyped,
 )
-from shosai_contracts.jsonvalue import (
+from gorbusha_contracts.jsonvalue import (
     Json,
     JsonObject,
     optional_list,
     optional_object,
     optional_str,
 )
-from shosai_contracts.model import CLASS_STRENGTH, CompatClass
-from shosai_contracts.render_markdown import (
+from gorbusha_contracts.model import CLASS_STRENGTH, CompatClass
+from gorbusha_contracts.render_markdown import (
     CLASS_LEGEND,
     GENERATED_NOTICE,
     code,
@@ -23,7 +23,7 @@ from shosai_contracts.render_markdown import (
     references,
     table,
 )
-from shosai_contracts.schema_shape import SchemaDocument
+from gorbusha_contracts.schema_shape import SchemaDocument
 
 CLASS_TITLES = {
     CompatClass.NATIVE: "Used by shipped native clients — must stay compatible",

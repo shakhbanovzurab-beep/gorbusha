@@ -25,12 +25,12 @@ def test_accepts_the_local_test_databases() -> None:
     check(sample_environ())
 
 
-def test_refuses_the_home_database_shosai() -> None:
+def test_refuses_the_home_database_gorbusha() -> None:
     environ = sample_environ(
-        TEST_HOME_RU_DATABASE_URL=sample_url("shosai_app", 16432, database="shosai")
+        TEST_HOME_RU_DATABASE_URL=sample_url("gorbusha_app", 16432, database="gorbusha")
     )
 
-    with pytest.raises(UnsafeTestTargetError, match="имя базы shosai, ожидается") as raised:
+    with pytest.raises(UnsafeTestTargetError, match="имя базы gorbusha, ожидается") as raised:
         check(environ)
 
     assert "TEST_HOME_RU_DATABASE_URL" in str(raised.value)
@@ -39,7 +39,7 @@ def test_refuses_the_home_database_shosai() -> None:
 @pytest.mark.parametrize("host", ["10.0.0.5", "192.168.1.10", "db.example.com", "postgres-eu"])
 def test_refuses_a_host_that_is_not_loopback(host: str) -> None:
     environ = sample_environ(
-        TEST_HOME_EU_MIGRATION_DATABASE_URL=sample_url("shosai_migrator", 5432, host=host)
+        TEST_HOME_EU_MIGRATION_DATABASE_URL=sample_url("gorbusha_migrator", 5432, host=host)
     )
 
     with pytest.raises(UnsafeTestTargetError, match=f"хост {host} не петлевой") as raised:
@@ -58,8 +58,8 @@ def test_refuses_a_test_url_equal_to_a_runtime_url() -> None:
 
 def test_reports_every_problem_at_once_without_passwords() -> None:
     environ = sample_environ(
-        TEST_HOME_RU_DATABASE_URL=sample_url("shosai_app", 5432, host="10.0.0.5"),
-        TEST_HOME_EU_DATABASE_URL=sample_url("shosai_app", 5432, database="shosai"),
+        TEST_HOME_RU_DATABASE_URL=sample_url("gorbusha_app", 5432, host="10.0.0.5"),
+        TEST_HOME_EU_DATABASE_URL=sample_url("gorbusha_app", 5432, database="gorbusha"),
     )
 
     with pytest.raises(UnsafeTestTargetError) as raised:
@@ -87,5 +87,5 @@ def test_accepts_only_a_database_prepared_for_tests() -> None:
 
     ensure_prepared_test_database(target, "Prepared test database 1 of the Russian home (local)")
     for comment in (None, "Gorbusha Russian home (local)", ""):
-        with pytest.raises(UnsafeTestTargetError, match="shosai_test_1"):
+        with pytest.raises(UnsafeTestTargetError, match="gorbusha_test_1"):
             ensure_prepared_test_database(target, comment)

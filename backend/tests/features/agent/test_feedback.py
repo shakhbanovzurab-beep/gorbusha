@@ -54,7 +54,7 @@ def counted(bench: FeedbackBench, rating: str) -> float:
     """The ratings counted, by rating, over every label set."""
     total = 0.0
     for metric in bench.registry.collect():
-        if metric.name == "shosai_agent_ratings":
+        if metric.name == "gorbusha_agent_ratings":
             total += sum(
                 sample.value
                 for sample in metric.samples

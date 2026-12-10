@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from gorbusha.core.config.sections import CryptoSettings
 
-PURPOSE: Final = b"shosai decisions state hash v1"
+PURPOSE: Final = b"gorbusha decisions state hash v1"
 KEY_BYTES: Final = 32
 
 

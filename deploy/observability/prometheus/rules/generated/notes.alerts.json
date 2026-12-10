@@ -106,7 +106,7 @@
       "rules": [
         {
           "alert": "TranscriptLineLost",
-          "expr": "sum(increase(shosai_notes_transcript_lines_missing_total[15m])) > 0",
+          "expr": "sum(increase(gorbusha_notes_transcript_lines_missing_total[15m])) > 0",
           "labels": {
             "severity": "page",
             "invariant": "inv-6"
@@ -120,7 +120,7 @@
         },
         {
           "alert": "MeetingLeftUnprocessed",
-          "expr": "max(shosai_notes_unsettled) > 0",
+          "expr": "max(gorbusha_notes_unsettled) > 0",
           "labels": {
             "severity": "page",
             "invariant": "inv-7"

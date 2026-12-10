@@ -10,9 +10,9 @@ iteration must not stop delivery for good (draft spec 013).
 
 The metrics follow the OpenTelemetry naming rules as its Prometheus exporter writes them
 (F1 audit OD-3): the unit as a suffix, the loop as the namespaced attribute
-`shosai_loop_name`, failures as the `error_type` of the iteration duration — the exception's
-class, empty on success. Each success sets `shosai_loop_last_success_timestamp_seconds`;
-with `shosai_loop_interval_seconds` it lets an alert tell a stuck loop from a slow one,
+`gorbusha_loop_name`, failures as the `error_type` of the iteration duration — the exception's
+class, empty on success. Each success sets `gorbusha_loop_last_success_timestamp_seconds`;
+with `gorbusha_loop_interval_seconds` it lets an alert tell a stuck loop from a slow one,
 whatever its interval.
 """
 
@@ -30,7 +30,7 @@ from prometheus_client import CollectorRegistry, Gauge, Histogram
 # Итерация цикла только ставит задачи или читает замеры; дольше — значит, зависла.
 DEFAULT_DEADLINE: Final = timedelta(seconds=10)
 LOOP_NAME: Final = re.compile(r"[a-z][a-z0-9_]*(\.[a-z0-9_]+)+")
-LOOP_LABEL: Final = "shosai_loop_name"
+LOOP_LABEL: Final = "gorbusha_loop_name"
 ERROR_LABEL: Final = "error_type"
 NO_ERROR: Final = ""
 # Итерация укладывается в срок до 10 с; корзины — те же, что у длительности HTTP.
@@ -63,19 +63,19 @@ class LoopMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._interval = Gauge(
-            "shosai_loop_interval_seconds",
+            "gorbusha_loop_interval_seconds",
             "Объявленный интервал цикла планировщика",
             (LOOP_LABEL,),
             registry=registry,
         )
         self._last_success = Gauge(
-            "shosai_loop_last_success_timestamp_seconds",
+            "gorbusha_loop_last_success_timestamp_seconds",
             "Unix-время последней успешной итерации цикла планировщика",
             (LOOP_LABEL,),
             registry=registry,
         )
         self._iterations = Histogram(
-            "shosai_loop_iteration_duration_seconds",
+            "gorbusha_loop_iteration_duration_seconds",
             "Длительность итераций цикла планировщика; error_type — класс ошибки итерации",
             (LOOP_LABEL, ERROR_LABEL),
             buckets=ITERATION_BUCKETS,

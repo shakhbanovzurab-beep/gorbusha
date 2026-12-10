@@ -1,13 +1,13 @@
 """`draft/websocket.md` from `draft/websocket.json`: the frame catalogue for human readers."""
 
-from shosai_contracts.jsonvalue import (
+from gorbusha_contracts.jsonvalue import (
     Json,
     JsonObject,
     optional_list,
     optional_object,
     optional_str,
 )
-from shosai_contracts.render_markdown import (
+from gorbusha_contracts.render_markdown import (
     CLASS_LEGEND,
     GENERATED_NOTICE,
     code,

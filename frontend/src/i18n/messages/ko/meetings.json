@@ -33,7 +33,7 @@
   "openRecording": "열기",
   "opensInNewTab": "(새 탭에서 열림)",
   "source": {
-    "shosai": "Gorbusha 회의실",
+    "gorbusha": "Gorbusha 회의실",
     "in_person": "대면",
     "recording": "Gorbusha에서 녹음",
     "upload": "업로드한 녹음"

@@ -154,7 +154,7 @@ async def test_a_run_goes_through_its_stages_once_even_when_a_stage_is_delivered
     )
     assert (
         pipeline.registry.get_sample_value(
-            "shosai_notes_runs_total", {"source": "live", "outcome": "succeeded"}
+            "gorbusha_notes_runs_total", {"source": "live", "outcome": "succeeded"}
         )
         == 1
     )

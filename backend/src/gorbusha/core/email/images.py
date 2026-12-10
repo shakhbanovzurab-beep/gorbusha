@@ -1,6 +1,6 @@
 """The images mail points at, served from a fixed list (F6 plan §3.8).
 
-`shosai-icon.png` is the layout's logo, rendered from `docs/brand/shosai-icon.svg` at four
+`gorbusha-icon.png` is the layout's logo, rendered from `docs/brand/gorbusha-icon.svg` at four
 times its 36 px size. `apple.png`, `windows.png` and `hazard.png` are the draft layout's,
 kept byte for byte for mail already sent. A name outside the list is unknown: no path is
 ever built from a request. Files are read once at start; the ETag is their content hash.
@@ -13,7 +13,7 @@ from importlib.resources import files  # nosemgrep
 from types import MappingProxyType
 from typing import Final
 
-IMAGE_NAMES: Final = ("shosai-icon.png", "apple.png", "windows.png", "hazard.png")
+IMAGE_NAMES: Final = ("gorbusha-icon.png", "apple.png", "windows.png", "hazard.png")
 # Имена без версии: месяц кэша, а не immutable, чтобы замена картинки дошла до клиентов.
 IMAGE_CACHE: Final = "public, max-age=2592000"
 

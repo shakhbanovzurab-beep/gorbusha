@@ -24,7 +24,7 @@ from tests.features.billing.people_bench import BearerOfTheTest
 from tests.features.files.upload_bench import UploadBench
 from tests.harness.shared_services import SlotBucket
 
-ORIGIN = "https://shosai.tech"
+ORIGIN = "https://gorbusha.tech"
 
 
 async def test_an_upload_runs_through_its_routes(upload_bench: UploadBench) -> None:
@@ -72,8 +72,8 @@ def test_the_rules_abort_incomplete_uploads_expire_transient_objects_and_allow_t
 
 
 def test_the_cabinet_s_origin_is_the_public_address_s_and_a_dev_server_joins_it() -> None:
-    assert cabinet_origins("https://shosai.tech/", []) == [ORIGIN]
-    assert cabinet_origins("https://shosai.tech/app", ["http://localhost:3000", ORIGIN]) == [
+    assert cabinet_origins("https://gorbusha.tech/", []) == [ORIGIN]
+    assert cabinet_origins("https://gorbusha.tech/app", ["http://localhost:3000", ORIGIN]) == [
         ORIGIN,
         "http://localhost:3000",
     ]

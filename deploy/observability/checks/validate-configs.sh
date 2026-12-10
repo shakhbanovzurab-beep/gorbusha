@@ -16,7 +16,7 @@ blackbox=prom/blackbox-exporter:v0.28.0
 alertmanager=prom/alertmanager:v0.34.1
 
 echo "== коллектор"
-docker run --rm -e SHOSAI_LOG_PROJECTS='^check$' --tmpfs /var/lib/otelcol/file_storage \
+docker run --rm -e GORBUSHA_LOG_PROJECTS='^check$' --tmpfs /var/lib/otelcol/file_storage \
   -v "$root/collector/config.yaml:/etc/otelcol/config.yaml:ro" \
   "$collector" validate --config=/etc/otelcol/config.yaml
 
@@ -33,7 +33,7 @@ docker run --rm --user 65534:65534 -v "$root/blackbox/blackbox.yml:/etc/blackbox
   "$blackbox" --config.file=/etc/blackbox/blackbox.yml --config.check
 
 echo "== Prometheus: конфигурация, правила, тесты правил"
-docker run --rm -e SHOSAI_ENVIRONMENT=check -v "$root/prometheus:/etc/prometheus:ro" \
+docker run --rm -e GORBUSHA_ENVIRONMENT=check -v "$root/prometheus:/etc/prometheus:ro" \
   --entrypoint promtool "$prometheus" check config /etc/prometheus/prometheus.yml
 docker run --rm -v "$root/prometheus/rules:/rules:ro" -w /rules --entrypoint sh "$prometheus" -c \
   'promtool check rules *.yml generated/*.recording.json generated/*.alerts.json \
@@ -47,16 +47,16 @@ printf '%s' 'https://heartbeat.invalid/ping' > "$secrets/heartbeat-url"
 chmod 0755 "$secrets" && chmod 0644 "$secrets"/*
 am() {
   docker run --rm --tmpfs /tmp -e GRAFANA_ROOT_URL=https://grafana.invalid \
-    -e SHOSAI_RUNBOOK_URL=https://runbook.invalid "$@" \
-    -v "$root/alertmanager:/etc/alertmanager/shosai:ro" --entrypoint sh "$alertmanager" -c \
-    'sh /etc/alertmanager/shosai/start.sh --render-only 2>/dev/null && cd /tmp/alertmanager &&
+    -e GORBUSHA_RUNBOOK_URL=https://runbook.invalid "$@" \
+    -v "$root/alertmanager:/etc/alertmanager/gorbusha:ro" --entrypoint sh "$alertmanager" -c \
+    'sh /etc/alertmanager/gorbusha/start.sh --render-only 2>/dev/null && cd /tmp/alertmanager &&
      amtool check-config alertmanager.yml &&
      amtool config routes test --config.file=alertmanager.yml --verify.receivers="$PAGE" severity=page alertname=Check &&
      amtool config routes test --config.file=alertmanager.yml --verify.receivers="$TICKET" severity=ticket alertname=Check &&
      amtool config routes test --config.file=alertmanager.yml --verify.receivers="$NOTICE" severity=notice kind=check &&
      amtool config routes test --config.file=alertmanager.yml --verify.receivers="$BEAT" alertname=Watchdog severity=heartbeat'
 }
-am -v "$secrets:/run/shosai-alertmanager:ro" -e PAGE=telegram-page -e TICKET=telegram-ticket \
+am -v "$secrets:/run/gorbusha-alertmanager:ro" -e PAGE=telegram-page -e TICKET=telegram-ticket \
   -e NOTICE=telegram-notice -e BEAT=heartbeat
 am -e PAGE=blackhole-page -e TICKET=blackhole-ticket -e NOTICE=blackhole-notice -e BEAT=blackhole
 rm -rf "$secrets"
@@ -74,7 +74,7 @@ fi
 
 echo "== Loki: правила ruler"
 expected=$(grep -c '^ *- alert:' "$root"/loki/rules/*.yml | awk -F: '{ sum += $NF } END { print sum }')
-name="shosai-loki-rules-check-$$"
+name="gorbusha-loki-rules-check-$$"
 docker run -d --name "$name" --tmpfs /loki:uid=10001,gid=10001 --tmpfs /tmp \
   -v "$root/loki/loki.yaml:/etc/loki/loki.yaml:ro" -v "$root/loki/rules:/etc/loki/rules/fake:ro" \
   "$loki" -config.file=/etc/loki/loki.yaml >/dev/null
@@ -94,10 +94,10 @@ fi
 echo "Loki загрузил правил: $loaded из $expected"
 
 echo "== staging: образ конфигурации и подмена файлов (F5-D6)"
-image="shosai-observability:check-$$"
+image="gorbusha-observability:check-$$"
 docker build -q -t "$image" "$root" >/dev/null
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true; docker image rm "$image" >/dev/null 2>&1 || true' EXIT
-staging=$(SHOSAI_OBSERVABILITY_IMAGE="$image" docker compose -f "$root/compose.yaml" \
+staging=$(GORBUSHA_OBSERVABILITY_IMAGE="$image" docker compose -f "$root/compose.yaml" \
   -f "$root/compose.staging.yaml" config)
 # Ни один файл стека не монтируется с диска: всё — из образа конфигурации коммита.
 if printf '%s\n' "$staging" | grep -q "source: $root/"; then

@@ -1,14 +1,14 @@
 """Comparison of HTTP operations: path matching, parameters, body, response."""
 
-from shosai_contracts.http_check import (
+from gorbusha_contracts.http_check import (
     compare_operation,
     normalize_path,
     operations,
     response_is_untyped,
 )
-from shosai_contracts.jsonvalue import JsonObject
-from shosai_contracts.schema_compare import DocumentPair
-from shosai_contracts.schema_shape import SchemaDocument
+from gorbusha_contracts.jsonvalue import JsonObject
+from gorbusha_contracts.schema_compare import DocumentPair
+from gorbusha_contracts.schema_shape import SchemaDocument
 
 
 def document(path: str, method: str, operation: JsonObject) -> JsonObject:

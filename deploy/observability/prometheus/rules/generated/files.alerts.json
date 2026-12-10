@@ -5,7 +5,7 @@
       "rules": [
         {
           "alert": "StorageCounterDrift",
-          "expr": "max(shosai_files_quota_drift) > 0",
+          "expr": "max(gorbusha_files_quota_drift) > 0",
           "labels": {
             "severity": "page",
             "invariant": "inv-11"
@@ -19,7 +19,7 @@
         },
         {
           "alert": "OrphanedObject",
-          "expr": "max(shosai_files_orphaned_objects) > 0",
+          "expr": "max(gorbusha_files_orphaned_objects) > 0",
           "labels": {
             "severity": "page",
             "invariant": "inv-11"

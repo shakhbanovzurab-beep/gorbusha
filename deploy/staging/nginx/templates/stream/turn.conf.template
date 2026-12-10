@@ -4,14 +4,14 @@
 # Адрес LiveKit разрешается при каждом соединении, поэтому edge стартует и без LiveKit.
 server {
     listen 127.0.0.1:8446 ssl proxy_protocol;
-    ssl_certificate ${SHOSAI_TLS_CERTIFICATE};
-    ssl_certificate_key ${SHOSAI_TLS_CERTIFICATE_KEY};
+    ssl_certificate ${GORBUSHA_TLS_CERTIFICATE};
+    ssl_certificate_key ${GORBUSHA_TLS_CERTIFICATE_KEY};
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_prefer_server_ciphers off;
     ssl_session_tickets off;
     ssl_handshake_timeout 10s;
-    resolver ${SHOSAI_RESOLVER} valid=10s ipv6=off;
-    set $shosai_turn_upstream ${SHOSAI_TURN_UPSTREAM};
-    proxy_pass $shosai_turn_upstream;
+    resolver ${GORBUSHA_RESOLVER} valid=10s ipv6=off;
+    set $gorbusha_turn_upstream ${GORBUSHA_TURN_UPSTREAM};
+    proxy_pass $gorbusha_turn_upstream;
     proxy_connect_timeout 5s;
 }

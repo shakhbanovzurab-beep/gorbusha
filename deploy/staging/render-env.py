@@ -3,7 +3,7 @@
 
 Usage, as root on the staging host:
 
-    python3 deploy/staging/render-env.py /root/shosai/.env /srv/shosai
+    python3 deploy/staging/render-env.py /root/gorbusha/.env /srv/gorbusha
 
 The owner's file keeps some draft-era names (`SMTP_USER`, `SMTP_TLS_MODE`, the `*_INFO`
 mailbox); this script maps them to the settings of `.env.example`, builds the database
@@ -39,10 +39,10 @@ DEPLOY_USER = "deploy"
 # Статический адрес Valkey в сети плоскости: гейт пускает redis:// только на IP частной сети.
 VALKEY_ADDRESS = "172.30.42.10"
 EDGE_ADDRESS = "172.30.42.2"
-INTERNAL_CA = "/run/shosai-tls/internal-ca.crt"
-TIMEWEB_CA = "/run/shosai-tls/timeweb-ca.crt"
+INTERNAL_CA = "/run/gorbusha-tls/internal-ca.crt"
+TIMEWEB_CA = "/run/gorbusha-tls/timeweb-ca.crt"
 STORAGE_ORIGIN_SCHEME = "https://"
-SERVER_NAME = "shosai.tech"
+SERVER_NAME = "gorbusha.tech"
 CALLS = CallNames(SERVER_NAME)
 # Модель OpenRouter по умолчанию для заметок встреч, та же, что в .env.example.
 NOTES_MODEL = "google/gemini-3.8-flash"
@@ -162,7 +162,7 @@ def database_url(user: str, password: str, host: str, port: str, ca: str) -> str
     netloc_host = f"[{host}]" if ":" in host else host
     return (
         f"postgresql://{quote(user, safe='')}:{quote(password, safe='')}@{netloc_host}:{port}"
-        f"/shosai?sslmode=verify-full&sslrootcert={ca}"
+        f"/gorbusha?sslmode=verify-full&sslrootcert={ca}"
     )
 
 
@@ -192,9 +192,9 @@ def backend_env(source: dict[str, str], generated: dict[str, str]) -> dict[str, 
         "SMTP_NOTIFICATIONS_USER": source["SMTP_USER_INFO"],
         "SMTP_NOTIFICATIONS_PASSWORD": source["SMTP_PASSWORD_INFO"],
         "EMAIL_LINK_SECRET": generated["EMAIL_LINK_SECRET"],
-        "VALKEY_URL": f"redis://shosai:{quote(generated['VALKEY_PASSWORD'], safe='')}"
+        "VALKEY_URL": f"redis://gorbusha:{quote(generated['VALKEY_PASSWORD'], safe='')}"
         f"@{VALKEY_ADDRESS}:6379/0",
-        "REDIS_CACHE_URL": "redis://shosai:"
+        "REDIS_CACHE_URL": "redis://gorbusha:"
         f"{quote(generated['REDIS_CACHE_PASSWORD'], safe='')}@redis-cache:6379/0",
         "QDRANT_URL": "http://qdrant:6333",
         "QDRANT_API_KEY": generated["QDRANT_API_KEY"],
@@ -269,13 +269,13 @@ def write_observability(source: dict[str, str], generated: dict[str, str], targe
     grafana.chmod(0o700)
     os.chown(grafana, *GRAFANA)
     write_private(target / "telemetry" / "probe-targets" / "probes.yml",
-                  probe_targets(source, "shosai.tech"), NOBODY, 0o644)  # fmt: skip
+                  probe_targets(source, "gorbusha.tech"), NOBODY, 0o644)  # fmt: skip
     stack = target / "observability" / ".env"
     images = read_env(stack) if stack.exists() else {}
     write_private(stack, render({
         "COMPOSE_FILE": OBSERVABILITY_FILES,
-        "SHOSAI_OBSERVABILITY_IMAGE": images.get(
-            "SHOSAI_OBSERVABILITY_IMAGE", "shosai-observability:staging"
+        "GORBUSHA_OBSERVABILITY_IMAGE": images.get(
+            "GORBUSHA_OBSERVABILITY_IMAGE", "gorbusha-observability:staging"
         ),
     }), owner)  # fmt: skip
 
@@ -303,7 +303,7 @@ def main(source_path: Path, target: Path) -> None:
             "PGBOUNCER_APP_USER": source[f"HOME_{home}_APP_USER"],
             "PGBOUNCER_APP_PASSWORD": source[f"HOME_{home}_APP_PASSWORD"],
             "PGBOUNCER_SERVER_HOST": source[f"HOME_{home}_DATABASE_HOST"],
-            "PGBOUNCER_SERVER_DATABASE": source.get(f"HOME_{home}_DATABASE_NAME", "shosai"),
+            "PGBOUNCER_SERVER_DATABASE": source.get(f"HOME_{home}_DATABASE_NAME", "gorbusha"),
         }
         write_private(target / "secrets" / f"pgbouncer-{home.lower()}.env", render(pool), owner)
     write_private(
@@ -316,7 +316,7 @@ def main(source_path: Path, target: Path) -> None:
         ("valkey", "VALKEY_PASSWORD", "~* &* +@all"),
         ("redis-cache", "REDIS_CACHE_PASSWORD", "~* &* +@all"),
     ):
-        write_private(target / "secrets" / f"{name}.acl", acl("shosai", generated[key], rules),
+        write_private(target / "secrets" / f"{name}.acl", acl("gorbusha", generated[key], rules),
                       (999, 999))  # fmt: skip
     write_private(
         target / "secrets" / "cabinet.env",
@@ -333,7 +333,7 @@ def main(source_path: Path, target: Path) -> None:
         if source[f"HOME_{home}_S3_ENDPOINT_URL"].startswith(STORAGE_ORIGIN_SCHEME)
     })  # fmt: skip
     downloads = {
-        f"SHOSAI_DOWNLOAD_{home}_ORIGIN": storage_origin(source[f"HOME_{home}_S3_ENDPOINT_URL"])
+        f"GORBUSHA_DOWNLOAD_{home}_ORIGIN": storage_origin(source[f"HOME_{home}_S3_ENDPOINT_URL"])
         for home in ("RU", "EU")
     }
     compose = target / ".env"
@@ -341,10 +341,10 @@ def main(source_path: Path, target: Path) -> None:
     write_private(
         compose,
         render({
-            "SHOSAI_BACKEND_IMAGE": images.get("SHOSAI_BACKEND_IMAGE", "shosai-backend:staging"),
-            "SHOSAI_EDGE_IMAGE": images.get("SHOSAI_EDGE_IMAGE", "shosai-edge:staging"),
-            "SHOSAI_SERVER_NAME": SERVER_NAME,
-            "SHOSAI_CSP_STORAGE_ORIGINS": " ".join(origins),
+            "GORBUSHA_BACKEND_IMAGE": images.get("GORBUSHA_BACKEND_IMAGE", "gorbusha-backend:staging"),
+            "GORBUSHA_EDGE_IMAGE": images.get("GORBUSHA_EDGE_IMAGE", "gorbusha-edge:staging"),
+            "GORBUSHA_SERVER_NAME": SERVER_NAME,
+            "GORBUSHA_CSP_STORAGE_ORIGINS": " ".join(origins),
             **edge_settings(CALLS),
             **downloads,
         }),

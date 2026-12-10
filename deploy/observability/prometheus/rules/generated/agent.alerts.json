@@ -154,7 +154,7 @@
       "rules": [
         {
           "alert": "LeoItemExecutedTwice",
-          "expr": "max(shosai_agent_items_executed_twice) > 0",
+          "expr": "max(gorbusha_agent_items_executed_twice) > 0",
           "labels": {
             "severity": "page",
             "invariant": "L-N5"
@@ -168,7 +168,7 @@
         },
         {
           "alert": "LeoItemExecutedUnapproved",
-          "expr": "max(shosai_agent_items_executed_unapproved) > 0",
+          "expr": "max(gorbusha_agent_items_executed_unapproved) > 0",
           "labels": {
             "severity": "page",
             "invariant": "L-N5"

@@ -38,7 +38,7 @@ INNER_OPTIONS = (
     "asyncio_default_test_loop_scope=session",
 )
 FORGOTTEN_TABLE_SQL = "SELECT to_regclass('public.harness_forgotten')"
-SLOT_LINE = re.compile(r"слот тестовых баз: shosai_test_(\d+)")
+SLOT_LINE = re.compile(r"слот тестовых баз: gorbusha_test_(\d+)")
 
 
 async def run_inner_pytest(directory: Path) -> tuple[int, str]:

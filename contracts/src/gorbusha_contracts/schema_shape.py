@@ -11,7 +11,7 @@ variants.
 import json
 from dataclasses import dataclass, replace
 
-from shosai_contracts.jsonvalue import (
+from gorbusha_contracts.jsonvalue import (
     ContractInputError,
     Json,
     JsonObject,

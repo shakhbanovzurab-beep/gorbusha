@@ -60,7 +60,7 @@ async def test_a_removed_person_leaves_on_every_device_and_cannot_return(
     assert (renewal.status_code, code_of(renewal)) == (401, "room_pass_invalid")
 
 
-async def test_the_owner_cannot_remove_themselves_nor_an_identity_shosai_did_not_mint(
+async def test_the_owner_cannot_remove_themselves_nor_an_identity_gorbusha_did_not_mint(
     rooms_bench: RoomsBench,
 ) -> None:
     owner = uuid.uuid4()

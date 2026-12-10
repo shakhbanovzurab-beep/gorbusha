@@ -87,7 +87,7 @@ async def test_a_job_that_could_not_be_queued_gives_its_claim_back(
     assert unclaimed == {HOURLY.name: False, DAILY_EU.name: True}
     assert retried == WalkResult(queued=[HOURLY.name])
     labels = {"schedule": HOURLY.name, "home": "eu", "outcome": "failed"}
-    assert registry.get_sample_value("shosai_periodic_job_runs_total", labels) == 1
+    assert registry.get_sample_value("gorbusha_periodic_job_runs_total", labels) == 1
 
 
 async def test_a_job_still_in_flight_keeps_its_claim_for_this_interval(

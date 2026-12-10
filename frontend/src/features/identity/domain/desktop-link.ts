@@ -1,9 +1,9 @@
 /**
  * Вход десктоп-приложения через браузер (ADR 0045): приложение открывает `/app/connect?state=…[&code_challenge=…]`,
  * вошедший человек подтверждает, страница получает одноразовый код и возвращает браузер в приложение по схеме
- * `shosai://auth`.
+ * `gorbusha://auth`.
  */
-export const DESKTOP_SCHEME_URL = "shosai://auth";
+export const DESKTOP_SCHEME_URL = "gorbusha://auth";
 
 export interface DesktopRequest {
   state: string;

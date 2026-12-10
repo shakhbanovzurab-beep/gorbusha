@@ -12,9 +12,9 @@ async def test_the_icon_is_served_with_long_caching_and_its_tag(
     homes: DatabaseAccess, valkey: Redis
 ) -> None:
     async with link_app(homes.transactions, valkey) as app:
-        icon = await app.http.get("/email/shosai-icon.png")
+        icon = await app.http.get("/email/gorbusha-icon.png")
         again = await app.http.get(
-            "/email/shosai-icon.png", headers={"If-None-Match": icon.headers["ETag"]}
+            "/email/gorbusha-icon.png", headers={"If-None-Match": icon.headers["ETag"]}
         )
 
     assert icon.status_code == 200

@@ -65,7 +65,7 @@ ARRIVALS: Final = 4.0
 # Пределы стенда, где API и воркер делят один цикл событий (см. описание модуля).
 OVERHEAD_P50_MS: Final = 500
 OVERHEAD_P95_MS: Final = 1_500
-PICKUP: Final = "shosai_agent_queue_pickup_seconds"
+PICKUP: Final = "gorbusha_agent_queue_pickup_seconds"
 PICKUP_SECONDS: Final = "1.0"
 LOG_BYTES: Final = 16 * 1024
 # Две транзакции API (проверка до допуска и запись вопроса) и две воркера (контекст и конец).

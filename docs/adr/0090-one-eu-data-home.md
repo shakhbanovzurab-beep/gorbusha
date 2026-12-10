@@ -9,8 +9,8 @@
 
 ## Context
 
-The platform currently has two logical data homes: RU (PostgreSQL and bucket `shosai-ru`) and
-EU (PostgreSQL and bucket `shosai-eu`). The owner has decided that Gorbusha will operate one
+The platform currently has two logical data homes: RU (PostgreSQL and bucket `gorbusha-ru`) and
+EU (PostgreSQL and bucket `gorbusha-eu`). The owner has decided that Gorbusha will operate one
 physical copy of its data: one PostgreSQL cluster behind PgBouncer and one S3 bucket, both in
 the EU. There is no RU data-residency requirement for the product, and one store removes a
 second failure domain, a second backup path and two cross-border copies from the operating
@@ -21,7 +21,7 @@ model.
 1. **One PostgreSQL cluster in the EU**, with PgBouncer in front, is the source of truth for
    every account, person, file pointer, order and projection. The RU cluster is retired after
    its data is copied and verified.
-2. **One S3 bucket**, `shosai-eu`, holds every object. The RU bucket is copied into it and
+2. **One S3 bucket**, `gorbusha-eu`, holds every object. The RU bucket is copied into it and
    retired. Object keys keep their current values; the bucket is not part of the key.
 3. **One logical home at runtime.** Production sets `GORBUSHA_ACTIVE_HOMES=eu`. The `Home`
    enum keeps the historical `ru` member so old tokens, task payloads and migrations remain

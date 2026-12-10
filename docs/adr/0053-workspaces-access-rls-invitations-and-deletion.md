@@ -24,9 +24,9 @@
    - Tables that are personal by nature and never shared get `user_isolation` (`user_id = app_user_id()`).
    - Shareable tables get the company policy only; their personal rows are guarded by the access policy and the isolation tests.
    - identity's account tables keep no RLS, because they are read before a principal exists.
-   - Cross-tenant sweeps run as the `NOLOGIN` role `shosai_sweeper`:
+   - Cross-tenant sweeps run as the `NOLOGIN` role `gorbusha_sweeper`:
      - the application role may `SET ROLE` to it (`WITH INHERIT FALSE, SET TRUE`);
-     - its policies are `TO shosai_sweeper USING (true)`;
+     - its policies are `TO gorbusha_sweeper USING (true)`;
      - `HomeTransactions.begin(scope, sweep=True)` sets it inside the transaction, with one pool;
      - it is allowed only in the `workers` and `scheduler` roles, and read-only in the `agent` engineer command: a one-shot command on the host that serves no request and lists Leo's donated evaluation cases, each read of a case audited (ADR 0068 AG-D13; **amended by the owner on 2026-10-26**).
 3. **Invitations and domain join (WS-D3).**
@@ -58,7 +58,7 @@
 ## Consequences
 
 - Core's `enable_company_isolation` is replaced. Its existing tables migrate to the new policy in workspaces step 2.
-- `deploy/local/postgres/init-home.sh` and the staging and production setup create `shosai_sweeper` in each home. A managed PostgreSQL that refuses `SET ROLE` is found in step 2, before any slice depends on it.
+- `deploy/local/postgres/init-home.sh` and the staging and production setup create `gorbusha_sweeper` in each home. A managed PostgreSQL that refuses `SET ROLE` is found in step 2, before any slice depends on it.
 - ARCHITECTURE is amended:
   - §2 nfr-16: a removed member loses the workspace at the next request; their sessions and Personal stay;
   - §7: the policies, the sweep role, invitations and domain join;

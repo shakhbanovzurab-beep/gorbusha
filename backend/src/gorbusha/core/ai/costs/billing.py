@@ -72,7 +72,7 @@ class BillingMarks:
         self._valkey = valkey
         self._mark = valkey.register_script(MARK_SCRIPT)
         self._missed = Counter(
-            "shosai_ai_billing_marks_missed",
+            "gorbusha_ai_billing_marks_missed",
             "Пометки оплаченных вызовов, не записанные: Valkey не ответил",
             ("field",),
             registry=registry,

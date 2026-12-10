@@ -31,5 +31,5 @@ def is_invite_token(value: str) -> bool:
 
 
 def room_link(origin: str, token: str) -> str:
-    """The room's link at the platform's public origin, e.g. `https://shosai.tech/meet/…`."""
+    """The room's link at the platform's public origin, e.g. `https://gorbusha.tech/meet/…`."""
     return f"{origin.rstrip('/')}{LINK_PATH}{token}"

@@ -5,7 +5,7 @@ import { dayIn } from "@/i18n/calendar-days";
 /* A meeting as the Meetings page sees it: scheduled, in progress or over, wherever it takes place. */
 
 // `recording` и `upload` — записи «Заметок»: сделанная в приложении и загруженная файлом; площадка звонка у них неизвестна.
-export const MEETING_SOURCES = ["google_meet", "zoom", "teams", "shosai", "in_person", "recording", "upload"] as const;
+export const MEETING_SOURCES = ["google_meet", "zoom", "teams", "gorbusha", "in_person", "recording", "upload"] as const;
 export type MeetingSource = (typeof MEETING_SOURCES)[number];
 
 /** What Leo made of a recorded meeting; the full notes live in Notes. `decisions` is null when not counted. */

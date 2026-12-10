@@ -18,31 +18,31 @@ class ResilienceMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._retries = Counter(
-            "shosai_ai_retries",
+            "gorbusha_ai_retries",
             "Повторы вызовов до первого байта и отказы в повторе по бюджету",
             ("provider", "outcome"),
             registry=registry,
         )
         self._breakers = Counter(
-            "shosai_ai_breaker_transitions",
+            "gorbusha_ai_breaker_transitions",
             "Открытия и закрытия выключателей по провайдеру и модели",
             ("provider", "model", "state"),
             registry=registry,
         )
         self._rejected = Counter(
-            "shosai_ai_breaker_rejections",
+            "gorbusha_ai_breaker_rejections",
             "Вызовы, не отправленные модели: её выключатель открыт",
             ("provider", "model"),
             registry=registry,
         )
         self._slots = Counter(
-            "shosai_ai_provider_slots",
+            "gorbusha_ai_provider_slots",
             "Решения семафора провайдера: занят слот, ждали, нет мест, без Valkey",
             ("provider", "decision"),
             registry=registry,
         )
         self._fallbacks = Counter(
-            "shosai_ai_fallbacks",
+            "gorbusha_ai_fallbacks",
             "Вызовы, ответ на которые дала не первая модель маршрута",
             ("provider", "kind"),
             registry=registry,

@@ -3,7 +3,7 @@
   "title": "Память Leo",
   "description": "Что Gorbusha обещает на пути «Память Leo» и как это выполняется.",
   "tags": [
-    "shosai"
+    "gorbusha"
   ],
   "editable": false,
   "graphTooltip": 1,
@@ -11,7 +11,7 @@
     {
       "type": "dashboards",
       "tags": [
-        "shosai"
+        "gorbusha"
       ],
       "asDropdown": true,
       "title": "Другие панели",
@@ -61,7 +61,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(shosai_memory_recall_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gorbusha_memory_recall_seconds_bucket[5m])))",
           "legendFormat": "все ходы",
           "range": true,
           "exemplar": false
@@ -153,7 +153,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(shosai_memory_admission_lag_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gorbusha_memory_admission_lag_seconds_bucket[5m])))",
           "legendFormat": "все ходы",
           "range": true,
           "exemplar": false

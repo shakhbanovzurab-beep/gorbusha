@@ -2,7 +2,7 @@
 
 - **Status:** accepted by the owner on 2026-10-14 (identity slice plan, decision ID-D3).
 - **Package:** `identity` step 6 (core `LOCALES`, email texts, `/v1/auth/me.language`); every later slice with user-facing text.
-- **Context documents:** [identity plan](../plan/slices/identity.md) ID-D3; [ADR 0022](0022-new-web-design-replaces-draft-parity.md); `frontend/src/lib/language.ts`; `backend/src/shosai/core/i18n/locales.py`.
+- **Context documents:** [identity plan](../plan/slices/identity.md) ID-D3; [ADR 0022](0022-new-web-design-replaces-draft-parity.md); `frontend/src/lib/language.ts`; `backend/src/gorbusha/core/i18n/locales.py`.
 
 ## Context
 

@@ -6,10 +6,10 @@ The mark is monochrome and drawn from two plain paths, with no masks or effects,
 
 | File | Use |
 |---|---|
-| [shosai-mark.svg](shosai-mark.svg) | The mark alone. Fills with `currentColor`, so it follows the theme. In the cabinet: `GorbushaMark` in `frontend/src/components/shosai-mark.tsx`. |
-| [shosai-lockup.svg](shosai-lockup.svg) | Mark with the wordmark. The word is set in Geist SemiBold, shaped with kerning and converted to outlines, so it needs no font. |
-| [shosai-icon.svg](shosai-icon.svg) | App icon on a rounded tile. Source of `frontend/public/icon.svg`, `icon-192.png`, `icon-512.png` and `favicon.ico`. |
-| [shosai-icon-maskable.svg](shosai-icon-maskable.svg) | Full-bleed tile with the mark inside the maskable safe zone. Source of `icon-512-maskable.png`. |
+| [gorbusha-mark.svg](gorbusha-mark.svg) | The mark alone. Fills with `currentColor`, so it follows the theme. In the cabinet: `GorbushaMark` in `frontend/src/components/gorbusha-mark.tsx`. |
+| [gorbusha-lockup.svg](gorbusha-lockup.svg) | Mark with the wordmark. The word is set in Geist SemiBold, shaped with kerning and converted to outlines, so it needs no font. |
+| [gorbusha-icon.svg](gorbusha-icon.svg) | App icon on a rounded tile. Source of `frontend/public/icon.svg`, `icon-192.png`, `icon-512.png` and `favicon.ico`. |
+| [gorbusha-icon-maskable.svg](gorbusha-icon-maskable.svg) | Full-bleed tile with the mark inside the maskable safe zone. Source of `icon-512-maskable.png`. |
 
 ## Colours
 

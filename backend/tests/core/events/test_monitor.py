@@ -20,8 +20,8 @@ def gauges(registry: CollectorRegistry, home: Home) -> tuple[float | None, float
     """Pending events and the oldest one's age of a home."""
     labels = {"home": home.value}
     return (
-        registry.get_sample_value("shosai_outbox_pending", labels),
-        registry.get_sample_value("shosai_outbox_oldest_age_seconds", labels),
+        registry.get_sample_value("gorbusha_outbox_pending", labels),
+        registry.get_sample_value("gorbusha_outbox_oldest_age_seconds", labels),
     )
 
 

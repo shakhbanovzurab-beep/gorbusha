@@ -16,7 +16,7 @@ from typing import Final
 
 from gorbusha.core.kv.keys import build_key
 
-CONSUMER_GROUP: Final = "shosai"
+CONSUMER_GROUP: Final = "gorbusha"
 # §4.3: поток не длиннее 500 000; полный поток отказывает в постановке, а не теряет старое.
 STREAM_CAPACITY: Final = 500_000
 
@@ -68,15 +68,15 @@ QUEUE_PROFILES: Final = MappingProxyType(
 
 
 def stream_key(queue: TaskQueue) -> str:
-    """`shosai:tasks:<queue>`: the stream of unfinished tasks of the queue."""
+    """`gorbusha:tasks:<queue>`: the stream of unfinished tasks of the queue."""
     return build_key("tasks", queue.value)
 
 
 def dead_letter_key(queue: TaskQueue) -> str:
-    """`shosai:dead-letter:<queue>`: tasks of the queue that will not run again by themselves."""
+    """`gorbusha:dead-letter:<queue>`: tasks of the queue that will not run again by themselves."""
     return build_key("dead-letter", queue.value)
 
 
 def tick_key(task_name: str, *parts: str) -> str:
-    """`shosai:tick:<task>[:<part>…]`: the marker of a periodic task in flight."""
+    """`gorbusha:tick:<task>[:<part>…]`: the marker of a periodic task in flight."""
     return build_key("tick", task_name, *parts)

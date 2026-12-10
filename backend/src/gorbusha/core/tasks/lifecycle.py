@@ -100,7 +100,7 @@ class TaskLifecycle(TaskiqMiddleware):
         marker = message.labels.get(TICK_LABEL)
         if not isinstance(marker, str):
             return
-        # Пустая метка — маркер такта без частей: `shosai:tick:<задача>`.
+        # Пустая метка — маркер такта без частей: `gorbusha:tick:<задача>`.
         parts = marker.split(":") if marker else []
         try:
             key = tick_key(delivery.task.name, *parts)

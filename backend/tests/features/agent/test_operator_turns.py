@@ -21,7 +21,7 @@ from tests.features.billing.people_bench import bearer
 
 ADMIN: Final = "/v1/admin/agent"
 PAGE: Final = "/admin/ai-models"
-COOKIE: Final = {"Cookie": f"shosai_admin={ADMIN_SESSION}"}
+COOKIE: Final = {"Cookie": f"gorbusha_admin={ADMIN_SESSION}"}
 
 
 async def operator_thread(http: httpx.AsyncClient) -> str:
@@ -54,7 +54,7 @@ async def test_the_admin_s_routes_open_to_the_admin_s_session_only(turn_bench: T
     anonymous = await http.get(f"{ADMIN}/threads", params={"scope": "personal"})
     with_token = await http.get(f"{ADMIN}/threads", params={"scope": "personal"}, headers=person)
     wrong = await http.get(
-        f"{ADMIN}/threads", params={"scope": "personal"}, headers={"Cookie": "shosai_admin=stale"}
+        f"{ADMIN}/threads", params={"scope": "personal"}, headers={"Cookie": "gorbusha_admin=stale"}
     )
     admin_at_person = await http.get(
         "/v1/agent/threads", params={"scope": "personal"}, headers=COOKIE

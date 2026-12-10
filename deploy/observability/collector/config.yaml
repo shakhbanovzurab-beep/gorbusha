@@ -1,7 +1,7 @@
 # OpenTelemetry Collector Gorbusha: один конвейер логов и трейсов (target architecture §16.1, план F5 §3.2–3.3).
 #
 # Логи: строки контейнеров из json-file Docker. Отправляются только контейнеры, чьи строки несут
-# метки Compose (опция журнала `labels`) и чей проект совпадает с SHOSAI_LOG_PROJECTS: на одной машине
+# метки Compose (опция журнала `labels`) и чей проект совпадает с GORBUSHA_LOG_PROJECTS: на одной машине
 # живут и staging, и локальное окружение, и их журналы не смешиваются. Метки Loki — только service,
 # role, level, home (§16.7); идентификаторы — в структурированные метаданные; тело — исходная строка.
 #
@@ -60,7 +60,7 @@ processors:
     error_mode: ignore
     logs:
       log_record:
-        - not IsMatch(log.attributes["attrs"]["com.docker.compose.project"], "${env:SHOSAI_LOG_PROJECTS}")
+        - not IsMatch(log.attributes["attrs"]["com.docker.compose.project"], "${env:GORBUSHA_LOG_PROJECTS}")
 
   transform/container_lines:
     error_mode: ignore

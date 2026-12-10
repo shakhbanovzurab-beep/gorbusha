@@ -61,7 +61,7 @@ async def test_the_caller_reaches_the_metric_the_access_line_and_the_span() -> N
     )
     with captured_logs() as logs:
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="https://shosai.example"
+            transport=httpx.ASGITransport(app=app), base_url="https://gorbusha.example"
         ) as client:
             await client.get("/v1/facts/mine")
             await client.get("/v1/facts/public")

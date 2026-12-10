@@ -20,8 +20,8 @@ from tests.core.tasks.workbench import (
     workbench,
 )
 
-LINK = "https://shosai.tech/reset?token=very-secret"
-RUNS_TOTAL = "shosai_task_runs_total"
+LINK = "https://gorbusha.tech/reset?token=very-secret"
+RUNS_TOTAL = "gorbusha_task_runs_total"
 
 
 async def test_a_finished_task_runs_once_and_leaves_the_queue(valkey: Redis) -> None:
@@ -62,7 +62,7 @@ async def test_the_fifth_failed_delivery_lands_in_the_dead_letter_with_secrets_h
     assert entry["error_type"] == "builtins.ConnectionError"
     assert entry["payload"] == {"note": "сброс", "link": "***"}
     assert entry["payload_masked"] is True
-    assert bench.sample("shosai_task_dead_letters_total", queue="default", reason="failed") == 1
+    assert bench.sample("gorbusha_task_dead_letters_total", queue="default", reason="failed") == 1
     assert await bench.depth() == 0
     assert "very-secret" not in logs.text()
     failures = [line for line in logs.lines() if line.get("task_name") == task.name]
@@ -129,14 +129,14 @@ async def test_an_unknown_task_is_dead_lettered_andcounted(valkey: Redis) -> Non
     await producer.system.sender.send(task, Probe(note="user@example.com"))
 
     async with running(worker.broker()):
-        await eventually(counted(worker, "shosai_task_unknown_total", queue="default"))
+        await eventually(counted(worker, "gorbusha_task_unknown_total", queue="default"))
 
     [entry] = await worker.dead_letters()
     assert entry["reason"] == "unknown_task"
     assert entry["task"] == task.name
     assert entry["payload"] is None
     assert "user@example.com" not in str(entry)
-    dead = worker.sample("shosai_task_dead_letters_total", queue="default", reason="unknown_task")
+    dead = worker.sample("gorbusha_task_dead_letters_total", queue="default", reason="unknown_task")
     assert dead == 1
     assert await worker.depth() == 0
 
@@ -147,7 +147,7 @@ async def test_a_message_that_is_not_a_task_is_dead_lettered(valkey: Redis) -> N
 
     async with running(bench.broker()):
         await eventually(
-            counted(bench, "shosai_task_dead_letters_total", queue="default", reason="unparseable")
+            counted(bench, "gorbusha_task_dead_letters_total", queue="default", reason="unparseable")
         )
 
     [entry] = await bench.dead_letters()

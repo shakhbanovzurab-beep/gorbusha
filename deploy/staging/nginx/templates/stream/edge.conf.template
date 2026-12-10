@@ -1,9 +1,9 @@
 # Порт 443 edge (meetings A14): разбор SNI без расшифровки. turn.<домен> уходит на внутренний сервер
-# TURN/TLS (stream-routes/turn.map и stream/turn.conf — только при заданном SHOSAI_TURN_SERVER_NAME),
+# TURN/TLS (stream-routes/turn.map и stream/turn.conf — только при заданном GORBUSHA_TURN_SERVER_NAME),
 # остальное — в HTTPS edge на внутреннем 8444. Оба пути получают PROXY protocol: HTTPS восстанавливает
 # по нему адрес клиента для лимитов §4.3 и заголовков к бэкенду; сервер turn снимает его, завершает
 # TLS и отдаёт LiveKit открытый TCP (meetings A15).
-map $ssl_preread_server_name $shosai_tls_route {
+map $ssl_preread_server_name $gorbusha_tls_route {
     hostnames;
     include /tmp/nginx/stream-routes/*.map;
     default 127.0.0.1:8444;
@@ -14,6 +14,6 @@ server {
     listen [::]:8443;
     ssl_preread on;
     proxy_protocol on;
-    proxy_pass $shosai_tls_route;
+    proxy_pass $gorbusha_tls_route;
     proxy_connect_timeout 5s;
 }

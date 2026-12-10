@@ -95,16 +95,16 @@ Captures the current state of a page and stores it.
 
 **Steps:**
 1. Validate URL (SSRF protection via `google_auth.validate_url()`)
-2. Fetch page via `"/root/shosai/.claude/skills/seo/scripts/claude-seo" run fetch_page.py <URL>`
-3. Parse HTML via `"/root/shosai/.claude/skills/seo/scripts/claude-seo" run parse_html.py <URL>`
-4. Optionally fetch CWV via `"/root/shosai/.claude/skills/seo/scripts/claude-seo" run pagespeed_check.py <URL>` (use `--skip-cwv` to skip)
+2. Fetch page via `"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run fetch_page.py <URL>`
+3. Parse HTML via `"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run parse_html.py <URL>`
+4. Optionally fetch CWV via `"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run pagespeed_check.py <URL>` (use `--skip-cwv` to skip)
 5. Hash HTML body and schema content (SHA-256)
 6. Store snapshot in SQLite
 
 **Execution:**
 ```bash
-"/root/shosai/.claude/skills/seo/scripts/claude-seo" run drift_baseline.py <url>
-"/root/shosai/.claude/skills/seo/scripts/claude-seo" run drift_baseline.py <url> --skip-cwv
+"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run drift_baseline.py <url>
+"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run drift_baseline.py <url> --skip-cwv
 ```
 
 **Output:** JSON with baseline ID, timestamp, URL, and summary of captured elements.
@@ -126,16 +126,16 @@ Fetches the current page state and diffs it against the most recent baseline.
 
 **Execution:**
 ```bash
-"/root/shosai/.claude/skills/seo/scripts/claude-seo" run drift_compare.py <url>
-"/root/shosai/.claude/skills/seo/scripts/claude-seo" run drift_compare.py <url> --baseline-id 5
-"/root/shosai/.claude/skills/seo/scripts/claude-seo" run drift_compare.py <url> --skip-cwv
+"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run drift_compare.py <url>
+"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run drift_compare.py <url> --baseline-id 5
+"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run drift_compare.py <url> --skip-cwv
 ```
 
 **Output:** JSON with all triggered rules, old/new values, severity, and actions.
 
 After comparison, offer to generate an HTML report:
 ```bash
-"/root/shosai/.claude/skills/seo/scripts/claude-seo" run drift_report.py <comparison_json_file> --output drift-report.html
+"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run drift_report.py <comparison_json_file> --output drift-report.html
 ```
 
 ---
@@ -146,8 +146,8 @@ Shows all baselines and comparisons for a URL.
 
 **Execution:**
 ```bash
-"/root/shosai/.claude/skills/seo/scripts/claude-seo" run drift_history.py <url>
-"/root/shosai/.claude/skills/seo/scripts/claude-seo" run drift_history.py <url> --limit 10
+"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run drift_history.py <url>
+"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run drift_history.py <url> --limit 10
 ```
 
 **Output:** JSON array of baselines (newest first) with timestamps and comparison summaries.
@@ -187,7 +187,7 @@ When drift is detected, recommend the appropriate specialized skill:
 
 ## Security
 
-- **All URL fetching** goes through `"/root/shosai/.claude/skills/seo/scripts/claude-seo" run fetch_page.py`, which enforces SSRF protection
+- **All URL fetching** goes through `"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run fetch_page.py`, which enforces SSRF protection
   (blocks private IPs, loopback, reserved ranges, GCP metadata endpoints)
 - **No curl, no subprocess HTTP calls** -- only the project's validated fetch pipeline
 - **All SQLite queries** use parameterized placeholders (`?`), never string interpolation

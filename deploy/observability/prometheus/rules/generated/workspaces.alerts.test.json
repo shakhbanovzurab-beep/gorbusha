@@ -8,7 +8,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_workspaces_policy_rls_disagreements",
+          "series": "gorbusha_workspaces_policy_rls_disagreements",
           "values": "0x10 1x10 0x40"
         }
       ],
@@ -42,7 +42,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_workspaces_over_seats",
+          "series": "gorbusha_workspaces_over_seats",
           "values": "0x10 1x10 0x40"
         }
       ],

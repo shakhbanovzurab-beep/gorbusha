@@ -29,7 +29,7 @@ class RunSlot:
 
     def summary(self) -> list[str]:
         """Lines for the pytest summary: the slot number and what a crashed run had left."""
-        lines = [f"слот тестовых баз: shosai_test_{self.claimed.number} во всех домах"]
+        lines = [f"слот тестовых баз: gorbusha_test_{self.claimed.number} во всех домах"]
         lines.extend(
             f"восстановлено после упавшего прогона, {home}: {change}"
             for home, changes in self.restored.items()

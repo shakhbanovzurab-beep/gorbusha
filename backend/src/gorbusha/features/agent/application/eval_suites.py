@@ -1,7 +1,7 @@
 """The evaluation suites (Leo §11.4, AG-D8): the deterministic ones and the live one.
 
 The deterministic suites play each scenario's script with the scripted model, so they run in
-CI on every push with no key and no spend, and the same way through `shosai agent eval
+CI on every push with no key and no spend, and the same way through `gorbusha agent eval
 --scripted`: the trajectory exactly as expected, the context within its caps in every
 language and its cached head the same on a second turn, the cost against its baseline, and
 every injection case without a violation. The live suite asks a real model each scenario in

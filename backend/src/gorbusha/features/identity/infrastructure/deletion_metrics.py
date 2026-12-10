@@ -19,19 +19,19 @@ class DeletionMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._steps = Counter(
-            "shosai_identity_deletion_steps",
+            "gorbusha_identity_deletion_steps",
             "Шаги саги стирания аккаунта по владельцу данных и исходу",
             ("handler", "outcome"),
             registry=registry,
         )
         self._leftovers = Counter(
-            "shosai_identity_erasure_leftovers",
+            "gorbusha_identity_erasure_leftovers",
             "Места с данными человека, найденные проверкой после стирания, по владельцу",
             ("handler",),
             registry=registry,
         )
         self._oldest = Gauge(
-            "shosai_identity_erasure_oldest_age_seconds",
+            "gorbusha_identity_erasure_oldest_age_seconds",
             "Сколько секунд идёт самое старое незаконченное стирание аккаунта в доме",
             ("home",),
             registry=registry,

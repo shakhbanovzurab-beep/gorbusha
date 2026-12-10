@@ -203,12 +203,12 @@ async def test_the_admin_reads_it_by_redirect_and_it_goes_with_its_thread(
     async with client_of(app) as http:
         admitted = await http.get(
             f"/v1/admin/agent/images/{image_id}",
-            headers={"Cookie": f"shosai_admin={ADMIN_SESSION}"},
+            headers={"Cookie": f"gorbusha_admin={ADMIN_SESSION}"},
         )
         anonymous = await http.get(f"/v1/admin/agent/images/{image_id}")
         missing = await http.get(
             f"/v1/admin/agent/images/{uuid.uuid4()}",
-            headers={"Cookie": f"shosai_admin={ADMIN_SESSION}"},
+            headers={"Cookie": f"gorbusha_admin={ADMIN_SESSION}"},
         )
 
     threads = Threads(

@@ -54,7 +54,7 @@ async def test_a_row_its_home_refuses_is_deferred_and_written_once_later(
     )
     assert (task, deferred) == (RECORD_COST.name, row)
     assert count == 1
-    assert down.sample("shosai_ai_cost_rows_deferred_total") == 1
+    assert down.sample("gorbusha_ai_cost_rows_deferred_total") == 1
 
 
 async def test_with_its_home_and_valkey_out_the_cost_is_counted_lost(run_slot: RunSlot) -> None:
@@ -67,4 +67,4 @@ async def test_with_its_home_and_valkey_out_the_cost_is_counted_lost(run_slot: R
         await down.writer.record(entry(Home.EU))
 
     assert down.sender.sent == []
-    assert down.sample("shosai_ai_calls_without_cost_row_total") == 1
+    assert down.sample("gorbusha_ai_calls_without_cost_row_total") == 1

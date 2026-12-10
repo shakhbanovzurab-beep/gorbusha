@@ -29,7 +29,7 @@ export function SecretDialog({ created, onClose }: { created: CreatedApiKey | nu
             <CodeBlock code={created.secret} label="Секрет ключа" />
             <CodeBlock
               label="Проверка ключа"
-              code={`curl -H "Authorization: Bearer ${created.secret}" \\\n  https://api.shosai.tech/v1/open/catalog/products?limit=1`}
+              code={`curl -H "Authorization: Bearer ${created.secret}" \\\n  https://api.gorbusha.tech/v1/open/catalog/products?limit=1`}
             />
             <p className="flex items-start gap-2 rounded-lg border border-amber-300/60 bg-amber-50 p-2.5 text-amber-800 text-xs dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

@@ -46,7 +46,7 @@ class DatabaseProfile:
     pool_size: int
     statement_timeout: timedelta
     pool_timeout: timedelta = timedelta(seconds=2)
-    # Обходы по всем тенантам под ролью shosai_sweeper — у воркеров и планировщика (ADR 0053 п. 2).
+    # Обходы по всем тенантам под ролью gorbusha_sweeper — у воркеров и планировщика (ADR 0053 п. 2).
     sweeps: bool = False
     # Обход только на чтение: инженерная команда агента листает оценочные случаи, ничего не меняя.
     sweeps_read_only: bool = False
@@ -112,7 +112,7 @@ def engine_options(role: ProcessRole, profile: DatabaseProfile) -> dict[str, obj
         "connect_args": {
             "prepare_threshold": None,
             "connect_timeout": CONNECT_TIMEOUT_SECONDS,
-            "application_name": f"shosai-{role.value}",
+            "application_name": f"gorbusha-{role.value}",
             **TCP_KEEPALIVES,
         },
     }

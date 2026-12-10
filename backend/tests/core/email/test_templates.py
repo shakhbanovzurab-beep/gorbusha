@@ -19,7 +19,7 @@ def renderer() -> EmailRenderer:
     """The renderer over the check and the code templates."""
     templates = EmailTemplates()
     templates.install([MAIL_CHECK, CODE_MAIL])
-    return EmailRenderer(templates, "https://shosai.example/", "support@shosai.example")
+    return EmailRenderer(templates, "https://gorbusha.example/", "support@gorbusha.example")
 
 
 def test_a_parameter_with_template_syntax_is_escaped_text() -> None:
@@ -43,7 +43,7 @@ def test_a_text_without_its_language_falls_back_to_english() -> None:
 
 
 def test_arabic_mail_reads_right_to_left_and_the_code_stays_left_to_right() -> None:
-    values = {"sample_code": "123 456", "url": "https://shosai.example/app/"}
+    values = {"sample_code": "123 456", "url": "https://gorbusha.example/app/"}
 
     rendered = renderer().render("core.mail_check", EmailKind.NOTIFICATION, "ar", values)
 
@@ -53,17 +53,17 @@ def test_arabic_mail_reads_right_to_left_and_the_code_stays_left_to_right() -> N
 
 
 def test_the_plain_text_part_carries_the_content_without_markup() -> None:
-    values = {"sample_code": "123 456", "url": "https://shosai.example/app/"}
+    values = {"sample_code": "123 456", "url": "https://gorbusha.example/app/"}
 
     rendered = renderer().render(
-        "core.mail_check", EmailKind.NEWSLETTER, "en", values, "https://shosai.example/u"
+        "core.mail_check", EmailKind.NEWSLETTER, "en", values, "https://gorbusha.example/u"
     )
 
     assert "<" not in rendered.text
     assert "123 456" in rendered.text
-    assert "Open Gorbusha: https://shosai.example/app/" in rendered.text
-    assert "https://shosai.example/u" in rendered.text
-    assert "https://shosai.example/email/shosai-icon.png" in rendered.html
+    assert "Open Gorbusha: https://gorbusha.example/app/" in rendered.text
+    assert "https://gorbusha.example/u" in rendered.text
+    assert "https://gorbusha.example/email/gorbusha-icon.png" in rendered.html
 
 
 def test_a_missing_parameter_fails_instead_of_sending_a_gap() -> None:

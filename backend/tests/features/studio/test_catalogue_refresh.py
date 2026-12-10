@@ -90,7 +90,7 @@ async def test_a_vanished_model_is_switched_off_once_and_a_default_only_counted(
     assert found["openai-gpt-6-mini"].upstream_missing_since is not None
     assert found["google-gemini-3-8-flash"].enabled is True
     assert await events(run_slot) == [("studio.model.disabled", "openai-gpt-6-mini")]
-    assert counted(registry, "shosai_studio_broken_defaults_total", reason="unlisted") == 2
+    assert counted(registry, "gorbusha_studio_broken_defaults_total", reason="unlisted") == 2
 
 
 async def test_a_list_missing_much_of_the_catalogue_switches_nothing_off(

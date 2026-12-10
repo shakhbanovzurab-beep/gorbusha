@@ -46,7 +46,7 @@ async def come_back(bench: RegistrationBench, provider: Provider, code: str) -> 
         f"/v1/auth/social/{provider.value}/callback", params={"code": code, "state": state}
     )
     assert back.status_code == 302
-    assert back.headers["location"].startswith("https://shosai.example/app/login?")
+    assert back.headers["location"].startswith("https://gorbusha.example/app/login?")
     return query_of(back.headers["location"])
 
 

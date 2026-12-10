@@ -32,14 +32,14 @@ or spam update targeted this pattern.
 Single page:
 
 ```
-"/root/shosai/.claude/skills/seo/scripts/claude-seo" run metadata_template.py --title "<title>" --description "<desc>" --json
+"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run metadata_template.py --title "<title>" --description "<desc>" --json
 ```
 
 Site-wide, which is the unit that matters, pass a JSON list of
 `{url, title, description}` objects collected while crawling:
 
 ```
-"/root/shosai/.claude/skills/seo/scripts/claude-seo" run metadata_template.py --pairs-file metadata.json --json
+"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run metadata_template.py --pairs-file metadata.json --json
 ```
 
 Report `site_risk`, `templated_ratio`, and any `shared_cta_phrases`: the same
@@ -96,7 +96,7 @@ Provide:
 
 ## Fetching pages (v2.0.0)
 
-Use `"/root/shosai/.claude/skills/seo/scripts/claude-seo" run render_page.py <URL> --mode auto --json` for page HTML. `auto` does a raw fetch and only spins up Playwright when an SPA shell is detected; use `--mode always` to force a render or `--mode never` to skip Playwright entirely. The JSON exposes `is_spa`, complete `extracted_text`, and `publication_date`; use `--output rendered.html` for the full HTML. SSRF and DNS-rebinding protection live in the bundled `url_safety.py` module, never call `requests.get` directly on user-supplied URLs.
+Use `"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run render_page.py <URL> --mode auto --json` for page HTML. `auto` does a raw fetch and only spins up Playwright when an SPA shell is detected; use `--mode always` to force a render or `--mode never` to skip Playwright entirely. The JSON exposes `is_spa`, complete `extracted_text`, and `publication_date`; use `--output rendered.html` for the full HTML. SSRF and DNS-rebinding protection live in the bundled `url_safety.py` module, never call `requests.get` directly on user-supplied URLs.
 
 ## Security Rules
 

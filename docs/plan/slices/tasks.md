@@ -78,7 +78,7 @@ Settled by documents, no decision needed: one store (SM-3); the cabinet's Jira c
 ### 3.1 Layout
 
 ```
-backend/src/shosai/features/tasks/
+backend/src/gorbusha/features/tasks/
   contracts/            # MeetingTasks, TaskReader, TaskIntake, BoardReader, events
   settings.py           # TasksSettings: bounds, Jira sweep interval and back-off, client timeouts
   module.py, objectives.py, README.md
@@ -149,7 +149,7 @@ Snake_case, ADR 0008 errors with codes the cabinet words, `{items, next_cursor}`
 
 ### 3.6 Monitors and telemetry
 
-Metrics: `shosai_tasks_created_total{source}`, `shosai_tasks_action_item_projections_total{outcome}` (applied, skipped_touched, skipped_seen, not_kept), `shosai_tasks_board_cards` (histogram per read), `shosai_tasks_jira_calls_total{op, outcome}`, `shosai_tasks_jira_webhooks_total{outcome}`, `shosai_tasks_jira_overdue_links` (links past `next_sync_at` by more than an interval). Cabinet reads fall under §16.3's cabinet SLO through the HTTP metrics. A ticket alert when Jira links stay overdue for an hour, with its runbook section. No new invariant monitor: tasks join inv-14's hourly self-test as a declared shareable kind. Logs carry ids and codes only — never a title.
+Metrics: `gorbusha_tasks_created_total{source}`, `gorbusha_tasks_action_item_projections_total{outcome}` (applied, skipped_touched, skipped_seen, not_kept), `gorbusha_tasks_board_cards` (histogram per read), `gorbusha_tasks_jira_calls_total{op, outcome}`, `gorbusha_tasks_jira_webhooks_total{outcome}`, `gorbusha_tasks_jira_overdue_links` (links past `next_sync_at` by more than an interval). Cabinet reads fall under §16.3's cabinet SLO through the HTTP metrics. A ticket alert when Jira links stay overdue for an hour, with its runbook section. No new invariant monitor: tasks join inv-14's hourly self-test as a declared shareable kind. Logs carry ids and codes only — never a title.
 
 ### 3.7 Not in tasks
 
@@ -423,7 +423,7 @@ Every step loads `fastapi` and `python-doctor`; the Docker skills (×4: `docker-
 | 15 | **Cabinet: Jira boards on the API.** The board picker, sync status, first-sync and error banners, sync now, read-only rules | the four frontend skills, react-doctor | A Jira board syncs both ways from the cabinet against a test site; react-doctor 100 |
 | 16 | **People.** *Waits for commitments.* A personal task's "who" becomes a person (`person_id`) where commitments resolves the name; the action-item projection names people | fastapi, python-doctor, Docker ×4 | An action item naming a known person links to them; an unknown name stays as written |
 | 17 | **Workspace data.** *Waits for workspaces' step 11.* The workspace data spec and handler: a deleted workspace's tasks, sets and placements erased; its export | fastapi, python-doctor, consistency-coordination, Docker ×4 | After the saga no row with the workspace's id remains in tasks' tables; the export holds its tasks |
-| 18 | **Contract verification and staging.** The D1 gate (no native route of tasks; notes' action-item route served); on `shosai.tech` in both homes: a meeting's action items as tasks, a tick from the desktop client, a board, Today, a workspace task, Leo creating three tasks, a Jira board against a test site | fastapi, python-doctor | Every flow passes on staging; the measured action items per meeting are recorded against §1.3 |
+| 18 | **Contract verification and staging.** The D1 gate (no native route of tasks; notes' action-item route served); on `gorbusha.tech` in both homes: a meeting's action items as tasks, a tick from the desktop client, a board, Today, a workspace task, Leo creating three tasks, a Jira board against a test site | fastapi, python-doctor | Every flow passes on staging; the measured action items per meeting are recorded against §1.3 |
 
 ---
 

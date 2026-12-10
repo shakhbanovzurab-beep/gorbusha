@@ -2,7 +2,7 @@
 
 A cost row stores its rubles at the rate this port returns; with no rate yet the row keeps
 its dollars only and is counted, never refused. A rate older than 3 days is a ticket alert
-on `shosai_exchange_rate_age_seconds`.
+on `gorbusha_exchange_rate_age_seconds`.
 """
 
 import time
@@ -51,7 +51,7 @@ class ExchangeRates:
         self._ttl = ttl.total_seconds()
         self._cached: dict[CurrencyPair, tuple[Rate | None, float]] = {}
         self._age = Gauge(
-            "shosai_exchange_rate_age_seconds",
+            "gorbusha_exchange_rate_age_seconds",
             "Возраст последнего курса ЦБ, который видит процесс",
             ("pair",),
             registry=registry,

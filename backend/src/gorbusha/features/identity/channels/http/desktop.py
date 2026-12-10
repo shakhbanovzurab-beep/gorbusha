@@ -34,14 +34,14 @@ class DesktopCodeRequest(BaseModel):
 
 
 class DesktopCodeResponse(BaseModel):
-    """The one-time code for `shosai://auth` and its lifetime in seconds."""
+    """The one-time code for `gorbusha://auth` and its lifetime in seconds."""
 
     code: str
     expires_in: int
 
 
 class DesktopExchangeRequest(BaseModel):
-    """The code from `shosai://auth`, and the PKCE verifier if the app sent a challenge."""
+    """The code from `gorbusha://auth`, and the PKCE verifier if the app sent a challenge."""
 
     code: Annotated[str, Field(min_length=8, max_length=256)]
     code_verifier: Annotated[str | None, Field(max_length=128)] = None

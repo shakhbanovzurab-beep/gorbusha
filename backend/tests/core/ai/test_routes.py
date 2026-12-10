@@ -77,7 +77,7 @@ async def test_a_failing_model_hands_the_call_to_the_next_one(
     assert [(row["model"], row["outcome"]) for row in await rows(run_slot)] == [
         ("probe/fallback", "ok"),
     ]  # fmt: skip
-    assert bench.sample("shosai_ai_fallbacks_total", provider="openrouter", kind="chat") == 1
+    assert bench.sample("gorbusha_ai_fallbacks_total", provider="openrouter", kind="chat") == 1
 
 
 async def test_the_route_s_reasoning_goes_to_its_primary_model_only(
@@ -135,7 +135,7 @@ async def test_an_open_breaker_skips_its_model_until_it_recovers(
     # Пятый сбой открыл выключатель: шестой вызов идёт сразу к запасной модели.
     assert asked[FAILURES_TO_OPEN * 2 :] == ["probe/fallback"]
     assert bench.sample(
-        "shosai_ai_breaker_transitions_total",
+        "gorbusha_ai_breaker_transitions_total",
         provider="openrouter", model="probe/primary", state="opened",
     ) == 1  # fmt: skip
 
@@ -189,7 +189,7 @@ async def test_a_stream_broken_after_its_first_piece_ends_without_moving_on(
     assert received == ["Hel"]
     assert broke.value.failure is AiFailure.PROVIDER_ERROR
     assert models_asked(bench) == ["probe/primary"]
-    assert bench.sample("shosai_ai_calls_without_cost_row_total") == 1
+    assert bench.sample("gorbusha_ai_calls_without_cost_row_total") == 1
 
 
 async def test_a_paid_failure_is_recorded_apart_and_the_next_model_answers(
@@ -238,4 +238,4 @@ async def test_without_valkey_an_expensive_call_is_refused_and_a_standard_one_go
     assert standard.text == "Fine."
     assert refused.value.failure is AiFailure.EXPENSIVE_PAUSED
     assert models_asked(bench) == ["probe/primary"]
-    assert bench.sample("shosai_ai_calls_without_cost_row_total") == Decimal(0)
+    assert bench.sample("gorbusha_ai_calls_without_cost_row_total") == Decimal(0)

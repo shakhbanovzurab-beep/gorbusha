@@ -8,8 +8,8 @@ it as a rolling deploy: freeze writes for the whole copy.
 
 - Announce the maintenance window.
 - Take a fresh logical backup of both clusters and verify it restores into a scratch database.
-- Take a bucket inventory (key, size, checksum where available) for `shosai-ru` and
-  `shosai-eu`.
+- Take a bucket inventory (key, size, checksum where available) for `gorbusha-ru` and
+  `gorbusha-eu`.
 - Confirm that `directory_entries` is healthy: no duplicate address HMACs and no active row
   pointing at a missing user.
 - Record the current application revision and the images on the host.
@@ -25,7 +25,7 @@ it as a rolling deploy: freeze writes for the whole copy.
    The common business tables are empty before the copy.
 
    ```sh
-   docker exec gorbusha-infra-postgres-ru-1 pg_dump -U shosai_migrator -d shosai \
+   docker exec gorbusha-infra-postgres-ru-1 pg_dump -U gorbusha_migrator -d gorbusha \
      --data-only --schema=public \
      --exclude-table-data=public.alembic_version \
      --exclude-table-data=public.home_identity \
@@ -40,20 +40,20 @@ it as a rolling deploy: freeze writes for the whole copy.
    # The migration role is not a superuser: run the trigger-bypassing load as postgres.
    { echo "SET session_replication_role = replica;"; cat /secure/ru-data.sql; \
      echo "RESET session_replication_role;"; } |
-     docker exec -i gorbusha-infra-postgres-eu-1 psql -U postgres -d shosai -v ON_ERROR_STOP=1
+     docker exec -i gorbusha-infra-postgres-eu-1 psql -U postgres -d gorbusha -v ON_ERROR_STOP=1
    ```
 
 4. Compare row counts per copied table and run foreign-key and RLS checks. For every
    copied table the EU count equals the RU count; `effect_keys` and `provider_costs` add the
    rows the EU already had. A generated `LEFT JOIN` check over `pg_constraint` must report
    zero orphan rows for every foreign key.
-5. Copy every object from `shosai-ru` to `shosai-eu` under the same key. Compare size and
+5. Copy every object from `gorbusha-ru` to `gorbusha-eu` under the same key. Compare size and
    checksum; do not delete the source bucket until the app has passed smoke tests.
 
    ```sh
    cd backend && S3_ENDPOINT_URL=http://127.0.0.1:18333 \
      uv run python ../scripts/ops/copy_bucket.py \
-     --source shosai-ru --target shosai-eu --execute
+     --source gorbusha-ru --target gorbusha-eu --execute
    ```
 
    Re-running the command is safe: an object whose size and ETag already match is skipped.
@@ -82,7 +82,7 @@ it as a rolling deploy: freeze writes for the whole copy.
   with matching counts.
 - Copied: 7 users, 7 organizations, 7 memberships, 5 orders, 2,889 catalog products, 5 storage
   files, 578 effect keys and 564 provider-cost rows; all 125 foreign keys had zero orphans.
-- Bucket: 25 objects (20,477,674 bytes) copied to `shosai-eu`, verified by SHA-256; the
+- Bucket: 25 objects (20,477,674 bytes) copied to `gorbusha-eu`, verified by SHA-256; the
   `storage_files` pointers resolve to objects of the recorded size.
 - Directory: 7 live entries changed from `home='ru'` to `home='eu'`; refresh sessions deleted.
 - Deployed image `gorbusha-backend:production` (`sha256:a51cab62…`), `GORBUSHA_ACTIVE_HOMES=eu`;

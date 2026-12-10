@@ -30,7 +30,8 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
 - **G0.1 (code and product rebrand) is implemented in the working tree.** The Python package is
   `backend/src/gorbusha`, imports and CLI are `gorbusha`, user-facing and model-facing text says Gorbusha,
   OpenAPI and the generated client are regenerated. Operational identifiers (metrics, Valkey namespace, cookies,
-  database roles/names, buckets, registry image tags) stay on their `shosai` spelling until the cutover runbook.
+  database roles/names, buckets, registry image tags, the domain and the desktop URL scheme) were renamed to
+  `gorbusha` on 2026-12-10 ([ADR 0093](../adr/0093-gorbusha-operational-identifiers.md)).
 - **G0.2 (account model) is implemented in the working tree as G0.2a.** `organizations` gains `kind`, `status`,
   common company fields and a plan link; `supplier_profiles` and `store_profiles` hold the kind profiles;
   memberships gain `job_title` and the generated `is_owner`; invitations name a job title. `AccountReader`/

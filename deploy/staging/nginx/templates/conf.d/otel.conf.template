@@ -5,21 +5,21 @@
 # отбрасывает. Атрибуты по умолчанию с адресом клиента, user agent и сырым URI коллектор удаляет
 # (deploy/observability/collector/config.yaml).
 #
-# SHOSAI_OTEL_TRACE (on|off) включает трассировку там, где рядом есть коллектор: без него модуль
+# GORBUSHA_OTEL_TRACE (on|off) включает трассировку там, где рядом есть коллектор: без него модуль
 # каждые 5 с писал бы ошибку экспорта. Выключено — образ по умолчанию.
 otel_exporter {
-    endpoint ${SHOSAI_OTEL_ENDPOINT};
+    endpoint ${GORBUSHA_OTEL_ENDPOINT};
 }
 otel_service_name edge;
 
-map "${SHOSAI_OTEL_TRACE}" $shosai_otel_trace {
+map "${GORBUSHA_OTEL_TRACE}" $gorbusha_otel_trace {
     on      on;
     default off;
 }
 
 # Модуль заполняет $otel_trace_id и там, где трассировки нет: в журнал он идёт только для
 # трассируемых запросов, иначе строка вела бы к трейсу, которого нет.
-map "${SHOSAI_OTEL_TRACE}:$uri" $shosai_log_trace_id {
+map "${GORBUSHA_OTEL_TRACE}:$uri" $gorbusha_log_trace_id {
     ~^on:/(v1|email)/  $otel_trace_id;
     default            "";
 }

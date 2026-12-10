@@ -1,7 +1,7 @@
 # Release to staging (F4 step 4, target architecture §17, ADR 0050). After CI passes on a push to
 # main, this workflow builds the backend, edge and observability configuration (F5-D6) images of
 # that commit, pushes them to GHCR and
-# deploys them to https://shosai.tech over SSH. The SSH key may run only deploy/staging/release.sh;
+# deploys them to https://gorbusha.tech over SSH. The SSH key may run only deploy/staging/release.sh;
 # the application's secrets stay on the host, so GitHub holds the key, the host's public key and
 # the cabinet's build variables only.
 name: Release
@@ -104,9 +104,9 @@ jobs:
           COMMIT: ${{ github.event.workflow_run.head_sha }}
         run: |
           registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
-          echo "backend=$registry/shosai-backend:$COMMIT" >> "$GITHUB_OUTPUT"
-          echo "edge=$registry/shosai-edge:$COMMIT" >> "$GITHUB_OUTPUT"
-          echo "observability=$registry/shosai-observability:$COMMIT" >> "$GITHUB_OUTPUT"
+          echo "backend=$registry/gorbusha-backend:$COMMIT" >> "$GITHUB_OUTPUT"
+          echo "edge=$registry/gorbusha-edge:$COMMIT" >> "$GITHUB_OUTPUT"
+          echo "observability=$registry/gorbusha-observability:$COMMIT" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
@@ -159,7 +159,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: staging
-      url: https://shosai.tech
+      url: https://gorbusha.tech
     permissions:
       # The job's token pulls the images on the host and expires when the job ends.
       packages: read

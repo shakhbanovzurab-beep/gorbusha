@@ -21,7 +21,7 @@ CHUNK: Final = 1024 * 1024
 @asynccontextmanager
 async def scratch() -> AsyncIterator[Path]:
     """A fresh directory, removed with everything in it afterwards."""
-    with tempfile.TemporaryDirectory(prefix="shosai-recording-") as directory:
+    with tempfile.TemporaryDirectory(prefix="gorbusha-recording-") as directory:
         yield Path(directory)
 
 

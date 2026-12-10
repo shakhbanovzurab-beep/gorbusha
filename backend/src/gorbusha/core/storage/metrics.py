@@ -35,13 +35,13 @@ class StorageMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._requests = Counter(
-            "shosai_storage_requests",
+            "gorbusha_storage_requests",
             "Запросы к бакету дома по операции S3 и исходу",
             ("home", "operation", "outcome"),
             registry=registry,
         )
         self._duration = Histogram(
-            "shosai_storage_request_duration_seconds",
+            "gorbusha_storage_request_duration_seconds",
             "Длительность запроса к бакету дома с повторами клиента",
             ("home", "operation"),
             buckets=DURATION_BUCKETS,

@@ -18,31 +18,31 @@ class SnapshotMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._reads = Counter(
-            "shosai_catalog_snapshot_reads",
+            "gorbusha_catalog_snapshot_reads",
             "Чтения подготовленного каталога: откуда и чем закончились",
             ("view", "source", "result"),
             registry=registry,
         )
         self._rebuilds = Counter(
-            "shosai_catalog_snapshot_rebuilds",
+            "gorbusha_catalog_snapshot_rebuilds",
             "Перестройки подготовленного каталога",
             ("view", "result"),
             registry=registry,
         )
         self._age = Gauge(
-            "shosai_catalog_snapshot_age_seconds",
+            "gorbusha_catalog_snapshot_age_seconds",
             "Возраст подготовленного каталога, который увидел последний читатель",
             ("view",),
             registry=registry,
         )
         self._items = Gauge(
-            "shosai_catalog_snapshot_items",
+            "gorbusha_catalog_snapshot_items",
             "Строк в подготовленном каталоге",
             ("view",),
             registry=registry,
         )
         self._bytes = Gauge(
-            "shosai_catalog_snapshot_gzip_bytes",
+            "gorbusha_catalog_snapshot_gzip_bytes",
             "Размер сжатого снимка каталога в байтах",
             ("view",),
             registry=registry,

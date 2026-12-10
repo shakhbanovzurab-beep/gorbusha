@@ -17,5 +17,5 @@ describe("desktopRequestOf", () => {
 });
 
 it("sends the code back to the app with the same state", () => {
-  expect(desktopReturnUrl("a b", "s&1")).toBe("shosai://auth?code=a%20b&state=s%261");
+  expect(desktopReturnUrl("a b", "s&1")).toBe("gorbusha://auth?code=a%20b&state=s%261");
 });

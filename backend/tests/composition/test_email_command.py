@@ -19,8 +19,8 @@ async def test_the_check_sends_one_mail_of_each_kind_without_the_database(
     with captured_email() as captured:
         environ = slot_environ(run_slot, harness_settings) | {
             "SMTP_PORT": str(captured.port),
-            "SMTP_ACCOUNT_USER": "account@shosai.example",
-            "SMTP_NOTIFICATIONS_USER": "info@shosai.example",
+            "SMTP_ACCOUNT_USER": "account@gorbusha.example",
+            "SMTP_NOTIFICATIONS_USER": "info@gorbusha.example",
         }
         code, lines = await run_command(
             ["email", "check", "--to", "owner@example.org", "--locale", "ja"],
@@ -33,7 +33,7 @@ async def test_the_check_sends_one_mail_of_each_kind_without_the_database(
         run_slot.claimed.connections[Home.EU], "SELECT count(*) AS n FROM email_messages"
     )
     assert code == 0
-    assert senders == ["account@shosai.example", "info@shosai.example", "info@shosai.example"]
+    assert senders == ["account@gorbusha.example", "info@gorbusha.example", "info@gorbusha.example"]
     assert all(message["Subject"] == "Gorbusha メール確認" for message in captured.messages)
     assert [line["kind"] for line in lines if line["message"] == ACCEPTED] == [
         "account",

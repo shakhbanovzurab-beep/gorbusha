@@ -254,7 +254,7 @@ class NotesBench:
     def answers(self, call: str, outcome: str) -> float:
         """How many answers of a call had the outcome."""
         sample = self.registry.get_sample_value(
-            "shosai_notes_model_answers_total", {"call": call, "outcome": outcome}
+            "gorbusha_notes_model_answers_total", {"call": call, "outcome": outcome}
         )
         return sample or 0.0
 

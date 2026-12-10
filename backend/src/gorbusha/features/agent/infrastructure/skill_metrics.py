@@ -1,6 +1,6 @@
 """The skills store's calls out in numbers (agent step 15): closed label sets, no repository.
 
-`shosai_agent_skill_source_calls_total{source, outcome}` counts each call to GitHub or to
+`gorbusha_agent_skill_source_calls_total{source, outcome}` counts each call to GitHub or to
 skills.sh by how it ended — `ok`, `not_found`, `rate_limited`, `too_large`, `unavailable` — so
 an exhausted GitHub limit or a directory that changed its answer shows before people say so.
 """
@@ -22,7 +22,7 @@ class SkillMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._calls = Counter(
-            "shosai_agent_skill_source_calls",
+            "gorbusha_agent_skill_source_calls",
             "Обращения хранилища навыков к GitHub и skills.sh по исходу",
             ("source", "outcome"),
             registry=registry,

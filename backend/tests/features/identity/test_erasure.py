@@ -141,7 +141,7 @@ def erasure_with(
 
 
 def leftovers(registry: CollectorRegistry, owner: str) -> float | None:
-    return registry.get_sample_value("shosai_identity_erasure_leftovers_total", {"handler": owner})
+    return registry.get_sample_value("gorbusha_identity_erasure_leftovers_total", {"handler": owner})
 
 
 async def due_deletion(bench: RegistrationBench, run_slot: RunSlot) -> UUID:

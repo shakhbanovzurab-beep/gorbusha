@@ -212,7 +212,7 @@ async def test_without_the_queue_a_decisions_row_is_written_at_once(
 
     [row] = await rows(run_slot)
     assert (row["kind"], row["outcome"]) == ("decide", "ok")
-    assert bench.sample("shosai_ai_calls_without_cost_row_total") == 0
+    assert bench.sample("gorbusha_ai_calls_without_cost_row_total") == 0
 
 
 async def test_a_paid_answer_out_of_contract_is_recorded_as_failed(

@@ -36,7 +36,7 @@ from gorbusha.features.workspaces.contracts import AccountKind
 from tests.features.messaging.bench import Messaging
 from tests.harness.process_environ import LOOPBACK, loopback_socket
 
-CABINET: Final = Origin("https://shosai.example")
+CABINET: Final = Origin("https://gorbusha.example")
 DRAIN: Final = timedelta(seconds=5)
 
 

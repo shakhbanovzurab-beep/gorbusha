@@ -10,7 +10,7 @@ the slice are read only from the baseline.
 from dataclasses import dataclass
 from enum import StrEnum
 
-from shosai_contracts.jsonvalue import (
+from gorbusha_contracts.jsonvalue import (
     ContractInputError,
     Json,
     JsonObject,
@@ -21,7 +21,7 @@ from shosai_contracts.jsonvalue import (
     optional_str,
     str_list,
 )
-from shosai_contracts.model import CompatClass
+from gorbusha_contracts.model import CompatClass
 
 CATALOGUE_FORMAT = "whisperer-websocket-catalogue/1"
 JSON_TYPES = frozenset({"string", "integer", "number", "boolean", "object", "array", "null"})

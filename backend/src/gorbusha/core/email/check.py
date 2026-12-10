@@ -1,4 +1,4 @@
-"""The check mail: what `shosai email check` sends to prove the mail path end to end.
+"""The check mail: what `gorbusha email check` sends to prove the mail path end to end.
 
 It uses every block of the layout — heading, paragraph, code, button, note — so the same
 mail shows the operator that SMTP delivers and the owner how the layout looks (F6-D7).

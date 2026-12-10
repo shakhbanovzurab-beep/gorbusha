@@ -22,11 +22,11 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class UnsubscribeMetrics:
-    """`shosai_email_unsubscribes_total{source, outcome}`: links followed, by result."""
+    """`gorbusha_email_unsubscribes_total{source, outcome}`: links followed, by result."""
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._links = Counter(
-            "shosai_email_unsubscribes",
+            "gorbusha_email_unsubscribes",
             "Переходы по ссылкам отписки по источнику токена и исходу",
             ("source", "outcome"),
             registry=registry,

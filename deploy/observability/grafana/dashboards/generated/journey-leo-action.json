@@ -3,7 +3,7 @@
   "title": "Действие Leo после одобрения",
   "description": "Что Gorbusha обещает на пути «Действие Leo после одобрения» и как это выполняется.",
   "tags": [
-    "shosai"
+    "gorbusha"
   ],
   "editable": false,
   "graphTooltip": 1,
@@ -11,7 +11,7 @@
     {
       "type": "dashboards",
       "tags": [
-        "shosai"
+        "gorbusha"
       ],
       "asDropdown": true,
       "title": "Другие панели",
@@ -251,7 +251,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_agent_approved_actions_total[5m])) * 60",
+          "expr": "sum(rate(gorbusha_agent_approved_actions_total[5m])) * 60",
           "legendFormat": "всего",
           "range": true,
           "exemplar": false
@@ -262,7 +262,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_agent_approved_actions_total{result!=\"in_time\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_agent_approved_actions_total{result!=\"in_time\"}[5m])) * 60",
           "legendFormat": "со сбоем",
           "range": true,
           "exemplar": false

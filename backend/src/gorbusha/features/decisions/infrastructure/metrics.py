@@ -1,14 +1,14 @@
 """The Decision Layer in numbers (Leo §11.3, decisions plan §3.8): closed labels, no ids, no text.
 
-`shosai_decision_requests_total{point, source, reason, changed}` counts every decision a
+`gorbusha_decision_requests_total{point, source, reason, changed}` counts every decision a
 consumer asked for — settled by the rule, a fallback, Jev, or late — and whether the outcome
-differs from the rule's; `shosai_decision_seconds{point, source}` is the time the caller
-waited. `shosai_decision_late_total{point}` counts answers that came after their deadline,
-`shosai_decision_records_lost_total` the records a write could not keep. The invariant
-`shosai_decision_unsafe_outcomes_total{point}` — an outcome less careful than its rule —
+differs from the rule's; `gorbusha_decision_seconds{point, source}` is the time the caller
+waited. `gorbusha_decision_late_total{point}` counts answers that came after their deadline,
+`gorbusha_decision_records_lost_total` the records a write could not keep. The invariant
+`gorbusha_decision_unsafe_outcomes_total{point}` — an outcome less careful than its rule —
 must stay at zero; a policy that breaks it is answered with the rule's outcome and pages. So
-must `shosai_decision_outcomes_outside_bounds_total{point}`: a changed outcome leaves only as
-Jev's answer in time. `shosai_decision_consents_total{point}` counts the consents a policy
+must `gorbusha_decision_outcomes_outside_bounds_total{point}`: a changed outcome leaves only as
+Jev's answer in time. `gorbusha_decision_consents_total{point}` counts the consents a policy
 that reads one (voice.approval) found given.
 """
 
@@ -16,11 +16,11 @@ from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
-UNSAFE_OUTCOMES: Final = "shosai_decision_unsafe_outcomes_total"
-OUTSIDE_BOUNDS: Final = "shosai_decision_outcomes_outside_bounds_total"
-CONSENTS: Final = "shosai_decision_consents_total"
-REQUESTS: Final = "shosai_decision_requests_total"
-DECISION_SECONDS: Final = "shosai_decision_seconds"
+UNSAFE_OUTCOMES: Final = "gorbusha_decision_unsafe_outcomes_total"
+OUTSIDE_BOUNDS: Final = "gorbusha_decision_outcomes_outside_bounds_total"
+CONSENTS: Final = "gorbusha_decision_consents_total"
+REQUESTS: Final = "gorbusha_decision_requests_total"
+DECISION_SECONDS: Final = "gorbusha_decision_seconds"
 DECISION_BUCKETS: Final = (0.001, 0.005, 0.025, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 1, 2)
 
 
@@ -42,13 +42,13 @@ class DecisionMetrics:
             registry=registry,
         )
         self._late = Counter(
-            "shosai_decision_late",
+            "gorbusha_decision_late",
             "Ответы Jev, пришедшие после срока решения",
             ("point",),
             registry=registry,
         )
         self._lost = Counter(
-            "shosai_decision_records_lost",
+            "gorbusha_decision_records_lost",
             "Записи решений и исходов, которые не удалось сохранить",
             ("table",),
             registry=registry,
@@ -72,7 +72,7 @@ class DecisionMetrics:
             registry=registry,
         )
         self._in_flight = Gauge(
-            "shosai_decision_in_flight",
+            "gorbusha_decision_in_flight",
             "Вызовы Jev этого процесса в полёте, опоздавшие тоже",
             registry=registry,
         )

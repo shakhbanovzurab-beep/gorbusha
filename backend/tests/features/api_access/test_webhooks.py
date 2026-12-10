@@ -78,7 +78,7 @@ async def test_a_secret_is_shown_once_and_a_private_url_is_refused(
 
     created = await service.create(
         access(org, user),
-        url="https://hooks.example.com/shosai",
+        url="https://hooks.example.com/gorbusha",
         description="ERP",
         events=[WebhookEvent.ORDER_CREATED],
     )
@@ -124,7 +124,7 @@ async def test_a_delivery_is_signed_and_retried(homes: DatabaseAccess, run_slot:
     service = webhooks(homes, WebhookGuard(resolver=public), secrets)
     created = await service.create(
         access(org, user),
-        url="https://hooks.example.com/shosai",
+        url="https://hooks.example.com/gorbusha",
         description="",
         events=[WebhookEvent.ORDER_CREATED],
     )
@@ -209,7 +209,7 @@ async def test_a_price_event_fans_out_to_a_subscribed_endpoint(
     service = webhooks(homes, WebhookGuard(resolver=public), secrets)
     await service.create(
         access(org, user),
-        url="https://hooks.example.com/shosai",
+        url="https://hooks.example.com/gorbusha",
         description="",
         events=[WebhookEvent.PRICE_CHANGED],
     )

@@ -61,7 +61,7 @@ describe("own Gorbusha rooms in Meetings", () => {
       state: "open",
       notes_on: true,
       workspace_id: null,
-      link: "https://shosai.tech/meet/AbCdEf123456",
+      link: "https://gorbusha.tech/meet/AbCdEf123456",
       created_at: "2026-10-21T07:00:00Z",
       closed_at: null,
       call: { started_at: "2026-10-21T08:00:00Z", participants: 3 },

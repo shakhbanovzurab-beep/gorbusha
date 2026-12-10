@@ -1,6 +1,6 @@
 # Observability stack
 
-The stack of target architecture §16, built step by step by [F5](../../docs/plan/packages/F5-observability.md). One definition serves the local environment (with [compose.local.yaml](compose.local.yaml), see [docs/development.md](../../docs/development.md), "Observability") and staging, where it is its own Compose project `shosai-staging-observability` next to the plane and takes every config, rule and dashboard from the release's configuration image ([compose.staging.yaml](compose.staging.yaml), [deploy/staging/README.md](../staging/README.md#observability)).
+The stack of target architecture §16, built step by step by [F5](../../docs/plan/packages/F5-observability.md). One definition serves the local environment (with [compose.local.yaml](compose.local.yaml), see [docs/development.md](../../docs/development.md), "Observability") and staging, where it is its own Compose project `gorbusha-staging-observability` next to the plane and takes every config, rule and dashboard from the release's configuration image ([compose.staging.yaml](compose.staging.yaml), [deploy/staging/README.md](../staging/README.md#observability)).
 
 | Service | Image | Role |
 |---|---|---|
@@ -17,15 +17,15 @@ The stack of target architecture §16, built step by step by [F5](../../docs/pla
 
 ## Logs
 
-- INFO by default; DEBUG of one account or company for up to an hour through `shosai observability debug` ([docs/observability.md](../../docs/observability.md#the-debug-switch-167)), found with `{level="debug"} | user_id="…"`.
-- A container is shipped when its json-file log options carry `labels: "com.docker.compose.project,com.docker.compose.service"` and its project matches `SHOSAI_LOG_PROJECTS`. The collector reads `/var/lib/docker/containers` read-only as root with only `DAC_READ_SEARCH`; the Docker socket is not mounted. Offsets live in the `collector-storage` volume, so a restart ships nothing twice.
+- INFO by default; DEBUG of one account or company for up to an hour through `gorbusha observability debug` ([docs/observability.md](../../docs/observability.md#the-debug-switch-167)), found with `{level="debug"} | user_id="…"`.
+- A container is shipped when its json-file log options carry `labels: "com.docker.compose.project,com.docker.compose.service"` and its project matches `GORBUSHA_LOG_PROJECTS`. The collector reads `/var/lib/docker/containers` read-only as root with only `DAC_READ_SEARCH`; the Docker socket is not mounted. Offsets live in the `collector-storage` volume, so a restart ships nothing twice.
 - `service` is the Compose service (`api`, `workers-critical`, `tempo`…). For a backend JSON line the collector adds `role`, `level` and `home` from the line; those four are the only Loki labels, and Loki refuses a fifth (`max_label_names_per_series: 4`).
 - `trace_id`, `span_id`, `request_id`, `user_id`, `org_id`, `session_id`, `task_id`, `event_id` go to structured metadata. The body is the line exactly as the process wrote it.
 - Query by an id inside a time range: `{service="api"} | request_id="…"`.
 
 ## Traces
 
-- The edge opens the root span of every request to `/v1/`, `/v1/ws/` and `/email/` (`ngx_otel_module` of the `-otel` NGINX image) with `otel_trace_context inject`: a client's `traceparent` is overwritten, so no caller chooses our trace ids or sampling. Tracing is on where a collector runs next to the edge: `SHOSAI_OTEL_TRACE=on` (the image's default is `off`, because without a collector the module logs an export error every 5 s); the address is `SHOSAI_OTEL_ENDPOINT` (`collector:4317`). A collector the edge cannot reach does not stop it from starting or serving; its spans are dropped.
+- The edge opens the root span of every request to `/v1/`, `/v1/ws/` and `/email/` (`ngx_otel_module` of the `-otel` NGINX image) with `otel_trace_context inject`: a client's `traceparent` is overwritten, so no caller chooses our trace ids or sampling. Tracing is on where a collector runs next to the edge: `GORBUSHA_OTEL_TRACE=on` (the image's default is `off`, because without a collector the module logs an export error every 5 s); the address is `GORBUSHA_OTEL_ENDPOINT` (`collector:4317`). A collector the edge cannot reach does not stop it from starting or serving; its spans are dropped.
 - The collector deletes span attributes that may carry a person's input — client address and port, user agent, raw URL, path and query — whatever service sent them; the backend never writes them, the edge does by default.
 - Kept: every trace with an error, every trace with an HTTP server span slower than 300 ms, 5% of the rest. A trace's spans wait 10 s for the decision; late spans follow it. The threshold is the backend's `SLOW_REQUEST_SECONDS` too: they change together.
 
@@ -45,14 +45,14 @@ The owner reads them, so everything a person sees is plain Russian: titles, desc
 |---|---|---|
 | One per journey: «Вход в аккаунт», «Кабинет: скорость открытия страниц» | `journey-<name>` | each SLO a slice or core declares, and the latencies a slice tracks without a promise |
 | «Правила, которые не должны нарушаться» | `invariant-monitors` | each invariant monitor |
-| «Процессы сервера» | `process-roles` | `backend/src/shosai/composition/dashboards.py` |
+| «Процессы сервера» | `process-roles` | `backend/src/gorbusha/composition/dashboards.py` |
 | «Базы данных в России и в ЕС» | `data-homes` | same |
-| «Провайдеры ИИ» | `ai-providers` | `backend/src/shosai/composition/ai_dashboard.py` |
+| «Провайдеры ИИ» | `ai-providers` | `backend/src/gorbusha/composition/ai_dashboard.py` |
 
 - A journey shows each promise under a heading that states it: whether it holds over 3 days (a tile with its trend), the share of failures over 1 h and 5 min against the share the promise allows, events per minute and, for a latency promise, the time 95% of events stay under, where a point is a single slow or failed request that opens its trace. The alerts link to these uids.
 - Every chart: at most four lines in fixed validated colors, a legend from two lines, one shared crosshair per dashboard and a tooltip with every line's value. A promise or a ticket's limit is a dashed line over a faint red zone the axis always keeps in view.
 - A tile without data says «нет данных» on a neutral background: no data is not a verdict. A status tile says «нет ✓» or «да ✗» in words.
-- The building blocks are in `backend/src/shosai/core/observability/grafana.py`; a slice's objectives and monitors bring their dashboards with them.
+- The building blocks are in `backend/src/gorbusha/core/observability/grafana.py`; a slice's objectives and monitors bring their dashboards with them.
 
 ## The edge's log
 
@@ -79,15 +79,15 @@ No personal data, meeting text, secret or client trace reaches a label, a span o
 
 - Each backend role is found by Docker DNS on its Compose service name at `:9100` (`OPS_PORT`): while a release hands over, both containers behind a name are scraped. `job` and `role` name the role, `service` the Compose service (`workers-critical`…), as the label `service` does in Loki. No backend metric may use these four label names: Prometheus would rename it `exported_*`, and the catalog test refuses it. `instance` is the container's address and changes with each release.
 - A role that is not running has no target at all, so no `up` series exists for it and Prometheus logs a DNS error every 15 s: rules (step 5) watch roles with `absent()` as well as `up == 0`.
-- Probe targets live in a directory of `file_sd` files: locally [prometheus/targets/local](prometheus/targets/local); on staging the files are rendered on the host, because they name the managed databases (`SHOSAI_PROBE_TARGETS_DIR`). Each target names its blackbox `module` and a `probe` label (`edge_health`, `home_database` with `home`). The `livekit` subdirectory holds LiveKit's metrics target (`livekit:6789`, the Compose network only): the admin's LiveKit screen reads its nodes, traffic and day from Prometheus (meetings A8); the `egress` subdirectory holds egress's (`livekit:9090` — it lives in LiveKit's network namespace) for its memory. On staging `render-env.py` renders both with LiveKit (meetings A15), and adds two probes of calls: `https://rtc.shosai.tech/` (`https_health`, `probe="rtc_signal"`) and `turn.shosai.tech:443` (`tls_connect`, `probe="turn_tls"`).
+- Probe targets live in a directory of `file_sd` files: locally [prometheus/targets/local](prometheus/targets/local); on staging the files are rendered on the host, because they name the managed databases (`GORBUSHA_PROBE_TARGETS_DIR`). Each target names its blackbox `module` and a `probe` label (`edge_health`, `home_database` with `home`). The `livekit` subdirectory holds LiveKit's metrics target (`livekit:6789`, the Compose network only): the admin's LiveKit screen reads its nodes, traffic and day from Prometheus (meetings A8); the `egress` subdirectory holds egress's (`livekit:9090` — it lives in LiveKit's network namespace) for its memory. On staging `render-env.py` renders both with LiveKit (meetings A15), and adds two probes of calls: `https://rtc.gorbusha.tech/` (`https_health`, `probe="rtc_signal"`) and `turn.gorbusha.tech:443` (`tls_connect`, `probe="turn_tls"`).
 - The node exporter runs in the stack's network, so its network counters would describe the container only: those collectors are off. Disks, memory, CPU and load describe the host.
-- The external label `environment` comes from `SHOSAI_ENVIRONMENT`. Prometheus re-reads its configuration on `SIGHUP` (`docker compose kill -s HUP prometheus`); its lifecycle HTTP API stays off, so nothing on the network can stop it.
+- The external label `environment` comes from `GORBUSHA_ENVIRONMENT`. Prometheus re-reads its configuration on `SIGHUP` (`docker compose kill -s HUP prometheus`); its lifecycle HTTP API stays off, so nothing on the network can stop it.
 
 ## Alert rules
 
 Pages come only from SLO burn and invariant monitors (§16.3, §16.4); everything else is a ticket (§16.6). Every alert carries `severity` (`page` or `ticket`), a summary in Russian for the operator and a `runbook` anchor in [docs/runbooks/alerts.md](../../docs/runbooks/alerts.md).
 
-- **Generated** — [prometheus/rules/generated](prometheus/rules/generated): the backend renders them from the objectives and monitors each slice declares on its `FeatureModule` and core declares in `backend/src/shosai/composition/objectives.py`. Per owner: `<owner>.recording.json` (each SLO's share of bad events over 5 m, 30 m, 1 h, 6 h and 3 d), `<owner>.alerts.json` (fast burn 14.4× over 1 h and 5 m, slow burn 6× over 6 h and 30 m — pages, or tickets for an SLO tracked, not paged; 1× over 3 d and 6 h — always a ticket; one page per monitor) and `<owner>.alerts.test.json`. Never edited by hand: `uv run --env-file ../.env.example pytest tests/composition/test_observability_rules.py --update-rules` in `backend/` rewrites them, and the same test fails while they differ from the code. Its second test starts the four roles and fails on any backend metric a rule names that no role exports.
+- **Generated** — [prometheus/rules/generated](prometheus/rules/generated): the backend renders them from the objectives and monitors each slice declares on its `FeatureModule` and core declares in `backend/src/gorbusha/composition/objectives.py`. Per owner: `<owner>.recording.json` (each SLO's share of bad events over 5 m, 30 m, 1 h, 6 h and 3 d), `<owner>.alerts.json` (fast burn 14.4× over 1 h and 5 m, slow burn 6× over 6 h and 30 m — pages, or tickets for an SLO tracked, not paged; 1× over 3 d and 6 h — always a ticket; one page per monitor) and `<owner>.alerts.test.json`. Never edited by hand: `uv run --env-file ../.env.example pytest tests/composition/test_observability_rules.py --update-rules` in `backend/` rewrites them, and the same test fails while they differ from the code. Its second test starts the four roles and fails on any backend metric a rule names that no role exports.
 - **Tickets** — [prometheus/rules/tickets.yml](prometheus/rules/tickets.yml), by hand: disk and memory of the host, pools, provider slots, queue age, stalled scheduler loops, a home unreachable, telemetry drops, scrape targets down or missing, probes and the certificate, calls (their way in, LiveKit's and egress's memory, webhook signatures).
 - **Logs** — [loki/rules](loki/rules): the edge's 5xx and 429, evaluated by Loki's ruler (mounted for the tenant `fake`).
 - **Tests** — [prometheus/rules/tests](prometheus/rules/tests): every ticket fires and resolves; the rendered sign-in recordings compute the shares they should from raw HTTP series. With the generated tests, every alert has a promtool test.
@@ -107,7 +107,7 @@ One bot, one chat (F5-D4); [alertmanager/alertmanager.yml](alertmanager/alertman
 | `heartbeat` | `Watchdog`, always firing | never; a webhook renews the external heartbeat every minute (F5-D2) | every minute |
 
 - **Inhibition:** a home out of reach (`HomeUnreachableFromApp`, `HomeDatabaseUnreachable`) mutes the tickets of the same `home`; a burning SLO's page mutes the ticket of the same `slo`.
-- **Messages** ([telegram.tmpl](alertmanager/telegram.tmpl)) are written for the owner, in plain Russian without SRE terms: what kind of message and from where («тестовый сайт shosai.tech», «🧪 проверка на компьютере разработчика»), the headline (`summary` — what people experience), the explanation (`description` — for an SLO, what Gorbusha promises and when the promise breaks at this pace; for a monitor, what broke and what it threatens), the start in Moscow time, «Что делать» ([docs/runbooks/alerts.md](../../docs/runbooks/alerts.md)) and «Графики в Grafana» (not from the developer's machine, where Grafana is not reachable). No technical label or alert name. A batch lists up to eight headlines. Every value is HTML-escaped; a message never exceeds Telegram's limit by being cut inside a tag. Every alert rule therefore carries a plain `summary` and `description`; slices write them through `ServiceLevelObjective.summary`/`promise` and `InvariantMonitor.summary`/`explanation`.
+- **Messages** ([telegram.tmpl](alertmanager/telegram.tmpl)) are written for the owner, in plain Russian without SRE terms: what kind of message and from where («тестовый сайт gorbusha.tech», «🧪 проверка на компьютере разработчика»), the headline (`summary` — what people experience), the explanation (`description` — for an SLO, what Gorbusha promises and when the promise breaks at this pace; for a monitor, what broke and what it threatens), the start in Moscow time, «Что делать» ([docs/runbooks/alerts.md](../../docs/runbooks/alerts.md)) and «Графики в Grafana» (not from the developer's machine, where Grafana is not reachable). No technical label or alert name. A batch lists up to eight headlines. Every value is HTML-escaped; a message never exceeds Telegram's limit by being cut inside a tag. Every alert rule therefore carries a plain `summary` and `description`; slices write them through `ServiceLevelObjective.summary`/`promise` and `InvariantMonitor.summary`/`explanation`.
 - **Secrets** are files in `ALERTMANAGER_SECRETS_DIR`, never in Git: `telegram-bot-token`, `telegram-chat-id`, `heartbeat-url`. [start.sh](alertmanager/start.sh) copies them into the container's tmpfs and renders the config; without the Telegram files the alerts are accepted and sent nowhere, without `heartbeat-url` the Watchdog pings nothing. Locally both are absent, so the local stack writes to nobody; `deploy/local/alertmanager-secrets.sh` lends it the bot and the chat from `.env` for a delivery check, `--remove` takes them back. The heartbeat is pinged only by staging.
 - Prometheus and Loki's ruler both send to it; Loki's alerts carry the same `environment` label.
 - The backend's roles post business alerts to its v2 API (`ALERTING_ALERTMANAGER_URL`, `http://alertmanager:9093` on the Compose network). Their `admin_card` annotation is the account's card in the admin panel: one alert shows «Карточка в админке», a batch a link per item.
@@ -116,26 +116,26 @@ One bot, one chat (F5-D4); [alertmanager/alertmanager.yml](alertmanager/alertman
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `SHOSAI_TELEMETRY_NETWORK` | `shosai-staging_plane` | The existing network the stack joins; locally `compose.local.yaml` sets `shosai-local_default` |
-| `SHOSAI_LOG_PROJECTS` | `^shosai-staging$` | Regular expression of the Compose projects whose containers are shipped; locally `^shosai-local(-[a-z]+)?$` |
-| `SHOSAI_ENVIRONMENT` | `staging` | The `environment` external label of every series and alert; locally `local` |
+| `GORBUSHA_TELEMETRY_NETWORK` | `gorbusha-staging_plane` | The existing network the stack joins; locally `compose.local.yaml` sets `gorbusha-local_default` |
+| `GORBUSHA_LOG_PROJECTS` | `^gorbusha-staging$` | Regular expression of the Compose projects whose containers are shipped; locally `^gorbusha-local(-[a-z]+)?$` |
+| `GORBUSHA_ENVIRONMENT` | `staging` | The `environment` external label of every series and alert; locally `local` |
 | `PROMETHEUS_RETENTION_SIZE` | `5GB` | Prometheus's size cap (F5-D3); the time limit is 30 days |
-| `GRAFANA_ROOT_URL` | `https://grafana.shosai.tech` | Grafana's public address, for its links (F5-D1); locally `http://127.0.0.1:3300` |
+| `GRAFANA_ROOT_URL` | `https://grafana.gorbusha.tech` | Grafana's public address, for its links (F5-D1); locally `http://127.0.0.1:3300` |
 | `GRAFANA_ADMIN_USER` | `admin` | The one Grafana admin's login |
-| `GRAFANA_SECRETS_DIR` | `/srv/shosai/secrets/grafana` | Host directory with the file `admin-password`, readable by Grafana's uid 472; locally a tmpfs replaces it |
-| `ALERTMANAGER_SECRETS_DIR` | `/srv/shosai/secrets/alertmanager` | Host directory with `telegram-bot-token`, `telegram-chat-id` and `heartbeat-url`, readable by uid 65534; locally `deploy/local/secrets/alertmanager` |
-| `SHOSAI_RUNBOOK_URL` | `https://github.com/shakhbanovzurab-beep/shosai/blob/main` | Base of the runbook links in alert messages |
-| `SHOSAI_PROBE_TARGETS_DIR` | `/srv/shosai/telemetry/probe-targets` | Host directory of the probe target files; locally `compose.local.yaml` mounts `prometheus/targets/local` |
+| `GRAFANA_SECRETS_DIR` | `/srv/gorbusha/secrets/grafana` | Host directory with the file `admin-password`, readable by Grafana's uid 472; locally a tmpfs replaces it |
+| `ALERTMANAGER_SECRETS_DIR` | `/srv/gorbusha/secrets/alertmanager` | Host directory with `telegram-bot-token`, `telegram-chat-id` and `heartbeat-url`, readable by uid 65534; locally `deploy/local/secrets/alertmanager` |
+| `GORBUSHA_RUNBOOK_URL` | `https://github.com/shakhbanovzurab-beep/gorbusha/blob/main` | Base of the runbook links in alert messages |
+| `GORBUSHA_PROBE_TARGETS_DIR` | `/srv/gorbusha/telemetry/probe-targets` | Host directory of the probe target files; locally `compose.local.yaml` mounts `prometheus/targets/local` |
 
 ## Checking a config
 
 ```bash
-docker run --rm -e SHOSAI_LOG_PROJECTS='^x$' --tmpfs /var/lib/otelcol/file_storage \
+docker run --rm -e GORBUSHA_LOG_PROJECTS='^x$' --tmpfs /var/lib/otelcol/file_storage \
   -v $PWD/collector/config.yaml:/etc/otelcol/config.yaml:ro \
   otel/opentelemetry-collector-contrib:0.162.0 validate --config=/etc/otelcol/config.yaml
 docker run --rm -v $PWD/loki/loki.yaml:/etc/loki/loki.yaml:ro grafana/loki:3.7.8 -config.file=/etc/loki/loki.yaml -verify-config
 docker run --rm -v $PWD/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro grafana/tempo:3.1.0 -config.file=/etc/tempo/tempo.yaml -config.verify=true
-docker run --rm -e SHOSAI_ENVIRONMENT=local -v $PWD/prometheus:/etc/prometheus:ro --entrypoint promtool \
+docker run --rm -e GORBUSHA_ENVIRONMENT=local -v $PWD/prometheus:/etc/prometheus:ro --entrypoint promtool \
   prom/prometheus:v3.15.0 check config /etc/prometheus/prometheus.yml
 docker run --rm --user 65534:65534 -v $PWD/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro \
   prom/blackbox-exporter:v0.28.0 --config.file=/etc/blackbox/blackbox.yml --config.check

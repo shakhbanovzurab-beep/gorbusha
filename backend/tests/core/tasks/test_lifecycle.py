@@ -66,7 +66,7 @@ async def test_an_interrupted_run_stays_pending_and_is_reported(valkey: Redis) -
 
     assert delivery.settlement == LeavePending()
     runs = bench.sample(
-        "shosai_task_runs_total", queue="default", task=TASK.name, outcome="interrupted"
+        "gorbusha_task_runs_total", queue="default", task=TASK.name, outcome="interrupted"
     )
     assert runs == 1
     [line] = logs.lines()

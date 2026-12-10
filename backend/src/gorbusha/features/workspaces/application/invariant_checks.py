@@ -4,11 +4,11 @@
 an active member of; the access policy must never open a workspace row beyond them. For
 each shareable resource the check samples people with an active membership and, as the
 sweep role (RLS off), counts the workspace rows the policy admits to them outside their
-own workspaces. The gauge `shosai_workspaces_policy_rls_disagreements{home}` stays at
+own workspaces. The gauge `gorbusha_workspaces_policy_rls_disagreements{home}` stays at
 zero while policy and RLS agree.
 
 **inv-16, daily per home.** A workspace's standing members and pending invitations never
-exceed its paid seats. The gauge `shosai_workspaces_over_seats{home}` counts the
+exceed its paid seats. The gauge `gorbusha_workspaces_over_seats{home}` counts the
 workspaces that do. Until billing binds its seats nobody joins, and the check only says so.
 
 A home out of reach keeps its gauge as it was and says so in the log: an unread home must
@@ -66,7 +66,7 @@ class PolicySelfTest:
         self._policy = policy
         self._resources = resources
         self._gauge = Gauge(
-            "shosai_workspaces_policy_rls_disagreements",
+            "gorbusha_workspaces_policy_rls_disagreements",
             "Строки пространств, которые политика доступа открыла бы вне пространств человека",
             ("home",),
             registry=registry,
@@ -124,7 +124,7 @@ class SeatCheck:
         self._transactions = transactions
         self._ports = ports
         self._gauge = Gauge(
-            "shosai_workspaces_over_seats",
+            "gorbusha_workspaces_over_seats",
             "Пространства, где участников и приглашений больше оплаченных мест",
             ("home",),
             registry=registry,

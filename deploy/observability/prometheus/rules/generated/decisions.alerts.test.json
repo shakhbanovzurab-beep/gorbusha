@@ -257,7 +257,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_decision_unsafe_outcomes_total",
+          "series": "gorbusha_decision_unsafe_outcomes_total",
           "values": "0x10 1x50"
         }
       ],
@@ -291,7 +291,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_decision_outcomes_outside_bounds_total",
+          "series": "gorbusha_decision_outcomes_outside_bounds_total",
           "values": "0x10 1x50"
         }
       ],

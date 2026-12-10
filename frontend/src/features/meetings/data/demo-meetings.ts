@@ -35,10 +35,10 @@ const scheduled = (now: Date): Draft[] => {
       participants: people("Maya Chen", "Diego Alvarez", "Priya Nair", "Noah Kim", "Arham Khan"),
     }),
     // Своя комната Gorbusha идёт сейчас: вход открывает её страницу в кабинете (meetings A9).
-    draft("m-shosai-standup", "Team standup", {
+    draft("m-gorbusha-standup", "Team standup", {
       start: addMinutes(now, -6),
       minutes: 20,
-      source: "shosai",
+      source: "gorbusha",
       joinUrl: "/app/meet/team-standup",
       participants: people("Elena Petrova", "Diego Alvarez", "Sofia Rossi"),
     }),
@@ -52,7 +52,7 @@ const scheduled = (now: Date): Draft[] => {
     draft("m-candidate", "Interview: Senior frontend engineer", {
       start: addMinutes(liveStart, 240),
       minutes: 60,
-      source: "shosai",
+      source: "gorbusha",
       joinUrl: "/app/meet/fe-interview-7q2",
       participants: people("Noah Kim", "Arham Khan", "Elena Petrova"),
     }),
@@ -104,6 +104,6 @@ export function demoMeetings(now = new Date()): Meeting[] {
 export const NOTE_SOURCES: Record<string, MeetingSource> = {
   "customer-interview-northwind": "zoom",
   "weekly-engineering-sync": "google_meet",
-  "one-on-one-maya": "shosai",
+  "one-on-one-maya": "gorbusha",
   "pricing-workshop": "in_person",
 };

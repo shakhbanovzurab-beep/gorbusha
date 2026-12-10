@@ -24,8 +24,8 @@ from tests.features.decisions.engine_bench import Bench, bench, stored
 CUTS = {"approves": Cut(lower=0.9, upper=0.95)}
 ACTIVE = stored(POLICY, "active", CUTS)
 SHADOW = stored(POLICY, "shadow", CUTS)
-CONSENTS = "shosai_decision_consents_total"
-OUTSIDE = "shosai_decision_outcomes_outside_bounds_total"
+CONSENTS = "gorbusha_decision_consents_total"
+OUTSIDE = "gorbusha_decision_outcomes_outside_bounds_total"
 
 
 def reply(utterance: str = "да, давай") -> VoiceApprovalFacts:
@@ -50,7 +50,7 @@ async def test_an_active_version_s_sure_yes_approves_and_is_counted() -> None:
 
     assert approved is True
     assert (counted(test, CONSENTS), counted(test, OUTSIDE)) == (1, 0)
-    assert test.sample("shosai_decision_unsafe_outcomes_total", point="voice.approval") == 0
+    assert test.sample("gorbusha_decision_unsafe_outcomes_total", point="voice.approval") == 0
     [(_, row)] = test.rows.decisions
     assert (row["rule_outcome"], row["outcome"], row["source"]) == ("not_given", "given", "jev")
 

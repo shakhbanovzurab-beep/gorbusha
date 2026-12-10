@@ -6,7 +6,7 @@ from prometheus_client import CollectorRegistry, Counter
 
 from gorbusha.core.kernel.homes import Home, active_homes
 
-DRIFT: Final = "shosai_analytics_projection_drift_total"
+DRIFT: Final = "gorbusha_analytics_projection_drift_total"
 
 
 class AnalyticsMetrics:

@@ -238,7 +238,7 @@ async def test_the_sweep_role_ends_with_its_transaction_on_a_reused_connection(
 
     assert len(swept) == 3
     assert after == set()
-    assert role != "shosai_sweeper"
+    assert role != "gorbusha_sweeper"
 
 
 async def test_the_membership_list_is_computed_once_per_statement(

@@ -67,9 +67,9 @@ from tests.features.billing.people_bench import BearerOfTheTest
 from tests.features.files.upload_bench import UploadBench
 from tests.support.profiles import names_by_profile
 
-EDGE = "https://shosai.tech/dl"
-SHARE_BASE = "https://shosai.tech"
-PERSON_EMAIL = "person@shosai.example"
+EDGE = "https://gorbusha.tech/dl"
+SHARE_BASE = "https://gorbusha.tech"
+PERSON_EMAIL = "person@gorbusha.example"
 
 
 class NoShortener:

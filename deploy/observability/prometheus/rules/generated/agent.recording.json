@@ -5,7 +5,7 @@
       "rules": [
         {
           "record": "slo:leo_turn_failures:bad_ratio:rate5m",
-          "expr": "(sum(rate(shosai_agent_turns_total{outcome=~\"failed|process_lost|turn_deadline\"}[5m])) or vector(0)) / sum(rate(shosai_agent_turns_total[5m]))",
+          "expr": "(sum(rate(gorbusha_agent_turns_total{outcome=~\"failed|process_lost|turn_deadline\"}[5m])) or vector(0)) / sum(rate(gorbusha_agent_turns_total[5m]))",
           "labels": {
             "slo": "leo_turn_failures",
             "journey": "leo_turn"
@@ -13,7 +13,7 @@
         },
         {
           "record": "slo:leo_turn_failures:bad_ratio:rate30m",
-          "expr": "(sum(rate(shosai_agent_turns_total{outcome=~\"failed|process_lost|turn_deadline\"}[30m])) or vector(0)) / sum(rate(shosai_agent_turns_total[30m]))",
+          "expr": "(sum(rate(gorbusha_agent_turns_total{outcome=~\"failed|process_lost|turn_deadline\"}[30m])) or vector(0)) / sum(rate(gorbusha_agent_turns_total[30m]))",
           "labels": {
             "slo": "leo_turn_failures",
             "journey": "leo_turn"
@@ -21,7 +21,7 @@
         },
         {
           "record": "slo:leo_turn_failures:bad_ratio:rate1h",
-          "expr": "(sum(rate(shosai_agent_turns_total{outcome=~\"failed|process_lost|turn_deadline\"}[1h])) or vector(0)) / sum(rate(shosai_agent_turns_total[1h]))",
+          "expr": "(sum(rate(gorbusha_agent_turns_total{outcome=~\"failed|process_lost|turn_deadline\"}[1h])) or vector(0)) / sum(rate(gorbusha_agent_turns_total[1h]))",
           "labels": {
             "slo": "leo_turn_failures",
             "journey": "leo_turn"
@@ -29,7 +29,7 @@
         },
         {
           "record": "slo:leo_turn_failures:bad_ratio:rate6h",
-          "expr": "(sum(rate(shosai_agent_turns_total{outcome=~\"failed|process_lost|turn_deadline\"}[6h])) or vector(0)) / sum(rate(shosai_agent_turns_total[6h]))",
+          "expr": "(sum(rate(gorbusha_agent_turns_total{outcome=~\"failed|process_lost|turn_deadline\"}[6h])) or vector(0)) / sum(rate(gorbusha_agent_turns_total[6h]))",
           "labels": {
             "slo": "leo_turn_failures",
             "journey": "leo_turn"
@@ -37,7 +37,7 @@
         },
         {
           "record": "slo:leo_turn_failures:bad_ratio:rate3d",
-          "expr": "(sum(rate(shosai_agent_turns_total{outcome=~\"failed|process_lost|turn_deadline\"}[3d])) or vector(0)) / sum(rate(shosai_agent_turns_total[3d]))",
+          "expr": "(sum(rate(gorbusha_agent_turns_total{outcome=~\"failed|process_lost|turn_deadline\"}[3d])) or vector(0)) / sum(rate(gorbusha_agent_turns_total[3d]))",
           "labels": {
             "slo": "leo_turn_failures",
             "journey": "leo_turn"
@@ -45,7 +45,7 @@
         },
         {
           "record": "slo:leo_turn_overhead:bad_ratio:rate5m",
-          "expr": "1 - sum(rate(shosai_agent_platform_overhead_seconds_bucket{home=\"eu\",le=\"0.5\"}[5m])) / sum(rate(shosai_agent_platform_overhead_seconds_count{home=\"eu\"}[5m]))",
+          "expr": "1 - sum(rate(gorbusha_agent_platform_overhead_seconds_bucket{home=\"eu\",le=\"0.5\"}[5m])) / sum(rate(gorbusha_agent_platform_overhead_seconds_count{home=\"eu\"}[5m]))",
           "labels": {
             "slo": "leo_turn_overhead",
             "journey": "leo_turn"
@@ -53,7 +53,7 @@
         },
         {
           "record": "slo:leo_turn_overhead:bad_ratio:rate30m",
-          "expr": "1 - sum(rate(shosai_agent_platform_overhead_seconds_bucket{home=\"eu\",le=\"0.5\"}[30m])) / sum(rate(shosai_agent_platform_overhead_seconds_count{home=\"eu\"}[30m]))",
+          "expr": "1 - sum(rate(gorbusha_agent_platform_overhead_seconds_bucket{home=\"eu\",le=\"0.5\"}[30m])) / sum(rate(gorbusha_agent_platform_overhead_seconds_count{home=\"eu\"}[30m]))",
           "labels": {
             "slo": "leo_turn_overhead",
             "journey": "leo_turn"
@@ -61,7 +61,7 @@
         },
         {
           "record": "slo:leo_turn_overhead:bad_ratio:rate1h",
-          "expr": "1 - sum(rate(shosai_agent_platform_overhead_seconds_bucket{home=\"eu\",le=\"0.5\"}[1h])) / sum(rate(shosai_agent_platform_overhead_seconds_count{home=\"eu\"}[1h]))",
+          "expr": "1 - sum(rate(gorbusha_agent_platform_overhead_seconds_bucket{home=\"eu\",le=\"0.5\"}[1h])) / sum(rate(gorbusha_agent_platform_overhead_seconds_count{home=\"eu\"}[1h]))",
           "labels": {
             "slo": "leo_turn_overhead",
             "journey": "leo_turn"
@@ -69,7 +69,7 @@
         },
         {
           "record": "slo:leo_turn_overhead:bad_ratio:rate6h",
-          "expr": "1 - sum(rate(shosai_agent_platform_overhead_seconds_bucket{home=\"eu\",le=\"0.5\"}[6h])) / sum(rate(shosai_agent_platform_overhead_seconds_count{home=\"eu\"}[6h]))",
+          "expr": "1 - sum(rate(gorbusha_agent_platform_overhead_seconds_bucket{home=\"eu\",le=\"0.5\"}[6h])) / sum(rate(gorbusha_agent_platform_overhead_seconds_count{home=\"eu\"}[6h]))",
           "labels": {
             "slo": "leo_turn_overhead",
             "journey": "leo_turn"
@@ -77,7 +77,7 @@
         },
         {
           "record": "slo:leo_turn_overhead:bad_ratio:rate3d",
-          "expr": "1 - sum(rate(shosai_agent_platform_overhead_seconds_bucket{home=\"eu\",le=\"0.5\"}[3d])) / sum(rate(shosai_agent_platform_overhead_seconds_count{home=\"eu\"}[3d]))",
+          "expr": "1 - sum(rate(gorbusha_agent_platform_overhead_seconds_bucket{home=\"eu\",le=\"0.5\"}[3d])) / sum(rate(gorbusha_agent_platform_overhead_seconds_count{home=\"eu\"}[3d]))",
           "labels": {
             "slo": "leo_turn_overhead",
             "journey": "leo_turn"
@@ -85,7 +85,7 @@
         },
         {
           "record": "slo:leo_approved_actions:bad_ratio:rate5m",
-          "expr": "(sum(rate(shosai_agent_approved_actions_total{result!=\"in_time\"}[5m])) or vector(0)) / sum(rate(shosai_agent_approved_actions_total[5m]))",
+          "expr": "(sum(rate(gorbusha_agent_approved_actions_total{result!=\"in_time\"}[5m])) or vector(0)) / sum(rate(gorbusha_agent_approved_actions_total[5m]))",
           "labels": {
             "slo": "leo_approved_actions",
             "journey": "leo_action"
@@ -93,7 +93,7 @@
         },
         {
           "record": "slo:leo_approved_actions:bad_ratio:rate30m",
-          "expr": "(sum(rate(shosai_agent_approved_actions_total{result!=\"in_time\"}[30m])) or vector(0)) / sum(rate(shosai_agent_approved_actions_total[30m]))",
+          "expr": "(sum(rate(gorbusha_agent_approved_actions_total{result!=\"in_time\"}[30m])) or vector(0)) / sum(rate(gorbusha_agent_approved_actions_total[30m]))",
           "labels": {
             "slo": "leo_approved_actions",
             "journey": "leo_action"
@@ -101,7 +101,7 @@
         },
         {
           "record": "slo:leo_approved_actions:bad_ratio:rate1h",
-          "expr": "(sum(rate(shosai_agent_approved_actions_total{result!=\"in_time\"}[1h])) or vector(0)) / sum(rate(shosai_agent_approved_actions_total[1h]))",
+          "expr": "(sum(rate(gorbusha_agent_approved_actions_total{result!=\"in_time\"}[1h])) or vector(0)) / sum(rate(gorbusha_agent_approved_actions_total[1h]))",
           "labels": {
             "slo": "leo_approved_actions",
             "journey": "leo_action"
@@ -109,7 +109,7 @@
         },
         {
           "record": "slo:leo_approved_actions:bad_ratio:rate6h",
-          "expr": "(sum(rate(shosai_agent_approved_actions_total{result!=\"in_time\"}[6h])) or vector(0)) / sum(rate(shosai_agent_approved_actions_total[6h]))",
+          "expr": "(sum(rate(gorbusha_agent_approved_actions_total{result!=\"in_time\"}[6h])) or vector(0)) / sum(rate(gorbusha_agent_approved_actions_total[6h]))",
           "labels": {
             "slo": "leo_approved_actions",
             "journey": "leo_action"
@@ -117,7 +117,7 @@
         },
         {
           "record": "slo:leo_approved_actions:bad_ratio:rate3d",
-          "expr": "(sum(rate(shosai_agent_approved_actions_total{result!=\"in_time\"}[3d])) or vector(0)) / sum(rate(shosai_agent_approved_actions_total[3d]))",
+          "expr": "(sum(rate(gorbusha_agent_approved_actions_total{result!=\"in_time\"}[3d])) or vector(0)) / sum(rate(gorbusha_agent_approved_actions_total[3d]))",
           "labels": {
             "slo": "leo_approved_actions",
             "journey": "leo_action"

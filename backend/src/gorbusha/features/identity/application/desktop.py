@@ -2,7 +2,7 @@
 
 1. The app opens `/app/connect?state=…[&code_challenge=…]`; the signed-in browser asks
    the person to confirm, then calls `POST /v1/auth/desktop/code` with the challenge.
-2. The page sends the browser to `shosai://auth?code&state`.
+2. The page sends the browser to `gorbusha://auth?code&state`.
 3. The app exchanges the code (and the verifier, if it sent a challenge) for its own
    desktop family; its refresh token travels in the body, never in a cookie.
 """

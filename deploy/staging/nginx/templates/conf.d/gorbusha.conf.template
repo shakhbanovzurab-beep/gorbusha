@@ -1,33 +1,33 @@
-# Серверы edge. Переменные SHOSAI_* подставляет entrypoint образа при старте (envsubst):
-#   SHOSAI_SERVER_NAME           домен (staging: shosai.tech);
-#   SHOSAI_API_UPSTREAM          адрес api, host:port;
-#   SHOSAI_WS_UPSTREAM           адрес шлюза ws, host:port;
-#   SHOSAI_TLS_CERTIFICATE       цепочка сертификата; SHOSAI_TLS_CERTIFICATE_KEY — его ключ;
-#   SHOSAI_CSP_STORAGE_ORIGINS   origin-ы бакетов домов через пробел (аватары, выгрузки);
-#   SHOSAI_DOWNLOAD_RU_ORIGIN, SHOSAI_DOWNLOAD_EU_ORIGIN — бакеты домов для скачивания файлов
-#                                (templates/shosai/downloads.conf.template);
-#   SHOSAI_ROBOTS_TAG            X-Robots-Tag (staging: "noindex, nofollow");
-#   SHOSAI_RESOLVER              DNS, у которого edge переспрашивает адреса api и ws (Docker: 127.0.0.11);
-#   SHOSAI_OTEL_ENDPOINT         коллектор OpenTelemetry, host:port его OTLP/gRPC (otel.conf.template);
-#   SHOSAI_OTEL_TRACE            on — трейсы edge в коллектор, off — без трейсов (otel.conf.template).
-#   SHOSAI_GRAFANA_SERVER_NAME, SHOSAI_GRAFANA_UPSTREAM — адрес Grafana и её процесс (grafana.conf.template).
+# Серверы edge. Переменные GORBUSHA_* подставляет entrypoint образа при старте (envsubst):
+#   GORBUSHA_SERVER_NAME           домен (staging: gorbusha.tech);
+#   GORBUSHA_API_UPSTREAM          адрес api, host:port;
+#   GORBUSHA_WS_UPSTREAM           адрес шлюза ws, host:port;
+#   GORBUSHA_TLS_CERTIFICATE       цепочка сертификата; GORBUSHA_TLS_CERTIFICATE_KEY — его ключ;
+#   GORBUSHA_CSP_STORAGE_ORIGINS   origin-ы бакетов домов через пробел (аватары, выгрузки);
+#   GORBUSHA_DOWNLOAD_RU_ORIGIN, GORBUSHA_DOWNLOAD_EU_ORIGIN — бакеты домов для скачивания файлов
+#                                (templates/gorbusha/downloads.conf.template);
+#   GORBUSHA_ROBOTS_TAG            X-Robots-Tag (staging: "noindex, nofollow");
+#   GORBUSHA_RESOLVER              DNS, у которого edge переспрашивает адреса api и ws (Docker: 127.0.0.11);
+#   GORBUSHA_OTEL_ENDPOINT         коллектор OpenTelemetry, host:port его OTLP/gRPC (otel.conf.template);
+#   GORBUSHA_OTEL_TRACE            on — трейсы edge в коллектор, off — без трейсов (otel.conf.template).
+#   GORBUSHA_GRAFANA_SERVER_NAME, GORBUSHA_GRAFANA_UPSTREAM — адрес Grafana и её процесс (grafana.conf.template).
 
 # Процессы плоскости пересоздаются при выкладке и получают новые адреса: edge переспрашивает их у DNS, а не
 # держит адрес, полученный при старте (иначе после выкладки бэкенда — 502).
-resolver ${SHOSAI_RESOLVER} valid=10s ipv6=off;
+resolver ${GORBUSHA_RESOLVER} valid=10s ipv6=off;
 
-upstream shosai_api {
-    zone shosai_api 64k;
-    server ${SHOSAI_API_UPSTREAM} resolve;
+upstream gorbusha_api {
+    zone gorbusha_api 64k;
+    server ${GORBUSHA_API_UPSTREAM} resolve;
     keepalive 32;
     # Короче простоя сервера api (75 с): edge закрывает соединение первым.
     keepalive_timeout 60s;
 }
 
-upstream shosai_ws {
-    zone shosai_ws 64k;
+upstream gorbusha_ws {
+    zone gorbusha_ws 64k;
     least_conn;
-    server ${SHOSAI_WS_UPSTREAM} resolve;
+    server ${GORBUSHA_WS_UPSTREAM} resolve;
 }
 
 # HTTP: только проверки ACME для certbot (F4-D7) и переход на HTTPS.
@@ -41,7 +41,7 @@ server {
     }
 
     location / {
-        return 308 https://${SHOSAI_SERVER_NAME}$request_uri;
+        return 308 https://${GORBUSHA_SERVER_NAME}$request_uri;
     }
 }
 
@@ -83,28 +83,28 @@ server {
     set_real_ip_from 127.0.0.1;
     real_ip_header proxy_protocol;
     http2 on;
-    server_name ${SHOSAI_SERVER_NAME};
+    server_name ${GORBUSHA_SERVER_NAME};
 
-    ssl_certificate ${SHOSAI_TLS_CERTIFICATE};
-    ssl_certificate_key ${SHOSAI_TLS_CERTIFICATE_KEY};
+    ssl_certificate ${GORBUSHA_TLS_CERTIFICATE};
+    ssl_certificate_key ${GORBUSHA_TLS_CERTIFICATE_KEY};
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_prefer_server_ciphers off;
-    ssl_session_cache shared:shosai_tls:10m;
+    ssl_session_cache shared:gorbusha_tls:10m;
     ssl_session_timeout 1d;
     ssl_session_tickets off;
 
-    include /etc/nginx/shosai/csp-hashes.conf;
-    include /tmp/nginx/shosai/security-headers.conf;
+    include /etc/nginx/gorbusha/csp-hashes.conf;
+    include /tmp/nginx/gorbusha/security-headers.conf;
 
-    limit_req zone=shosai_per_ip burst=100 nodelay;
-    limit_conn shosai_conn_per_ip 1000;
+    limit_req zone=gorbusha_per_ip burst=100 nodelay;
+    limit_conn gorbusha_conn_per_ip 1000;
 
     root /usr/share/nginx/html;
 
     # Неизвестный адрес вне SPA получает фирменную страницу вместо стандартной страницы nginx.
     error_page 404 /app/404.html;
     location = /app/404.html {
-        include /tmp/nginx/shosai/security-headers.conf;
+        include /tmp/nginx/gorbusha/security-headers.conf;
         internal;
     }
 
@@ -115,20 +115,20 @@ server {
 
     # Файлы сборки с хешем в имени не меняются никогда.
     location ^~ /app/assets/ {
-        include /tmp/nginx/shosai/security-headers.conf;
+        include /tmp/nginx/gorbusha/security-headers.conf;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
         try_files $uri =404;
     }
 
     # Шрифты доски встречи (meetings A11b): копии из пакета Excalidraw с хешем в имени, без запасной страницы.
     location ^~ /app/wb/ {
-        include /tmp/nginx/shosai/security-headers.conf;
+        include /tmp/nginx/gorbusha/security-headers.conf;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
         try_files $uri =404;
     }
 
     location ^~ /app/ {
-        include /tmp/nginx/shosai/security-headers.conf;
+        include /tmp/nginx/gorbusha/security-headers.conf;
         add_header Cache-Control "no-cache" always;
         try_files $uri /app/index.html;
     }
@@ -154,30 +154,30 @@ server {
     # Пути кабинета вне /app/ (ADR 0021 §3; frontend/tooling/cabinet-paths.ts): его index.html.
     # Префиксы /app/ выше помечены ^~, поэтому сюда не попадают.
     location ~ ^/(app|store|admin|oauth/callback|unauthorized)(/|$) {
-        include /tmp/nginx/shosai/security-headers.conf;
+        include /tmp/nginx/gorbusha/security-headers.conf;
         add_header Cache-Control "no-cache" always;
         try_files /app/index.html =404;
     }
 
     # Скачивание файлов из бакетов домов (FL-D9). Шаблон с маской: без бакетов файла нет.
-    include /tmp/nginx/shosai/downloads*.conf;
+    include /tmp/nginx/gorbusha/downloads*.conf;
 
-    # Бакетный S3-эндпоинт за тем же TLS (single-host): include есть только при SHOSAI_S3_PROXY.
-    include /tmp/nginx/shosai/buckets*.conf;
+    # Бакетный S3-эндпоинт за тем же TLS (single-host): include есть только при GORBUSHA_S3_PROXY.
+    include /tmp/nginx/gorbusha/buckets*.conf;
 
-    # LiveKit signalling at /rtc (single-host): include есть только при SHOSAI_RTC_PATH.
-    include /tmp/nginx/shosai/rtc-path*.conf;
+    # LiveKit signalling at /rtc (single-host): include есть только при GORBUSHA_RTC_PATH.
+    include /tmp/nginx/gorbusha/rtc-path*.conf;
 
     # The ticket is an ordinary HTTP call on the API role; only the socket itself belongs
     # to the ws gateway. Routing the whole /v1/ws/ prefix to ws made POST /v1/ws/tickets
     # answer 404, so the cabinet never got a ticket and calls had no signalling transport.
     location = /v1/ws/tickets {
-        otel_trace $shosai_otel_trace;
+        otel_trace $gorbusha_otel_trace;
         otel_trace_context inject;
-        proxy_pass http://shosai_api;
+        proxy_pass http://gorbusha_api;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
-        include /etc/nginx/shosai/proxy-headers.conf;
+        include /etc/nginx/gorbusha/proxy-headers.conf;
         proxy_connect_timeout 2s;
         proxy_read_timeout 30s;
         proxy_send_timeout 30s;
@@ -185,13 +185,13 @@ server {
 
     # WebSocket: шлюз ws, наименее загруженный процесс; рукопожатие — 5 с (§4.3).
     location /v1/ws/ {
-        otel_trace $shosai_otel_trace;
+        otel_trace $gorbusha_otel_trace;
         otel_trace_context inject;
-        proxy_pass http://shosai_ws;
+        proxy_pass http://gorbusha_ws;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $shosai_connection_upgrade;
-        include /etc/nginx/shosai/proxy-headers.conf;
+        proxy_set_header Connection $gorbusha_connection_upgrade;
+        include /etc/nginx/gorbusha/proxy-headers.conf;
         proxy_connect_timeout 5s;
         proxy_read_timeout 3600s;
         proxy_send_timeout 3600s;
@@ -204,15 +204,15 @@ server {
     # окном кабинета, и токен некуда отдать — остаётся белая страница. add_header здесь отменяет
     # наследование заголовков сервера; HSTS и X-Robots-Tag задаются заново, nosniff ставит бэкенд.
     location = /v1/auth/social/yandex/token-page {
-        otel_trace $shosai_otel_trace;
+        otel_trace $gorbusha_otel_trace;
         otel_trace_context inject;
         add_header Strict-Transport-Security "max-age=31536000" always;
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header X-Robots-Tag "${SHOSAI_ROBOTS_TAG}" always;
-        proxy_pass http://shosai_api;
+        add_header X-Robots-Tag "${GORBUSHA_ROBOTS_TAG}" always;
+        proxy_pass http://gorbusha_api;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
-        include /etc/nginx/shosai/proxy-headers.conf;
+        include /etc/nginx/gorbusha/proxy-headers.conf;
         proxy_connect_timeout 2s;
         proxy_read_timeout 30s;
     }
@@ -221,12 +221,12 @@ server {
     # edge, — буфер отвечал клиентам 408 (2adfda623). Тело не повторить, поэтому без повтора;
     # ответ ждётся до 60 с: после последнего байта API дописывает объект в бакет.
     location = /v1/me/sessions/import {
-        otel_trace $shosai_otel_trace;
+        otel_trace $gorbusha_otel_trace;
         otel_trace_context inject;
-        proxy_pass http://shosai_api;
+        proxy_pass http://gorbusha_api;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
-        include /etc/nginx/shosai/proxy-headers.conf;
+        include /etc/nginx/gorbusha/proxy-headers.conf;
         proxy_connect_timeout 2s;
         proxy_read_timeout 60s;
         proxy_send_timeout 60s;
@@ -239,12 +239,12 @@ server {
     # буфера edge, а оттуда — в бакет; часть повторяет сам клиент. На медленной сети она едет
     # минутами, поэтому отправка ждёт до 300 с, ответ — до 120 с.
     location ~ ^/v1/me/sessions/[^/]+/audio/[^/]+/part/[0-9]+$ {
-        otel_trace $shosai_otel_trace;
+        otel_trace $gorbusha_otel_trace;
         otel_trace_context inject;
-        proxy_pass http://shosai_api;
+        proxy_pass http://gorbusha_api;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
-        include /etc/nginx/shosai/proxy-headers.conf;
+        include /etc/nginx/gorbusha/proxy-headers.conf;
         proxy_connect_timeout 2s;
         proxy_read_timeout 120s;
         proxy_send_timeout 300s;
@@ -258,13 +258,13 @@ server {
     # Часть записи встречи — до 32 МБ: слайс встреч задаёт размер части не больше.
     # Доска кабинета: тот же шлюз ws, что у сообщений; обычные маршруты /v1/whiteboards — API.
     location ~ ^/v1/whiteboards/[^/]+/live$ {
-        otel_trace $shosai_otel_trace;
+        otel_trace $gorbusha_otel_trace;
         otel_trace_context inject;
-        proxy_pass http://shosai_ws;
+        proxy_pass http://gorbusha_ws;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $shosai_connection_upgrade;
-        include /etc/nginx/shosai/proxy-headers.conf;
+        proxy_set_header Connection $gorbusha_connection_upgrade;
+        include /etc/nginx/gorbusha/proxy-headers.conf;
         proxy_connect_timeout 5s;
         proxy_read_timeout 3600s;
         proxy_send_timeout 3600s;
@@ -275,12 +275,12 @@ server {
     # mailbox (folder discovery and the first full sync). The generic 30 s API timeout
     # turned that into a 504 in the cabinet; mail routes get their own budget.
     location ^~ /v1/mail/ {
-        otel_trace $shosai_otel_trace;
+        otel_trace $gorbusha_otel_trace;
         otel_trace_context inject;
-        proxy_pass http://shosai_api;
+        proxy_pass http://gorbusha_api;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
-        include /etc/nginx/shosai/proxy-headers.conf;
+        include /etc/nginx/gorbusha/proxy-headers.conf;
         proxy_connect_timeout 5s;
         proxy_read_timeout 300s;
         proxy_send_timeout 300s;
@@ -290,12 +290,12 @@ server {
     }
 
     location /v1/ {
-        otel_trace $shosai_otel_trace;
+        otel_trace $gorbusha_otel_trace;
         otel_trace_context inject;
-        proxy_pass http://shosai_api;
+        proxy_pass http://gorbusha_api;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
-        include /etc/nginx/shosai/proxy-headers.conf;
+        include /etc/nginx/gorbusha/proxy-headers.conf;
         proxy_connect_timeout 2s;
         proxy_read_timeout 30s;
         proxy_send_timeout 30s;
@@ -307,12 +307,12 @@ server {
     # Снимок каталога (ADR 0089): тот же API, отдельный версионный префикс. Ответ до 4 МБ
     # уходит уже сжатым из процесса; edge не жмёт его второй раз.
     location ^~ /api/v2/ {
-        otel_trace $shosai_otel_trace;
+        otel_trace $gorbusha_otel_trace;
         otel_trace_context inject;
-        proxy_pass http://shosai_api;
+        proxy_pass http://gorbusha_api;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
-        include /etc/nginx/shosai/proxy-headers.conf;
+        include /etc/nginx/gorbusha/proxy-headers.conf;
         proxy_connect_timeout 2s;
         proxy_read_timeout 30s;
         proxy_send_timeout 30s;
@@ -322,12 +322,12 @@ server {
 
     # Картинки, на которые ссылаются письма.
     location /email/ {
-        otel_trace $shosai_otel_trace;
+        otel_trace $gorbusha_otel_trace;
         otel_trace_context inject;
-        proxy_pass http://shosai_api;
+        proxy_pass http://gorbusha_api;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
-        include /etc/nginx/shosai/proxy-headers.conf;
+        include /etc/nginx/gorbusha/proxy-headers.conf;
         proxy_connect_timeout 2s;
         proxy_read_timeout 30s;
     }

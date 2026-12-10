@@ -11,9 +11,9 @@ from tests.core.config.sample_environ import production_environ
 
 SECRET = "s" * 32
 COMPLETE = {
-    "LIVEKIT_URL": "wss://rtc.shosai.tech",
+    "LIVEKIT_URL": "wss://rtc.gorbusha.tech",
     "LIVEKIT_API_URL": "http://livekit:7880",
-    "LIVEKIT_API_KEY": "APIshosai",
+    "LIVEKIT_API_KEY": "APIgorbusha",
     "LIVEKIT_API_SECRET": SECRET,
 }
 
@@ -31,7 +31,7 @@ def test_livekit_set_as_a_whole_over_tls_passes_and_so_does_none() -> None:
 
 
 def test_a_part_of_livekit_names_every_missing_setting() -> None:
-    assert set(violations({"LIVEKIT_API_KEY": "APIshosai", "LIVEKIT_API_SECRET": SECRET})) == {
+    assert set(violations({"LIVEKIT_API_KEY": "APIgorbusha", "LIVEKIT_API_SECRET": SECRET})) == {
         "LIVEKIT_URL",
         "LIVEKIT_API_URL",
     }
@@ -40,7 +40,7 @@ def test_a_part_of_livekit_names_every_missing_setting() -> None:
 @pytest.mark.parametrize(
     ("change", "setting"),
     [
-        ({"LIVEKIT_URL": "ws://rtc.shosai.tech"}, "LIVEKIT_URL"),
+        ({"LIVEKIT_URL": "ws://rtc.gorbusha.tech"}, "LIVEKIT_URL"),
         ({"LIVEKIT_API_SECRET": "short-secret"}, "LIVEKIT_API_SECRET"),
     ],
 )
@@ -54,4 +54,4 @@ def test_the_settings_know_when_they_are_complete() -> None:
     assert LiveKitSettings.model_validate(
         {name.lower(): value for name, value in COMPLETE.items()}
     ).configured
-    assert not LiveKitSettings.model_validate({"livekit_api_key": "APIshosai"}).configured
+    assert not LiveKitSettings.model_validate({"livekit_api_key": "APIgorbusha"}).configured

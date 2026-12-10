@@ -1,6 +1,6 @@
 """What the notes' model answered (§16.6): read, read when asked again, or lost.
 
-`shosai_notes_model_answers_total{call, outcome}` counts the answers of each call — a
+`gorbusha_notes_model_answers_total{call, outcome}` counts the answers of each call — a
 window of the findings, their merge, the summary — by outcome: `read` the first time,
 `read_again` after one more question, `lost` when the second answer was no better. A lost
 window leaves its findings out of the notes; a lost summary leaves the section empty.
@@ -11,7 +11,7 @@ from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter
 
-MODEL_ANSWERS: Final = "shosai_notes_model_answers_total"
+MODEL_ANSWERS: Final = "gorbusha_notes_model_answers_total"
 
 
 class NotesCall(StrEnum):

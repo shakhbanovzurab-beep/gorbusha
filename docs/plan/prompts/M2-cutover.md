@@ -4,7 +4,7 @@ Follow the common protocol in `docs/plan/prompts/README.md`. Load the four Docke
 
 ## Goal
 
-Move Gorbusha's users from the draft to v2 in one night-time maintenance window of at most 30 minutes (nfr-12), with a tested way back: v2 serves production on `shosai.tech`, and the API and WebSocket paths of `whisperer.one` are pointed at v2 so the shipped native clients keep working (ADR 0040).
+Move Gorbusha's users from the draft to v2 in one night-time maintenance window of at most 30 minutes (nfr-12), with a tested way back: v2 serves production on `gorbusha.tech`, and the API and WebSocket paths of `whisperer.one` are pointed at v2 so the shipped native clients keep working (ADR 0040).
 
 ## Before starting — ask the user
 

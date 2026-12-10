@@ -57,10 +57,10 @@
 8. **Avatars belong to identity** (ID-D4).
    - One object per account in the home's bucket. The signature is checked; nothing counts against the storage quota.
    - Served by a 15-minute presigned URL.
-9. **Desktop browser sign-in redirects only to `shosai://auth`** (ID-D10).
+9. **Desktop browser sign-in redirects only to `gorbusha://auth`** (ID-D10).
    - The connect page asks for one confirmation click first (ID-D7).
    - A code issued with a PKCE challenge requires its verifier.
-   - The macOS and Windows clients move to `shosai://` in a later release. Until then the shipped 1.4.5 builds cannot finish a browser sign-in on v2, which is an exception to nfr-12; their password sign-in keeps working. That release is a prerequisite of M2.
+   - The macOS and Windows clients move to `gorbusha://` in a later release. Until then the shipped 1.4.5 builds cannot finish a browser sign-in on v2, which is an exception to nfr-12; their password sign-in keeps working. That release is a prerequisite of M2.
 10. **Social sign-in:** Yandex and VK for Russia and unknown countries, Google and GitHub elsewhere, never both sets, decided on the server (406-FZ); no Apple (ID-D8).
     - A provider's email links to an existing account only when that provider proves verification.
 11. **Slice settings and ports between slices.**
@@ -74,7 +74,7 @@
 - **Pending registrations in Valkey, as the draft did.** Rejected: personal data of Russian users would be recorded first outside Russia.
 - **Yandex SmartCaptcha (the architecture's earlier choice).** Rejected by the owner. A person whose network blocks Cloudflare cannot register; the cabinet says so instead of locking the form silently.
 - **Immediate deletion.** Rejected by the owner: no undo for a mistaken or coerced deletion.
-- **Keeping `whisperer://` beside `shosai://` for the shipped builds.** Rejected by the owner: one scheme, and the clients are updated before cutover.
+- **Keeping `whisperer://` beside `gorbusha://` for the shipped builds.** Rejected by the owner: one scheme, and the clients are updated before cutover.
 - **A database read per request for account state.** Rejected: 4 × 45 ms for every Russian request.
 
 ## Consequences
@@ -83,7 +83,7 @@
 - Every slice that serves a person's data to others subscribes to the deletion events and hides that data while deletion is scheduled; the registry test makes each slice declare its tables, prefixes and grants.
 - Billing pauses renewals while deletion is scheduled.
 - A Valkey outage widens the revocation window to the access-token lifetime (≤ 30 min).
-- M1 depends on the lawyer's answer about migrated consent; M2 depends on the desktop release with `shosai://`.
+- M1 depends on the lawyer's answer about migrated consent; M2 depends on the desktop release with `gorbusha://`.
 
 ## Revisit when
 

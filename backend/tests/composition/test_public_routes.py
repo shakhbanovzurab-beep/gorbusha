@@ -24,7 +24,7 @@ import pytest_asyncio
 from fastapi import FastAPI
 from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
-from shosai_contracts import (
+from gorbusha_contracts import (
     Candidate,
     CompatClass,
     Report,
@@ -35,7 +35,7 @@ from shosai_contracts import (
     parse_routes,
     render_text,
 )
-from shosai_contracts.jsonvalue import Json
+from gorbusha_contracts.jsonvalue import Json
 
 from gorbusha.composition.features import FEATURES, feature_settings_sections
 from gorbusha.composition.platform import open_platform

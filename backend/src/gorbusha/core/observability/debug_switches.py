@@ -2,7 +2,7 @@
 
 One sorted set holds every switch, its score the switch's end: a switch ends by itself,
 and a process reads all of them in one round trip. An operator turns one on for up to an
-hour with `shosai observability debug`. Every process reads the set every 15 s and hands
+hour with `gorbusha observability debug`. Every process reads the set every 15 s and hands
 the switches to its log gate; each change is one log line. Valkey out of reach keeps the
 switches the process already has: they still end on time, since the gate checks the end.
 """

@@ -19,7 +19,7 @@ from tests.doubles.business_calendar import MOSCOW
 from tests.harness.database_access import DatabaseAccess
 
 NOW = datetime.now(UTC)
-GLOBAL_DAY = f"shosai:ai:spend:global:day:{MOSCOW.date_of(NOW):%Y%m%d}"
+GLOBAL_DAY = f"gorbusha:ai:spend:global:day:{MOSCOW.date_of(NOW):%Y%m%d}"
 
 
 def text_keys(found: Sequence[bytes | str]) -> list[str]:
@@ -38,7 +38,7 @@ async def test_the_rebuild_restores_every_counter_after_valkey_is_emptied(
         row(Home.EU, NOW, "0.05", call_class="essential"),
     ):
         await writer.write(entry)
-    keys = text_keys(await valkey.keys("shosai:ai:spend:*"))
+    keys = text_keys(await valkey.keys("gorbusha:ai:spend:*"))
     counted = {key: await valkey.get(key) for key in keys}
 
     await valkey.flushdb()

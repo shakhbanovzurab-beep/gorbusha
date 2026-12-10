@@ -126,7 +126,7 @@ async def test_a_stream_closed_before_its_usage_is_counted_as_a_lost_cost(
 
     assert first.text == "Hel"
     assert await rows(run_slot) == 0
-    assert bench.sample("shosai_ai_calls_without_cost_row_total") == 1
+    assert bench.sample("gorbusha_ai_calls_without_cost_row_total") == 1
 
 
 async def test_embeddings_come_back_in_the_order_of_the_texts(

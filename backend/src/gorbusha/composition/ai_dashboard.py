@@ -29,18 +29,18 @@ OTHER_PROVIDERS = {
 def calls(provider: str, outcome: str = "") -> str:
     """Calls per minute to a provider; `outcome` narrows to failed ones."""
     failed = ',outcome!="ok"' if outcome else ""
-    return f'sum(rate(shosai_ai_calls_total{{provider="{provider}"{failed}}}[5m])) * 60'
+    return f'sum(rate(gorbusha_ai_calls_total{{provider="{provider}"{failed}}}[5m])) * 60'
 
 
 def call_p95(provider: str) -> str:
     """The time 95 % of a provider's calls stay under, in seconds."""
-    buckets = f'shosai_ai_call_duration_seconds_bucket{{provider="{provider}"}}'
+    buckets = f'gorbusha_ai_call_duration_seconds_bucket{{provider="{provider}"}}'
     return f"histogram_quantile(0.95, sum by (le) (rate({buckets}[5m])))"
 
 
 def spend(provider: str) -> str:
     """A provider's spend in dollars per hour."""
-    return f'sum(rate(shosai_ai_cost_microusd_total{{provider="{provider}"}}[1h])) * 3600 / 1e6'
+    return f'sum(rate(gorbusha_ai_cost_microusd_total{{provider="{provider}"}}[1h])) * 3600 / 1e6'
 
 
 def providers() -> dict[str, Any]:
@@ -50,7 +50,7 @@ def providers() -> dict[str, Any]:
         Tile(
             "Расход на ИИ за последний час",
             "Сколько долларов стоили все запросы к ИИ за последний час.",
-            "sum(increase(shosai_ai_cost_microusd_total[1h])) / 1e6 or vector(0)",
+            "sum(increase(gorbusha_ai_cost_microusd_total[1h])) / 1e6 or vector(0)",
             {
                 "unit": "suffix: $",
                 "decimals": 2,

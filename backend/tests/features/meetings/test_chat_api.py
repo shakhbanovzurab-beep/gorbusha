@@ -57,7 +57,7 @@ async def test_messages_are_kept_in_order_published_once_and_read_after_a_sequen
 
     first = await send(rooms_bench, room_id, anna, "  Привет  ", "k1")
     repeated = await send(rooms_bench, room_id, anna, "  Привет  ", "k1")
-    second = await send(rooms_bench, room_id, li, "Ссылка: https://shosai.tech", "k2")
+    second = await send(rooms_bench, room_id, li, "Ссылка: https://gorbusha.tech", "k2")
     missed = await rooms_bench.http.get(
         f"/v1/meetings/rooms/{room_id}/chat?after=1", headers={"X-Room-Pass": anna}
     )
@@ -71,7 +71,7 @@ async def test_messages_are_kept_in_order_published_once_and_read_after_a_sequen
         (item["seq"], item["author"], item["text"]) for item in (first.json(), second.json())
     ] == [
         (1, "Анна", "Привет"),
-        (2, "Ли", "Ссылка: https://shosai.tech"),
+        (2, "Ли", "Ссылка: https://gorbusha.tech"),
     ]
     assert [item["seq"] for item in missed.json()["items"]] == [2]
     assert (everything.json()["items"][0]["seq"], everything.json()["next_cursor"]) == (1, "1")

@@ -24,8 +24,8 @@ VALUES: dict[str, EmailParam] = {
     "minutes": 15,
     "code": "482 913",
     "sample_code": "123 456",
-    "link": "https://shosai.example/app/reset-password#token",
-    "url": "https://shosai.example/app/",
+    "link": "https://gorbusha.example/app/reset-password#token",
+    "url": "https://gorbusha.example/app/",
     "date": "2026-10-21",
     "days": 7,
 }
@@ -40,7 +40,7 @@ def test_the_layout_and_the_unsubscribe_page_have_every_language() -> None:
 def test_every_template_renders_in_every_language(template: EmailTemplate) -> None:
     templates = EmailTemplates()
     templates.install([template])
-    renderer = EmailRenderer(templates, "https://shosai.example/", "support@shosai.example")
+    renderer = EmailRenderer(templates, "https://gorbusha.example/", "support@gorbusha.example")
     english = renderer.render(template.key, EmailKind.ACCOUNT, "en", VALUES)
 
     for language in SUPPORTED_LANGUAGES:

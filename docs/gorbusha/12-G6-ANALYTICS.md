@@ -31,7 +31,7 @@ derived read model, and every number can be rebuilt from orders, catalogue and s
    see it in their own homes.
 6. **Rebuild and reconciliation.** `gorbusha analytics rebuild --days N` rebuilds and reconciles on demand; a nightly job rebuilds the last 30 days per home, then
    compares each day's store purchases/revenue and supplier revenue with the source. A
-   disagreement increments `shosai_analytics_projection_drift_total`, writes
+   disagreement increments `gorbusha_analytics_projection_drift_total`, writes
    `analytics_projection_state` with `state=drift`, emits `analytics.projection.drift`
    (answer: one silent ticket in the monitoring chat) and rebuilds the day. A later clean run
    writes `state=ok`.

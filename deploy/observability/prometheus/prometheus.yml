@@ -12,7 +12,7 @@ global:
   scrape_timeout: 10s
   evaluation_interval: 15s
   external_labels:
-    environment: ${SHOSAI_ENVIRONMENT}
+    environment: ${GORBUSHA_ENVIRONMENT}
 
 # Тикеты пишутся руками (rules/tickets.yml), цели и мониторы рендерятся из кода бэкенда
 # (rules/generated, F5 план §3.8); тесты promtool лежат рядом и правилами не загружаются.

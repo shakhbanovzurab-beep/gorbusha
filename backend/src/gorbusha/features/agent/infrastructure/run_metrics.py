@@ -1,14 +1,14 @@
 """Leo's turns in numbers (agent plan §3.6, Leo §16): closed label sets, no ids, no text.
 
-`shosai_agent_turns_total{channel, outcome}` counts runs by how they ended — the objective's
+`gorbusha_agent_turns_total{channel, outcome}` counts runs by how they ended — the objective's
 platform failures are `failed`, `process_lost` and `turn_deadline`. The platform's own time on
 a turn — its wall time less the model's calls and the tools' time in their slices — is
-`shosai_agent_platform_overhead_seconds{home}`, whose objective is 500 ms for 95 % of EU turns.
-The person's wait for the first word is `shosai_agent_ttft_seconds{tier}`, the worker's
-pickup of a sent turn `shosai_agent_queue_pickup_seconds`, the context's size by segment
-`shosai_agent_context_tokens{segment}`, a turn's cost `shosai_agent_turn_cost_usd{tier}`. An
-agent worker holds `shosai_agent_active_runs`; the API counts a stream's resumes by their
-outcome, and an agent worker `shosai_agent_run_resumes_total{outcome}` — a paused run taken
+`gorbusha_agent_platform_overhead_seconds{home}`, whose objective is 500 ms for 95 % of EU turns.
+The person's wait for the first word is `gorbusha_agent_ttft_seconds{tier}`, the worker's
+pickup of a sent turn `gorbusha_agent_queue_pickup_seconds`, the context's size by segment
+`gorbusha_agent_context_tokens{segment}`, a turn's cost `gorbusha_agent_turn_cost_usd{tier}`. An
+agent worker holds `gorbusha_agent_active_runs`; the API counts a stream's resumes by their
+outcome, and an agent worker `gorbusha_agent_run_resumes_total{outcome}` — a paused run taken
 back for its epilogue after its card, or found without its frame, or already closed.
 """
 
@@ -20,9 +20,9 @@ from gorbusha.core.kernel.homes import Home
 from gorbusha.features.agent.domain.budgets import Segment
 from gorbusha.features.agent.domain.runs import Channel
 
-TURNS: Final = "shosai_agent_turns_total"
-OVERHEAD: Final = "shosai_agent_platform_overhead_seconds"
-PICKUP: Final = "shosai_agent_queue_pickup_seconds"
+TURNS: Final = "gorbusha_agent_turns_total"
+OVERHEAD: Final = "gorbusha_agent_platform_overhead_seconds"
+PICKUP: Final = "gorbusha_agent_queue_pickup_seconds"
 # Границы корзин: 0.5 — цель накладных расходов платформы (§16.3), остальные — для панели.
 OVERHEAD_BUCKETS: Final = (0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1, 2, 5)
 FIRST_WORD_BUCKETS: Final = (0.25, 0.5, 1, 2, 3, 5, 8, 15, 30)
@@ -50,7 +50,7 @@ class RunMetrics:
             registry=registry,
         )
         self._first_word = Histogram(
-            "shosai_agent_ttft_seconds",
+            "gorbusha_agent_ttft_seconds",
             "Время от вопроса до первого слова ответа Leo по уровню модели",
             ("tier",),
             buckets=FIRST_WORD_BUCKETS,
@@ -63,30 +63,30 @@ class RunMetrics:
             registry=registry,
         )
         self._tokens = Histogram(
-            "shosai_agent_context_tokens",
+            "gorbusha_agent_context_tokens",
             "Размер сегмента контекста хода Leo в оценочных токенах",
             ("segment",),
             buckets=TOKEN_BUCKETS,
             registry=registry,
         )
         self._cost = Histogram(
-            "shosai_agent_turn_cost_usd",
+            "gorbusha_agent_turn_cost_usd",
             "Стоимость хода Leo в долларах по уровню модели",
             ("tier",),
             buckets=COST_BUCKETS,
             registry=registry,
         )
         self._active = Gauge(
-            "shosai_agent_active_runs", "Ходы, которые ведёт этот воркер ходов", registry=registry
+            "gorbusha_agent_active_runs", "Ходы, которые ведёт этот воркер ходов", registry=registry
         )
         self._resumes = Counter(
-            "shosai_agent_resumes",
+            "gorbusha_agent_resumes",
             "Возобновления потока хода по исходу: отдан или журнал уже истёк",
             ("outcome",),
             registry=registry,
         )
         self._run_resumes = Counter(
-            "shosai_agent_run_resumes",
+            "gorbusha_agent_run_resumes",
             "Прогоны после решения по карточке: эпилог начат, кадр потерян или прогон уже закрыт",
             ("outcome",),
             registry=registry,

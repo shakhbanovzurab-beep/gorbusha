@@ -95,7 +95,7 @@ async def test_a_refused_batch_and_a_full_buffer_are_counted_lost(homes: Databas
     await writer.flush()
 
     lost = registry.get_sample_value(
-        "shosai_decision_records_lost_total", {"table": "agent_decisions"}
+        "gorbusha_decision_records_lost_total", {"table": "agent_decisions"}
     )
     assert lost == 3
 

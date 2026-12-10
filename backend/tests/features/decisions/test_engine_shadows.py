@@ -120,6 +120,6 @@ async def test_a_policy_softening_the_rule_is_overruled_and_counted() -> None:
     outcome = await test.engine.decide(ACTION_FRICTION, card_call(CardFriction.WARNING))
 
     assert outcome.value is CardFriction.WARNING
-    assert test.sample("shosai_decision_unsafe_outcomes_total", point="action.friction") == 1
+    assert test.sample("gorbusha_decision_unsafe_outcomes_total", point="action.friction") == 1
     [(_, row)] = test.rows.decisions
     assert row["outcome"] == "warning"

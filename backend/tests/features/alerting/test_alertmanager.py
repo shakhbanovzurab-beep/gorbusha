@@ -31,7 +31,7 @@ KIND = "ai.user_spend.exceeded"
 def payload() -> AlertPayload:
     """A spend ticket of a person in the Russian home."""
     alert = spend_exceeded(
-        "https://shosai.tech", USER_ID, date(2026, 10, 16), 25_000_000, 20_000_000
+        "https://gorbusha.tech", USER_ID, date(2026, 10, 16), 25_000_000, 20_000_000
     )
     return AlertPayload(
         home=Home.RU, user_id=USER_ID, event_id=EVENT_ID, occurred_at=OCCURRED, alert=alert
@@ -51,7 +51,7 @@ def alertmanager(
 def posts(registry: CollectorRegistry, outcome: str) -> float:
     """Attempts of the spend kind that ended with `outcome`."""
     labels = {"kind": KIND, "outcome": outcome}
-    return registry.get_sample_value("shosai_alerting_posts_total", labels) or 0.0
+    return registry.get_sample_value("gorbusha_alerting_posts_total", labels) or 0.0
 
 
 async def test_the_alert_names_its_event_so_a_repeat_is_the_same_alert() -> None:
@@ -75,7 +75,7 @@ async def test_the_alert_names_its_event_so_a_repeat_is_the_same_alert() -> None
         "home": "ru",
         "environment": "staging",
     }
-    assert body["annotations"]["admin_card"] == f"https://shosai.tech/admin/users/{USER_ID}"
+    assert body["annotations"]["admin_card"] == f"https://gorbusha.tech/admin/users/{USER_ID}"
     assert body["annotations"]["runbook"] == "docs/runbooks/alerts.md#user-spend-exceeded"
     assert datetime.fromisoformat(body["startsAt"]) == OCCURRED
     assert datetime.fromisoformat(body["endsAt"]) == NOW + ALERT_LIFETIME

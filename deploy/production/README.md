@@ -10,11 +10,11 @@ the production values below, not a second manifest that can drift.
 | Item | Staging | Production |
 |---|---|---|
 | Host | development machine | owned production host, two edge nodes when the load requires |
-| PostgreSQL | Timeweb managed, `shosai` | owned managed clusters, PITR on, restore rehearsal recorded |
-| Buckets | `shosai-ru`, `shosai-eu` | production buckets, versioning on, lifecycle to cold storage |
+| PostgreSQL | Timeweb managed, `gorbusha` | owned managed clusters, PITR on, restore rehearsal recorded |
+| Buckets | `gorbusha-ru`, `gorbusha-eu` | production buckets, versioning on, lifecycle to cold storage |
 | Valkey / cache | local Compose | managed replica; AOF and `noeviction` as in staging |
-| Domains | `shosai.tech` / `rtc` / `turn` | the owner's production domains |
-| Secrets | `/root/shosai/.env` | owner's password manager + `/root/shosai/.env`; never in git or CI |
+| Domains | `gorbusha.tech` / `rtc` / `turn` | the owner's production domains |
+| Secrets | `/root/gorbusha/.env` | owner's password manager + `/root/gorbusha/.env`; never in git or CI |
 | Release | every green `main` commit | the same workflow, with the `production` GitHub environment and its host/key |
 | Monitoring | Telegram owner chat | on-call rotation and escalation from [operations.md](../../docs/runbooks/operations.md#incident-response) |
 

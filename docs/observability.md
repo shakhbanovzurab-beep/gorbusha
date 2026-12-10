@@ -47,7 +47,7 @@ class MeetingMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._recorded = Counter(
-            "shosai_notes_recorded",
+            "gorbusha_notes_recorded",
             "Записанные встречи по исходу",
             ("outcome",),
             registry=registry,
@@ -58,7 +58,7 @@ class MeetingMetrics:
         self._recorded.labels(outcome=outcome).inc()
 ```
 
-- Name: `shosai_<slice>_<what>`, with the unit as a suffix where one applies (`_seconds`, `_bytes`); a counter gets `_total` from the client.
+- Name: `gorbusha_<slice>_<what>`, with the unit as a suffix where one applies (`_seconds`, `_bytes`); a counter gets `_total` from the client.
 - Labels come from closed sets declared in code: an outcome, a provider, a queue, a home. Never an id, a free text or anything a user chooses (§16.7).
 - Never the label names `job`, `instance`, `role` or `service`: Prometheus sets them on every target and would rename the slice's label `exported_*`. The catalog test refuses them.
 - A metric that a rule or a dashboard names must be exported by some role: the catalog test in `tests/composition/test_observability_rules.py` starts the roles and checks.
@@ -82,7 +82,7 @@ with tracer.start_as_current_span("meetings.transcode", attributes={"meeting.for
 A slice declares the promises it makes to people on its `FeatureModule`:
 
 ```python
-from shosai.core.observability.objectives import EventRatio, Journey, ServiceLevelObjective
+from gorbusha.core.observability.objectives import EventRatio, Journey, ServiceLevelObjective
 
 MEETING_JOURNEY = Journey("meetings", "Встречи")
 
@@ -113,7 +113,7 @@ MEETINGS = FeatureModule(name="meetings", ..., objectives=MEETING_OBJECTIVES)
 A rule that must never break, watched by a metric that stays at zero while it holds:
 
 ```python
-from shosai.core.observability.objectives import InvariantMonitor, StaysAtMost
+from gorbusha.core.observability.objectives import InvariantMonitor, StaysAtMost
 
 MEETING_MONITORS = (
     InvariantMonitor(
@@ -121,7 +121,7 @@ MEETING_MONITORS = (
         invariant="inv-12",
         summary="Есть запись встречи без владельца",
         explanation="Запись должна принадлежать встрече: без владельца её нельзя ни показать, ни удалить.",
-        condition=StaysAtMost("shosai_notes_orphan_recordings"),
+        condition=StaysAtMost("gorbusha_notes_orphan_recordings"),
     ),
 )
 ```
@@ -134,7 +134,7 @@ MEETING_MONITORS = (
 
 - A journey's dashboard is generated from its objectives: a slice that declares an SLO gets its panels.
 - A latency to show with no promise and no alert — measured and reported, not paged — is a `TrackedLatency(journey, title, description, histogram, series)` in the slice's `tracked`: a chart of the time 95 % of events stay under, one line per `(label, matchers)`, after the journey's promises (Leo's turn tracks the platform's time of both homes and the worker's pickup, agent step 17).
-- The other dashboards are code in `backend/src/shosai/composition/dashboards.py` and `ai_dashboard.py`, built from `core/observability/grafana.py` (charts) and `tiles.py` (single numbers). A panel is a `Chart(title, description, unit, series, limit=…)`, at most four `Series` each, or a `status`/`share`/`Tile`.
+- The other dashboards are code in `backend/src/gorbusha/composition/dashboards.py` and `ai_dashboard.py`, built from `core/observability/grafana.py` (charts) and `tiles.py` (single numbers). A panel is a `Chart(title, description, unit, series, limit=…)`, at most four `Series` each, or a `status`/`share`/`Tile`.
 - Everything the owner reads on a panel is plain Russian: title, description, legend, unit. `--update-rules` renders the dashboards with the rules; Grafana picks the files up within a minute.
 
 ## A runbook entry
@@ -143,20 +143,20 @@ Every alert links to a section of [docs/runbooks/alerts.md](runbooks/alerts.md):
 
 ## A business alert
 
-A business event the owner should hear about — not a failure — is a kind of the `alerting` slice ([ADR 0052](adr/0052-business-events-to-the-monitoring-chat-through-alertmanager.md)): a builder of its texts, a subscription and a runbook section, described in [its README](../backend/src/shosai/features/alerting/README.md). The alert carries ids, amounts and the admin card's link, never a person's details.
+A business event the owner should hear about — not a failure — is a kind of the `alerting` slice ([ADR 0052](adr/0052-business-events-to-the-monitoring-chat-through-alertmanager.md)): a builder of its texts, a subscription and a runbook section, described in [its README](../backend/src/gorbusha/features/alerting/README.md). The alert carries ids, amounts and the admin card's link, never a person's details.
 
 ## The debug switch (§16.7)
 
 Logs are INFO. To follow one person's or one company's problem, an operator turns DEBUG on for them for up to an hour:
 
 ```bash
-shosai observability debug --user <id> --minutes 30 --reason "Ticket 42: sign-in fails"
-shosai observability debug --org <id> --minutes 15 --reason "…"
-shosai observability debug                       # the switches that are on
-shosai observability debug --user <id> --off
+gorbusha observability debug --user <id> --minutes 30 --reason "Ticket 42: sign-in fails"
+gorbusha observability debug --org <id> --minutes 15 --reason "…"
+gorbusha observability debug                       # the switches that are on
+gorbusha observability debug --user <id> --off
 ```
 
-On staging: `sudo -u deploy docker compose exec api shosai observability debug …` in `/srv/shosai`.
+On staging: `sudo -u deploy docker compose exec api gorbusha observability debug …` in `/srv/gorbusha`.
 
 - Every process reads the switches from Valkey every 15 s and logs «Отладочные журналы включены» and «… выключены».
 - While a switch is on, Gorbusha's own loggers write DEBUG lines and only the lines of that user or company pass; the libraries' loggers stay at INFO, since their debug lines carry SQL parameters and headers. A line written after the switch ended does not pass, even before the next read.

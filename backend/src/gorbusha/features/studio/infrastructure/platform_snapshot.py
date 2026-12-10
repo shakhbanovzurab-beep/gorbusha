@@ -63,7 +63,7 @@ class PlatformSnapshot:
         self._snapshot: _Snapshot | None = None
         self._lock = asyncio.Lock()
         self._age = Gauge(
-            "shosai_studio_snapshot_age_seconds",
+            "gorbusha_studio_snapshot_age_seconds",
             "Age of the platform catalogue this process resolves models from",
             registry=registry,
         )

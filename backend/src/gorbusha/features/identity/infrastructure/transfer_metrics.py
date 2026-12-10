@@ -18,13 +18,13 @@ class TransferMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._steps = Counter(
-            "shosai_identity_transfer_steps",
+            "gorbusha_identity_transfer_steps",
             "Шаги саги переноса аккаунта между домами по шагу и исходу",
             ("step", "outcome"),
             registry=registry,
         )
         self._oldest = Gauge(
-            "shosai_identity_transfer_oldest_age_seconds",
+            "gorbusha_identity_transfer_oldest_age_seconds",
             "Сколько секунд идёт самый старый незаконченный перенос из дома",
             ("home",),
             registry=registry,

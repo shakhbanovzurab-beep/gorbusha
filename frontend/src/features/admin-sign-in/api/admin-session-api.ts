@@ -4,7 +4,7 @@ import { apiErrorOf } from "@/lib/api/errors";
 import type { components } from "@/lib/api/generated/schema";
 
 /*
- * Сессия единственного администратора (ADR 0049): её держит cookie `shosai_admin` на пути /v1/admin, а не вход
+ * Сессия единственного администратора (ADR 0049): её держит cookie `gorbusha_admin` на пути /v1/admin, а не вход
  * человека, поэтому запросы идут без его токена.
  */
 

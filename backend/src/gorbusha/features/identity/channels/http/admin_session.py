@@ -1,6 +1,6 @@
 """The admin's session: `POST`, `GET` and `DELETE /v1/admin/session` (ADR 0049).
 
-The cookie `shosai_admin` is HttpOnly, SameSite=Strict and sent only to `/v1/admin`, so
+The cookie `gorbusha_admin` is HttpOnly, SameSite=Strict and sent only to `/v1/admin`, so
 no script reads it and no other site's page sends it; it lives 8 hours and signing out
 ends it on the server at once. Reading the session also hands the admin panel the
 platform's business time zone, in which it shows its dates (ADR 0058).

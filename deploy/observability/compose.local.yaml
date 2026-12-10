@@ -1,20 +1,20 @@
 # Локальный запуск стека наблюдаемости рядом с compose.dev.yaml (docs/development.md, «Observability»).
 #
-# Стек входит в сеть локального окружения; отправляются журналы проектов shosai-local и
-# shosai-local-*. Порты — только на 127.0.0.1: OTLP для процессов, запущенных через uv,
+# Стек входит в сеть локального окружения; отправляются журналы проектов gorbusha-local и
+# gorbusha-local-*. Порты — только на 127.0.0.1: OTLP для процессов, запущенных через uv,
 # и API Loki, Tempo и Prometheus для проверок. Цели проб — локальные (prometheus/targets/local).
 
 services:
   collector:
     environment:
-      SHOSAI_LOG_PROJECTS: ^shosai-local(-[a-z]+)?$$
+      GORBUSHA_LOG_PROJECTS: ^gorbusha-local(-[a-z]+)?$$
     ports:
       - "127.0.0.1:4317:4317"
       - "127.0.0.1:4318:4318"
 
   loki:
     environment:
-      SHOSAI_ENVIRONMENT: local
+      GORBUSHA_ENVIRONMENT: local
     ports:
       - "127.0.0.1:3100:3100"
 
@@ -24,7 +24,7 @@ services:
 
   prometheus:
     environment:
-      SHOSAI_ENVIRONMENT: local
+      GORBUSHA_ENVIRONMENT: local
     volumes:
       - ./prometheus/targets/local:/etc/prometheus/targets:ro
     ports:
@@ -40,7 +40,7 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${LOCAL_GRAFANA_PASSWORD:-local-grafana}
     volumes:
       - type: tmpfs
-        target: /run/shosai-grafana
+        target: /run/gorbusha-grafana
     ports:
       - "127.0.0.1:3300:3000"
 
@@ -51,11 +51,11 @@ services:
     environment:
       GRAFANA_ROOT_URL: http://127.0.0.1:3300
     volumes:
-      - ${ALERTMANAGER_SECRETS_DIR:-../local/secrets/alertmanager}:/run/shosai-alertmanager:ro
+      - ${ALERTMANAGER_SECRETS_DIR:-../local/secrets/alertmanager}:/run/gorbusha-alertmanager:ro
     ports:
       - "127.0.0.1:9093:9093"
 
 networks:
   telemetry:
-    name: shosai-local_default
+    name: gorbusha-local_default
     external: true

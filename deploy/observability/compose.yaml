@@ -1,8 +1,8 @@
 # Стек наблюдаемости Gorbusha (target architecture §16, план F5 docs/plan/packages/F5-observability.md).
 #
 # Один и тот же файл служит локально (с compose.local.yaml) и на staging (план F5 §3.1, шаг 10).
-# Стек подключается к сети плоскости, имя которой задаёт SHOSAI_TELEMETRY_NETWORK; журналы каких
-# проектов Compose отправлять, задаёт SHOSAI_LOG_PROJECTS (README рядом).
+# Стек подключается к сети плоскости, имя которой задаёт GORBUSHA_TELEMETRY_NETWORK; журналы каких
+# проектов Compose отправлять, задаёт GORBUSHA_LOG_PROJECTS (README рядом).
 #
 # У Loki, коллектора и nginx-экспортёра в образах нет ни оболочки, ни команды проверки здоровья:
 # их живость Prometheus видит по `up`. У Tempo проверка своя (`-health`), у остальных — wget образа.
@@ -53,7 +53,7 @@ services:
       - DAC_READ_SEARCH
     command: ["--config=/etc/otelcol/config.yaml"]
     environment:
-      SHOSAI_LOG_PROJECTS: ${SHOSAI_LOG_PROJECTS:-^shosai-staging(-observability)?$$}
+      GORBUSHA_LOG_PROJECTS: ${GORBUSHA_LOG_PROJECTS:-^gorbusha-staging(-observability)?$$}
     volumes:
       - ./collector/config.yaml:/etc/otelcol/config.yaml:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
@@ -73,7 +73,7 @@ services:
     image: grafana/loki:3.7.8
     command: ["-config.file=/etc/loki/loki.yaml", "-config.expand-env=true"]
     environment:
-      SHOSAI_ENVIRONMENT: ${SHOSAI_ENVIRONMENT:-staging}
+      GORBUSHA_ENVIRONMENT: ${GORBUSHA_ENVIRONMENT:-staging}
     tmpfs:
       - /tmp
     volumes:
@@ -123,11 +123,11 @@ services:
       - --storage.tsdb.retention.size=${PROMETHEUS_RETENTION_SIZE:-5GB}
       - --enable-feature=exemplar-storage
     environment:
-      SHOSAI_ENVIRONMENT: ${SHOSAI_ENVIRONMENT:-staging}
+      GORBUSHA_ENVIRONMENT: ${GORBUSHA_ENVIRONMENT:-staging}
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./prometheus/rules:/etc/prometheus/rules:ro
-      - ${SHOSAI_PROBE_TARGETS_DIR:-/srv/shosai/telemetry/probe-targets}:/etc/prometheus/targets:ro
+      - ${GORBUSHA_PROBE_TARGETS_DIR:-/srv/gorbusha/telemetry/probe-targets}:/etc/prometheus/targets:ro
       - prometheus-data:/prometheus
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
@@ -204,16 +204,16 @@ services:
   alertmanager:
     <<: *telemetry-defaults
     image: prom/alertmanager:v0.34.1
-    entrypoint: ["/bin/sh", "/etc/alertmanager/shosai/start.sh"]
+    entrypoint: ["/bin/sh", "/etc/alertmanager/gorbusha/start.sh"]
     command: []
     environment:
-      GRAFANA_ROOT_URL: ${GRAFANA_ROOT_URL:-https://grafana.shosai.tech}
-      SHOSAI_RUNBOOK_URL: ${SHOSAI_RUNBOOK_URL:-https://github.com/shakhbanovzurab-beep/shosai/blob/main}
+      GRAFANA_ROOT_URL: ${GRAFANA_ROOT_URL:-https://grafana.gorbusha.tech}
+      GORBUSHA_RUNBOOK_URL: ${GORBUSHA_RUNBOOK_URL:-https://github.com/shakhbanovzurab-beep/gorbusha/blob/main}
     tmpfs:
       - /tmp
     volumes:
-      - ./alertmanager:/etc/alertmanager/shosai:ro
-      - ${ALERTMANAGER_SECRETS_DIR:-/srv/shosai/secrets/alertmanager}:/run/shosai-alertmanager:ro
+      - ./alertmanager:/etc/alertmanager/gorbusha:ro
+      - ${ALERTMANAGER_SECRETS_DIR:-/srv/gorbusha/secrets/alertmanager}:/run/gorbusha-alertmanager:ro
       - alertmanager-data:/alertmanager
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9093/-/ready"]
@@ -233,9 +233,9 @@ services:
     <<: *telemetry-defaults
     image: grafana/grafana:13.2.4
     environment:
-      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-https://grafana.shosai.tech}
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-https://grafana.gorbusha.tech}
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/shosai-grafana/admin-password
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/gorbusha-grafana/admin-password
       GF_SECURITY_COOKIE_SECURE: "true"
       GF_SECURITY_DISABLE_GRAVATAR: "true"
       GF_USERS_ALLOW_SIGN_UP: "false"
@@ -259,7 +259,7 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards/generated:/etc/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
-      - ${GRAFANA_SECRETS_DIR:-/srv/shosai/secrets/grafana}:/run/shosai-grafana:ro
+      - ${GRAFANA_SECRETS_DIR:-/srv/gorbusha/secrets/grafana}:/run/gorbusha-grafana:ro
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
       interval: 30s
@@ -289,5 +289,5 @@ volumes:
 
 networks:
   telemetry:
-    name: ${SHOSAI_TELEMETRY_NETWORK:-shosai-staging_plane}
+    name: ${GORBUSHA_TELEMETRY_NETWORK:-gorbusha-staging_plane}
     external: true

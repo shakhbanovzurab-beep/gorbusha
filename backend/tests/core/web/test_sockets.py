@@ -28,7 +28,7 @@ from gorbusha.core.web.sockets import (
 from tests.core.config.sample_environ import local_environ
 from tests.harness.process_environ import LOOPBACK, loopback_socket
 
-CABINET: Final = Origin("https://shosai.example")
+CABINET: Final = Origin("https://gorbusha.example")
 STRANGER: Final = Origin("https://evil.example")
 GOOD_TOKEN: Final = "good-token"
 DRAIN: Final = timedelta(seconds=5)
@@ -79,7 +79,7 @@ def gateway_of(
 
 def closed(registry: CollectorRegistry, code: int) -> float:
     value = registry.get_sample_value(
-        "shosai_ws_sockets_closed_total", {"route": "/v1/ws/probe", "code": str(code)}
+        "gorbusha_ws_sockets_closed_total", {"route": "/v1/ws/probe", "code": str(code)}
     )
     return value or 0.0
 

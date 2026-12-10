@@ -1,6 +1,6 @@
 # ADR 0037 — The product is renamed from Whisperer to Gorbusha
 
-- **Status:** accepted by the owner on 2026-10-09.
+- **Status:** accepted by the owner on 2026-10-09. Its identifiers were renamed again to `gorbusha` by [ADR 0093](0093-gorbusha-operational-identifiers.md).
 - **Packages:** every package; F4 and M2 for the domain.
 - **Context documents:** [CLAUDE.md](../../.claude/CLAUDE.md) "Rewrite from the draft"; [ADR 0022](0022-new-web-design-replaces-draft-parity.md); [contracts/README.md](../../contracts/README.md); [SEO strategy](../seo/STRATEGY.md) 5.
 

@@ -67,7 +67,7 @@ def check_admin_password_hash(value: SecretStr | None) -> SecretStr | None:
     """The admin's password is given as a bcrypt hash, never in the clear (ADR 0049)."""
     if value is not None and not is_bcrypt_hash(value.get_secret_value()):
         message = (
-            "IDENTITY_ADMIN_PASSWORD_HASH — хэш bcrypt из `shosai identity admin-password-hash`"
+            "IDENTITY_ADMIN_PASSWORD_HASH — хэш bcrypt из `gorbusha identity admin-password-hash`"
         )
         raise ValueError(message)
     return value

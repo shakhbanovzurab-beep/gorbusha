@@ -106,7 +106,7 @@
       "rules": [
         {
           "alert": "UnknownTaskDropped",
-          "expr": "sum(increase(shosai_task_unknown_total[15m])) > 0",
+          "expr": "sum(increase(gorbusha_task_unknown_total[15m])) > 0",
           "labels": {
             "severity": "page",
             "invariant": "§14 rule 9"
@@ -120,7 +120,7 @@
         },
         {
           "alert": "OutboxEventStale",
-          "expr": "max(shosai_outbox_oldest_age_seconds) > 300",
+          "expr": "max(gorbusha_outbox_oldest_age_seconds) > 300",
           "labels": {
             "severity": "page",
             "invariant": "events delivered"
@@ -134,7 +134,7 @@
         },
         {
           "alert": "DeadLetterPresent",
-          "expr": "max(shosai_task_dead_letter_entries) > 0",
+          "expr": "max(gorbusha_task_dead_letter_entries) > 0",
           "labels": {
             "severity": "page",
             "invariant": "inv-8"
@@ -148,7 +148,7 @@
         },
         {
           "alert": "ProviderCallWithoutCostRow",
-          "expr": "sum(increase(shosai_ai_calls_without_cost_row_total[15m])) > 0",
+          "expr": "sum(increase(gorbusha_ai_calls_without_cost_row_total[15m])) > 0",
           "labels": {
             "severity": "page",
             "invariant": "inv-9"
@@ -162,7 +162,7 @@
         },
         {
           "alert": "BilledCallWithoutCostRow",
-          "expr": "max(shosai_ai_cost_rows_missing) > 0",
+          "expr": "max(gorbusha_ai_cost_rows_missing) > 0",
           "labels": {
             "severity": "page",
             "invariant": "inv-9"

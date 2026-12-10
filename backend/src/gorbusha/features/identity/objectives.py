@@ -67,7 +67,7 @@ IDENTITY_MONITORS = (
             "аккаунта нет уже больше 10 минут. Человек с этой почтой не может ни войти, ни "
             "зарегистрироваться заново."
         ),
-        condition=StaysAtMost("shosai_identity_directory_orphans"),
+        condition=StaysAtMost("gorbusha_identity_directory_orphans"),
     ),
     InvariantMonitor(
         name="erasure_leftovers",
@@ -77,6 +77,6 @@ IDENTITY_MONITORS = (
             "Проверка после удаления аккаунта нашла данные этого человека: строки, файлы "
             "или доступы к внешним сервисам. Человек попросил удалить всё, а удалено не всё."
         ),
-        condition=NeverIncreases("shosai_identity_erasure_leftovers_total"),
+        condition=NeverIncreases("gorbusha_identity_erasure_leftovers_total"),
     ),
 )

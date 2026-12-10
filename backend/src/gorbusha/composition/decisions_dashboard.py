@@ -62,7 +62,7 @@ def decisions() -> dict[str, Any]:
             "записан для калибровки.",
             PER_MINUTE,
             [
-                Series(name, per_minute(f'shosai_decision_late_total{{point="{point}"}}'))
+                Series(name, per_minute(f'gorbusha_decision_late_total{{point="{point}"}}'))
                 for point, name in POINTS.items()
             ],
         ).panel(),
@@ -73,7 +73,7 @@ def decisions() -> dict[str, Any]:
             PER_MINUTE,
             [
                 Series(
-                    "согласия", per_minute('shosai_decision_consents_total{point="voice.approval"}')
+                    "согласия", per_minute('gorbusha_decision_consents_total{point="voice.approval"}')
                 )
             ],
         ).panel(),
@@ -81,7 +81,7 @@ def decisions() -> dict[str, Any]:
             "Потерянные записи решений",
             "Записи решений и их исходов, которые не удалось сохранить в базе дома.",
             PER_MINUTE,
-            [Series("записи", per_minute("shosai_decision_records_lost_total"))],
+            [Series("записи", per_minute("gorbusha_decision_records_lost_total"))],
         ).panel(),
     ]
     return dashboard(

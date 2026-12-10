@@ -28,7 +28,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable
 
 FROM ${PYTHON_IMAGE} AS runtime
-LABEL org.opencontainers.image.source="https://github.com/shakhbanovzurab-beep/shosai" \
+LABEL org.opencontainers.image.source="https://github.com/shakhbanovzurab-beep/gorbusha" \
       org.opencontainers.image.title="gorbusha-backend" \
       org.opencontainers.image.description="Gorbusha backend: api, ws, workers, scheduler and migrate roles" \
       org.opencontainers.image.licenses="LicenseRef-Gorbusha-Commercial"

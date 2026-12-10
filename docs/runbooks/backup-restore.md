@@ -16,7 +16,7 @@ architecture, not the runbook.
 | S3 RU/EU | objects the database points to | bucket versioning, lifecycle to cold storage, replication if the provider offers it |
 | Valkey | tasks, locks, presence, meeting state | AOF every second; **derived**, never restored as truth |
 | Cache | read cache | none by design |
-| Secrets | `/root/shosai/.env`, `secrets/` on the host | host backup + owner password manager; never in git |
+| Secrets | `/root/gorbusha/.env`, `secrets/` on the host | host backup + owner password manager; never in git |
 
 ## Rehearsal (quarterly, on a copy)
 

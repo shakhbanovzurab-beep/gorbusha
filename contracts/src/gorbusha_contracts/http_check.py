@@ -10,11 +10,11 @@ shape of the v2 error envelope is a separate decision (see README).
 import re
 from dataclasses import dataclass
 
-from shosai_contracts.jsonvalue import JsonObject, optional_list, optional_object, optional_str
-from shosai_contracts.model import Difference, Impact
-from shosai_contracts.schema_compare import DocumentPair
-from shosai_contracts.schema_rules import Direction
-from shosai_contracts.schema_shape import SchemaDocument
+from gorbusha_contracts.jsonvalue import JsonObject, optional_list, optional_object, optional_str
+from gorbusha_contracts.model import Difference, Impact
+from gorbusha_contracts.schema_compare import DocumentPair
+from gorbusha_contracts.schema_rules import Direction
+from gorbusha_contracts.schema_shape import SchemaDocument
 
 HTTP_METHODS = ("get", "put", "post", "delete", "patch", "options", "head", "trace")
 _PATH_PARAMETER = re.compile(r"\{([^}:]+)(?::[^}]+)?\}")

@@ -33,7 +33,7 @@ async def test_commands_are_client_spans_without_values(
     valkey: Redis, spans: tuple[TracerProvider, InMemorySpanExporter]
 ) -> None:
     provider, exporter = spans
-    client = connect_redis(through(valkey, upstream_of(valkey).port), "shosai-tests", provider)
+    client = connect_redis(through(valkey, upstream_of(valkey).port), "gorbusha-tests", provider)
 
     await client.set(build_key("probe", "span"), SECRET_VALUE)
     await client.aclose()
@@ -46,11 +46,11 @@ async def test_commands_are_client_spans_without_values(
 
 
 async def test_the_client_names_its_process_and_bounds_its_pool(valkey: Redis) -> None:
-    client = connect_redis(through(valkey, upstream_of(valkey).port), "shosai-api")
+    client = connect_redis(through(valkey, upstream_of(valkey).port), "gorbusha-api")
 
     name = await client.client_getname()
 
-    assert name in {"shosai-api", b"shosai-api"}
+    assert name in {"gorbusha-api", b"gorbusha-api"}
     assert client.connection_pool.max_connections == MAX_CONNECTIONS
     await client.aclose()
 
@@ -64,7 +64,7 @@ async def test_a_failed_connection_is_not_retried_by_the_client() -> None:
         writer.close()
 
     server = await asyncio.start_server(refuse, LOOPBACK, 0)
-    client = connect_redis(redis_url(int(server.sockets[0].getsockname()[1])), "shosai-tests")
+    client = connect_redis(redis_url(int(server.sockets[0].getsockname()[1])), "gorbusha-tests")
 
     with pytest.raises(RedisConnectionError):
         await client.ping()

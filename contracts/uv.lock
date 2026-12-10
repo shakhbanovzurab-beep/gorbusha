@@ -464,7 +464,7 @@ wheels = [
 ]
 
 [[package]]
-name = "shosai-contracts"
+name = "gorbusha-contracts"
 version = "1.0.0"
 source = { editable = "." }
 

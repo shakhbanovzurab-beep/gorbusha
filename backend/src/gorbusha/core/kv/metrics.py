@@ -17,13 +17,13 @@ class KeyValueMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._rate_decisions = Counter(
-            "shosai_rate_limit_decisions",
+            "gorbusha_rate_limit_decisions",
             "Решения лимитов запросов: пропущен, отклонён, пропущен без проверки",
             ("limit", "decision"),
             registry=registry,
         )
         self._lock_outages = Counter(
-            "shosai_lock_outages",
+            "gorbusha_lock_outages",
             "Операции блокировок, на которые Valkey не ответил вовремя",
             ("policy",),
             registry=registry,

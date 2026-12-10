@@ -71,7 +71,7 @@ async def test_new_meeting_opens_a_room_once_per_key_with_its_link(rooms_bench: 
         True,
         None,
     )
-    token = str(room["link"]).removeprefix("https://shosai.tech/meet/")
+    token = str(room["link"]).removeprefix("https://gorbusha.tech/meet/")
     assert len(token) == 12
 
 

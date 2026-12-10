@@ -31,7 +31,7 @@ async def test_a_consumer_this_worker_does_not_know_is_dead_lettered_and_counted
 
     await OutboxRelay(producer.resources, producer.tasks.system.sender).relay(Home.RU)
     async with running(worker.tasks.broker()):
-        await eventually(counted(worker.tasks, "shosai_task_unknown_total", queue="default"))
+        await eventually(counted(worker.tasks, "gorbusha_task_unknown_total", queue="default"))
 
     [entry] = await worker.tasks.dead_letters()
     assert (entry["reason"], entry["task"]) == ("unknown_task", f"events.{INDEX}")

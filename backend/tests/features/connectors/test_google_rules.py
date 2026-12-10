@@ -51,7 +51,7 @@ def test_the_two_projects_share_google_s_rules_but_not_their_quotas() -> None:
     assert GOOGLE_MAIL.concurrency_per_account == 5
 
 
-def test_shosai_mail_is_in_testing_unless_the_deployment_says_otherwise() -> None:
+def test_gorbusha_mail_is_in_testing_unless_the_deployment_says_otherwise() -> None:
     settings = ConnectorsSettings(
         connectors_google_client_id="main", connectors_google_client_secret=SecretStr("m"),
         connectors_google_mail_client_id="mail",

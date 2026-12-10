@@ -1,18 +1,18 @@
 """Memory in numbers (Leo §11.3, memory plan §3.8): closed labels, no ids, no statements.
 
-`shosai_memory_recall_total{outcome}` counts every recall a turn asked for — facts given,
-nothing to give, late, memory off, no consent, failed — and `shosai_memory_recall_seconds` how
-long it took; `shosai_memory_recall_facts` how many facts reached the turn. The embedding pass
-counts the facts it gave vectors to and those it could not (`shosai_memory_embedded_total`).
-`shosai_memory_summary_writes_total{trigger, outcome}` counts the summary's writes: why — a
+`gorbusha_memory_recall_total{outcome}` counts every recall a turn asked for — facts given,
+nothing to give, late, memory off, no consent, failed — and `gorbusha_memory_recall_seconds` how
+long it took; `gorbusha_memory_recall_facts` how many facts reached the turn. The embedding pass
+counts the facts it gave vectors to and those it could not (`gorbusha_memory_embedded_total`).
+`gorbusha_memory_summary_writes_total{trigger, outcome}` counts the summary's writes: why — a
 stale open, a refresh, a box message, the upkeep — and how they ended. The upkeep counts the
 facts it expired, purged, erased with their source and brought back
-(`shosai_memory_upkeep_facts_total{part}`); the hourly check sets the facts a writer created
-after their person switched memory off (`shosai_memory_written_while_off{home}`, must stay 0).
+(`gorbusha_memory_upkeep_facts_total{part}`); the hourly check sets the facts a writer created
+after their person switched memory off (`gorbusha_memory_written_while_off{home}`, must stay 0).
 A turn's or a meeting's extraction counts how its model call ended
-(`shosai_memory_extractions_total{source, outcome}`); a turn's admission how long after the turn
-it was written (`shosai_memory_admission_lag_seconds`); the person's answers to candidates —
-remembered, turned down, expired unanswered — `shosai_memory_candidates_total{source, answer}`.
+(`gorbusha_memory_extractions_total{source, outcome}`); a turn's admission how long after the turn
+it was written (`gorbusha_memory_admission_lag_seconds`); the person's answers to candidates —
+remembered, turned down, expired unanswered — `gorbusha_memory_candidates_total{source, answer}`.
 """
 
 from collections.abc import Sequence
@@ -23,13 +23,13 @@ from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
 from gorbusha.core.kernel.homes import Home
 
-RECALL_SECONDS: Final = "shosai_memory_recall_seconds"
+RECALL_SECONDS: Final = "gorbusha_memory_recall_seconds"
 RECALL_BUCKETS: Final = (0.01, 0.025, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.5, 1)
-ADMISSION_LAG: Final = "shosai_memory_admission_lag_seconds"
+ADMISSION_LAG: Final = "gorbusha_memory_admission_lag_seconds"
 # Минута — граница тикета задержки приёма (план §3.8): строка под ответом ждёт его.
 LAG_BUCKETS: Final = (1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 300, 600)
-EXTRACTIONS: Final = "shosai_memory_extractions_total"
-CANDIDATES: Final = "shosai_memory_candidates_total"
+EXTRACTIONS: Final = "gorbusha_memory_extractions_total"
+CANDIDATES: Final = "gorbusha_memory_candidates_total"
 
 
 class RecallOutcome(StrEnum):
@@ -77,8 +77,8 @@ class UpkeepPart(StrEnum):
     RESTORED = "restored"
 
 
-ADMISSIONS: Final = "shosai_memory_admissions_total"
-WRITTEN_WHILE_OFF: Final = "shosai_memory_written_while_off"
+ADMISSIONS: Final = "gorbusha_memory_admissions_total"
+WRITTEN_WHILE_OFF: Final = "gorbusha_memory_written_while_off"
 
 
 class MemoryMetrics:
@@ -86,7 +86,7 @@ class MemoryMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._recalls = Counter(
-            "shosai_memory_recall",
+            "gorbusha_memory_recall",
             "Вспоминания для хода по исходу",
             ("outcome",),
             registry=registry,
@@ -98,7 +98,7 @@ class MemoryMetrics:
             registry=registry,
         )
         self._facts = Histogram(
-            "shosai_memory_recall_facts",
+            "gorbusha_memory_recall_facts",
             "Сколько фактов вспоминание дало ходу",
             buckets=(0, 1, 2, 4, 6, 8, 10, 12),
             registry=registry,
@@ -110,7 +110,7 @@ class MemoryMetrics:
             registry=registry,
         )
         self._summaries = Counter(
-            "shosai_memory_summary_writes",
+            "gorbusha_memory_summary_writes",
             "Записи сводки памяти по поводу и исходу",
             ("trigger", "outcome"),
             registry=registry,
@@ -134,7 +134,7 @@ class MemoryMetrics:
             registry=registry,
         )
         self._upkeep = Counter(
-            "shosai_memory_upkeep_facts",
+            "gorbusha_memory_upkeep_facts",
             "Факты, которые уход за памятью завершил, вычистил, стёр с источником или вернул",
             ("part",),
             registry=registry,
@@ -146,7 +146,7 @@ class MemoryMetrics:
             registry=registry,
         )
         self._embedded = Counter(
-            "shosai_memory_embedded",
+            "gorbusha_memory_embedded",
             "Факты, которым проход эмбеддингов дал вектор или не смог",
             ("outcome",),
             registry=registry,

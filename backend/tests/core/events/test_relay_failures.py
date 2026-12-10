@@ -53,7 +53,7 @@ async def test_an_outage_holds_back_the_event_and_releases_the_rest_of_the_pass(
     assert rows[untried]["due_in"] <= 0
     assert retry == RelayPass(published=[untried])
     assert last == RelayPass(published=[failed])
-    held_back = bench.sample("shosai_outbox_held_back_total", home="eu", reason="queue_unavailable")
+    held_back = bench.sample("gorbusha_outbox_held_back_total", home="eu", reason="queue_unavailable")
     assert held_back == 1
 
 
@@ -87,7 +87,7 @@ async def test_a_silent_valkey_holds_events_back_through_the_real_sender(
 ) -> None:
     bench = event_bench(valkey, homes, [recording("mail.welcome", Applied())])
     await write_notes(homes.transactions, bench.outbox, Home.RU, 2)
-    stopped = connect_redis(redis_url(closed_port()), "shosai-tests")
+    stopped = connect_redis(redis_url(closed_port()), "gorbusha-tests")
     try:
         tasks = build_task_system(stopped, CollectorRegistry(), TracerProvider())
         tasks.register(event_task_handlers(bench.resources, tasks.sender))
@@ -119,7 +119,7 @@ async def test_an_event_type_this_image_does_not_know_waits_for_one_that_does(
     assert line["event_type"] == "billing.invoice.paid"
     assert line["event_id"] == str(unknown)
     held_back = bench.sample(
-        "shosai_outbox_held_back_total", home="ru", reason="unknown_event_type"
+        "gorbusha_outbox_held_back_total", home="ru", reason="unknown_event_type"
     )
     assert held_back == 1
 
@@ -138,6 +138,6 @@ async def test_a_delivery_task_missing_from_the_process_holds_the_event_back(
     [line] = [line for line in logs.lines() if line["level"] == "error"]
     assert "UnregisteredTaskError" in line["exception"]
     held_back = bench.sample(
-        "shosai_outbox_held_back_total", home="eu", reason="unregistered_delivery"
+        "gorbusha_outbox_held_back_total", home="eu", reason="unregistered_delivery"
     )
     assert held_back == 1

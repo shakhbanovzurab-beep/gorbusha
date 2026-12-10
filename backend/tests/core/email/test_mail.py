@@ -92,7 +92,7 @@ async def test_a_committed_mail_is_delivered_once_from_its_mailbox(
     assert sender == ACCOUNT_MAILBOX
     assert message["From"] == f"Gorbusha <{ACCOUNT_MAILBOX}>"
     assert message["Subject"] == "Ваш код 482 913"
-    assert message["Message-ID"] == f"<{mail_id.hex}@shosai.example>"
+    assert message["Message-ID"] == f"<{mail_id.hex}@gorbusha.example>"
     assert message["Auto-Submitted"] == "auto-generated"
     assert message["List-Unsubscribe"] is None
     assert "482 913" in plain_text(message)
@@ -152,7 +152,7 @@ async def test_a_suppressed_newsletter_is_skipped_and_account_mail_still_goes(
     bench = mail_bench(homes.transactions, 1)
     news = OutgoingEmail(
         recipient="person@example.org", kind=EmailKind.NEWSLETTER, template="core.mail_check",
-        locale="en", params={"sample_code": "1", "url": "https://shosai.example"}, user_id=USER_ID,
+        locale="en", params={"sample_code": "1", "url": "https://gorbusha.example"}, user_id=USER_ID,
     )  # fmt: skip
     async with homes.transactions.begin(EU) as session:
         await session.execute(
@@ -173,7 +173,7 @@ async def test_a_repeated_campaign_writes_one_mail(
     bench = mail_bench(homes.transactions, 1)
     news = OutgoingEmail(
         recipient="person@example.org", kind=EmailKind.NEWSLETTER, template="core.mail_check",
-        locale="en", params={"sample_code": "1", "url": "https://shosai.example"},
+        locale="en", params={"sample_code": "1", "url": "https://gorbusha.example"},
         user_id=USER_ID, campaign_key="news-2026-10",
     )  # fmt: skip
 
@@ -190,7 +190,7 @@ async def test_a_newsletter_carries_one_click_unsubscribe_and_leaves_the_notific
 ) -> None:
     news = OutgoingEmail(
         recipient="person@example.org", kind=EmailKind.NEWSLETTER, template="core.mail_check",
-        locale="ar", params={"sample_code": "1", "url": "https://shosai.example"},
+        locale="ar", params={"sample_code": "1", "url": "https://gorbusha.example"},
         user_id=USER_ID,
     )  # fmt: skip
     with captured_email() as captured:
@@ -204,7 +204,7 @@ async def test_a_newsletter_carries_one_click_unsubscribe_and_leaves_the_notific
     assert html is not None
     assert sender == NOTIFICATIONS_MAILBOX
     assert message["List-Unsubscribe"].startswith(
-        "<https://shosai.example/v1/unsubscribe?t=v2.eu.newsletter."
+        "<https://gorbusha.example/v1/unsubscribe?t=v2.eu.newsletter."
     )
     assert message["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
     assert 'dir="rtl"' in str(html.get_content())

@@ -1,9 +1,9 @@
 """Meetings' metrics of webhooks, the sweep and recordings (meetings plan §3.7).
 
-`shosai_meetings_webhooks_total{kind}` counts verified webhooks by LiveKit's event,
-`shosai_meetings_sweep_rooms_total{verdict}` each open room the sweep looked at by its verdict
+`gorbusha_meetings_webhooks_total{kind}` counts verified webhooks by LiveKit's event,
+`gorbusha_meetings_sweep_rooms_total{verdict}` each open room the sweep looked at by its verdict
 — `close` for the rooms it closed, `sfu_unreachable` for passes that closed nothing — and
-`shosai_meetings_recordings_total{outcome}` each recording that ended, once: `complete`, or
+`gorbusha_meetings_recordings_total{outcome}` each recording that ended, once: `complete`, or
 the failure's code (`start_refused`, `egress_failed`, `egress_aborted`, `egress_lost`).
 """
 
@@ -22,19 +22,19 @@ class MeetingsMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._webhooks = Counter(
-            "shosai_meetings_webhooks",
+            "gorbusha_meetings_webhooks",
             "Проверенные вебхуки LiveKit по событию",
             ("kind",),
             registry=registry,
         )
         self._sweep = Counter(
-            "shosai_meetings_sweep_rooms",
+            "gorbusha_meetings_sweep_rooms",
             "Открытые комнаты, которые обошёл обход, по вердикту",
             ("verdict",),
             registry=registry,
         )
         self._recordings = Counter(
-            "shosai_meetings_recordings",
+            "gorbusha_meetings_recordings",
             "Записи звонков, дошедшие до конца, по исходу",
             ("outcome",),
             registry=registry,

@@ -3,7 +3,7 @@
   "title": "Решения Leo",
   "description": "Что Gorbusha обещает на пути «Решения Leo» и как это выполняется.",
   "tags": [
-    "shosai"
+    "gorbusha"
   ],
   "editable": false,
   "graphTooltip": 1,
@@ -11,7 +11,7 @@
     {
       "type": "dashboards",
       "tags": [
-        "shosai"
+        "gorbusha"
       ],
       "asDropdown": true,
       "title": "Другие панели",
@@ -251,7 +251,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{reason!~\"nothing_to_decide|policy_off\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_requests_total{reason!~\"nothing_to_decide|policy_off\"}[5m])) * 60",
           "legendFormat": "всего",
           "range": true,
           "exemplar": false
@@ -262,7 +262,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{reason=\"not_zdr\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_requests_total{reason=\"not_zdr\"}[5m])) * 60",
           "legendFormat": "со сбоем",
           "range": true,
           "exemplar": false
@@ -572,7 +572,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{reason=~\"judged|deadline|provider_error|contract\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_requests_total{reason=~\"judged|deadline|provider_error|contract\"}[5m])) * 60",
           "legendFormat": "всего",
           "range": true,
           "exemplar": false
@@ -583,7 +583,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{reason=\"deadline\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_requests_total{reason=\"deadline\"}[5m])) * 60",
           "legendFormat": "со сбоем",
           "range": true,
           "exemplar": false
@@ -893,7 +893,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{reason!~\"nothing_to_decide|policy_off\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_requests_total{reason!~\"nothing_to_decide|policy_off\"}[5m])) * 60",
           "legendFormat": "всего",
           "range": true,
           "exemplar": false
@@ -904,7 +904,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{source=\"fallback\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_requests_total{source=\"fallback\"}[5m])) * 60",
           "legendFormat": "со сбоем",
           "range": true,
           "exemplar": false
@@ -1024,7 +1024,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(shosai_decision_seconds_bucket{point=\"turn.route\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gorbusha_decision_seconds_bucket{point=\"turn.route\"}[5m])))",
           "legendFormat": "набор инструментов",
           "range": true,
           "exemplar": false
@@ -1035,7 +1035,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(shosai_decision_seconds_bucket{point=\"action.friction\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gorbusha_decision_seconds_bucket{point=\"action.friction\"}[5m])))",
           "legendFormat": "карточка",
           "range": true,
           "exemplar": false
@@ -1046,7 +1046,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(shosai_decision_seconds_bucket{point=\"content.injection\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gorbusha_decision_seconds_bucket{point=\"content.injection\"}[5m])))",
           "legendFormat": "проверка текста",
           "range": true,
           "exemplar": false
@@ -1057,7 +1057,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(shosai_decision_seconds_bucket{point=\"voice.approval\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gorbusha_decision_seconds_bucket{point=\"voice.approval\"}[5m])))",
           "legendFormat": "голосовое «да»",
           "range": true,
           "exemplar": false

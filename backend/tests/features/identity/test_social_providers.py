@@ -17,7 +17,7 @@ from gorbusha.features.identity.infrastructure.social.vk import Vk
 from gorbusha.features.identity.infrastructure.social.yandex import Yandex
 
 SECRET = SecretStr("client-secret")
-REDIRECT = "https://shosai.example/v1/auth/social/x/callback"
+REDIRECT = "https://gorbusha.example/v1/auth/social/x/callback"
 PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
 

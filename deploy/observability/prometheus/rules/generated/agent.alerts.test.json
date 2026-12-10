@@ -305,7 +305,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_agent_items_executed_twice",
+          "series": "gorbusha_agent_items_executed_twice",
           "values": "0x10 1x10 0x40"
         }
       ],
@@ -339,7 +339,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_agent_items_executed_unapproved",
+          "series": "gorbusha_agent_items_executed_unapproved",
           "values": "0x10 1x10 0x40"
         }
       ],

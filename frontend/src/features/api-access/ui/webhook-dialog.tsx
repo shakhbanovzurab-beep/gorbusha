@@ -83,7 +83,7 @@ function WebhookForm({
             id="webhook-url"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://example.com/hooks/shosai"
+            placeholder="https://example.com/hooks/gorbusha"
             inputMode="url"
             autoFocus
           />

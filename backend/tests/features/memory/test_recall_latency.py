@@ -6,7 +6,7 @@ facts of the person. The nearest 40 of the person's current facts by cosine, rea
 b-tree on the person, take at most 20 ms — the statement itself, as ADR 0033 counts it; the
 transaction around it is every read's and is counted in a turn's budget (Leo §12). On a shared
 test server the median is held here, where it is stable; ADR 0033's p95 is watched in production
-by `shosai_memory_recall_seconds`. No HNSW is needed.
+by `gorbusha_memory_recall_seconds`. No HNSW is needed.
 """
 
 import statistics

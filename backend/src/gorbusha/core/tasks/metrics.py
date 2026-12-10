@@ -40,25 +40,25 @@ class QueueGauges:
         """The gauges, registered in the process registry."""
         return cls(
             depth=Gauge(
-                "shosai_task_queue_depth",
+                "gorbusha_task_queue_depth",
                 "Невыполненные задачи в очереди",
                 QUEUE_LABEL,
                 registry=registry,
             ),
             oldest_age=Gauge(
-                "shosai_task_queue_oldest_age_seconds",
+                "gorbusha_task_queue_oldest_age_seconds",
                 "Возраст самой старой невыполненной задачи очереди",
                 QUEUE_LABEL,
                 registry=registry,
             ),
             dead_letter_entries=Gauge(
-                "shosai_task_dead_letter_entries",
+                "gorbusha_task_dead_letter_entries",
                 "Записи dead letter очереди за неделю",
                 QUEUE_LABEL,
                 registry=registry,
             ),
             dead_letter_newest=Gauge(
-                "shosai_task_dead_letter_newest_timestamp_seconds",
+                "gorbusha_task_dead_letter_newest_timestamp_seconds",
                 "Unix-время последней записи dead letter очереди; 0 — записей нет",
                 QUEUE_LABEL,
                 registry=registry,
@@ -71,69 +71,69 @@ class TaskMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._sent = Counter(
-            "shosai_tasks_sent",
+            "gorbusha_tasks_sent",
             "Задачи, поставленные в очередь",
             ("queue", "task"),
             registry=registry,
         )
         self._send_failures = Counter(
-            "shosai_task_send_failures",
+            "gorbusha_task_send_failures",
             "Постановки, отклонённые: поток полон или Valkey не ответил вовремя",
             ("queue", "reason"),
             registry=registry,
         )
         self._ticks_skipped = Counter(
-            "shosai_task_ticks_skipped",
+            "gorbusha_task_ticks_skipped",
             "Такты, не поставленные, пока предыдущий такт того же обхода в работе",
             ("task",),
             registry=registry,
         )
         self._runs = Counter(
-            "shosai_task_runs",
+            "gorbusha_task_runs",
             "Выполнения задач по исходу",
             ("queue", "task", "outcome"),
             registry=registry,
         )
         self._run_seconds = Histogram(
-            "shosai_task_run_duration_seconds",
+            "gorbusha_task_run_duration_seconds",
             "Длительность выполнения задачи",
             ("queue", "task"),
             buckets=RUN_BUCKETS,
             registry=registry,
         )
         self._wait_seconds = Histogram(
-            "shosai_task_wait_seconds",
+            "gorbusha_task_wait_seconds",
             "Ожидание задачи в очереди до первой выдачи",
             QUEUE_LABEL,
             buckets=WAIT_BUCKETS,
             registry=registry,
         )
         self._dead_letters = Counter(
-            "shosai_task_dead_letters",
+            "gorbusha_task_dead_letters",
             "Задачи, записанные в dead letter: сами они больше не выполнятся",
             ("queue", "reason"),
             registry=registry,
         )
         self._unknown = Counter(
-            "shosai_task_unknown",
+            "gorbusha_task_unknown",
             "Сообщения с задачей, которой нет в реестре воркера",
             QUEUE_LABEL,
             registry=registry,
         )
         self._leases_lost = Counter(
-            "shosai_task_leases_lost",
+            "gorbusha_task_leases_lost",
             "Сообщения, забранные у живого воркера: задача шла двумя прогонами",
             QUEUE_LABEL,
             registry=registry,
         )
         self._leases_capped = Counter(
-            "shosai_task_leases_capped",
+            "gorbusha_task_leases_capped",
             "Сообщения, державшиеся дольше дедлайна с запасом: продление остановлено",
             QUEUE_LABEL,
             registry=registry,
         )
         self._valkey_failures = Counter(
-            "shosai_task_valkey_failures",
+            "gorbusha_task_valkey_failures",
             "Операции с очередями, на которые Valkey не ответил вовремя",
             ("queue", "operation"),
             registry=registry,

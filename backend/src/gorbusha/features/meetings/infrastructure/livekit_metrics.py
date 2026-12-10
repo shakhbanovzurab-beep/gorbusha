@@ -1,9 +1,9 @@
 """Meetings' metrics of the SFU (meetings plan §3.7).
 
-`shosai_meetings_livekit_requests_total{operation, outcome}` and
-`shosai_meetings_livekit_request_seconds{operation}` count and time every call to LiveKit's
+`gorbusha_meetings_livekit_requests_total{operation, outcome}` and
+`gorbusha_meetings_livekit_request_seconds{operation}` count and time every call to LiveKit's
 server API — `ok`, `unreachable`, `server_error` or `refused`;
-`shosai_meetings_webhook_verifications_total{outcome}` counts webhooks accepted and rejected,
+`gorbusha_meetings_webhook_verifications_total{outcome}` counts webhooks accepted and rejected,
 for the alert on more than 1 % failing verification.
 """
 
@@ -18,20 +18,20 @@ class LiveKitMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._requests = Counter(
-            "shosai_meetings_livekit_requests",
+            "gorbusha_meetings_livekit_requests",
             "Вызовы серверного API LiveKit по операции и исходу",
             ("operation", "outcome"),
             registry=registry,
         )
         self._latency = Histogram(
-            "shosai_meetings_livekit_request_seconds",
+            "gorbusha_meetings_livekit_request_seconds",
             "Длительность вызова серверного API LiveKit",
             ("operation",),
             buckets=LATENCY_BUCKETS,
             registry=registry,
         )
         self._webhooks = Counter(
-            "shosai_meetings_webhook_verifications",
+            "gorbusha_meetings_webhook_verifications",
             "Проверки подписи вебхуков LiveKit: принят или отклонён",
             ("outcome",),
             registry=registry,

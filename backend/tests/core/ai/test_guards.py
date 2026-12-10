@@ -237,7 +237,7 @@ async def test_without_valkey_only_expensive_calls_are_refused(
     assert went is (None if decision == "unguarded" else AiFailure.EXPENSIVE_PAUSED)
     assert (
         registry.get_sample_value(
-            "shosai_ai_provider_slots_total", {"provider": "openrouter", "decision": decision}
+            "gorbusha_ai_provider_slots_total", {"provider": "openrouter", "decision": decision}
         )
         == 1
     )

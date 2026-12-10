@@ -154,9 +154,9 @@ def backend_settings(names: CallNames, keys: tuple[str, str]) -> dict[str, str]:
 def edge_settings(names: CallNames) -> dict[str, str]:
     """The edge's names for calls: signalling on `rtc`, TURN/TLS on `turn`, both on 443."""
     return {
-        "SHOSAI_CSP_RTC_ORIGINS": f"wss://{names.rtc} https://{names.rtc}",
-        "SHOSAI_RTC_SERVER_NAME": names.rtc,
-        "SHOSAI_TURN_SERVER_NAME": names.turn,
+        "GORBUSHA_CSP_RTC_ORIGINS": f"wss://{names.rtc} https://{names.rtc}",
+        "GORBUSHA_RTC_SERVER_NAME": names.rtc,
+        "GORBUSHA_TURN_SERVER_NAME": names.turn,
     }
 
 

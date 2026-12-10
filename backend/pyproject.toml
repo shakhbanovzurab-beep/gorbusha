@@ -78,7 +78,7 @@ dev = [
     "ruff>=0.16.10",
     # Харнесс D1: тесты сверяют маршруты слайса с контрактом черновика (contracts/README.md).
     "types-aiobotocore[s3]>=3.9.2",
-    "shosai-contracts",
+    "gorbusha-contracts",
     "aiosmtpd>=1.4.6",
     "types-openpyxl>=3.1.5.20261017",
 ]
@@ -308,4 +308,4 @@ script_location = "%(here)s/src/gorbusha/migrations"
 file_template = "%%(year)d_%%(month).2d_%%(day).2d_%%(rev)s_%%(slug)s"
 
 [tool.uv.sources]
-shosai-contracts = { path = "../contracts", editable = true }
+gorbusha-contracts = { path = "../contracts", editable = true }

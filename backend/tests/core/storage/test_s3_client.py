@@ -142,7 +142,7 @@ async def test_a_failing_bucket_is_tried_a_bounded_number_of_times(
 
     assert requests == MAX_ATTEMPTS
     outcome = {"home": "ru", "operation": "HeadBucket", "outcome": "unavailable"}
-    assert registry.get_sample_value("shosai_storage_requests_total", outcome) == 1
+    assert registry.get_sample_value("gorbusha_storage_requests_total", outcome) == 1
 
 
 async def test_wrong_credentials_are_refused_not_unavailable(
@@ -173,14 +173,14 @@ def elsewhere(settings: StorageSettings, **changes: str) -> StorageSettings:
 
 async def test_a_connection_failure_is_an_outage() -> None:
     registry = CollectorRegistry()
-    calls = S3Calls(Home.RU, "shosai-ru", StorageMetrics(registry), None)
+    calls = S3Calls(Home.RU, "gorbusha-ru", StorageMetrics(registry), None)
 
     with pytest.raises(StorageUnavailableError):
         async with calls.call("HeadBucket"):
             raise EndpointConnectionError(endpoint_url="http://127.0.0.1:1")
 
     outcome = {"home": "ru", "operation": "HeadBucket", "outcome": "unavailable"}
-    assert registry.get_sample_value("shosai_storage_requests_total", outcome) == 1
+    assert registry.get_sample_value("gorbusha_storage_requests_total", outcome) == 1
 
 
 class RefusingBatchClient:
@@ -192,7 +192,7 @@ class RefusingBatchClient:
 
 
 async def test_objects_left_by_a_batch_are_named_for_a_retry() -> None:
-    calls = S3Calls(Home.RU, "shosai-ru", StorageMetrics(CollectorRegistry()), None)
+    calls = S3Calls(Home.RU, "gorbusha-ru", StorageMetrics(CollectorRegistry()), None)
     storage = S3ObjectStorage(cast("S3Client", RefusingBatchClient()), calls, "tests/slot-9/")
 
     with pytest.raises(ObjectsNotDeletedError, match="AccessDenied") as raised:

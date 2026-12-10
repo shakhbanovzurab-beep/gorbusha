@@ -30,27 +30,27 @@ async def test_gauges_show_the_backlog_and_the_dead_letter(valkey: Redis) -> Non
     assert await monitor.refresh()
 
     registry = bench.registry
-    assert gauge(registry, "shosai_task_queue_depth", "bulk") == 2
-    age = gauge(registry, "shosai_task_queue_oldest_age_seconds", "bulk") or 0
+    assert gauge(registry, "gorbusha_task_queue_depth", "bulk") == 2
+    age = gauge(registry, "gorbusha_task_queue_oldest_age_seconds", "bulk") or 0
     assert 29 < age < 31
-    assert gauge(registry, "shosai_task_dead_letter_entries", "bulk") == 1
-    newest = gauge(registry, "shosai_task_dead_letter_newest_timestamp_seconds", "bulk") or 0
+    assert gauge(registry, "gorbusha_task_dead_letter_entries", "bulk") == 1
+    newest = gauge(registry, "gorbusha_task_dead_letter_newest_timestamp_seconds", "bulk") or 0
     assert now - 1 < newest <= now + 1
-    assert gauge(registry, "shosai_task_queue_depth", "critical") == 0
-    assert gauge(registry, "shosai_task_queue_oldest_age_seconds", "critical") == 0
-    assert gauge(registry, "shosai_task_dead_letter_newest_timestamp_seconds", "critical") == 0
+    assert gauge(registry, "gorbusha_task_queue_depth", "critical") == 0
+    assert gauge(registry, "gorbusha_task_queue_oldest_age_seconds", "critical") == 0
+    assert gauge(registry, "gorbusha_task_dead_letter_newest_timestamp_seconds", "critical") == 0
 
 
 async def test_a_silent_valkey_leaves_the_gauges_and_is_counted() -> None:
     registry = CollectorRegistry()
     metrics = TaskMetrics(registry)
-    client = connect_redis(redis_url(closed_port()), "shosai-tests")
+    client = connect_redis(redis_url(closed_port()), "gorbusha-tests")
 
     assert not await QueueMonitor(client, metrics).refresh()
 
-    assert gauge(registry, "shosai_task_queue_depth", "default") is None
+    assert gauge(registry, "gorbusha_task_queue_depth", "default") is None
     failures = registry.get_sample_value(
-        "shosai_task_valkey_failures_total", {"queue": "default", "operation": "monitor"}
+        "gorbusha_task_valkey_failures_total", {"queue": "default", "operation": "monitor"}
     )
     assert failures == 1
     await client.aclose()

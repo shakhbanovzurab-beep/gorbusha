@@ -1349,9 +1349,9 @@ Amended on 2026-10-27 by the [studio plan](slices/studio.md) ([ADR 0074](../adr/
 | `agent:secret:*`, `agent:act:claim:*` | One-shot credentials and claims of confirmed actions (60 s) | Dropped; R14 guarantees nothing is in flight |
 | `rt:roll:{session_id}` | Transcript mirror for resuming a live meeting; the only copy for private meetings | None at `T0` if no meeting is live (R14) |
 | `ticket_upload:{user_id}` | Attachments staged before a ticket message is sent (6 h) | Lost; the objects are swept (U-5) |
-| `spend:{user}:d*`, `spend:{user}:m*`, `spend:global:d*`, `spend:global:h*` | Daily and monthly spend counters that enforce ceilings | Not carried: `shosai ai rebuild-spend-counters` rebuilds v2's counters from the migrated `provider_costs` for the current day, hour and month (E-3, ADR 0041) |
+| `spend:{user}:d*`, `spend:{user}:m*`, `spend:global:d*`, `spend:global:h*` | Daily and monthly spend counters that enforce ceilings | Not carried: `gorbusha ai rebuild-spend-counters` rebuilds v2's counters from the migrated `provider_costs` for the current day, hour and month (E-3, ADR 0041) |
 | `ocr:pages:{user}:{YYYYMM}` | Monthly OCR page ceiling | Rebuilt by the same command from the OCR rows of `provider_costs` (E-3) |
-| `spend:global:kill` | Admin emergency stop of AI spend | Not carried. M2's runbook checks it before `T0` and, if engaged, engages v2's with `shosai ai kill-switch engage` (ADR 0041) |
+| `spend:global:kill` | Admin emergency stop of AI spend | Not carried. M2's runbook checks it before `T0` and, if engaged, engages v2's with `gorbusha ai kill-switch engage` (ADR 0041) |
 | `whisperer:billing:expiry_notified:{sub}:{until}` | Dedup of subscription-expiry emails (400 days) | Carried, in the form `billing` chooses (a database table is recommended). Otherwise every expiring subscriber is emailed again |
 | `mail:campaign:{campaign}:{hash}` | Per-recipient dedup of admin mailings (7 days) | Dropped; no mailing may run across `T0` |
 | `state:analytics:alert:*`, `state:analytics:digest:*` | Alert state and the weekly digest marker | Carried; otherwise accept one repeated digest |

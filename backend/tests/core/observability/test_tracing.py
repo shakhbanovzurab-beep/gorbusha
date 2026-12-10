@@ -44,7 +44,7 @@ class GatedExporter(SpanExporter):
 
 def dropped(registry: CollectorRegistry, reason: str) -> float:
     value = registry.get_sample_value(
-        "shosai_telemetry_dropped_total", {"signal": "traces", "reason": reason}
+        "gorbusha_telemetry_dropped_total", {"signal": "traces", "reason": reason}
     )
     return value or 0.0
 
@@ -114,14 +114,14 @@ def test_the_traces_path_is_added_to_the_collector_address(base: str) -> None:
 
 def test_the_provider_describes_the_process() -> None:
     provider = build_tracer_provider(
-        ObservabilitySettings(otel_service_name="shosai-staging"),
+        ObservabilitySettings(otel_service_name="gorbusha-staging"),
         Environment.STAGING,
         ProcessRole.SCHEDULER,
         ObservabilityMetrics(CollectorRegistry()),
     )
 
     attributes = provider.resource.attributes
-    assert attributes["service.name"] == "shosai-staging"
+    assert attributes["service.name"] == "gorbusha-staging"
     assert attributes["deployment.environment.name"] == "staging"
     assert attributes["gorbusha.role"] == "scheduler"
     assert attributes["service.version"]

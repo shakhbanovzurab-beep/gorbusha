@@ -29,8 +29,8 @@ def test_production_needs_the_edge_and_development_may_go_straight_to_the_bucket
 
 
 def test_a_link_keeps_the_bucket_path_and_signature_under_the_home() -> None:
-    assert edge_link(SIGNED, Home.RU, "https://shosai.tech/dl/") == (
-        "https://shosai.tech/dl/ru/bucket/u/1/f/2"
+    assert edge_link(SIGNED, Home.RU, "https://gorbusha.tech/dl/") == (
+        "https://gorbusha.tech/dl/ru/bucket/u/1/f/2"
         "?X-Amz-Signature=abc&response-content-type=text%2Fplain"
     )
     assert edge_link(SIGNED, Home.EU, None) == SIGNED

@@ -20,7 +20,7 @@ export function bootScripts(): Plugin {
   let config: ResolvedConfig;
   const hashes = new Set<string>();
   return {
-    name: "shosai:boot-scripts",
+    name: "gorbusha:boot-scripts",
     enforce: "post",
     configResolved(resolved) {
       config = resolved;

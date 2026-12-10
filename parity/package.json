@@ -1,5 +1,5 @@
 {
-  "name": "shosai-parity",
+  "name": "gorbusha-parity",
   "private": true,
   "type": "module",
   "description": "Visual parity harness: renders the draft and v2 frontends from recorded API data and compares screenshots",

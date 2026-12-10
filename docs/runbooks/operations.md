@@ -1,7 +1,7 @@
 # Runbook — operations
 
 Short procedures for the events the owner handles without a deploy. Commands run as root on
-the host unless noted; the plane is `/srv/shosai` ([staging.md](staging.md)).
+the host unless noted; the plane is `/srv/gorbusha` ([staging.md](staging.md)).
 
 ## Account onboarding and moderation
 

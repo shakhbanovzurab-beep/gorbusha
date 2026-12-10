@@ -48,7 +48,7 @@ export const SLACK_INSTALLATIONS_MAX = 10;
 
 /** Чем кончилась передача OAuth: так её сообщает окну кабинета страница `/oauth/callback?flow=chats`. */
 export type SlackHandoffStatus = "connected" | "denied" | "error";
-export const CHATS_OAUTH_MESSAGE_TYPE = "shosai:chats-oauth";
+export const CHATS_OAUTH_MESSAGE_TYPE = "gorbusha:chats-oauth";
 export type ChatsOAuthMessage = {
   type: typeof CHATS_OAUTH_MESSAGE_TYPE;
   status: SlackHandoffStatus;

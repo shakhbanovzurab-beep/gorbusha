@@ -1,6 +1,6 @@
 # ADR 0040 — shosai.tech is Gorbusha's domain
 
-- **Status:** accepted by the owner on 2026-10-13. Revisits [ADR 0037](0037-rebrand-whisperer-to-shosai.md) ("The owner acquires a Gorbusha domain").
+- **Status:** accepted by the owner on 2026-10-13. Superseded by [ADR 0093](0093-gorbusha-operational-identifiers.md): the domain is now `gorbusha.tech`. Revisits [ADR 0037](0037-rebrand-whisperer-to-shosai.md) ("The owner acquires a Gorbusha domain").
 - **Packages:** F4, F5, M2, `site`, every slice verified on the test domain.
 - **Context documents:** [ADR 0037](0037-rebrand-whisperer-to-shosai.md); [ADR 0021](0021-public-site-on-nextjs-cabinet-on-vite.md); [contracts/README.md](../../contracts/README.md); [SEO strategy](../seo/STRATEGY.md).
 

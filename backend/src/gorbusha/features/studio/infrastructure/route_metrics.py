@@ -12,10 +12,10 @@ from prometheus_client import CollectorRegistry, Counter, Histogram
 from gorbusha.features.studio.domain.roles import ModelRole
 from gorbusha.features.studio.domain.routing import Substitution
 
-SUBSTITUTIONS: Final = "shosai_studio_route_substitutions_total"
-RESOLUTIONS: Final = "shosai_studio_resolution_seconds"
-UNCONFIGURED: Final = "shosai_studio_role_unconfigured_total"
-SKILLS_LEFT_OUT: Final = "shosai_studio_skills_left_out_total"
+SUBSTITUTIONS: Final = "gorbusha_studio_route_substitutions_total"
+RESOLUTIONS: Final = "gorbusha_studio_resolution_seconds"
+UNCONFIGURED: Final = "gorbusha_studio_role_unconfigured_total"
+SKILLS_LEFT_OUT: Final = "gorbusha_studio_skills_left_out_total"
 # Разрешение — снимок в памяти и одна-две строки человека: миллисекунды, хвост — сеть до базы.
 BUCKETS: Final = (0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0)
 

@@ -30,7 +30,7 @@ class SignalUrl(AnyUrl):
 class LiveKitSettings(SettingsSection):
     """Where LiveKit is and how the API signs for it."""
 
-    # Адрес сигнализации для клиентов: wss://rtc.shosai.tech; в разработке ws://127.0.0.1:17880.
+    # Адрес сигнализации для клиентов: wss://rtc.gorbusha.tech; в разработке ws://127.0.0.1:17880.
     livekit_url: SignalUrl | None = None
     # Серверный API внутри плоскости, без префикса пути: http://livekit:7880.
     livekit_api_url: HttpUrl | None = None

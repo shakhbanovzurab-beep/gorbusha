@@ -46,6 +46,9 @@ everything at once (breaks live metrics, keys, grants and buckets in one step).
 **Consequences:** a large but mechanical diff across imports, tests, Docker, README and docs; the operational
 identifiers stay `shosai` for G0 and are renamed at cutover. No API/URL change.
 
+**Update 2026-12-10:** the owner decided to rename the operational identifiers now, not at a later cutover —
+[ADR 0093](../adr/0093-gorbusha-operational-identifiers.md).
+
 **Frontend changes:** none (internal names only).
 
 ## GB-D2 — Tenancy: accounts instead of workspaces

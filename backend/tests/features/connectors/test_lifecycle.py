@@ -97,7 +97,7 @@ async def test_a_refused_grant_breaks_every_app_once(lifecycle: LifecycleBench) 
     assert await broken_events(lifecycle) == 2
 
 
-async def test_a_refusal_of_shosai_s_application_breaks_nothing(lifecycle: LifecycleBench) -> None:
+async def test_a_refusal_of_gorbusha_s_application_breaks_nothing(lifecycle: LifecycleBench) -> None:
     person = someone()
     grant_id = await lifecycle.connected(person, App.GOOGLE_CALENDAR)
     await lifecycle.expire(person, grant_id)

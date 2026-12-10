@@ -24,7 +24,7 @@ EVENT_ID = uuid.UUID("0190f0f0-0000-7000-8000-0000000000e3")
 def payload() -> AlertPayload:
     """A spend ticket of a person in the EU home."""
     alert = spend_exceeded(
-        "https://shosai.tech", USER_ID, date(2026, 10, 16), 21_000_000, 20_000_000
+        "https://gorbusha.tech", USER_ID, date(2026, 10, 16), 21_000_000, 20_000_000
     )
     return AlertPayload(
         home=Home.EU, user_id=USER_ID, event_id=EVENT_ID,
@@ -52,7 +52,7 @@ async def test_an_alertmanager_that_stays_down_gets_every_delivery_then_the_dead
 
     assert (
         bench.sample(
-            "shosai_task_runs_total", queue="default", task=POST_ALERT.name, outcome="retried"
+            "gorbusha_task_runs_total", queue="default", task=POST_ALERT.name, outcome="retried"
         )
         == MAX_DELIVERIES - 1
     )

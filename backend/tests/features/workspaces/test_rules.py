@@ -150,7 +150,7 @@ def test_public_and_malformed_domains_are_refused(raw: str, refusal: DomainRefus
     assert problem.value.refusal is refusal
 
 
-def test_the_txt_record_names_shosai_and_the_token() -> None:
+def test_the_txt_record_names_gorbusha_and_the_token() -> None:
     record = CompanyDomain.parse("acme.com").verification_record("t0k3n")
 
-    assert record == "shosai-domain-verification=t0k3n"
+    assert record == "gorbusha-domain-verification=t0k3n"

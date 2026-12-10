@@ -35,8 +35,8 @@ def test_the_slot_number_is_the_database_index() -> None:
     )
     assert services.cache.for_slot(15).get_secret_value().endswith("@127.0.0.1:16380/15")
     assert [section.s3_bucket for section in services.storage.values()] == [
-        "shosai-ru",
-        "shosai-eu",
+        "gorbusha-ru",
+        "gorbusha-eu",
     ]
 
 
@@ -46,7 +46,7 @@ def test_every_service_variable_is_required_and_runtime_ones_are_never_read() ->
         del environ[variable]
     environ |= {
         "VALKEY_URL": f"redis://:{SAMPLE_PASSWORD}@127.0.0.1:16379/0",
-        "HOME_RU_S3_BUCKET": "shosai-ru",
+        "HOME_RU_S3_BUCKET": "gorbusha-ru",
     }
 
     with pytest.raises(HarnessConfigurationError) as raised:

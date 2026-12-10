@@ -22,8 +22,8 @@ MAIL_KEY = SecretStr(Fernet.generate_key().decode())
 LINK_SECRET = SecretStr("test-link-secret-of-at-least-32-chars")
 DRAFT_SECRET = SecretStr("draft-jwt-secret-for-the-test")
 USER_ID = UUID("0190f0f0-0000-7000-8000-0000000000c1")
-ACCOUNT_MAILBOX = "account@shosai.example"
-NOTIFICATIONS_MAILBOX = "info@shosai.example"
+ACCOUNT_MAILBOX = "account@gorbusha.example"
+NOTIFICATIONS_MAILBOX = "info@gorbusha.example"
 CODE_MAIL = EmailTemplate(
     key="probe.code",
     body="{{ e.heading(t.heading) }}{{ e.code(p.code) }}"
@@ -49,7 +49,7 @@ class MailBench:
     def sample(self, kind: str, outcome: str) -> float:
         """How many mails of the kind reached the outcome."""
         labels = {"kind": kind, "outcome": outcome}
-        return self.registry.get_sample_value("shosai_email_messages_total", labels) or 0.0
+        return self.registry.get_sample_value("gorbusha_email_messages_total", labels) or 0.0
 
 
 def mail_settings(smtp_port: int) -> EmailSettings:
@@ -58,7 +58,7 @@ def mail_settings(smtp_port: int) -> EmailSettings:
         smtp_host="127.0.0.1", smtp_port=smtp_port, smtp_security=SmtpSecurity.NONE,
         smtp_account_user=ACCOUNT_MAILBOX, smtp_notifications_user=NOTIFICATIONS_MAILBOX,
         smtp_account_password=None, smtp_notifications_password=None,
-        public_base_url=HttpUrl("https://shosai.example"), support_email="support@shosai.example",
+        public_base_url=HttpUrl("https://gorbusha.example"), support_email="support@gorbusha.example",
         email_sender_name="Gorbusha", email_link_secret=LINK_SECRET,
         draft_unsubscribe_secret=DRAFT_SECRET,
     )  # fmt: skip
@@ -83,4 +83,4 @@ def mail_bench(transactions: HomeTransactions, smtp_port: int) -> MailBench:
 
 def mail_links() -> UnsubscribeLinks:
     """Links signed with the test secret, the draft's read with its test secret."""
-    return UnsubscribeLinks("https://shosai.example", LINK_SECRET, DRAFT_SECRET)
+    return UnsubscribeLinks("https://gorbusha.example", LINK_SECRET, DRAFT_SECRET)

@@ -21,12 +21,12 @@ CREATE TABLE harness_parted_2026_01 PARTITION OF harness_parted
     FOR VALUES FROM ('2026-01-01') TO ('2026-02-01');
 CREATE FUNCTION harness_answer() RETURNS integer LANGUAGE sql AS 'SELECT 42';
 CREATE TYPE harness_span AS RANGE (subtype = bigint);
-ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO shosai_app;
+ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO gorbusha_app;
 ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
-GRANT CREATE ON SCHEMA public TO shosai_app, PUBLIC;
+GRANT CREATE ON SCHEMA public TO gorbusha_app, PUBLIC;
 DO $$
 BEGIN
-    EXECUTE format('GRANT CREATE ON DATABASE %I TO shosai_app', current_database());
+    EXECUTE format('GRANT CREATE ON DATABASE %I TO gorbusha_app', current_database());
     EXECUTE format('GRANT CONNECT ON DATABASE %I TO PUBLIC', current_database());
     EXECUTE format('ALTER DATABASE %I SET work_mem = ''8MB''', current_database());
 END
@@ -41,8 +41,8 @@ EXPECTED_RESTORATION = (
     "- relation harness_parted",
     "- routine harness_answer()",
     "- type harness_span",
-    "- default privileges shosai_migrator * r",
-    "- default privileges shosai_migrator * f",
+    "- default privileges gorbusha_migrator * r",
+    "- default privileges gorbusha_migrator * f",
     "+ schema public",
     "+ database current",
 )
@@ -81,11 +81,11 @@ async def changes_inside_rolled_back(connection: Connection, ddl: str) -> list[s
             "FOR EACH ROW EXECUTE FUNCTION harness_touch();",
             "+ trigger harness_touched on harness_probe",
         ),
-        (PROBE_TABLE + "GRANT SELECT ON harness_probe TO shosai_app;", "shosai_app=r/"),
-        ("GRANT CREATE ON SCHEMA public TO shosai_app", "+ schema public: owner="),
+        (PROBE_TABLE + "GRANT SELECT ON harness_probe TO gorbusha_app;", "gorbusha_app=r/"),
+        ("GRANT CREATE ON SCHEMA public TO gorbusha_app", "+ schema public: owner="),
         (
-            "ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO shosai_app",
-            "+ default privileges shosai_migrator * r",
+            "ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO gorbusha_app",
+            "+ default privileges gorbusha_migrator * r",
         ),
         ("CREATE SCHEMA harness_extra", "+ schema harness_extra"),
         ("CREATE TEXT SEARCH CONFIGURATION harness_ts (COPY = simple)", "+ object text search"),

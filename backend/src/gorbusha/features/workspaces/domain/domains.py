@@ -16,7 +16,7 @@ DOMAIN_MAX_LENGTH: Final = 253
 LABEL_MAX_LENGTH: Final = 63
 # Имя и зона: компания подтверждает домен второго уровня или глубже.
 MIN_DOMAIN_LABELS: Final = 2
-VERIFICATION_PREFIX: Final = "shosai-domain-verification="
+VERIFICATION_PREFIX: Final = "gorbusha-domain-verification="
 LABEL_CHARACTERS: Final = frozenset("abcdefghijklmnopqrstuvwxyz0123456789-")
 
 

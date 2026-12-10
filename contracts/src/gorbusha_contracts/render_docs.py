@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from shosai_contracts.jsonvalue import Json, as_object, load_json, optional_object, optional_str
-from shosai_contracts.render_consumers import render_consumers
-from shosai_contracts.render_websocket import render_websocket
+from gorbusha_contracts.jsonvalue import Json, as_object, load_json, optional_object, optional_str
+from gorbusha_contracts.render_consumers import render_consumers
+from gorbusha_contracts.render_websocket import render_websocket
 
 
 def _preamble(draft: Json) -> str:

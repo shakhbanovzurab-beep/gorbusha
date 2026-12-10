@@ -65,7 +65,7 @@ NOT_FOUND: Final = "not_found"
 OVER: Final = frozenset({NOT_FOUND, "failed_precondition"})
 FIRST_SERVER_ERROR: Final = 500
 BEARER: Final = "Bearer "
-PROBE_ROOM: Final = "shosai-probe"
+PROBE_ROOM: Final = "gorbusha-probe"
 log = structlog.stdlib.get_logger(__name__)
 
 

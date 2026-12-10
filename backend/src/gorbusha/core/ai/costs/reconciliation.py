@@ -3,7 +3,7 @@
 Each hour the job of each home takes the hour two hours back — time for deferred rows to
 land — and compares what it should hold (`billed - repeated` from the billing marks) with
 the rows `provider_costs` holds for it. The gap is the monitor's gauge
-`shosai_ai_cost_rows_missing{home}`: zero when every billed call has its row; F5's alert
+`gorbusha_ai_cost_rows_missing{home}`: zero when every billed call has its row; F5's alert
 pages on anything above. A home or Valkey out of reach leaves the gauge as it was and says
 so in the log, since an unknown hour must not read as a clean one.
 """
@@ -50,13 +50,13 @@ class CostReconciliation:
         self._transactions = transactions
         self._marks = marks
         self._missing = Gauge(
-            "shosai_ai_cost_rows_missing",
+            "gorbusha_ai_cost_rows_missing",
             "Оплаченные вызовы последнего сверенного часа без строки стоимости",
             ("home",),
             registry=registry,
         )
         self._hour = Gauge(
-            "shosai_ai_cost_reconciled_hour_timestamp_seconds",
+            "gorbusha_ai_cost_reconciled_hour_timestamp_seconds",
             "Начало последнего сверенного часа дома, Unix-время",
             ("home",),
             registry=registry,

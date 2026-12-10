@@ -86,7 +86,7 @@ pattern_ingester:
 ruler:
   alertmanager_url: http://alertmanager:9093
   external_labels:
-    environment: ${SHOSAI_ENVIRONMENT}
+    environment: ${GORBUSHA_ENVIRONMENT}
   storage:
     type: local
     local:

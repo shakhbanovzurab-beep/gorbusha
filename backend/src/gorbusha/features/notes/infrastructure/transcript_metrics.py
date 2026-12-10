@@ -1,10 +1,10 @@
 """The live transcript's metrics and the monitors of inv-6 and inv-7 (§16.4).
 
-`shosai_notes_transcript_lines_total{outcome}` counts the drained lines stored,
+`gorbusha_notes_transcript_lines_total{outcome}` counts the drained lines stored,
 replayed, refused (a meeting gone or not kept), cut to the line's cap, or failed with
-their batch. `shosai_notes_transcript_lines_missing_total` counts lines capture showed
+their batch. `gorbusha_notes_transcript_lines_missing_total` counts lines capture showed
 that a settled meeting does not hold: inv-6 breaks at its first increase.
-`shosai_notes_unsettled{home}` holds the ended meetings older than a quarter of an hour
+`gorbusha_notes_unsettled{home}` holds the ended meetings older than a quarter of an hour
 that no sweep settled yet: a spoken meeting among them may still have no run (inv-7).
 """
 
@@ -15,8 +15,8 @@ from prometheus_client import CollectorRegistry, Counter, Gauge
 
 from gorbusha.core.kernel.homes import Home
 
-LINES_MISSING: Final = "shosai_notes_transcript_lines_missing_total"
-UNSETTLED: Final = "shosai_notes_unsettled"
+LINES_MISSING: Final = "gorbusha_notes_transcript_lines_missing_total"
+UNSETTLED: Final = "gorbusha_notes_unsettled"
 
 
 class LineOutcome(StrEnum):
@@ -34,7 +34,7 @@ class TranscriptMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._lines = Counter(
-            "shosai_notes_transcript_lines",
+            "gorbusha_notes_transcript_lines",
             "Строки живой расшифровки из очереди: сохранены, повторы, отказ, обрезаны, сбой",
             ("outcome",),
             registry=registry,

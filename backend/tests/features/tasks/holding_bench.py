@@ -30,7 +30,7 @@ from tests.harness.database_access import ProcessShape, open_database_access, sl
 from tests.harness.run_slot import RunSlot
 
 HOME = Home.EU
-EDGE = "https://shosai.tech/dl"
+EDGE = "https://gorbusha.tech/dl"
 
 
 @dataclass

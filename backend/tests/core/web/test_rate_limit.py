@@ -96,7 +96,7 @@ async def test_the_subject_can_be_the_user_instead_of_the_address(valkey: Redis)
 
 
 async def test_without_valkey_requests_pass() -> None:
-    client = connect_redis(redis_url(closed_port()), "shosai-tests")
+    client = connect_redis(redis_url(closed_port()), "gorbusha-tests")
     async with limited_app(client) as http:
         responses = [await http.post("/v1/probe/sign-in") for _ in range(4)]
     await client.aclose()

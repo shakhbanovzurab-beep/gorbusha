@@ -124,7 +124,7 @@ async def test_a_replayed_batch_writes_nothing_and_settles_nothing_again(
 
     assert len(await minute_rows(run_slot)) == 3
     assert len(bench.settlement.settled) == 3
-    assert bench.sample("shosai_ai_cost_rows_recorded_total", source="priced") == 3
+    assert bench.sample("gorbusha_ai_cost_rows_recorded_total", source="priced") == 3
 
 
 # Фикстура homes очищает базы слота после теста: строка EU пишется в обход неё.

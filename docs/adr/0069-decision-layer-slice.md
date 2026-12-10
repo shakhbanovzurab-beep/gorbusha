@@ -25,7 +25,7 @@ ADR 0026 made Leo's judgement calls one layer of versioned policies over Jev, wi
 3. **`turn.route` ranks only the room the rule leaves (DL-D3).** It is not asked while every allowed toolset fits. Toolsets it brings in stay for three turns, so the prompt prefix stays cacheable. Skill, tier and clarify questions come with studio and the `ask_user` UI.
 4. **`action.friction` may only turn a standard card into a warning (DL-D4).** It is asked only when the rule says standard. "Refuse and explain" is not used.
 5. **`content.injection` judges every piece of text that enters a run under an untrusted label, the person's uploads and attachments included (DL-D5, amended by the owner).** Only the text the person wrote themselves is not judged: their messages to Leo, their notes, their tasks. Judgements run off the round's path and are awaited before a write's card and at the run's end. A suspicious run's card says so in plain words.
-6. **Policies are operated by `shosai decisions` on the host (DL-D6).** It covers dataset checks, calibrate, report, promote and retire, with Grafana panels and no admin screen.
+6. **Policies are operated by `gorbusha decisions` on the host (DL-D6).** It covers dataset checks, calibrate, report, promote and retire, with Grafana panels and no admin screen.
 7. **Records (DL-D7).** Every consulted decision is a row of `agent_decisions`: ids, numbers, codes, a keyed hash of the state, no person id and no text. Rows are written in batches per home and expire with their monthly partitions. The consumer reports the outcome it observes into `agent_decision_outcomes`. Reliability per band is aggregated daily, as counts, into the EU home.
 8. **Synthetic sets checked against a human reference (DL-D8, amended by the owner).**
    - **Synthetic sets** are generated per language (never translated), labelled by construction and cross-checked by a second model, with ≥ 50 examples per band and language.
@@ -72,7 +72,7 @@ Refinements the implementation needed, decided by the agent within this decision
 - **A committed set is held to its report, not to the gates.** `calibrate` writes `report.json` beside the recorded run; CI checks every committed case is answered under the current wording and the report is the run's. Only `promote` requires passing gates, since sets are committed before a person labels their reference, and a step may end with a failing gate recorded.
 - **Reference drafts are never filtered by the labeller,** whose agreement with the person is what the reference measures.
 - **Reliability counts keep the shadow flag** beside the planned key, so a shadow revision's counts never mix with the active one's.
-- **The tickets are objectives over `shosai_decision_requests_total`**; the rule generator renders only the burns an objective's share can reach.
+- **The tickets are objectives over `gorbusha_decision_requests_total`**; the rule generator renders only the burns an objective's share can reach.
 
 ## Amendment: voice approval (the owner's, 2026-10-27)
 

@@ -6,7 +6,7 @@ names and the comparison code does not repeat the wording.
 
 from enum import StrEnum
 
-from shosai_contracts.model import Difference, Impact
+from gorbusha_contracts.model import Difference, Impact
 
 
 class Direction(StrEnum):

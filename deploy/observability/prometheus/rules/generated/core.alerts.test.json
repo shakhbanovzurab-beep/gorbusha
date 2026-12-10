@@ -206,7 +206,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_task_unknown_total",
+          "series": "gorbusha_task_unknown_total",
           "values": "0x10 1x50"
         }
       ],
@@ -240,7 +240,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_outbox_oldest_age_seconds",
+          "series": "gorbusha_outbox_oldest_age_seconds",
           "values": "0x10 301x10 0x40"
         }
       ],
@@ -274,7 +274,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_task_dead_letter_entries",
+          "series": "gorbusha_task_dead_letter_entries",
           "values": "0x10 1x10 0x40"
         }
       ],
@@ -308,7 +308,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_ai_calls_without_cost_row_total",
+          "series": "gorbusha_ai_calls_without_cost_row_total",
           "values": "0x10 1x50"
         }
       ],
@@ -342,7 +342,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_ai_cost_rows_missing",
+          "series": "gorbusha_ai_cost_rows_missing",
           "values": "0x10 1x10 0x40"
         }
       ],

@@ -15,7 +15,7 @@ async def test_presence_survives_until_the_last_socket_leaves(valkey: Redis) -> 
     assert await presence.joined(org, user) is True
     assert await presence.joined(org, user) is False
     assert await presence.online(org, [org]) == {org: True}
-    ttl = await valkey.ttl(f"shosai:messaging:online:{org}")
+    ttl = await valkey.ttl(f"gorbusha:messaging:online:{org}")
     assert 0 < ttl <= ONLINE_TTL_SECONDS
 
     assert await presence.left(org) is False

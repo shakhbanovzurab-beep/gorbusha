@@ -3,7 +3,7 @@
   "title": "Базы данных в России и в ЕС",
   "description": "Доступность и скорость двух баз, где хранятся данные людей.",
   "tags": [
-    "shosai"
+    "gorbusha"
   ],
   "editable": false,
   "graphTooltip": 1,
@@ -11,7 +11,7 @@
     {
       "type": "dashboards",
       "tags": [
-        "shosai"
+        "gorbusha"
       ],
       "asDropdown": true,
       "title": "Другие панели",
@@ -468,7 +468,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(sum by (instance) (shosai_db_pool_connections{home=\"ru\",state=\"in_use\"}) / sum by (instance) (shosai_db_pool_capacity{home=\"ru\"}))",
+          "expr": "max(sum by (instance) (gorbusha_db_pool_connections{home=\"ru\",state=\"in_use\"}) / sum by (instance) (gorbusha_db_pool_capacity{home=\"ru\"}))",
           "legendFormat": "Россия",
           "range": true,
           "exemplar": false
@@ -479,7 +479,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(sum by (instance) (shosai_db_pool_connections{home=\"eu\",state=\"in_use\"}) / sum by (instance) (shosai_db_pool_capacity{home=\"eu\"}))",
+          "expr": "max(sum by (instance) (gorbusha_db_pool_connections{home=\"eu\",state=\"in_use\"}) / sum by (instance) (gorbusha_db_pool_capacity{home=\"eu\"}))",
           "legendFormat": "ЕС",
           "range": true,
           "exemplar": false
@@ -590,7 +590,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_outbox_oldest_age_seconds{home=\"ru\"}) / 60",
+          "expr": "max(gorbusha_outbox_oldest_age_seconds{home=\"ru\"}) / 60",
           "legendFormat": "Россия",
           "range": true,
           "exemplar": false
@@ -601,7 +601,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_outbox_oldest_age_seconds{home=\"eu\"}) / 60",
+          "expr": "max(gorbusha_outbox_oldest_age_seconds{home=\"eu\"}) / 60",
           "legendFormat": "ЕС",
           "range": true,
           "exemplar": false

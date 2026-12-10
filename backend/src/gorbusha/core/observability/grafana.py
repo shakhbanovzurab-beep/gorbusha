@@ -175,14 +175,14 @@ def dashboard(uid: str, title: str, description: str, panels: Sequence[Panel]) -
         "uid": uid,
         "title": title,
         "description": description,
-        "tags": ["shosai"],
+        "tags": ["gorbusha"],
         "editable": False,
         # Общее перекрестие: наведение на один график показывает то же время на всех.
         "graphTooltip": 1,
         "links": [
             {
                 "type": "dashboards",
-                "tags": ["shosai"],
+                "tags": ["gorbusha"],
                 "asDropdown": True,
                 "title": "Другие панели",
                 "includeVars": False,

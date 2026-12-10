@@ -10,7 +10,7 @@ export type ConsentSignals = Record<
   ConsentChoice
 >;
 
-export const CONSENT_COOKIE = "shosai_consent";
+export const CONSENT_COOKIE = "gorbusha_consent";
 // Полгода: выбор не переспрашивают чаще, но и не держат бессрочно.
 export const CONSENT_DAYS = 180;
 // Версия формата: новое значение спросит человека заново, а не прочтёт старое неверно.

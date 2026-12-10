@@ -94,7 +94,7 @@ class Exports:
             return view
         request = await self._objects[principal.home].presign_get(
             job.object_key,
-            filename=f"shosai-export-{job.requested_at.date().isoformat()}.zip",
+            filename=f"gorbusha-export-{job.requested_at.date().isoformat()}.zip",
             disposition=Disposition.ATTACHMENT,
             content_type=ARCHIVE_TYPE,
         )

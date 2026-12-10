@@ -270,7 +270,7 @@ async def registration_bench(
             transactions=transactions, directory=services.directory, hasher=hasher,
             email=mail.port, captcha=captcha or CaptchaOff(), limiter=limiter, markers=markers,
             outbox=outbox, sessions=sessions, directory_key=DIRECTORY_KEY,
-            reset_page="https://shosai.example/app/reset",
+            reset_page="https://gorbusha.example/app/reset",
         )
     )  # fmt: skip
     profiles = Profiles(transactions, ConsentJournal(), chosen.objects, outbox)
@@ -318,7 +318,7 @@ async def registration_bench(
     transport = httpx.ASGITransport(app=app, client=chosen.client)
     try:
         async with httpx.AsyncClient(
-            transport=transport, base_url="https://shosai.example"
+            transport=transport, base_url="https://gorbusha.example"
         ) as http:
             yield RegistrationBench(http, services, mail.key_ring, sessions, codec, markers, app)
     finally:

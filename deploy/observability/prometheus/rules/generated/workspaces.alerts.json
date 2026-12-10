@@ -5,7 +5,7 @@
       "rules": [
         {
           "alert": "PolicyDisagreesWithRls",
-          "expr": "max(shosai_workspaces_policy_rls_disagreements) > 0",
+          "expr": "max(gorbusha_workspaces_policy_rls_disagreements) > 0",
           "labels": {
             "severity": "page",
             "invariant": "inv-14"
@@ -19,7 +19,7 @@
         },
         {
           "alert": "WorkspaceOverSeats",
-          "expr": "max(shosai_workspaces_over_seats) > 0",
+          "expr": "max(gorbusha_workspaces_over_seats) > 0",
           "labels": {
             "severity": "page",
             "invariant": "inv-16"

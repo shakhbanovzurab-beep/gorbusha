@@ -37,8 +37,8 @@ groups:
       - alert: DatabasePoolBusy
         expr: |
           max by (home) (
-            sum by (home, instance) (shosai_db_pool_connections{state="in_use"})
-              / sum by (home, instance) (shosai_db_pool_capacity)
+            sum by (home, instance) (gorbusha_db_pool_connections{state="in_use"})
+              / sum by (home, instance) (gorbusha_db_pool_capacity)
           ) > 0.7
         for: 10m
         labels:
@@ -49,7 +49,7 @@ groups:
           runbook: docs/runbooks/alerts.md#database-pool-busy
 
       - alert: ProviderSlotsExhausted
-        expr: sum by (provider) (rate(shosai_ai_provider_slots_total{decision=~"full|refused"}[15m])) > 0
+        expr: sum by (provider) (rate(gorbusha_ai_provider_slots_total{decision=~"full|refused"}[15m])) > 0
         labels:
           severity: ticket
         annotations:
@@ -58,7 +58,7 @@ groups:
           runbook: docs/runbooks/alerts.md#provider-slots-exhausted
 
       - alert: TaskQueueOld
-        expr: max by (queue) (shosai_task_queue_oldest_age_seconds) > 600
+        expr: max by (queue) (gorbusha_task_queue_oldest_age_seconds) > 600
         for: 10m
         labels:
           severity: ticket
@@ -68,7 +68,7 @@ groups:
           runbook: docs/runbooks/alerts.md#task-queue-old
 
       - alert: MeetingRunOld
-        expr: max by (home) (shosai_notes_oldest_open_run_seconds) > 600
+        expr: max by (home) (gorbusha_notes_oldest_open_run_seconds) > 600
         for: 5m
         labels:
           severity: ticket
@@ -79,18 +79,18 @@ groups:
 
       - alert: SchedulerLoopStalled
         expr: |
-          time() - shosai_loop_last_success_timestamp_seconds
-            > clamp_min(3 * shosai_loop_interval_seconds, 120)
+          time() - gorbusha_loop_last_success_timestamp_seconds
+            > clamp_min(3 * gorbusha_loop_interval_seconds, 120)
         for: 10m
         labels:
           severity: ticket
         annotations:
           summary: 'Регулярная внутренняя работа сервера остановилась'
-          description: 'Повторяющаяся задача «{{ $labels.shosai_loop_name }}» давно не завершалась успешно. То, что она делает (рассылки, очистка, синхронизация), сейчас не происходит.'
+          description: 'Повторяющаяся задача «{{ $labels.gorbusha_loop_name }}» давно не завершалась успешно. То, что она делает (рассылки, очистка, синхронизация), сейчас не происходит.'
           runbook: docs/runbooks/alerts.md#scheduler-loop-stalled
 
       - alert: HomeUnreachableFromApp
-        expr: max by (home) (shosai_db_home_state{shosai_db_home_state="unreachable"}) == 1
+        expr: max by (home) (gorbusha_db_home_state{gorbusha_db_home_state="unreachable"}) == 1
         for: 5m
         labels:
           severity: ticket
@@ -101,7 +101,7 @@ groups:
 
       - alert: TelemetryDropped
         expr: |
-          sum(increase(shosai_telemetry_dropped_total[15m])) > 0
+          sum(increase(gorbusha_telemetry_dropped_total[15m])) > 0
           or
           sum(increase({__name__=~"otelcol_exporter_(send|enqueue)_failed_(log_records|spans)|otelcol_receiver_refused_(log_records|spans)|otelcol_processor_tail_sampling_sampling_trace_dropped_too_early|tempo_receiver_refused_spans"}[15m])) > 0
         labels:
@@ -113,9 +113,9 @@ groups:
 
       - alert: LeoToolsetLoadsFrequent
         expr: |
-          sum(increase(shosai_agent_load_toolset_total[1d]))
-            / sum(increase(shosai_agent_turns_total[1d])) > 0.05
-          and sum(increase(shosai_agent_turns_total[1d])) >= 100
+          sum(increase(gorbusha_agent_load_toolset_total[1d]))
+            / sum(increase(gorbusha_agent_turns_total[1d])) > 0.05
+          and sum(increase(gorbusha_agent_turns_total[1d])) >= 100
         for: 1h
         labels:
           severity: ticket
@@ -128,7 +128,7 @@ groups:
     rules:
       - alert: MemoryAdmissionSlow
         expr: |
-          histogram_quantile(0.95, sum by (le) (rate(shosai_memory_admission_lag_seconds_bucket[5m]))) > 60
+          histogram_quantile(0.95, sum by (le) (rate(gorbusha_memory_admission_lag_seconds_bucket[5m]))) > 60
         for: 30m
         labels:
           severity: ticket
@@ -139,9 +139,9 @@ groups:
 
       - alert: MemoryExtractionFailing
         expr: |
-          sum(increase(shosai_memory_extractions_total{outcome="failed"}[30m]))
-            / sum(increase(shosai_memory_extractions_total[30m])) > 0.05
-          and sum(increase(shosai_memory_extractions_total[30m])) >= 20
+          sum(increase(gorbusha_memory_extractions_total{outcome="failed"}[30m]))
+            / sum(increase(gorbusha_memory_extractions_total[30m])) > 0.05
+          and sum(increase(gorbusha_memory_extractions_total[30m])) >= 20
         for: 30m
         labels:
           severity: ticket
@@ -152,9 +152,9 @@ groups:
 
       - alert: MemoryCandidatesTurnedDown
         expr: |
-          sum(increase(shosai_memory_candidates_total{source!="imported",answer="accepted"}[28d]))
-            / sum(increase(shosai_memory_candidates_total{source!="imported",answer=~"accepted|turned_down"}[28d])) < 0.7
-          and sum(increase(shosai_memory_candidates_total{source!="imported",answer=~"accepted|turned_down"}[28d])) >= 100
+          sum(increase(gorbusha_memory_candidates_total{source!="imported",answer="accepted"}[28d]))
+            / sum(increase(gorbusha_memory_candidates_total{source!="imported",answer=~"accepted|turned_down"}[28d])) < 0.7
+          and sum(increase(gorbusha_memory_candidates_total{source!="imported",answer=~"accepted|turned_down"}[28d])) >= 100
         for: 1d
         labels:
           severity: ticket
@@ -167,7 +167,7 @@ groups:
     rules:
       - alert: StudioCatalogueRefreshStale
         expr: |
-          (sum(increase(shosai_studio_catalogue_refresh_total{outcome="done"}[2d])) or vector(0)) == 0
+          (sum(increase(gorbusha_studio_catalogue_refresh_total{outcome="done"}[2d])) or vector(0)) == 0
         for: 1h
         labels:
           severity: ticket
@@ -178,7 +178,7 @@ groups:
 
       - alert: StudioDefaultBroken
         expr: |
-          sum(increase(shosai_studio_broken_defaults_total[25h])) > 0
+          sum(increase(gorbusha_studio_broken_defaults_total[25h])) > 0
         for: 5m
         labels:
           severity: ticket
@@ -189,7 +189,7 @@ groups:
 
       - alert: StudioTierProposalWaiting
         expr: |
-          sum(increase(shosai_studio_waiting_tier_proposals_total[25h])) > 0
+          sum(increase(gorbusha_studio_waiting_tier_proposals_total[25h])) > 0
         for: 5m
         labels:
           severity: ticket
@@ -200,7 +200,7 @@ groups:
 
       - alert: StudioRoleUnconfigured
         expr: |
-          sum by (studio_role) (increase(shosai_studio_role_unconfigured_total[15m])) > 0
+          sum by (studio_role) (increase(gorbusha_studio_role_unconfigured_total[15m])) > 0
         labels:
           severity: ticket
         annotations:
@@ -211,12 +211,12 @@ groups:
       - alert: StudioSubstitutionsHigh
         expr: |
           (
-            sum by (studio_role, reason) (increase(shosai_studio_route_substitutions_total[1h]))
+            sum by (studio_role, reason) (increase(gorbusha_studio_route_substitutions_total[1h]))
               / on (studio_role) group_left
-            sum by (studio_role) (increase(shosai_studio_resolution_seconds_count[1h]))
+            sum by (studio_role) (increase(gorbusha_studio_resolution_seconds_count[1h]))
           ) > 0.05
           and on (studio_role)
-          sum by (studio_role) (increase(shosai_studio_resolution_seconds_count[1h])) >= 20
+          sum by (studio_role) (increase(gorbusha_studio_resolution_seconds_count[1h])) >= 20
         for: 15m
         labels:
           severity: ticket
@@ -277,9 +277,9 @@ groups:
 
       - alert: LiveKitWebhooksRejected
         expr: |
-          sum(increase(shosai_meetings_webhook_verifications_total{outcome="rejected"}[15m]))
-            > 0.01 * sum(increase(shosai_meetings_webhook_verifications_total[15m]))
-          and sum(increase(shosai_meetings_webhook_verifications_total{outcome="rejected"}[15m])) >= 3
+          sum(increase(gorbusha_meetings_webhook_verifications_total{outcome="rejected"}[15m]))
+            > 0.01 * sum(increase(gorbusha_meetings_webhook_verifications_total[15m]))
+          and sum(increase(gorbusha_meetings_webhook_verifications_total{outcome="rejected"}[15m])) >= 3
         labels:
           severity: ticket
         annotations:
@@ -289,9 +289,9 @@ groups:
 
       - alert: RecordingsFailing
         expr: |
-          sum(increase(shosai_meetings_recordings_total{outcome!="complete"}[15m]))
-            > 0.05 * sum(increase(shosai_meetings_recordings_total[15m]))
-          and sum(increase(shosai_meetings_recordings_total{outcome!="complete"}[15m])) >= 1
+          sum(increase(gorbusha_meetings_recordings_total{outcome!="complete"}[15m]))
+            > 0.05 * sum(increase(gorbusha_meetings_recordings_total[15m]))
+          and sum(increase(gorbusha_meetings_recordings_total{outcome!="complete"}[15m])) >= 1
         labels:
           severity: ticket
         annotations:
@@ -301,7 +301,7 @@ groups:
 
       # Запись, у которой пропал egress: строка говорит «идёт», а LiveKit её не знает (§3.7).
       - alert: RecordingEgressLost
-        expr: sum(increase(shosai_meetings_recordings_total{outcome="egress_lost"}[30m])) >= 1
+        expr: sum(increase(gorbusha_meetings_recordings_total{outcome="egress_lost"}[30m])) >= 1
         labels:
           severity: ticket
         annotations:

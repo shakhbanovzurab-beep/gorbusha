@@ -9,18 +9,18 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from shosai_contracts.check import check
-from shosai_contracts.inputs import (
+from gorbusha_contracts.check import check
+from gorbusha_contracts.inputs import (
     DEFAULT_BASELINE,
     Scope,
     load_baseline,
     load_candidate,
     parse_acceptances,
 )
-from shosai_contracts.jsonvalue import ContractInputError, load_json
-from shosai_contracts.model import CompatClass, Severity
-from shosai_contracts.render_docs import render_baseline_documents
-from shosai_contracts.render_report import render_json, render_text
+from gorbusha_contracts.jsonvalue import ContractInputError, load_json
+from gorbusha_contracts.model import CompatClass, Severity
+from gorbusha_contracts.render_docs import render_baseline_documents
+from gorbusha_contracts.render_report import render_json, render_text
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -29,7 +29,7 @@ EXIT_INPUT = 2
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="shosai-contracts",
+        prog="gorbusha-contracts",
         description="Check v2 API and WebSocket definitions against the draft contract baseline.",
     )
     parser.add_argument(
@@ -124,13 +124,13 @@ def _run_render(arguments: argparse.Namespace) -> int:
         if not arguments.check:
             target.write_text(content, encoding="utf-8")
     if arguments.check and stale:
-        sys.stderr.write(f"out of date: {', '.join(stale)}; run 'shosai-contracts render'\n")
+        sys.stderr.write(f"out of date: {', '.join(stale)}; run 'gorbusha-contracts render'\n")
         return EXIT_FAILED
     return EXIT_OK
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Entry point of `shosai-contracts`."""
+    """Entry point of `gorbusha-contracts`."""
     arguments = _parser().parse_args(argv)
     try:
         if arguments.command == "check":

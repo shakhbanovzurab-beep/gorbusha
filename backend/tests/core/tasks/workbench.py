@@ -195,7 +195,7 @@ def settled(bench: Workbench, task: str, outcome: str, at_least: int = 1) -> Che
     """Holds once `at_least` runs of the default-queue task ended with `outcome`."""
 
     async def check() -> bool:
-        runs = bench.sample("shosai_task_runs_total", queue="default", task=task, outcome=outcome)
+        runs = bench.sample("gorbusha_task_runs_total", queue="default", task=task, outcome=outcome)
         return runs >= at_least
 
     return check

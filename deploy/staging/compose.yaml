@@ -1,15 +1,15 @@
-# Staging Gorbusha на shosai.tech (F4, docs/plan/packages/F4-delivery-staging.md).
+# Staging Gorbusha на gorbusha.tech (F4, docs/plan/packages/F4-delivery-staging.md).
 #
 # Одна плоскость на машине разработки (F4-D1): edge, роли бэкенда, Valkey (F4-D2), кэш, Qdrant
 # и PgBouncer каждого дома перед управляемым PostgreSQL Timeweb (F4-D3), видеозвонки LiveKit
-# (meetings A15). Каталог проекта — /srv/shosai, владелец — пользователь deploy; секреты рендерит
+# (meetings A15). Каталог проекта — /srv/gorbusha, владелец — пользователь deploy; секреты рендерит
 # deploy/staging/render-env.py, внутренний TLS — deploy/staging/internal-tls.sh. Снаружи открыты 80
 # и 443 у edge и порты медиа LiveKit (MR-D14).
 #
-#   cd /srv/shosai && docker compose up -d                      # плоскость
+#   cd /srv/gorbusha && docker compose up -d                      # плоскость
 #   docker compose --profile migrate run --rm migrate upgrade   # миграции обоих домов
 
-name: shosai-staging
+name: gorbusha-staging
 
 # Метки Compose в каждой строке журнала: по ним коллектор стека наблюдаемости узнаёт проект и
 # службу (deploy/observability/README.md, «Logs»).
@@ -31,13 +31,13 @@ x-service-defaults: &service-defaults
 
 x-backend: &backend
   <<: *service-defaults
-  image: ${SHOSAI_BACKEND_IMAGE:?образ бэкенда не задан}
+  image: ${GORBUSHA_BACKEND_IMAGE:?образ бэкенда не задан}
   env_file:
     - path: .env.staging
   tmpfs:
     - /tmp
   volumes:
-    - ./tls/shared:/run/shosai-tls:ro
+    - ./tls/shared:/run/gorbusha-tls:ro
   # Роль успевает дослить запросы и задачи за 20 с (backend README, «Stop»).
   stop_grace_period: 30s
   healthcheck:
@@ -75,7 +75,7 @@ x-pgbouncer: &pgbouncer
   volumes:
     - ./deploy/pgbouncer/start.sh:/etc/pgbouncer/start.sh:ro
     - ./deploy/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
-    - ./tls/shared:/run/shosai-tls:ro
+    - ./tls/shared:/run/gorbusha-tls:ro
   healthcheck:
     test: ["CMD-SHELL", "pg_isready --host=127.0.0.1 --port=6432 --username=\"$$PGBOUNCER_APP_USER\" --dbname=\"$$PGBOUNCER_SERVER_DATABASE\""]
     interval: 30s
@@ -91,30 +91,30 @@ x-pgbouncer: &pgbouncer
 services:
   edge:
     <<: *service-defaults
-    image: ${SHOSAI_EDGE_IMAGE:?образ edge не задан}
+    image: ${GORBUSHA_EDGE_IMAGE:?образ edge не задан}
     environment:
-      SHOSAI_SERVER_NAME: ${SHOSAI_SERVER_NAME:?домен не задан}
-      SHOSAI_TLS_CERTIFICATE: /run/shosai-edge-tls/fullchain.pem
-      SHOSAI_TLS_CERTIFICATE_KEY: /run/shosai-edge-tls/privkey.pem
-      SHOSAI_CSP_STORAGE_ORIGINS: ${SHOSAI_CSP_STORAGE_ORIGINS:-}
+      GORBUSHA_SERVER_NAME: ${GORBUSHA_SERVER_NAME:?домен не задан}
+      GORBUSHA_TLS_CERTIFICATE: /run/gorbusha-edge-tls/fullchain.pem
+      GORBUSHA_TLS_CERTIFICATE_KEY: /run/gorbusha-edge-tls/privkey.pem
+      GORBUSHA_CSP_STORAGE_ORIGINS: ${GORBUSHA_CSP_STORAGE_ORIGINS:-}
       # Сигнализация LiveKit для звонков: wss:// и https:// её адреса; пусто — звонков нет (meetings A10).
-      SHOSAI_CSP_RTC_ORIGINS: ${SHOSAI_CSP_RTC_ORIGINS:-}
+      GORBUSHA_CSP_RTC_ORIGINS: ${GORBUSHA_CSP_RTC_ORIGINS:-}
       # TURN/TLS LiveKit за общим 443 по SNI: имя TURN; пусто — весь 443 у HTTPS edge (meetings A14).
-      SHOSAI_TURN_SERVER_NAME: ${SHOSAI_TURN_SERVER_NAME:-}
+      GORBUSHA_TURN_SERVER_NAME: ${GORBUSHA_TURN_SERVER_NAME:-}
       # Сигнализация LiveKit на своём имени того же 443 (meetings A15); пусто — сервера нет.
-      SHOSAI_RTC_SERVER_NAME: ${SHOSAI_RTC_SERVER_NAME:-}
+      GORBUSHA_RTC_SERVER_NAME: ${GORBUSHA_RTC_SERVER_NAME:-}
       # Бакеты домов, из которых edge отдаёт скачивания с nosniff и песочницей (FL-D9).
-      SHOSAI_DOWNLOAD_RU_ORIGIN: ${SHOSAI_DOWNLOAD_RU_ORIGIN:?бакет RU для скачивания не задан}
-      SHOSAI_DOWNLOAD_EU_ORIGIN: ${SHOSAI_DOWNLOAD_EU_ORIGIN:?бакет EU для скачивания не задан}
-      SHOSAI_ROBOTS_TAG: "noindex, nofollow"
+      GORBUSHA_DOWNLOAD_RU_ORIGIN: ${GORBUSHA_DOWNLOAD_RU_ORIGIN:?бакет RU для скачивания не задан}
+      GORBUSHA_DOWNLOAD_EU_ORIGIN: ${GORBUSHA_DOWNLOAD_EU_ORIGIN:?бакет EU для скачивания не задан}
+      GORBUSHA_ROBOTS_TAG: "noindex, nofollow"
       # Корневой span каждого запроса — в коллектор стека наблюдаемости (F5); Grafana — на своём адресе
       # с тем же сертификатом (F5-D1).
-      SHOSAI_OTEL_TRACE: "on"
-      SHOSAI_GRAFANA_SERVER_NAME: grafana.${SHOSAI_SERVER_NAME}
+      GORBUSHA_OTEL_TRACE: "on"
+      GORBUSHA_GRAFANA_SERVER_NAME: grafana.${GORBUSHA_SERVER_NAME}
     tmpfs:
       - /tmp
     volumes:
-      - ./tls/edge:/run/shosai-edge-tls:ro
+      - ./tls/edge:/run/gorbusha-edge-tls:ro
       - ./acme:/var/www/acme:ro
     ports:
       - "80:8080"
@@ -184,7 +184,7 @@ services:
     env_file:
       - path: .env.staging
       - path: secrets/migrate.env
-    entrypoint: ["shosai", "migrate"]
+    entrypoint: ["gorbusha", "migrate"]
     command: ["current"]
     healthcheck:
       disable: true
@@ -215,10 +215,10 @@ services:
       - --maxmemory-policy
       - noeviction
       - --aclfile
-      - /run/shosai-acl/users.acl
+      - /run/gorbusha-acl/users.acl
     volumes:
       - valkey-data:/data
-      - ./secrets/valkey.acl:/run/shosai-acl/users.acl:ro
+      - ./secrets/valkey.acl:/run/gorbusha-acl/users.acl:ro
     networks:
       plane:
         # Гейт пускает redis:// только на IP частной сети (ADR 0042).
@@ -249,11 +249,11 @@ services:
       - --appendonly
       - "no"
       - --aclfile
-      - /run/shosai-acl/users.acl
+      - /run/gorbusha-acl/users.acl
     tmpfs:
       - /data
     volumes:
-      - ./secrets/redis-cache.acl:/run/shosai-acl/users.acl:ro
+      - ./secrets/redis-cache.acl:/run/gorbusha-acl/users.acl:ro
     healthcheck:
       test: ["CMD-SHELL", "redis-cli --user healthcheck --pass '' --no-auth-warning ping | grep -qx PONG"]
       interval: 30s
@@ -276,7 +276,7 @@ services:
     <<: *service-defaults
     image: livekit/livekit-server:v1.13.11
     user: "65534:65534"
-    command: ["--config", "/run/shosai-livekit/livekit.yaml"]
+    command: ["--config", "/run/gorbusha-livekit/livekit.yaml"]
     environment:
       # Мягкий предел памяти Go — 90 % жёсткого: сборщик мусора держит процесс под ним, а тикет
       # LiveKitMemoryHigh приходит, когда удержать уже не удаётся.
@@ -284,7 +284,7 @@ services:
     tmpfs:
       - /tmp
     volumes:
-      - ./secrets/livekit.yaml:/run/shosai-livekit/livekit.yaml:ro
+      - ./secrets/livekit.yaml:/run/gorbusha-livekit/livekit.yaml:ro
     ports:
       - "0.0.0.0:7881:7881/tcp"
       - "0.0.0.0:7882:7882/udp"
@@ -323,11 +323,11 @@ services:
       - --maxmemory-policy
       - noeviction
       - --aclfile
-      - /run/shosai-acl/users.acl
+      - /run/gorbusha-acl/users.acl
     tmpfs:
       - /data
     volumes:
-      - ./secrets/livekit-redis.acl:/run/shosai-acl/users.acl:ro
+      - ./secrets/livekit-redis.acl:/run/gorbusha-acl/users.acl:ro
     healthcheck:
       test: ["CMD-SHELL", "redis-cli --user healthcheck --pass '' --no-auth-warning ping | grep -qx PONG"]
       interval: 30s
@@ -355,9 +355,9 @@ services:
       - SYS_ADMIN
     shm_size: 512m
     environment:
-      EGRESS_CONFIG_FILE: /run/shosai-egress/egress.yaml
+      EGRESS_CONFIG_FILE: /run/gorbusha-egress/egress.yaml
     volumes:
-      - ./secrets/egress.yaml:/run/shosai-egress/egress.yaml:ro
+      - ./secrets/egress.yaml:/run/gorbusha-egress/egress.yaml:ro
     depends_on:
       livekit:
         condition: service_healthy

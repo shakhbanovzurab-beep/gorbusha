@@ -134,9 +134,9 @@ async def test_a_turn_records_its_model_cost_times_numbers_and_spans(
     assert (row["model"], row["cost_micro_usd"]) == ("probe/leo", 1_200)
     assert row["ttft_ms"] is not None
     assert 0 <= row["overhead_ms"] <= row["duration_ms"]
-    assert sample(registry, "shosai_agent_turns_total", channel="web", outcome="answered") == 1
-    assert sample(registry, "shosai_agent_platform_overhead_seconds_count", home="eu") == 1
-    assert sample(registry, "shosai_agent_queue_pickup_seconds_count") == 1
-    assert sample(registry, "shosai_agent_context_tokens_count", segment="question") == 1
+    assert sample(registry, "gorbusha_agent_turns_total", channel="web", outcome="answered") == 1
+    assert sample(registry, "gorbusha_agent_platform_overhead_seconds_count", home="eu") == 1
+    assert sample(registry, "gorbusha_agent_queue_pickup_seconds_count") == 1
+    assert sample(registry, "gorbusha_agent_context_tokens_count", segment="question") == 1
     assert {"agent.run", "agent.context"} <= set(names)
     assert names["agent.run"].attributes == {"agent.run_id": run_id, "agent.turn_kind": "new"}

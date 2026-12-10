@@ -154,7 +154,7 @@
       "rules": [
         {
           "alert": "DirectoryEntryWithoutAccount",
-          "expr": "max(shosai_identity_directory_orphans) > 0",
+          "expr": "max(gorbusha_identity_directory_orphans) > 0",
           "labels": {
             "severity": "page",
             "invariant": "inv-1"
@@ -168,7 +168,7 @@
         },
         {
           "alert": "ErasureLeftovers",
-          "expr": "sum(increase(shosai_identity_erasure_leftovers_total[15m])) > 0",
+          "expr": "sum(increase(gorbusha_identity_erasure_leftovers_total[15m])) > 0",
           "labels": {
             "severity": "page",
             "invariant": "nfr-13"

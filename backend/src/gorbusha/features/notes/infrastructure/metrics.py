@@ -1,6 +1,6 @@
 """The notes slice's lifecycle metrics (§16.1): meetings started and how they ended.
 
-`shosai_notes_started_total{source}` counts meetings started; `shosai_notes_ended_total
+`gorbusha_notes_started_total{source}` counts meetings started; `gorbusha_notes_ended_total
 {source, cause}` counts their ends by the client, by silence, at the ceiling or by a new
 meeting on the same device. Labels are bounded enums; no meeting, person or title is one.
 """
@@ -15,13 +15,13 @@ class MeetingMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._started = Counter(
-            "shosai_notes_started",
+            "gorbusha_notes_started",
             "Начатые встречи по источнику",
             ("source",),
             registry=registry,
         )
         self._ended = Counter(
-            "shosai_notes_ended",
+            "gorbusha_notes_ended",
             "Закончившиеся встречи по источнику и причине конца",
             ("source", "cause"),
             registry=registry,

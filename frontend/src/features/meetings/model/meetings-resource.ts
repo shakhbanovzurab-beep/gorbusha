@@ -60,7 +60,7 @@ export function meetingOfRoom(room: OwnedRoom): Meeting {
     title: room.title ?? "",
     start,
     end: start,
-    source: "shosai",
+    source: "gorbusha",
     joinUrl: roomPathOf(room.link),
     location: null,
     participants: [],

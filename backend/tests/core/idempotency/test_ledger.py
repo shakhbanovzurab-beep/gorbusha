@@ -74,7 +74,7 @@ async def test_a_replayed_key_returns_the_stored_outcome_and_writes_nothing(
     assert (row["scope"], row["key"], row["user_id"]) == (NOTES.name, key.key, USER_ID)
     assert row["outcome"] == {"note_id": str(first.note_id)}
     labels = {"scope": NOTES.name, "outcome": "replayed"}
-    assert registry.get_sample_value("shosai_effect_key_repeats_total", labels) == 1
+    assert registry.get_sample_value("gorbusha_effect_key_repeats_total", labels) == 1
 
 
 async def test_the_same_key_with_another_request_is_refused_and_writes_nothing(
@@ -143,7 +143,7 @@ async def test_an_expired_key_is_applied_again_and_the_purge_removes_only_expire
     assert removed == 1
     keys = await fetch_rows(connection, "SELECT scope FROM effect_keys")
     assert [row["scope"] for row in keys] == [NOTES.name]
-    assert registry.get_sample_value("shosai_effect_keys_purged_total", {"home": "ru"}) == 1
+    assert registry.get_sample_value("gorbusha_effect_keys_purged_total", {"home": "ru"}) == 1
 
 
 async def test_a_recorded_outcome_is_read_without_claiming_the_key(

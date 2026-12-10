@@ -87,4 +87,4 @@ async def test_the_cli_rebuilds_the_spend_counters_from_the_cost_rows(
     assert any(line["message"].startswith("Счётчики расходов пересобраны") for line in lines)
     # Сутки счётчика — деловые (Москва, ADR 0058), как их считает команда по настройке по умолчанию.
     day = MOSCOW.date_of(now)
-    assert await valkey.get(f"shosai:ai:spend:global:day:{day:%Y%m%d}") == b"420000"
+    assert await valkey.get(f"gorbusha:ai:spend:global:day:{day:%Y%m%d}") == b"420000"

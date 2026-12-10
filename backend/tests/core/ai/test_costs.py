@@ -66,7 +66,7 @@ async def test_a_call_writes_one_row_and_a_replay_writes_none_and_settles_once(
     assert (row["exchange_rate_used"], row["cost_rub"]) == (Decimal("92.5000"), Decimal("1.14"))
     assert (row["input_tokens"], row["output_tokens"]) == (120, 30)
     assert [cost.cost_usd for cost in bench.settlement.settled] == [Decimal("0.0123")]
-    assert bench.sample("shosai_ai_cost_rows_recorded_total", source="reported") == 1
+    assert bench.sample("gorbusha_ai_cost_rows_recorded_total", source="reported") == 1
 
 
 async def test_a_model_without_a_price_is_refused_before_it_is_called(
@@ -81,7 +81,7 @@ async def test_a_model_without_a_price_is_refused_before_it_is_called(
     assert raised.value.failure is AiFailure.MODEL_UNPRICED
     assert bench.openrouter.requests == []
     assert await cost_rows(run_slot.claimed.connections[Home.EU]) == []
-    assert bench.sample("shosai_ai_calls_refused_total", kind="chat", code="model_unpriced") == 1
+    assert bench.sample("gorbusha_ai_calls_refused_total", kind="chat", code="model_unpriced") == 1
 
 
 async def test_without_a_reported_cost_the_row_is_priced_from_the_units(
@@ -107,8 +107,8 @@ async def test_without_a_reported_cost_the_row_is_priced_from_the_units(
     )  # fmt: skip
     assert [document.index for document in ranking.documents] == [1, 0]
     assert chat["cost_rub"] is None
-    assert bench.sample("shosai_ai_reported_cost_missing_total", kind="rerank") == 1
-    assert bench.sample("shosai_ai_cost_rows_without_rate_total") == 2
+    assert bench.sample("gorbusha_ai_reported_cost_missing_total", kind="rerank") == 1
+    assert bench.sample("gorbusha_ai_cost_rows_without_rate_total") == 2
 
 
 async def test_a_russian_home_call_needs_the_cross_border_consent(

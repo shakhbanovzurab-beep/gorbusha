@@ -18,7 +18,7 @@ from gorbusha.features.alerting.domain.alerts import (
     spend_exceeded,
 )
 
-SITE = "https://shosai.tech/"
+SITE = "https://gorbusha.tech/"
 USER_ID = uuid.UUID("0190f0f0-0000-7000-8000-0000000000a1")
 RUNBOOK = Path(__file__).parents[4] / "docs" / "runbooks" / "alerts.md"
 # Всё, что похоже на адрес почты или имя: в чате мониторинга этого быть не должно (F5-D5).
@@ -51,15 +51,15 @@ def test_the_spend_ticket_names_the_day_the_spend_and_the_threshold() -> None:
     assert alert.severity is Severity.TICKET
     assert alert.kind == "ai.user_spend.exceeded"
     assert alert.summary == "Один человек потратил на ИИ за 16.10 23,46 $ при пороге 20,00 $"
-    assert alert.admin_card == f"https://shosai.tech/admin/users/{USER_ID}"
+    assert alert.admin_card == f"https://gorbusha.tech/admin/users/{USER_ID}"
 
 
 def test_a_deletion_is_a_notice_with_the_card_of_the_anonymised_account() -> None:
-    alert = account_deleted("https://shosai.tech", USER_ID)
+    alert = account_deleted("https://gorbusha.tech", USER_ID)
 
     assert alert.severity is Severity.NOTICE
     assert alert.kind == "identity.account.deleted"
-    assert alert.admin_card == f"https://shosai.tech/admin/users/{USER_ID}"
+    assert alert.admin_card == f"https://gorbusha.tech/admin/users/{USER_ID}"
 
 
 @pytest.mark.parametrize("alert", every_alert(), ids=lambda alert: alert.kind)
@@ -81,4 +81,4 @@ def test_a_catalogue_ticket_names_the_model_and_opens_the_ai_models_screen() -> 
     assert alert.severity is Severity.TICKET
     assert "google-gemini-3-8-flash" in alert.summary
     assert "frontier" in alert.summary
-    assert alert.admin_card == "https://shosai.tech/admin/ai-models"
+    assert alert.admin_card == "https://gorbusha.tech/admin/ai-models"

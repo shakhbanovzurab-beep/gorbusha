@@ -43,12 +43,12 @@ async def eventually(holds: Callable[[], bool]) -> None:
 
 def sample(registry: CollectorRegistry, name: str, loop: str, **labels: str) -> float:
     """A loop metric, 0 when never recorded."""
-    return registry.get_sample_value(name, {"shosai_loop_name": loop, **labels}) or 0.0
+    return registry.get_sample_value(name, {"gorbusha_loop_name": loop, **labels}) or 0.0
 
 
 def iterations(registry: CollectorRegistry, loop: str, error: str) -> float:
     """Iterations of the loop that ended with the error type (empty: success)."""
-    name = "shosai_loop_iteration_duration_seconds_count"
+    name = "gorbusha_loop_iteration_duration_seconds_count"
     return sample(registry, name, loop, error_type=error)
 
 
@@ -67,11 +67,11 @@ async def test_the_loop_metrics_follow_the_opentelemetry_naming_rules() -> None:
         if not sample.name.endswith("_created")
     }
     assert recorded == {
-        "shosai_loop_interval_seconds": {"shosai_loop_name"},
-        "shosai_loop_last_success_timestamp_seconds": {"shosai_loop_name"},
-        "shosai_loop_iteration_duration_seconds_bucket": {"shosai_loop_name", "error_type"},
-        "shosai_loop_iteration_duration_seconds_count": {"shosai_loop_name", "error_type"},
-        "shosai_loop_iteration_duration_seconds_sum": {"shosai_loop_name", "error_type"},
+        "gorbusha_loop_interval_seconds": {"gorbusha_loop_name"},
+        "gorbusha_loop_last_success_timestamp_seconds": {"gorbusha_loop_name"},
+        "gorbusha_loop_iteration_duration_seconds_bucket": {"gorbusha_loop_name", "error_type"},
+        "gorbusha_loop_iteration_duration_seconds_count": {"gorbusha_loop_name", "error_type"},
+        "gorbusha_loop_iteration_duration_seconds_sum": {"gorbusha_loop_name", "error_type"},
     }
 
 
@@ -87,8 +87,8 @@ async def test_a_loop_runs_at_start_then_once_per_interval() -> None:
     await runner.stop()
 
     assert first_after < QUICK.total_seconds()
-    assert sample(registry, "shosai_loop_interval_seconds", "probe.often") == 0.03
-    assert sample(registry, "shosai_loop_last_success_timestamp_seconds", "probe.often") > 0
+    assert sample(registry, "gorbusha_loop_interval_seconds", "probe.often") == 0.03
+    assert sample(registry, "gorbusha_loop_last_success_timestamp_seconds", "probe.often") > 0
     assert iterations(registry, "probe.often", "") >= 4
 
 
@@ -105,7 +105,7 @@ async def test_a_failed_iteration_is_logged_with_its_stack_counted_and_survived(
     assert len(failures) == 2
     assert all("RuntimeError: итерация сломана нарочно" in line["exception"] for line in failures)
     assert iterations(registry, "probe.flaky", "RuntimeError") == 2
-    assert sample(registry, "shosai_loop_last_success_timestamp_seconds", "probe.flaky") > 0
+    assert sample(registry, "gorbusha_loop_last_success_timestamp_seconds", "probe.flaky") > 0
 
 
 async def test_an_iteration_past_its_deadline_fails_and_the_loop_goes_on() -> None:

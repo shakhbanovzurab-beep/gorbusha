@@ -3,7 +3,7 @@
 Each test sends the requests of macOS and Windows 1.4.5 in their order, with their headers
 and bodies (`contracts/draft/consumers.json` names the call sites), to the app the `api`
 role really builds, and decodes every answer the way the clients do (`native_clients`).
-The browser sign-in is replayed up to the code: the cabinet redirects to `shosai://auth`,
+The browser sign-in is replayed up to the code: the cabinet redirects to `gorbusha://auth`,
 which the shipped builds do not register yet (ADR 0045, ID-D10), so the replay hands the
 code to the app as its callback would.
 """
@@ -17,7 +17,7 @@ from typing import Final
 import httpx
 from fastapi import FastAPI
 from redis.asyncio import Redis
-from shosai_contracts import (
+from gorbusha_contracts import (
     Candidate,
     CompatClass,
     Scope,
@@ -26,7 +26,7 @@ from shosai_contracts import (
     parse_routes,
     render_text,
 )
-from shosai_contracts.jsonvalue import Json
+from gorbusha_contracts.jsonvalue import Json
 
 from gorbusha.composition.features import FEATURES
 from tests.composition.native_clients import (

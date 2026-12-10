@@ -3,7 +3,7 @@
 """Copy every object of one S3 bucket into another and verify its content.
 
 
-The cutover copies `shosai-ru` into `shosai-eu` (ADR 0090). Object keys stay unchanged;
+The cutover copies `gorbusha-ru` into `gorbusha-eu` (ADR 0090). Object keys stay unchanged;
 the target keeps keys it already has. A dry run lists what would be copied. With
 `--execute` the script copies each object and compares size and SHA-256 of source and
 target before reporting success.
@@ -12,7 +12,7 @@ Credentials come from `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` or the local
 `LOCAL_S3_ACCESS_KEY_ID`/`LOCAL_S3_SECRET_ACCESS_KEY` pair; they are never printed.
 
     S3_ENDPOINT_URL=http://127.0.0.1:18333 \
-      python scripts/ops/copy_bucket.py --source shosai-ru --target shosai-eu --execute
+      python scripts/ops/copy_bucket.py --source gorbusha-ru --target gorbusha-eu --execute
 """
 
 from __future__ import annotations

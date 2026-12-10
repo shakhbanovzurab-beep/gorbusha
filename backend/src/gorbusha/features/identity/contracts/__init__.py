@@ -152,7 +152,7 @@ ACCOUNT_PROFILE_READER: Final = PortKey[AccountProfileReader]("identity.account_
 ADMIN_GATE: Final = PortKey[AdminGate]("identity.admin_gate")
 OPERATOR_AUDIT: Final = PortKey[OperatorAudit]("identity.operator_audit")
 BEARER: Final = "Bearer "
-ADMIN_COOKIE: Final = "shosai_admin"
+ADMIN_COOKIE: Final = "gorbusha_admin"
 ADMIN_COOKIE_LENGTH: Final = 256
 
 

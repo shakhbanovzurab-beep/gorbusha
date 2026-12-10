@@ -2,11 +2,11 @@
 # join answer and the SDK appends /rtc. The raw WebSocket upgrade is passed to the SFU;
 # the stream server for a separate rtc.* name is not used in this single-host layout.
 location ^~ /rtc {
-    set $shosai_rtc_upstream ${SHOSAI_RTC_UPSTREAM};
-    proxy_pass http://$shosai_rtc_upstream;
+    set $gorbusha_rtc_upstream ${GORBUSHA_RTC_UPSTREAM};
+    proxy_pass http://$gorbusha_rtc_upstream;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection $shosai_connection_upgrade;
+    proxy_set_header Connection $gorbusha_connection_upgrade;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_connect_timeout 5s;

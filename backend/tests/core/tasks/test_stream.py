@@ -163,8 +163,8 @@ async def test_only_finished_consumers_without_pending_messages_are_forgotten(
 @pytest.mark.parametrize(
     "reply",
     [
-        [[b"shosai:tasks:bulk", [(b"1-0", {b"data": b"x"})]]],
-        {b"shosai:tasks:bulk": [[(b"1-0", {b"data": b"x"})]]},
+        [[b"gorbusha:tasks:bulk", [(b"1-0", {b"data": b"x"})]]],
+        {b"gorbusha:tasks:bulk": [[(b"1-0", {b"data": b"x"})]]},
         [(b"1-0", {b"data": b"x"})],
     ],
 )

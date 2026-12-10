@@ -10168,7 +10168,7 @@ export interface components {
         };
         /**
          * DesktopCodeResponse
-         * @description The one-time code for `shosai://auth` and its lifetime in seconds.
+         * @description The one-time code for `gorbusha://auth` and its lifetime in seconds.
          */
         DesktopCodeResponse: {
             /** Code */
@@ -10178,7 +10178,7 @@ export interface components {
         };
         /**
          * DesktopExchangeRequest
-         * @description The code from `shosai://auth`, and the PKCE verifier if the app sent a challenge.
+         * @description The code from `gorbusha://auth`, and the PKCE verifier if the app sent a challenge.
          */
         DesktopExchangeRequest: {
             /** Code */
@@ -20639,7 +20639,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -20701,7 +20701,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -20737,7 +20737,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -20770,7 +20770,7 @@ export interface operations {
                 user_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -20803,7 +20803,7 @@ export interface operations {
                 user_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -20840,7 +20840,7 @@ export interface operations {
                 user_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -20875,7 +20875,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -20912,7 +20912,7 @@ export interface operations {
                 user_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -20949,7 +20949,7 @@ export interface operations {
                 transfer_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -20982,7 +20982,7 @@ export interface operations {
                 transfer_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -21434,7 +21434,7 @@ export interface operations {
                 account_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -21469,7 +21469,7 @@ export interface operations {
                 account_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -24625,7 +24625,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -26732,7 +26732,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -26765,7 +26765,7 @@ export interface operations {
                 ticket_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -26798,7 +26798,7 @@ export interface operations {
                 ticket_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -26835,7 +26835,7 @@ export interface operations {
                 ticket_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -26875,7 +26875,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -27008,7 +27008,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -27041,7 +27041,7 @@ export interface operations {
                 complaint_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -27074,7 +27074,7 @@ export interface operations {
                 complaint_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -27111,7 +27111,7 @@ export interface operations {
                 complaint_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -27148,7 +27148,7 @@ export interface operations {
                 complaint_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -27596,7 +27596,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -27627,7 +27627,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -27664,7 +27664,7 @@ export interface operations {
                 plan_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -27697,7 +27697,7 @@ export interface operations {
                 plan_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -27732,7 +27732,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -27763,7 +27763,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -27800,7 +27800,7 @@ export interface operations {
                 promo_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -27831,7 +27831,7 @@ export interface operations {
                 promo_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -28683,7 +28683,7 @@ export interface operations {
                 user_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -28717,7 +28717,7 @@ export interface operations {
                 file_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -30189,7 +30189,7 @@ export interface operations {
                 user_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -30223,7 +30223,7 @@ export interface operations {
                 meeting_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -33030,7 +33030,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -33064,7 +33064,7 @@ export interface operations {
             };
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -33101,7 +33101,7 @@ export interface operations {
                 thread_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -33134,7 +33134,7 @@ export interface operations {
                 thread_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -33165,7 +33165,7 @@ export interface operations {
                 thread_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -33207,7 +33207,7 @@ export interface operations {
                 thread_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -33243,7 +33243,7 @@ export interface operations {
                 thread_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -33283,7 +33283,7 @@ export interface operations {
                 run_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -33316,7 +33316,7 @@ export interface operations {
                 run_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -33830,7 +33830,7 @@ export interface operations {
                 image_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -35379,7 +35379,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -35412,7 +35412,7 @@ export interface operations {
                 name: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -35445,7 +35445,7 @@ export interface operations {
                 name: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -35477,7 +35477,7 @@ export interface operations {
                 identity: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -35506,7 +35506,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -35537,7 +35537,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -35574,7 +35574,7 @@ export interface operations {
                 model_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -35605,7 +35605,7 @@ export interface operations {
                 model_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -35642,7 +35642,7 @@ export interface operations {
                 model_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -35679,7 +35679,7 @@ export interface operations {
                 role: components["schemas"]["ModelRole"];
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -35714,7 +35714,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -35749,7 +35749,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -35780,7 +35780,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -35811,7 +35811,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -35849,7 +35849,7 @@ export interface operations {
             };
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {
@@ -35889,7 +35889,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -35922,7 +35922,7 @@ export interface operations {
                 version_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody?: never;
@@ -35958,7 +35958,7 @@ export interface operations {
                 version_id: string;
             };
             cookie?: {
-                shosai_admin?: string | null;
+                gorbusha_admin?: string | null;
             };
         };
         requestBody: {

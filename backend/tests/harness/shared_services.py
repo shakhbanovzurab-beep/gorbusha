@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from types_aiobotocore_s3 import S3Client
     from types_aiobotocore_s3.type_defs import ObjectIdentifierTypeDef
 
-CLIENT_NAME: Final = "shosai-tests"
+CLIENT_NAME: Final = "gorbusha-tests"
 
 
 @dataclass(frozen=True, slots=True)

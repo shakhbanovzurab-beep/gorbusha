@@ -13,25 +13,25 @@ export interface DemoLogin {
 
 export const DEMO_LOGINS: readonly DemoLogin[] = [
   {
-    email: "supplier@shosai.tech",
+    email: "supplier@gorbusha.tech",
     password: "Supplier#2026",
     name: "Анна Поставщикова",
     roles: ["supplier"],
   },
   {
-    email: "store@shosai.tech",
+    email: "store@gorbusha.tech",
     password: "Store#2026",
     name: "Магомед Магазинов",
     roles: ["store"],
   },
   {
-    email: "admin@shosai.tech",
+    email: "admin@gorbusha.tech",
     password: "Admin#2026",
     name: "Администратор платформы",
     roles: ["admin"],
   },
   {
-    email: "multi@shosai.tech",
+    email: "multi@gorbusha.tech",
     password: "Multi#2026",
     name: "Ирина Обазова",
     roles: ["supplier", "store"],

@@ -1,4 +1,4 @@
-# Продление сертификата edge staging (F4-D7); запускается таймером shosai-certificate.timer.
+# Продление сертификата edge staging (F4-D7); запускается таймером gorbusha-certificate.timer.
 [Unit]
 Description=Renew the TLS certificate of the Gorbusha staging edge
 After=docker.service
@@ -8,4 +8,4 @@ Requires=docker.service
 Type=oneshot
 # Зависший certbot (бывает при регистрации у Let's Encrypt) не держит службу дольше 20 минут.
 TimeoutStartSec=20min
-ExecStart=/bin/sh /srv/shosai/deploy/certificate.sh renew /srv/shosai
+ExecStart=/bin/sh /srv/gorbusha/deploy/certificate.sh renew /srv/gorbusha

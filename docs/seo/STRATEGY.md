@@ -2,14 +2,14 @@
 
 This document defines how Gorbusha becomes visible, correctly understood and
 cited in search engines and AI answer systems, and how that visibility turns
-into activation and revenue. It describes the target state for `shosai`.
+into activation and revenue. It describes the target state for `gorbusha`.
 
 - **Audience:** engineers and coding agents who build or change any public
   Gorbusha page, and whoever plans content.
 - **Tooling:** the `claude-seo` skills installed in `.claude/skills/`. Section 17
   maps every part of this strategy to the skill that executes or checks it.
-- **Canonical domain:** `shosai.tech`. The production origin
-  `https://shosai.tech` is the only indexable host (6.12).
+- **Canonical domain:** `gorbusha.tech`. The production origin
+  `https://gorbusha.tech` is the only indexable host (6.12).
 - **Status:** strategy, not implementation. Section 18 lists the decisions that
   must be made before it can be built; section 19 sums up what is covered.
 
@@ -110,7 +110,7 @@ Consequences of phasing:
 ```text
 Gorbusha
   type:   AI Workspace / SoftwareApplication
-  domain: shosai.tech
+  domain: gorbusha.tech
 ```
 
 One product, one canonical domain, one consistent identity, many corroborating
@@ -176,7 +176,7 @@ Founder (Person) ── founder of ──▶ Organization
 **Identifiers (P0).** Each entity has one `@id` on the production origin, kept
 in the fact registry (5.2) and never changed. The Organization, WebSite and
 SoftwareApplication are defined on the homepage
-(`https://shosai.tech/#organization`, `#website`, `#software`); Leo and each
+(`https://gorbusha.tech/#organization`, `#website`, `#software`); Leo and each
 capability on its own canonical page; the founder on the About page (8.13).
 Every other page references these `@id`s and never defines the entity again. The
 `@id`s and names are the same in every locale; only descriptions are localized.
@@ -235,7 +235,7 @@ or trivial text changes. Google treats mass creation of low-value pages,
 including with AI, as scaled content abuse.
 
 **Path URLs only; no fragment routing.** Every public indexable page has its own
-path URL, such as `https://shosai.tech/pricing`. A fragment never identifies a
+path URL, such as `https://gorbusha.tech/pricing`. A fragment never identifies a
 public page: no `/#/pricing`, no `/#!/pricing` (Google deprecated its `#!`
 crawling scheme in 2015). The browser does not send the part after `#` to the
 server, so the server cannot return a status, canonical or content for that
@@ -248,7 +248,7 @@ page. Search engines treat every fragment of a URL as one page.
   `href="javascript:…"` are not links for a crawler.
 - Allowed: an in-page anchor on a page that already has its own path URL
   (`/docs/install#linux`), and a JSON-LD `@id` such as
-  `https://shosai.tech/#organization`, which is an identifier, not a route.
+  `https://gorbusha.tech/#organization`, which is an identifier, not a route.
 - The rule covers the public URL space. Routes of the signed-in application are
   outside the indexable inventory (6.12).
 
@@ -385,7 +385,7 @@ Production `robots.txt`:
 - never disallows a URL of the indexable inventory (6.12) for a crawler with
   search access;
 - names the sitemap index in one line,
-  `Sitemap: https://shosai.tech/sitemap.xml`.
+  `Sitemap: https://gorbusha.tech/sitemap.xml`.
 
 Non-production `robots.txt` follows 6.12.
 
@@ -398,7 +398,7 @@ Check: URL count, duplicates, `3xx`, `4xx`, `5xx`, `noindex`, canonical mismatch
 hreflang mismatch, stale `lastmod`.
 
 **Production only.** Only production serves a sitemap (6.12). Every `<loc>` and
-every alternate `href` in it starts with `https://shosai.tech/`.
+every alternate `href` in it starts with `https://gorbusha.tech/`.
 
 **Complete inventory.** The sitemap is generated from the list of public pages
 the site serves. CI compares the two: a public indexable page missing from the
@@ -432,7 +432,7 @@ For a deletion: return `404` or `410`, remove the URL from the sitemap, then
 submit the URL explicitly.
 
 **Production only** (6.12). The submitter refuses to run unless the configured
-origin is `https://shosai.tech`, and refuses any URL on another host. It runs
+origin is `https://gorbusha.tech`, and refuses any URL on another host. It runs
 only after every production gate in 13.2 has passed. A non-production
 environment submits nothing, neither production URLs nor its own, and serves no
 IndexNow key file.
@@ -548,11 +548,11 @@ checks in 6.3 bind every security layer.
 
 ### 6.12 Production and non-production environments `[S2, S7]`
 
-**Production** is one origin: `https://shosai.tech` ([ADR 0040](../adr/0040-shosai-tech-is-the-domain.md)). Until production exists, `shosai.tech` runs the test environment and is treated as non-production: `noindex`, out of every sitemap and search property. The `http://` and `www.`
+**Production** is one origin: `https://gorbusha.tech` ([ADR 0040](../adr/0040-shosai-tech-is-the-domain.md)). Until production exists, `gorbusha.tech` runs the test environment and is treated as non-production: `noindex`, out of every sitemap and search property. The `http://` and `www.`
 variants, where they answer at all, redirect permanently in one hop to the same
 path on it (6.2). Every other host is **non-production**: local development
 (`localhost`, loopback and private addresses, container host names), staging
-(`shosai.tech` until production, then a subdomain of it) and any preview or
+(`gorbusha.tech` until production, then a subdomain of it) and any preview or
 temporary host.
 
 **The origin comes from configuration.** Each environment sets its origin in
@@ -561,7 +561,7 @@ the request's `Host` or `X-Forwarded-Host` header, from the build machine, or
 from a default in code.
 
 **Absolute URLs on production.** Every absolute URL that the site emits about
-itself starts with `https://shosai.tech/`:
+itself starts with `https://gorbusha.tech/`:
 
 | Where | Fields |
 |---|---|
@@ -569,12 +569,12 @@ itself starts with `https://shosai.tech/`:
 | JSON-LD | `@id`, `url`, `logo`, `image` and every other value that names a Gorbusha page or file |
 | `robots.txt` | `Sitemap:` |
 | Sitemaps | `<loc>`, alternate `href`, `image:loc` |
-| IndexNow | `keyLocation`, `urlList`; `host` is `shosai.tech` |
+| IndexNow | `keyLocation`, `urlList`; `host` is `gorbusha.tech` |
 | `llms.txt`, `llms-full.txt` | links to Gorbusha pages |
 
 These fields are absolute, never relative. A production response that has
 `localhost`, a loopback or private address, a port, `http://`,
-a staging subdomain, `www.shosai.tech` or any other non-production host in
+a staging subdomain, `www.gorbusha.tech` or any other non-production host in
 one of them fails the gate (13.2). Links to other sites (`sameAs`, cited
 sources) are not affected.
 
@@ -846,7 +846,7 @@ canonical, entity references, duplicate entities, stale data. Pipeline:
 generate → validate → build → deploy → crawl smoke test.
 
 **Site name (P1).** The homepage defines the `WebSite` entity with `name`
-"Gorbusha" and `url` `https://shosai.tech/`, from the fact registry (5.2).
+"Gorbusha" and `url` `https://gorbusha.tech/`, from the fact registry (5.2).
 Every page has `og:site_name` with the same name, and title suffixes use it too.
 `alternateName` is set only if the registry defines one. Google chooses the site
 name shown in results from these signals.
@@ -1002,9 +1002,9 @@ Never try to correct hallucinations with SEO spam.
 
 ### 10.1 Brand search `[S38, S39]`
 
-Brand query set: `shosai`, `shosai ai`, `shosai.tech`, `whisperer.one`,
-`shosai workspace`, `shosai meetings`, `shosai leo`,
-`shosai transcription`, `shosai translation`, `shosai mcp`.
+Brand query set: `gorbusha`, `gorbusha ai`, `gorbusha.tech`, `whisperer.one`,
+`gorbusha workspace`, `gorbusha meetings`, `gorbusha leo`,
+`gorbusha transcription`, `gorbusha translation`, `gorbusha mcp`.
 
 Monitor: SERP, sitelinks, knowledge and entity signals, branded snippets, AI
 mentions, incorrect descriptions, competitors intercepting brand queries.
@@ -1030,7 +1030,7 @@ Linkable assets to create: benchmarks, datasets, calculators, templates,
 reports, original research, statistics, engineering articles, open-source tools,
 documentation, glossaries, comparison databases.
 
-Unlinked mentions: search regularly for "Gorbusha", "shosai.tech", "whisperer.one" and
+Unlinked mentions: search regularly for "Gorbusha", "gorbusha.tech", "whisperer.one" and
 "Gorbusha AI"; for each mention check context, authority and whether a link
 exists. A mention without a link is an outreach candidate.
 
@@ -1050,7 +1050,7 @@ Rule: usefulness first, the link second.
 Collect authentic reviews and record source, date, product version, user context
 and verified status where applicable. Never generate fake reviews.
 
-Monitor "Gorbusha", "Gorbusha AI", "shosai.tech", "whisperer.one" and "Leo" across search, AI
+Monitor "Gorbusha", "Gorbusha AI", "gorbusha.tech", "whisperer.one" and "Leo" across search, AI
 systems, Reddit, GitHub, directories and review platforms. Correct errors through
 authoritative sources.
 
@@ -1167,7 +1167,7 @@ Monitor Search Console automatically for: coverage changes, indexing errors,
 manual actions, security issues, crawl anomalies, performance drops, query
 shifts.
 
-**Properties (P0).** Search Console holds a Domain property for `shosai.tech`,
+**Properties (P0).** Search Console holds a Domain property for `gorbusha.tech`,
 verified through DNS. It also covers its subdomains, so an indexed staging
 URL shows up there. Bing Webmaster Tools verifies the same domain (P0), and so
 does Yandex Webmaster for the Russian market (P1). Every property has at least
@@ -1229,9 +1229,9 @@ conversion.
 | Metric | Definition |
 |---|---|
 | Mention rate | answers that name Gorbusha ÷ answers |
-| Citation rate | answers that link a `shosai.tech` URL ÷ answers |
+| Citation rate | answers that link a `gorbusha.tech` URL ÷ answers |
 | Recommendation rate | answers that recommend Gorbusha for the asked need ÷ answers |
-| Citation share | links to `shosai.tech` ÷ all links in the answers |
+| Citation share | links to `gorbusha.tech` ÷ all links in the answers |
 | Query coverage | queries with at least one mention ÷ queries |
 | Entity accuracy | facts stated correctly ÷ facts stated, checked against the fact registry (5.2) |
 
@@ -1335,7 +1335,7 @@ Each gate runs at the earliest stage that can see the error:
 | Dates | JSON-LD `dateModified` differs from the sitemap `<lastmod>` (8.10) | build |
 | Images | a content `<img>` without an `alt` attribute (8.14) | build |
 | Fragment routing | a canonical, hreflang `href`, sitemap `<loc>`, `og:url` or JSON-LD `url` contains `#`; a link between public pages has an `href` starting with `#/`, `#!` or `javascript:` (6.2) | build |
-| Production origin | a field listed in 6.12 is relative or does not start with `https://shosai.tech/`; the IndexNow `host` is not `shosai.tech` | build, production |
+| Production origin | a field listed in 6.12 is relative or does not start with `https://gorbusha.tech/`; the IndexNow `host` is not `gorbusha.tech` | build, production |
 | Non-production exposure | a staging response without `X-Robots-Tag: noindex`; a `/sitemap*.xml` path that does not return `404`; a `Sitemap:` line or a `Disallow` of pages in `robots.txt`; a served IndexNow key file; an IndexNow submitter that does not refuse a non-production origin or a URL on another host (6.6, 6.12) | build (submitter), staging |
 | Crawler access | for the smoke set, `robots.txt`, the sitemap index and one `og:image`, a request with an allowed crawler's user agent, sent from outside the plane and from a United States address, gets a different status, robots directives or canonical than a browser request, a `403`, `429` or `503`, or a challenge (6.3) | staging, production |
 
@@ -1629,7 +1629,7 @@ the differentiator consistently and truthfully everywhere.
 ### 18.6 The differentiator must match the rewritten product
 
 Sections 5.3 and 9.2 describe local capture of microphone and system audio
-without a meeting bot. `shosai` is a rewrite. The claim is published only
+without a meeting bot. `gorbusha` is a rewrite. The claim is published only
 after the rewritten product is confirmed to work this way.
 
 ### 18.7 Product category: workspace or meeting assistant

@@ -45,7 +45,7 @@ class ProviderTerms:
         self._clock = clock
         self._known: tuple[float, bool] | None = None
         self._gauge = Gauge(
-            "shosai_decision_zero_retention",
+            "gorbusha_decision_zero_retention",
             "1 — все эндпоинты закреплённой модели Jev в списке нулевого хранения OpenRouter",
             registry=registry,
         )

@@ -18,7 +18,7 @@ The owner decided the other way round: the cabinet is the reference. Notes is wh
 
    | Before | After |
    |---|---|
-   | `backend/src/shosai/features/meetings`, `tests/features/meetings`, `FeatureModule("meetings")` | `features/notes`, `tests/features/notes`, `FeatureModule("notes")` |
+   | `backend/src/gorbusha/features/meetings`, `tests/features/meetings`, `FeatureModule("meetings")` | `features/notes`, `tests/features/notes`, `FeatureModule("notes")` |
    | `docs/plan/slices/meetings.md`, decisions `MT-D*` | `docs/plan/slices/notes.md`, decisions keep their `MT-D*` ids |
    | `/v1/meetings/*`, `/v1/admin/users/{id}/meetings*`, OpenAPI tag `meetings` | `/v1/notes/*`, `/v1/admin/users/{id}/notes*`, tag `notes` |
    | events `meetings.meeting.ended`, `meetings.notes.ready`, `meetings.meeting.deleted`, `meetings.meeting.restored` | `notes.meeting.ended`, `notes.meeting.notes_ready`, `notes.meeting.deleted`, `notes.meeting.restored` |
@@ -27,7 +27,7 @@ The owner decided the other way round: the cabinet is the reference. Notes is wh
    | AI calls' effect keys `meetings:{run}:{stage}:{part}` and cost features `meetings.<stage>` | `notes:{run}:{stage}:{part}`, `notes.<stage>` |
    | the account-data owner `meetings` | `notes` |
    | `MEETINGS_NOTES_MODEL`, `MEETINGS_NOTES_FALLBACK_MODEL`, `MEETINGS_TRANSCRIBE_MODEL`, `MEETINGS_TRANSCRIBE_FALLBACK_MODEL`, `MEETINGS_DIARIZE_MODEL`, `MEETINGS_MEDIA_SECONDS`, `MEETINGS_MEDIA_MEMORY_MB` | `NOTES_MODEL`, `NOTES_FALLBACK_MODEL`, `NOTES_TRANSCRIBE_MODEL`, `NOTES_TRANSCRIBE_FALLBACK_MODEL`, `NOTES_DIARIZE_MODEL`, `NOTES_MEDIA_SECONDS`, `NOTES_MEDIA_MEMORY_MB` |
-   | metrics `shosai_meetings_*`, rule files `meetings.*.json` | `shosai_notes_*`, `notes.*.json` |
+   | metrics `gorbusha_meetings_*`, rule files `meetings.*.json` | `gorbusha_notes_*`, `notes.*.json` |
 
 3. **What does not change.** The word "meeting" inside the slice (a note is a meeting's), the tables and SQL functions (`sessions`, `meeting_*`, `transcript_segments`, `meetings_shared_meeting`), the shareable resource kind `meeting` and the grants filed under it, the native routes (`/v1/sessions`, `/v1/me/sessions*`, `/v1/me/runs/{id}`), the share page (`/v1/shared/{token}`, `/s/{token}`), the queue `meeting`, Leo's provenance label `meeting:speech`, identity's audit actions `meetings_listed` and `meeting_restored`, billing's `billing.meeting_minutes`, the draft's contract baseline under `contracts/draft/` and the parity fixtures.
 4. **Names kept in data move with the code.** One migration in every home renames the four event types in `outbox_messages`, the two consumers' marks in `processed_events`, the four periodic jobs in `schedule_runs`, the effect scopes in `effect_keys`, and the owner in identity's `account_deletions.erased_owners` and `home_transfers.copied_owners`, so nothing is delivered, run or erased twice; its downgrade renames them back. `provider_costs` is append-only money history and keeps the names it was written with; a cost report reads both prefixes for the rows written before.

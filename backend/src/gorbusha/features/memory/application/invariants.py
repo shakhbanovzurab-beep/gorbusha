@@ -3,7 +3,7 @@
 No fact may be written after its person switched memory off: every writer reads the switch in
 the transaction that writes. The person's own edits are theirs to make with memory off, so only
 the writers that act for them count. Each hour, per home, the sweep role counts the facts such a
-writer created after their person's switch-off and sets `shosai_memory_written_while_off{home}`,
+writer created after their person's switch-off and sets `gorbusha_memory_written_while_off{home}`,
 which must stay 0; any other number is logged with the people's count, never a statement.
 """
 

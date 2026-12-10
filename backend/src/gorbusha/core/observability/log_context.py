@@ -59,7 +59,7 @@ def bound_request_id() -> str | None:
 
 type FieldSource = Callable[[], LogFields]
 
-_LATE_FIELDS: ContextVar[FieldSource | None] = ContextVar("shosai_late_log_fields", default=None)
+_LATE_FIELDS: ContextVar[FieldSource | None] = ContextVar("gorbusha_late_log_fields", default=None)
 
 
 @contextmanager

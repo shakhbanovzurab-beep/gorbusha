@@ -67,7 +67,7 @@ async def test_each_role_starts_answers_its_probes_and_drains_on_sigterm(
     assert live.json() == {"status": "ok"}
     if health is not None:
         assert (health.status_code, health.json()) == (200, {"status": "ok"})
-    assert "shosai_event_loop_lag_seconds_bucket" in metrics.text
+    assert "gorbusha_event_loop_lag_seconds_bucket" in metrics.text
     assert code == 0
     assert {line["role"] for line in lines} == {role}
     assert [line for line in lines if line["level"] in FAILURE_LEVELS] == []

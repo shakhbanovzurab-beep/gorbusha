@@ -12,7 +12,7 @@ class AlertingMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._posts = Counter(
-            "shosai_alerting_posts",
+            "gorbusha_alerting_posts",
             "Передачи оповещений о бизнес-событиях в Alertmanager по виду и исходу",
             ("kind", "outcome"),
             registry=registry,

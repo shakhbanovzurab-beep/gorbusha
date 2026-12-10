@@ -29,7 +29,7 @@ async def bench_of(homes: DatabaseAccess, valkey: Redis) -> AiBench:
 
 def calls(bench: AiBench, outcome: str) -> float:
     """Attempts of the probe chat with the outcome."""
-    return bench.sample("shosai_ai_calls_total", **CALL, outcome=outcome)
+    return bench.sample("gorbusha_ai_calls_total", **CALL, outcome=outcome)
 
 
 async def test_an_answered_call_is_counted_timed_and_traced_without_content(
@@ -42,7 +42,7 @@ async def test_an_answered_call_is_counted_timed_and_traced_without_content(
     [span] = bench.spans.get_finished_spans()
 
     assert calls(bench, "ok") == 1
-    assert bench.sample("shosai_ai_call_duration_seconds_count", **CALL, outcome="ok") == 1
+    assert bench.sample("gorbusha_ai_call_duration_seconds_count", **CALL, outcome="ok") == 1
     assert span.name == "ai.call"
     assert dict(span.attributes or {}) == {
         "ai.provider": "openrouter",
@@ -84,7 +84,7 @@ async def test_a_stream_reports_its_first_piece_and_ends_with_its_outcome(
     assert "".join(pieces) == ANSWER
     assert (
         bench.sample(
-            "shosai_ai_time_to_first_piece_seconds_count", provider="openrouter", kind="chat"
+            "gorbusha_ai_time_to_first_piece_seconds_count", provider="openrouter", kind="chat"
         )
         == 1
     )

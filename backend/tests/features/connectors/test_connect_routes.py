@@ -51,7 +51,7 @@ async def test_the_popup_flow_sets_the_binder_and_comes_back_relative(
     )
     assert done.status_code == 303
     assert done.headers["location"] == "/oauth/callback?connector=google_calendar&status=connected"
-    assert "shosai_connect=" in done.headers["set-cookie"]
+    assert "gorbusha_connect=" in done.headers["set-cookie"]
 
 
 async def test_a_callback_without_the_binder_is_expired(http: httpx.AsyncClient) -> None:

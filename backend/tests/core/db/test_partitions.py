@@ -131,8 +131,8 @@ async def test_a_tick_creates_this_month_and_the_next_two(
     assert (first.table, list(first.created)) == (events_table, expected)
     assert second.created == ()
     labels = {"home": home.value, "table": TABLE}
-    assert registry.get_sample_value("shosai_partitions_created_total", labels) == 3
-    coverage = registry.get_sample_value("shosai_partition_coverage_seconds", labels) or 0
+    assert registry.get_sample_value("gorbusha_partitions_created_total", labels) == 3
+    coverage = registry.get_sample_value("gorbusha_partition_coverage_seconds", labels) or 0
     assert coverage > timedelta(days=59).total_seconds()
 
 

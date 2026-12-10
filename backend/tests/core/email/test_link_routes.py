@@ -41,7 +41,7 @@ class LinkApp:
     def sample(self, source: str, outcome: str) -> float:
         """How many links of the source reached the outcome."""
         labels = {"source": source, "outcome": outcome}
-        found = self.registry.get_sample_value("shosai_email_unsubscribes_total", labels)
+        found = self.registry.get_sample_value("gorbusha_email_unsubscribes_total", labels)
         return found or 0.0
 
 
@@ -55,7 +55,7 @@ async def link_app(transactions: HomeTransactions, valkey: Redis) -> AsyncIterat
     telemetry = HttpTelemetry(registry, TracerProvider(shutdown_on_exit=False))
     app = build_http_app(WebSettings.model_validate({}), telemetry, [router])
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="https://shosai.example") as http:
+    async with httpx.AsyncClient(transport=transport, base_url="https://gorbusha.example") as http:
         yield LinkApp(http, registry)
 
 

@@ -38,7 +38,7 @@ from tests.features.billing.people_bench import BearerOfTheTest
 from tests.features.capture.voice_scenario import budget_question
 from tests.harness.process_environ import LOOPBACK, loopback_socket
 
-CABINET: Final = Origin("https://shosai.example")
+CABINET: Final = Origin("https://gorbusha.example")
 VOICE: Final = ModelRef(Provider.GOOGLE, "gemini-3.8-live")
 EVER: Final = (datetime(2000, 1, 1, tzinfo=UTC), datetime(2100, 1, 1, tzinfo=UTC))
 

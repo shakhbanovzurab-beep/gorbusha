@@ -5,7 +5,7 @@
       "rules": [
         {
           "alert": "MemoryWrittenWhileOff",
-          "expr": "max(shosai_memory_written_while_off) > 0",
+          "expr": "max(gorbusha_memory_written_while_off) > 0",
           "labels": {
             "severity": "page",
             "invariant": "§16.4: выключенная память ничего не пишет"

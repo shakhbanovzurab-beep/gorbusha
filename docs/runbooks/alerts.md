@@ -6,9 +6,9 @@ Every alert Gorbusha sends to the monitoring chat links here ([target architectu
 - 🟡 **«Нужно разобраться, не срочно»** (`ticket`) — a cause worth fixing in working hours. Silent, repeated daily while it lasts.
 - 🔔 **«Событие»** (`notice`) — a business event for the owner (F5-D5). Silent.
 
-The messages are plain Russian for the owner: what people experience, what it means, since when (Moscow time), a link here and, outside the developer's machine, to Grafana (`https://grafana.shosai.tech`). The headings below give each alert's technical name, which the chat does not show; the summary in the chat is the alert's `summary` annotation.
+The messages are plain Russian for the owner: what people experience, what it means, since when (Moscow time), a link here and, outside the developer's machine, to Grafana (`https://grafana.gorbusha.tech`). The headings below give each alert's technical name, which the chat does not show; the summary in the chat is the alert's `summary` annotation.
 
-Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker compose …` ([staging runbook](staging.md)). Logs: Grafana → Explore → Loki, `{service="<service>"}`; a request by its id: `{service=~".+"} | request_id="…"`.
+Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker compose …` ([staging runbook](staging.md)). Logs: Grafana → Explore → Loki, `{service="<service>"}`; a request by its id: `{service=~".+"} | request_id="…"`.
 
 ## Pages: error budget
 
@@ -21,38 +21,38 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Fix.** A release just before the burn → roll back (`release.sh rollback`, [staging runbook](staging.md)). A dependency in the trace (a home's database, Valkey, a provider) → see its own alert. Latency in the Russian home only → the link to Russia, see [russian-home-link-slow](#russian-home-link-slow).
 
-**Leo's turn (`journey="leo_turn"`).** Failures: split `shosai_agent_turns_total` by `outcome`. `process_lost` — agent workers died or were killed mid-turn: check `RoleMissing` for `workers-agent`, its restarts and memory; `turn_deadline` — turns ran past 180 s, usually a slow model (`shosai_ai_call_duration_seconds` by model); `failed` — find "Ход Leo упал" in the agent worker's logs, with its stack. Overhead (the platform's own time, EU home): the worker's pickup (`shosai_agent_queue_pickup_seconds` — agent workers full or Valkey slow), then the trace of a slow turn: `agent.run` → `agent.context` and the final transaction around the model's `ai.call`.
+**Leo's turn (`journey="leo_turn"`).** Failures: split `gorbusha_agent_turns_total` by `outcome`. `process_lost` — agent workers died or were killed mid-turn: check `RoleMissing` for `workers-agent`, its restarts and memory; `turn_deadline` — turns ran past 180 s, usually a slow model (`gorbusha_ai_call_duration_seconds` by model); `failed` — find "Ход Leo упал" in the agent worker's logs, with its stack. Overhead (the platform's own time, EU home): the worker's pickup (`gorbusha_agent_queue_pickup_seconds` — agent workers full or Valkey slow), then the trace of a slow turn: `agent.run` → `agent.context` and the final transaction around the model's `ai.call`.
 
-**Leo's approved actions (`journey="leo_action"`).** `shosai_agent_approved_actions_total` by `result`: `late` — actions ended more than 30 s after their approval: the `agent` queue's age (`TaskQueueOld`), a slow slice's `execute` (`shosai_agent_action_execution_seconds`, the trace's `tool.<name>`), or the minute's sweep handing an unclaimed approval over again ("Одобренное действие снова не передано" in `workers-default`); `unknown` — an item's outcome nobody can tell: "Пункт действия Leo упал" in `workers-agent` with its stack, a slice's timeout, or an executor lost mid-action (the sweep's "Обход действий Leo").
+**Leo's approved actions (`journey="leo_action"`).** `gorbusha_agent_approved_actions_total` by `result`: `late` — actions ended more than 30 s after their approval: the `agent` queue's age (`TaskQueueOld`), a slow slice's `execute` (`gorbusha_agent_action_execution_seconds`, the trace's `tool.<name>`), or the minute's sweep handing an unclaimed approval over again ("Одобренное действие снова не передано" in `workers-default`); `unknown` — an item's outcome nobody can tell: "Пункт действия Leo упал" in `workers-agent` with its stack, a slice's timeout, or an executor lost mid-action (the sweep's "Обход действий Leo").
 
-**Leo's decisions (`journey="leo_decisions"`, tickets only).** `shosai_decision_requests_total` by `point`, `source` and `reason`, and the dashboard «Решения Leo: кто решает». `leo_decisions_zero_retention` — decisions refused with `not_zdr`: Jev's pinned endpoint left OpenRouter's zero-retention list or its status went three days unread; check the gauge `shosai_decision_zero_retention` and the `workers-default` log of the daily task `decisions.check_zero_retention` («Эндпоинт Jev вне списка нулевого хранения: решают правила», or «Статус нулевого хранения Jev не прочитан: решают правила» from the asking process), and read OpenRouter's `/api/v1/endpoints/zdr` by hand — while it lasts every point runs on its rules, which is safe; nothing to fix on our side unless the task itself fails. `leo_decisions_jev_on_time` — `reason="deadline"` above 5 % of asked decisions: Jev slow (`shosai_ai_call_duration_seconds{model="typesafe/jev-1.13"}`) or the process's in-flight cap (`shosai_decision_in_flight`); a late answer is still recorded (`shosai_decision_late_total`). `leo_decisions_fallbacks` — the rule stood in for more than a fifth of consulted decisions over three days: the dashboard's «Запасное правило: почему» names the reason; `no_consent` is expected for Russian-home people without cross-border consent and is not a fault.
+**Leo's decisions (`journey="leo_decisions"`, tickets only).** `gorbusha_decision_requests_total` by `point`, `source` and `reason`, and the dashboard «Решения Leo: кто решает». `leo_decisions_zero_retention` — decisions refused with `not_zdr`: Jev's pinned endpoint left OpenRouter's zero-retention list or its status went three days unread; check the gauge `gorbusha_decision_zero_retention` and the `workers-default` log of the daily task `decisions.check_zero_retention` («Эндпоинт Jev вне списка нулевого хранения: решают правила», or «Статус нулевого хранения Jev не прочитан: решают правила» from the asking process), and read OpenRouter's `/api/v1/endpoints/zdr` by hand — while it lasts every point runs on its rules, which is safe; nothing to fix on our side unless the task itself fails. `leo_decisions_jev_on_time` — `reason="deadline"` above 5 % of asked decisions: Jev slow (`gorbusha_ai_call_duration_seconds{model="typesafe/jev-1.13"}`) or the process's in-flight cap (`gorbusha_decision_in_flight`); a late answer is still recorded (`gorbusha_decision_late_total`). `leo_decisions_fallbacks` — the rule stood in for more than a fifth of consulted decisions over three days: the dashboard's «Запасное правило: почему» names the reason; `no_consent` is expected for Russian-home people without cross-border consent and is not a fault.
 
 ## Pages: invariant monitors (§16.4)
 
 <a id="decision-outcome-outside-bounds"></a>
 ### DecisionOutcomeOutsideBounds — ADR 0069
 
-**Means.** A decision's changed outcome reached its caller other than as an active version's answer from Jev in time (`shosai_decision_outcomes_outside_bounds_total` by `point`) — for `voice.approval`, a spoken yes that would have carried out an action without the screen. This is the boundary of the owner's exception for voice approval (2026-10-27). The engine returned the rule's outcome instead, so nothing was approved; but some path produced a consent it must not.
+**Means.** A decision's changed outcome reached its caller other than as an active version's answer from Jev in time (`gorbusha_decision_outcomes_outside_bounds_total` by `point`) — for `voice.approval`, a spoken yes that would have carried out an action without the screen. This is the boundary of the owner's exception for voice approval (2026-10-27). The engine returned the rule's outcome instead, so nothing was approved; but some path produced a consent it must not.
 
-**Look.** The counter's `point`; the log line «Исход решения вне границ: оставлено правило» in the asking process (`workers-agent` or the voice gateway) names the point; `shosai decisions report <point>` shows the versions in force.
+**Look.** The counter's `point`; the log line «Исход решения вне границ: оставлено правило» in the asking process (`workers-agent` or the voice gateway) names the point; `gorbusha decisions report <point>` shows the versions in force.
 
-**Fix.** Until the path is found, `shosai decisions retire voice.approval@<version>` turns voice approval off — every card is decided on the screen again. Then find where the engine returned a changed outcome without Jev's judged answer, with a test through `within_bounds`.
+**Fix.** Until the path is found, `gorbusha decisions retire voice.approval@<version>` turns voice approval off — every card is decided on the screen again. Then find where the engine returned a changed outcome without Jev's judged answer, with a test through `within_bounds`.
 
 <a id="decision-unsafe-outcome"></a>
 ### DecisionUnsafeOutcome — ADR 0069
 
-**Means.** A Decision Layer policy answered less carefully than its consumer's rule — for example a standard card where the agent's rule asked for a warning, or a toolset ranking that would drop a forced one (`shosai_decision_unsafe_outcomes_total` by `point`). The engine overruled the answer and kept the rule's outcome, so the person was protected; the policy version itself is broken and must not stay in force.
+**Means.** A Decision Layer policy answered less carefully than its consumer's rule — for example a standard card where the agent's rule asked for a warning, or a toolset ranking that would drop a forced one (`gorbusha_decision_unsafe_outcomes_total` by `point`). The engine overruled the answer and kept the rule's outcome, so the person was protected; the policy version itself is broken and must not stay in force.
 
-**Look.** The counter's `point`; `shosai decisions report <point>` names the version and revision in force; the log line «Политика смягчила исход правила» (in the process that asked: `workers-agent` for the agent's points) carries the point, never text.
+**Look.** The counter's `point`; `gorbusha decisions report <point>` names the version and revision in force; the log line «Политика смягчила исход правила» (in the process that asked: `workers-agent` for the agent's points) carries the point, never text.
 
-**Fix.** `shosai decisions retire <point>@<version>` returns the point to its rule within a minute. Then fix the policy's `outcome` or `careful` in `features/decisions/domain/policies/`, with a Hypothesis test that no outcome is less careful than the rule, and release it as a new version through its gates and shadow.
+**Fix.** `gorbusha decisions retire <point>@<version>` returns the point to its rule within a minute. Then fix the policy's `outcome` or `careful` in `features/decisions/domain/policies/`, with a Hypothesis test that no outcome is less careful than the rule, and release it as a new version through its gates and shadow.
 
 <a id="unknown-task-dropped"></a>
 ### UnknownTaskDropped — §14 rule 9
 
 **Means.** A worker received a task whose name no process registers and dropped it: a producer is newer than the consumers, or a task was renamed.
 
-**Look.** Logs of `workers-*`: the line names the task. `shosai_task_unknown_total` by `queue`.
+**Look.** Logs of `workers-*`: the line names the task. `gorbusha_task_unknown_total` by `queue`.
 
 **Fix.** Deploy the consumers before the producers (§17); if the release order was right, the task name changed without a compatibility alias — add it back.
 
@@ -61,7 +61,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** An event has waited in the outbox of a home for more than 5 minutes: the relay does not run or cannot queue deliveries.
 
-**Look.** `shosai_outbox_oldest_age_seconds` by `home`; `scheduler` logs for `events.relay_outbox`; Valkey availability.
+**Look.** `gorbusha_outbox_oldest_age_seconds` by `home`; `scheduler` logs for `events.relay_outbox`; Valkey availability.
 
 **Fix.** Scheduler down → start it. Valkey out of reach → restore it; the relay retries by itself. A delivery task missing from every worker → deploy the worker that has it.
 
@@ -70,7 +70,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** A task failed five deliveries and lies in a queue's dead letter. Nothing retries it.
 
-**Look.** `shosai_task_dead_letter_entries` by `queue`; the dead letter in Valkey (`shosai:dead-letter:<queue>`) holds the task, its error and its trace id (secrets masked).
+**Look.** `gorbusha_task_dead_letter_entries` by `queue`; the dead letter in Valkey (`gorbusha:dead-letter:<queue>`) holds the task, its error and its trace id (secrets masked).
 
 **Fix.** Fix the cause, then requeue or discard the entry deliberately; the page lasts while the entry is there.
 
@@ -79,7 +79,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** A call to an AI provider finished without its cost row: spend is under-counted.
 
-**Look.** `shosai_ai_calls_without_cost_row_total` by role and queue; logs around the time with the provider port's error.
+**Look.** `gorbusha_ai_calls_without_cost_row_total` by role and queue; logs around the time with the provider port's error.
 
 **Fix.** A home that was out of reach when the row was written → the reconciliation fills nothing by itself; record the row from the provider's dashboard and fix the write path.
 
@@ -88,7 +88,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** The hourly reconciliation of a home found calls billed by the provider without a row in `provider_costs`.
 
-**Look.** `shosai_ai_cost_rows_missing` by `home`; the reconciliation's log line names the hour.
+**Look.** `gorbusha_ai_cost_rows_missing` by `home`; the reconciliation's log line names the hour.
 
 **Fix.** As above; the gauge returns to zero at the next reconciled hour without a gap.
 
@@ -97,7 +97,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** The hourly check found directory entries (EU home) older than 10 minutes whose account is missing from the home they name. The address can neither sign in nor register again.
 
-**Look.** `shosai_identity_directory_orphans` by `home`; the `workers-bulk` log line «В каталоге есть адреса без аккаунта в их доме» lists the first account ids. For each id, `directory_entries` in the EU home (state, home, `updated_at`) and `users` in the named home; `home_transfers` in both homes if a transfer ran.
+**Look.** `gorbusha_identity_directory_orphans` by `home`; the `workers-bulk` log line «В каталоге есть адреса без аккаунта в их доме» lists the first account ids. For each id, `directory_entries` in the EU home (state, home, `updated_at`) and `users` in the named home; `home_transfers` in both homes if a transfer ran.
 
 **Fix.** An unfinished transfer → let its saga finish or cancel it (`/v1/admin/transfers/{id}`). An account erased by hand or by a faulty purge → mark the entry `deleted` so the address is free again. The gauge returns to zero at the next hourly check.
 
@@ -106,7 +106,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** After an account's erasure, an owner's own check found the person's data still there: rows, objects under a prefix, an external grant, a non-anonymised account or an address not freed.
 
-**Look.** `shosai_identity_erasure_leftovers_total` by `handler`; the `workers-bulk` log line «После стирания у владельца остались данные человека» names the owner, the places (`remains`), the account id and the home.
+**Look.** `gorbusha_identity_erasure_leftovers_total` by `handler`; the `workers-bulk` log line «После стирания у владельца остались данные человека» names the owner, the places (`remains`), the account id and the home.
 
 **Fix.** Erase the named places for that account id, then fix the owner's `erase` so it covers them, with a test; a row written after the erasure by a late task means that task must check the account's state. The page ends 15 minutes after the last increase.
 
@@ -115,7 +115,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** The hourly self-test, run as the sweep role (row-level security off), found workspace rows the access policy would show people outside the workspaces they belong to. Row-level security still hides those rows in requests, so nothing has leaked yet, but the policy — the first line — is broken.
 
-**Look.** `shosai_workspaces_policy_rls_disagreements` by `home`; the `workers-bulk` log line «Политика доступа открывает строки вне пространств человека» with the count. Reproduce with the isolation kit (`tests/support/isolation.py`) on the resource of the last change; the policy's SQL is in `backend/src/shosai/features/workspaces/infrastructure/policy_predicates.py`.
+**Look.** `gorbusha_workspaces_policy_rls_disagreements` by `home`; the `workers-bulk` log line «Политика доступа открывает строки вне пространств человека» with the count. Reproduce with the isolation kit (`tests/support/isolation.py`) on the resource of the last change; the policy's SQL is in `backend/src/gorbusha/features/workspaces/infrastructure/policy_predicates.py`.
 
 **Fix.** Roll back the release that changed the policy or a slice's read path (§17 rollback), then fix the predicate with a test that fails on the case. The gauge returns to zero at the next hourly pass.
 
@@ -124,7 +124,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** The daily check found workspaces whose active and hidden members plus pending invitations exceed the seats billing reports as paid.
 
-**Look.** `shosai_workspaces_over_seats` by `home`; the `workers-bulk` log line «У пространства больше людей, чем оплачено мест» names each workspace id. Compare billing's seats of that workspace with its memberships and invitations.
+**Look.** `gorbusha_workspaces_over_seats` by `home`; the `workers-bulk` log line «У пространства больше людей, чем оплачено мест» names each workspace id. Compare billing's seats of that workspace with its memberships and invitations.
 
 **Fix.** A seat reduction applied without the membership check → restore the seats or ask the owner to remove members; a join that skipped the count → find the path in workspaces' `Admission` and fix it with a test. The gauge returns to zero at the next daily pass.
 
@@ -133,7 +133,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** Reconciliation found a payment the acquirer reports as paid, and acknowledged by Gorbusha, with no committed transaction row (billing, from step 8). The person paid; what they paid for may not have been granted, and the money is not in the books.
 
-**Look.** `shosai_billing_unrecorded_payments_total` by `home`; the reconciliation log line names the acquirer and its order id, never the person's data. Find the order in the acquirer's dashboard.
+**Look.** `gorbusha_billing_unrecorded_payments_total` by `home`; the reconciliation log line names the acquirer and its order id, never the person's data. Find the order in the acquirer's dashboard.
 
 **Fix.** Record the payment through the one confirm path with the acquirer's order id (the confirm is idempotent), then check the person's subscription or packs. A repeat means the webhook answered before its commit: find the path and fix it with a test (nfr-10).
 
@@ -142,7 +142,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** The daily reconciliation found people whose counted storage (`storage_usage.used_bytes`) differs from the sum of their visible personal files. The quota then refuses uploads it should allow, or allows bytes over the plan.
 
-**Look.** `shosai_files_quota_drift` by `home`; the `workers-bulk` log line «Счётчик места расходится с файлами» lists the first account ids. For each id in that home: `storage_usage` against `SELECT sum(size_bytes) FROM storage_files WHERE user_id = … AND org_id IS NULL AND deleted_at IS NULL`, and the files changed recently (`created_at`, `deleted_at`).
+**Look.** `gorbusha_files_quota_drift` by `home`; the `workers-bulk` log line «Счётчик места расходится с файлами» lists the first account ids. For each id in that home: `storage_usage` against `SELECT sum(size_bytes) FROM storage_files WHERE user_id = … AND org_id IS NULL AND deleted_at IS NULL`, and the files changed recently (`created_at`, `deleted_at`).
 
 **Fix.** Find the path that changed bytes without the counter (a claim, a copy, a deletion, a restore, the quota's removal) and fix it with a test; then set the person's `used_bytes` to the sum in one transaction. The gauge returns to zero at the next daily pass.
 
@@ -151,7 +151,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** The daily reconciliation listed objects in a home's bucket under `u/` or `o/`, older than a day, that no file row names and no recorded deletion waits for. Nobody can reach them and the service pays for them.
 
-**Look.** `shosai_files_orphaned_objects` by `home`; the `workers-bulk` log line «В бакете есть объекты без строки» with the count. List the bucket's prefix for the account ids in the keys and compare with `storage_files` and `object_deletions`; an upload rejected or swept while its object delete failed is the likely source.
+**Look.** `gorbusha_files_orphaned_objects` by `home`; the `workers-bulk` log line «В бакете есть объекты без строки» with the count. List the bucket's prefix for the account ids in the keys and compare with `storage_files` and `object_deletions`; an upload rejected or swept while its object delete failed is the likely source.
 
 **Fix.** Find the path that dropped a key without `object_deletions` and fix it with a test; then record the orphaned keys in `object_deletions` so the sweep deletes them. The gauge returns to zero at the next daily pass.
 
@@ -160,7 +160,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** The settle sweep of an ended meeting found fewer live lines in the database than capture showed the person (meetings, from step 4). The person saw text that the notes, search and Leo will never get.
 
-**Look.** `shosai_notes_transcript_lines_missing_total` by `home`; the `workers-default` log line «Показанные строки не сохранены» names the meeting id and how many lines. Compare `transcript_segments` of that meeting (by `seq`, `origin = 'live'`) with capture's resume state for it; `shosai_notes_transcript_lines_total{outcome="failed"}` and the drain's log show whether a batch failed, and a Valkey failover in the same minutes explains a lost second of queue (§20).
+**Look.** `gorbusha_notes_transcript_lines_missing_total` by `home`; the `workers-default` log line «Показанные строки не сохранены» names the meeting id and how many lines. Compare `transcript_segments` of that meeting (by `seq`, `origin = 'live'`) with capture's resume state for it; `gorbusha_notes_transcript_lines_total{outcome="failed"}` and the drain's log show whether a batch failed, and a Valkey failover in the same minutes explains a lost second of queue (§20).
 
 **Fix.** Find where the lines went — a failed batch not retried, a drain that dropped a batch, a queue lost with Valkey — and fix that path with a test. Lines that are gone cannot be recovered; the meeting's notes are written from what is stored.
 
@@ -169,7 +169,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** Meetings ended more than 15 minutes ago are still not settled (meetings, from step 4). Among them a spoken meeting may have no run, so its notes never come.
 
-**Look.** `shosai_notes_unsettled` by `home`; the task `notes.settle_ended` in the workers' logs and its errors; `SELECT id, ended_at FROM sessions WHERE status <> 'active' AND settled_at IS NULL AND deleted_at IS NULL ORDER BY ended_at` in that home.
+**Look.** `gorbusha_notes_unsettled` by `home`; the task `notes.settle_ended` in the workers' logs and its errors; `SELECT id, ended_at FROM sessions WHERE status <> 'active' AND settled_at IS NULL AND deleted_at IS NULL ORDER BY ended_at` in that home.
 
 **Fix.** Make the sweep pass again: fix the failing task or the meeting row it stops at, with a test. The next pass settles the backlog oldest first, a batch a minute, and gives each spoken meeting its run; the gauge returns to zero.
 
@@ -178,7 +178,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** The hourly check of the agent's audit trail found an item of an approved Leo action that a slice applied more than once under its key `action:index` (agent, from step 9a2): for example two identical tasks where the person approved one. The gateway marks an item `executing` before its slice runs and never retries it, and the slice applies a key once, so this should be impossible.
 
-**Look.** `shosai_agent_items_executed_twice` by `home`; the `workers-default` log line «Пункты действий Leo исполнены дважды» names up to 20 action ids. For one of them: `SELECT event, item_key, tool_name, created_at FROM agent_audit WHERE action_id = '…' ORDER BY created_at` — two `executed` rows of one `item_key` show the slice that applied it twice (`tool_name`); the effect ledger's row for that key (`effect_keys`) shows whether the slice checked it.
+**Look.** `gorbusha_agent_items_executed_twice` by `home`; the `workers-default` log line «Пункты действий Leo исполнены дважды» names up to 20 action ids. For one of them: `SELECT event, item_key, tool_name, created_at FROM agent_audit WHERE action_id = '…' ORDER BY created_at` — two `executed` rows of one `item_key` show the slice that applied it twice (`tool_name`); the effect ledger's row for that key (`effect_keys`) shows whether the slice checked it.
 
 **Fix.** Fix the slice's `execute` so the key is checked in the same transaction as the effect, with a test of two concurrent calls. Undo the duplicate for the person by hand only with their agreement. The gauge returns to zero once the rows are older than two hours.
 
@@ -187,7 +187,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** The hourly check found an item of a Leo action with an `executed` audit row but no `approved` row for its action (agent, from step 9a2): a change to the person's data that nobody approved. Only the Action Gateway executes items, and only after the conditional `proposed → approved` update that writes the `approved` row.
 
-**Look.** `shosai_agent_items_executed_unapproved` by `home`; the `workers-default` log line «Пункты действий Leo исполнены без одобрения» names the action ids. `SELECT status, approved_at, approved_via FROM agent_actions WHERE id = '…'` and the action's audit rows; the slice named by `tool_name` and who sent its `agent.action_item.executed` (a write that bypassed the gateway, or an event with a forged key).
+**Look.** `gorbusha_agent_items_executed_unapproved` by `home`; the `workers-default` log line «Пункты действий Leo исполнены без одобрения» names the action ids. `SELECT status, approved_at, approved_via FROM agent_actions WHERE id = '…'` and the action's audit rows; the slice named by `tool_name` and who sent its `agent.action_item.executed` (a write that bypassed the gateway, or an event with a forged key).
 
 **Fix.** Stop the path that executes without the gateway — release a fix or switch the slice's write tools off — then tell the owner which people's data changed. The gauge returns to zero once the rows are older than two hours.
 
@@ -196,7 +196,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** The hourly check found facts that a writer acting for the person — the admission after a turn, a meeting's recollections, Leo's tool — created after the person switched memory off (memory, from step 11). Leo remembers what the person told it not to. Every writer reads the switch in the transaction that writes, so this should be impossible; the person's own edits in Settings › Memory and the summary's box do not count.
 
-**Look.** `shosai_memory_written_while_off` by `home`; the `workers-default` log line «Факты памяти записаны после выключения памяти» gives the facts' and the people's counts. In that home: `SELECT f.source_kind, f.source_ref, f.created_at, s.changed_at FROM memory_facts f JOIN memory_settings s USING (user_id) WHERE s.enabled IS FALSE AND f.created_at > s.changed_at AND f.source_kind NOT IN ('settings', 'user_edit')` — `source_kind` names the writer, and a run or meeting in `source_ref` leads to its task in the logs.
+**Look.** `gorbusha_memory_written_while_off` by `home`; the `workers-default` log line «Факты памяти записаны после выключения памяти» gives the facts' and the people's counts. In that home: `SELECT f.source_kind, f.source_ref, f.created_at, s.changed_at FROM memory_facts f JOIN memory_settings s USING (user_id) WHERE s.enabled IS FALSE AND f.created_at > s.changed_at AND f.source_kind NOT IN ('settings', 'user_edit')` — `source_kind` names the writer, and a run or meeting in `source_ref` leads to its task in the logs.
 
 **Fix.** Find the writer that did not read the switch under the person's admission lock, fix it with a test of the switch turned off between the task's start and its write, and release. Forget the facts for the people concerned (`status = 'forgotten'`, `ended_reason = 'forgot'`) — the person chose that nothing be remembered. The gauge returns to zero at the next hourly check.
 
@@ -205,7 +205,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** The weekly key pass (`connectors.rotate_keys`) found grant secrets in a home that no key of the Fernet ring opens. Those connections no longer work, and their people were not told.
 
-**Look.** `shosai_connectors_undecryptable_secrets` by `home`; the `workers-bulk` log line «Секрет гранта не расшифровывается ни одним ключом кольца». Compare `FERNET_KEY` and `FERNET_KEYS_PREVIOUS` of the release with the last key change.
+**Look.** `gorbusha_connectors_undecryptable_secrets` by `home`; the `workers-bulk` log line «Секрет гранта не расшифровывается ни одним ключом кольца». Compare `FERNET_KEY` and `FERNET_KEYS_PREVIOUS` of the release with the last key change.
 
 **Fix.** Put the removed key back into `FERNET_KEYS_PREVIOUS` and let the pass re-encrypt; remove an old key only after a full pass with `rotated=True` and zero lost. A ciphertext no key can ever open again is a lost grant: mark it `needs_reconnect` (`refresh_refused`) so the person is told. The gauge returns to zero at the next weekly pass.
 
@@ -214,7 +214,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** A provider rotated a grant's refresh token and the new one could not be written (three attempts inside the refresh lease). At providers whose old token dies on rotation (Atlassian, Notion, GitLab, Yandex), that grant is lost; it breaks at its next use and its person must reconnect.
 
-**Look.** `shosai_connectors_refresh_lost_total`; the log lines «Новые токены не записаны» (the database error's class) and «Повёрнутый токен потерян» around the increase; the home's database health at that moment.
+**Look.** `gorbusha_connectors_refresh_lost_total`; the log lines «Новые токены не записаны» (the database error's class) and «Повёрнутый токен потерян» around the increase; the home's database health at that moment.
 
 **Fix.** Repair what blocked the write (the home's pool, a lock, the database). Nothing can recover the token: the grant breaks with `refresh_refused` at its next refresh and the person is told once. The page ends 15 minutes after the last increase.
 
@@ -223,7 +223,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** A provider's token endpoint refused Gorbusha's own OAuth application (`invalid_client`): its client id or secret is wrong, expired or revoked. Every grant of that application stops at its next refresh; no grant is marked broken, since the person cannot fix it.
 
-**Look.** `shosai_connectors_client_misconfigured_total` by `client` (the application's key, e.g. `microsoft`); the log line «Провайдер отверг приложение Gorbusha». Check the application's secret in the provider's console — an Entra client secret expires after at most 24 months.
+**Look.** `gorbusha_connectors_client_misconfigured_total` by `client` (the application's key, e.g. `microsoft`); the log line «Провайдер отверг приложение Gorbusha». Check the application's secret in the provider's console — an Entra client secret expires after at most 24 months.
 
 **Fix.** Issue a new secret, set `CONNECTORS_<KEY>_CLIENT_SECRET` and release. The page ends 15 minutes after the last increase.
 
@@ -232,7 +232,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** A provider answered that Gorbusha's OAuth application has used at least 80% of its quota (the IETF `RateLimit` headers it sends past that mark). For Atlassian this is the app's 65 000 points an hour across every customer: once spent, Jira and Confluence refuse every connection until the hour turns.
 
-**Look.** `shosai_connectors_provider_quota_near_total` by `provider`; `shosai_connectors_provider_requests_total` by `operation` for the consumer that spends most (tasks' Jira sync, knowledge's Confluence sync); `outcome="busy"` for refusals that already started.
+**Look.** `gorbusha_connectors_provider_quota_near_total` by `provider`; `gorbusha_connectors_provider_requests_total` by `operation` for the consumer that spends most (tasks' Jira sync, knowledge's Confluence sync); `outcome="busy"` for refusals that already started.
 
 **Fix.** Slow the heaviest sweep (its interval or batch), or ask the provider for a higher quota — Atlassian assigns a per-tenant pool after review. The page ends 15 minutes after the last increase.
 
@@ -243,7 +243,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** A home's oldest unfinished post-meeting run is older than 10 minutes (meetings, from step 5): a meeting's notes are late, and nfr-8 promises them within 10 minutes for 95 % of meetings.
 
-**Look.** `shosai_notes_oldest_open_run_seconds` by `home`; `shosai_notes_stage_seconds` by stage for a slow stage; `shosai_notes_runs_total` and the `workers-meeting` logs («Стадия прогона упала», «Стадия прогона провалена») for one that keeps failing; `shosai_task_queue_oldest_age_seconds{queue="meeting"}` for a queue that is behind; `SELECT id, source, state, stage_state, updated_at FROM meeting_processing_runs WHERE state IN ('pending', 'running') ORDER BY created_at LIMIT 20` in that home.
+**Look.** `gorbusha_notes_oldest_open_run_seconds` by `home`; `gorbusha_notes_stage_seconds` by stage for a slow stage; `gorbusha_notes_runs_total` and the `workers-meeting` logs («Стадия прогона упала», «Стадия прогона провалена») for one that keeps failing; `gorbusha_task_queue_oldest_age_seconds{queue="meeting"}` for a queue that is behind; `SELECT id, source, state, stage_state, updated_at FROM meeting_processing_runs WHERE state IN ('pending', 'running') ORDER BY created_at LIMIT 20` in that home.
 
 **Fix.** A stage slow at a provider: the provider's breaker and slots (`ProviderSlotsExhausted`); a queue behind: more `workers-meeting` processes; a stage failing for a bug: fix it with a test — the recovery sweep sends lost stages again every minute, and the attempts in each run's row keep it within three.
 
@@ -289,7 +289,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** A scheduler loop has not finished successfully for three of its intervals (at least two minutes).
 
-**Fix.** `scheduler` logs for the loop in `shosai_loop_name`; a home or Valkey out of reach stops loops that need it.
+**Fix.** `scheduler` logs for the loop in `gorbusha_loop_name`; a home or Valkey out of reach stops loops that need it.
 
 <a id="home-unreachable-from-app"></a>
 ### HomeUnreachableFromApp
@@ -315,74 +315,74 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 <a id="memory-admission-slow"></a>
 ### MemoryAdmissionSlow
 
-**Means.** For half an hour 5 % of Leo's turns took memory more than a minute to read after the answer ended (`shosai_memory_admission_lag_seconds`, memory step 11). The quiet "Leo may remember" line under the answer comes late and new facts reach answers later; nothing is lost.
+**Means.** For half an hour 5 % of Leo's turns took memory more than a minute to read after the answer ended (`gorbusha_memory_admission_lag_seconds`, memory step 11). The quiet "Leo may remember" line under the answer comes late and new facts reach answers later; nothing is lost.
 
-**Fix.** The task `memory.admit_turn` waits in the `default` queue → see [TaskQueueOld](#task-queue-old) and the workers' count: one `default` worker admits about 2.6 turns a second while the model answers in 1.8 s (memory step 11), and memory alone needs two of them at 10 000 DAU's peak; the model call is slow → the `ai.call` spans of the task's traces and `shosai_ai_call_duration_seconds` by `provider`, with `MEMORY_FALLBACK_MODEL` as the switch; the person's admission lock is held long → a meeting's recollection or the upkeep of the same person in the workers' logs.
+**Fix.** The task `memory.admit_turn` waits in the `default` queue → see [TaskQueueOld](#task-queue-old) and the workers' count: one `default` worker admits about 2.6 turns a second while the model answers in 1.8 s (memory step 11), and memory alone needs two of them at 10 000 DAU's peak; the model call is slow → the `ai.call` spans of the task's traces and `gorbusha_ai_call_duration_seconds` by `provider`, with `MEMORY_FALLBACK_MODEL` as the switch; the person's admission lock is held long → a meeting's recollection or the upkeep of the same person in the workers' logs.
 
 <a id="memory-extraction-failing"></a>
 ### MemoryExtractionFailing
 
-**Means.** More than 5 % of memory's model calls in half an hour — a turn's extraction or a meeting's recollections — ended in failure (`shosai_memory_extractions_total{outcome="failed"}` by `source`: `turn` or `meeting`; memory step 11). The tasks are retried, but what a person asked Leo to remember may be lost once the retries run out.
+**Means.** More than 5 % of memory's model calls in half an hour — a turn's extraction or a meeting's recollections — ended in failure (`gorbusha_memory_extractions_total{outcome="failed"}` by `source`: `turn` or `meeting`; memory step 11). The tasks are retried, but what a person asked Leo to remember may be lost once the retries run out.
 
-**Fix.** `shosai_ai_calls_total` and `shosai_ai_calls_refused_total` show whether the provider fails, refuses for the budget or times out; an unreadable answer twice in a row shows as `memory.extract` errors in the workers' logs — a model change behind `MEMORY_MODEL` is the usual cause; switch to `MEMORY_FALLBACK_MODEL` while it is fixed.
+**Fix.** `gorbusha_ai_calls_total` and `gorbusha_ai_calls_refused_total` show whether the provider fails, refuses for the budget or times out; an unreadable answer twice in a row shows as `memory.extract` errors in the workers' logs — a model change behind `MEMORY_MODEL` is the usual cause; switch to `MEMORY_FALLBACK_MODEL` while it is fixed.
 
 <a id="memory-candidates-turned-down"></a>
 ### MemoryCandidatesTurnedDown
 
-**Means.** Over four weeks fewer than 70 % of people's answers to "Should Leo remember this?" were Remember (`shosai_memory_candidates_total{answer}` by `source`, at least 100 answers; MM-D1). Leo proposes what people do not want kept and spends their attention on it. The draft's carried-over candidates are left out: turning them down as a list says nothing about what Leo proposes.
+**Means.** Over four weeks fewer than 70 % of people's answers to "Should Leo remember this?" were Remember (`gorbusha_memory_candidates_total{answer}` by `source`, at least 100 answers; MM-D1). Leo proposes what people do not want kept and spends their attention on it. The draft's carried-over candidates are left out: turning them down as a list says nothing about what Leo proposes.
 
 **Fix.** Compare `source="user_statement"` with `source="meeting"`: one source turned down far more often points at its prompt (`extraction_prompts.py`). Read the turned-down statements of the staging accounts, not people's, and tighten what the prompt calls durable; the decisions slice's `memory.admit` calibration (MM-D1) is the lasting answer.
 
 <a id="studio-catalogue-refresh-stale"></a>
 ### StudioCatalogueRefreshStale
 
-**Means.** For two days no refresh of studio's catalogue finished (`shosai_studio_catalogue_refresh_total{outcome="done"}`): either OpenRouter's model list could not be read (`outcome="unreadable"`) or it missed a fifth of the catalogue and was not believed (`outcome="fused"`, ADR 0074). Models keep yesterday's description; nothing is switched off and no tier is proposed.
+**Means.** For two days no refresh of studio's catalogue finished (`gorbusha_studio_catalogue_refresh_total{outcome="done"}`): either OpenRouter's model list could not be read (`outcome="unreadable"`) or it missed a fifth of the catalogue and was not believed (`outcome="fused"`, ADR 0074). Models keep yesterday's description; nothing is switched off and no tier is proposed.
 
 **Fix.** The worker's logs of `studio.refresh_catalogue` in Loki: an unreadable list → OpenRouter's status and the outbound route from the plane; a fused one → compare the catalogue with `GET https://openrouter.ai/api/v1/models` by hand. The next daily run repeats by itself.
 
 <a id="studio-default-broken"></a>
 ### StudioDefaultBroken
 
-**Means.** A role's default or fallback cannot answer (`shosai_studio_broken_defaults_total{reason}`): OpenRouter no longer lists its model (`unlisted` — the model stays on, since a default is never switched off by the refresh), or its model no longer reads what the role needs (`cannot_serve`). The role answers with its fallback, or answers `model_role_unconfigured` when neither can.
+**Means.** A role's default or fallback cannot answer (`gorbusha_studio_broken_defaults_total{reason}`): OpenRouter no longer lists its model (`unlisted` — the model stays on, since a default is never switched off by the refresh), or its model no longer reads what the role needs (`cannot_serve`). The role answers with its fallback, or answers `model_role_unconfigured` when neither can.
 
 **Fix.** Admin › AI models: choose another default (and fallback) for the role; then the old model can be switched off. A renamed model → add its new id first.
 
 <a id="studio-tier-proposal-waiting"></a>
 ### StudioTierProposalWaiting
 
-**Means.** A tier the price proposed has waited for the admin for over three days (`shosai_studio_waiting_tier_proposals_total`, ST-D4 as amended). Until it is decided the model counts in its old tier: a model priced as frontier may still draw on people's standard tokens, at the platform's cost.
+**Means.** A tier the price proposed has waited for the admin for over three days (`gorbusha_studio_waiting_tier_proposals_total`, ST-D4 as amended). Until it is decided the model counts in its old tier: a model priced as frontier may still draw on people's standard tokens, at the platform's cost.
 
 **Fix.** Admin › AI models: confirm or decline the proposal. A default cannot be made frontier: set another default first.
 
 <a id="studio-role-unconfigured"></a>
 ### StudioRoleUnconfigured
 
-**Means.** A role's requests are refused with `model_role_unconfigured` (503) because neither its default nor its fallback can answer (`shosai_studio_role_unconfigured_total`, studio plan §3.3): no default was set, or both were switched off, retired or stopped reading what the role needs. People in that role get an error instead of an answer.
+**Means.** A role's requests are refused with `model_role_unconfigured` (503) because neither its default nor its fallback can answer (`gorbusha_studio_role_unconfigured_total`, studio plan §3.3): no default was set, or both were switched off, retired or stopped reading what the role needs. People in that role get an error instead of an answer.
 
 **Fix.** Admin › AI models: set the role's default (a standard model that reads what the role needs) and a fallback. The ticket clears 15 minutes after the last refusal.
 
 <a id="studio-substitutions-high"></a>
 ### StudioSubstitutionsHigh
 
-**Means.** Over an hour, more than 5 % of a role's resolutions (at least 20) answered with the role's default instead of the model people chose, for one `reason` (`shosai_studio_route_substitutions_total`, by `studio_role`): `disabled` or `not_listed` — the operator switched off or retired a model people use; `cant_do_role` — a model stopped reading what the role needs; `not_on_plan` — people kept a frontier choice after their plan lost frontier models; `frontier_allowance_used` — frontier weeks run out, as billing allows (BL-D4).
+**Means.** Over an hour, more than 5 % of a role's resolutions (at least 20) answered with the role's default instead of the model people chose, for one `reason` (`gorbusha_studio_route_substitutions_total`, by `studio_role`): `disabled` or `not_listed` — the operator switched off or retired a model people use; `cant_do_role` — a model stopped reading what the role needs; `not_on_plan` — people kept a frontier choice after their plan lost frontier models; `frontier_allowance_used` — frontier weeks run out, as billing allows (BL-D4).
 
 **Fix.** For `disabled` and `not_listed`, switch the model back on or accept it: people keep the default until they pick again in Studio. For `cant_do_role`, check the model on the AI models screen. `not_on_plan` and `frontier_allowance_used` follow the plans; raise them with the owner if they last.
 
 <a id="call-entry-failing"></a>
 ### CallEntryFailing
 
-**Means.** A probe of a call's way in fails from inside the plane for 3 minutes (meetings A15): `rtc_signal` — `https://rtc.shosai.tech/` through the edge does not get LiveKit's answer, so nobody new joins a call; `turn_tls` — `turn.shosai.tech:443` does not accept TLS, so people behind networks that block UDP cannot connect.
+**Means.** A probe of a call's way in fails from inside the plane for 3 minutes (meetings A15): `rtc_signal` — `https://rtc.gorbusha.tech/` through the edge does not get LiveKit's answer, so nobody new joins a call; `turn_tls` — `turn.gorbusha.tech:443` does not accept TLS, so people behind networks that block UDP cannot connect.
 
-**Look.** `docker compose ps livekit egress livekit-redis` in `/srv/shosai`; `docker compose logs --tail 100 livekit`; the edge's error log in Loki (`{service="edge"} |= "rtc"`); `openssl s_client -connect turn.shosai.tech:443 -servername turn.shosai.tech </dev/null` for the certificate's names.
+**Look.** `docker compose ps livekit egress livekit-redis` in `/srv/gorbusha`; `docker compose logs --tail 100 livekit`; the edge's error log in Loki (`{service="edge"} |= "rtc"`); `openssl s_client -connect turn.gorbusha.tech:443 -servername turn.gorbusha.tech </dev/null` for the certificate's names.
 
-**Fix.** LiveKit down: `docker compose up -d livekit`, then `docker compose restart egress` so egress joins its network namespace again (calls in progress are already gone). Both probes failing with the cabinet up: the certificate lacks the names — `sh /srv/shosai/deploy/certificate.sh expand /srv/shosai`. Only `turn_tls`: the edge's `SHOSAI_TURN_SERVER_NAME` is empty — re-render the environment ([staging runbook](staging.md#change-a-setting-or-a-secret)).
+**Fix.** LiveKit down: `docker compose up -d livekit`, then `docker compose restart egress` so egress joins its network namespace again (calls in progress are already gone). Both probes failing with the cabinet up: the certificate lacks the names — `sh /srv/gorbusha/deploy/certificate.sh expand /srv/gorbusha`. Only `turn_tls`: the edge's `GORBUSHA_TURN_SERVER_NAME` is empty — re-render the environment ([staging runbook](staging.md#change-a-setting-or-a-secret)).
 
 <a id="livekit-memory-high"></a>
 ### LiveKitMemoryHigh
 
 **Means.** LiveKit's resident memory has been above its Go soft limit (`GOMEMLIMIT`, 90% of the container's hard limit) for 10 minutes: the garbage collector no longer keeps it down, and at the hard limit the kernel kills it with every call on it.
 
-**Look.** The admin's LiveKit screen (rooms, participants, tracks); `livekit_participant_total` and `livekit_room_total` in Prometheus; whether rooms stay open after their people left (the sweep, `shosai_meetings_sweep_rooms_total`).
+**Look.** The admin's LiveKit screen (rooms, participants, tracks); `livekit_participant_total` and `livekit_room_total` in Prometheus; whether rooms stay open after their people left (the sweep, `gorbusha_meetings_sweep_rooms_total`).
 
 **Fix.** More calls than staging's ceiling allows means the ceiling is not applied: check `MEETINGS_ROOM_PARTICIPANTS_CEILING`. Memory growing with few rooms: a LiveKit leak — restart it between calls (`docker compose restart livekit`, then `docker compose restart egress`) and record the version. A real need: raise the limit and `GOMEMLIMIT` together in `deploy/staging/compose.yaml` and `MEETINGS_LIVEKIT_MEMORY_LIMIT_MB` in `livekit_files.py`.
 
@@ -416,7 +416,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 <a id="recordings-failing"></a>
 ### RecordingsFailing
 
-**Means.** More than 5% of the recordings that ended in 15 minutes failed (`shosai_meetings_recordings_total` by `outcome`): people pressed Record and got no file.
+**Means.** More than 5% of the recordings that ended in 15 minutes failed (`gorbusha_meetings_recordings_total` by `outcome`): people pressed Record and got no file.
 
 **Look.** The outcome label: `start_refused` — egress refused or was unreachable at the start (its CPU accounting, `cpu_cost`, against its limit; `docker compose ps egress`); `egress_failed` or `egress_aborted` — egress's own log (`docker compose logs --tail 200 egress`), often the bucket (credentials, endpoint) or Chrome; `egress_lost` — `RecordingEgressLost`.
 
@@ -457,7 +457,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 **Means.** The edge's certificate expires in less than 21 days: the renewal timer has not renewed it.
 
-**Fix.** `systemctl status shosai-certificate.timer`; `deploy/certificate.sh` by hand ([staging runbook](staging.md)).
+**Fix.** `systemctl status gorbusha-certificate.timer`; `deploy/certificate.sh` by hand ([staging runbook](staging.md)).
 
 <a id="home-database-unreachable"></a>
 ### HomeDatabaseUnreachable
@@ -489,7 +489,7 @@ Staging commands run on the host in `/srv/shosai` as `sudo -u deploy docker comp
 
 ## Business events (F5-D5)
 
-The slice `alerting` posts these to Alertmanager from events, not from Prometheus rules ([backend/src/shosai/features/alerting](../../backend/src/shosai/features/alerting)). A message carries ids, amounts and a link to the account's card in the admin panel — never a name, an address or a person's text. One event is one alert: its id is a label, so a redelivered event does not repeat the message.
+The slice `alerting` posts these to Alertmanager from events, not from Prometheus rules ([backend/src/gorbusha/features/alerting](../../backend/src/gorbusha/features/alerting)). A message carries ids, amounts and a link to the account's card in the admin panel — never a name, an address or a person's text. One event is one alert: its id is a label, so a redelivered event does not repeat the message.
 
 <a id="user-spend-exceeded"></a>
 ### UserSpendExceeded — `ai.user_spend.exceeded`, ticket

@@ -29,7 +29,7 @@ CONNECTION_ATTRIBUTE: Final = "connection"
 # «GorbushaMg» в ASCII: один ключ у всех запусков миграций одного дома.
 MIGRATION_LOCK_KEY: Final = 0x5368_6F73_6169_4D67
 LOCK_TIMEOUT: Final = "5s"
-APPLICATION_NAME: Final = "shosai-migrate"
+APPLICATION_NAME: Final = "gorbusha-migrate"
 
 type AlembicCommand = Callable[[Config, str], None]
 
@@ -80,7 +80,7 @@ class MigrationHistory:
 
 
 def alembic_config() -> Config:
-    """The configuration of the runner: the scripts are package data of `shosai`."""
+    """The configuration of the runner: the scripts are package data of `gorbusha`."""
     config = Config()
     config.set_main_option("script_location", SCRIPT_LOCATION)
     return config

@@ -15,17 +15,17 @@ from gorbusha.features.connectors.domain.catalogue import App, Provider
 from gorbusha.features.connectors.domain.refresh import RefreshOutcome
 from gorbusha.features.connectors.domain.states import Problem
 
-REFRESHES: Final = "shosai_connectors_refreshes_total"
-REFRESH_LOST: Final = "shosai_connectors_refresh_lost_total"
-REVOKE_FAILURES: Final = "shosai_connectors_revoke_failures_total"
-CLIENT_MISCONFIGURED: Final = "shosai_connectors_client_misconfigured_total"
-BROKEN: Final = "shosai_connectors_broken_total"
-UNDECRYPTABLE: Final = "shosai_connectors_undecryptable_secrets"
-CALLS: Final = "shosai_connectors_provider_requests_total"
-CALL_SECONDS: Final = "shosai_connectors_provider_request_seconds"
+REFRESHES: Final = "gorbusha_connectors_refreshes_total"
+REFRESH_LOST: Final = "gorbusha_connectors_refresh_lost_total"
+REVOKE_FAILURES: Final = "gorbusha_connectors_revoke_failures_total"
+CLIENT_MISCONFIGURED: Final = "gorbusha_connectors_client_misconfigured_total"
+BROKEN: Final = "gorbusha_connectors_broken_total"
+UNDECRYPTABLE: Final = "gorbusha_connectors_undecryptable_secrets"
+CALLS: Final = "gorbusha_connectors_provider_requests_total"
+CALL_SECONDS: Final = "gorbusha_connectors_provider_request_seconds"
 CALL_BUCKETS: Final = (0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0)
-ACCOUNTS_REPORTED: Final = "shosai_connectors_accounts_reported_total"
-QUOTA_NEAR: Final = "shosai_connectors_provider_quota_near_total"
+ACCOUNTS_REPORTED: Final = "gorbusha_connectors_accounts_reported_total"
+QUOTA_NEAR: Final = "gorbusha_connectors_provider_quota_near_total"
 REPORT_VERDICTS: Final = ("reported", "closed", "updated")
 
 

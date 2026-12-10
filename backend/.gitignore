@@ -10,5 +10,5 @@
 .coverage.*
 htmlcov/
 __pycache__/
-# Отчёты `shosai agent eval`: результат прогона — в записи изменения, не в репозитории.
+# Отчёты `gorbusha agent eval`: результат прогона — в записи изменения, не в репозитории.
 agent-eval/

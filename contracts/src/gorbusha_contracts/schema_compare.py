@@ -8,10 +8,10 @@ a request, and a missing field breaks a response.
 
 from dataclasses import dataclass, field
 
-from shosai_contracts.jsonvalue import JsonObject
-from shosai_contracts.model import Difference
-from shosai_contracts.schema_rules import Direction, schema_difference, types_covered
-from shosai_contracts.schema_shape import SchemaDocument, Shape
+from gorbusha_contracts.jsonvalue import JsonObject
+from gorbusha_contracts.model import Difference
+from gorbusha_contracts.schema_rules import Direction, schema_difference, types_covered
+from gorbusha_contracts.schema_shape import SchemaDocument, Shape
 
 MAX_DEPTH = 40
 

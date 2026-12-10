@@ -5,7 +5,7 @@
       "rules": [
         {
           "alert": "UnrecordedPayment",
-          "expr": "sum(increase(shosai_billing_unrecorded_payments_total[15m])) > 0",
+          "expr": "sum(increase(gorbusha_billing_unrecorded_payments_total[15m])) > 0",
           "labels": {
             "severity": "page",
             "invariant": "inv-4"

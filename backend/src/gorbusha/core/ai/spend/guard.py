@@ -78,13 +78,13 @@ class SpendMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._decisions = Metric(
-            "shosai_ai_spend_decisions",
+            "gorbusha_ai_spend_decisions",
             "Решения контроля расходов: резерв, отказ, пауза, без Valkey",
             ("call_class", "decision"),
             registry=registry,
         )
         self._missed = Metric(
-            "shosai_ai_spend_counters_missed",
+            "gorbusha_ai_spend_counters_missed",
             "Строки стоимости, не попавшие в счётчики: Valkey не ответил",
             registry=registry,
         )

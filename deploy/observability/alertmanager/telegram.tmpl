@@ -9,24 +9,24 @@
   случая она в строке ссылок, в пачке — у каждого пункта. Имени и почты в них нет (F5-D5).
 */}}
 
-{{ define "shosai.class" -}}
+{{ define "gorbusha.class" -}}
 {{- if eq .Status "resolved" }}✅ Всё снова в порядке
 {{- else if eq .CommonLabels.severity "page" }}🔴 Срочно
 {{- else if eq .CommonLabels.severity "notice" }}🔔 Событие
 {{- else }}🟡 Нужно разобраться, не срочно{{ end -}}
 {{- end }}
 
-{{ define "shosai.where" -}}
-{{- if eq . "staging" }}тестовый сайт shosai.tech
+{{ define "gorbusha.where" -}}
+{{- if eq . "staging" }}тестовый сайт gorbusha.tech
 {{- else if eq . "production" }}рабочий сайт
 {{- else if eq . "local" }}🧪 проверка на компьютере разработчика, не настоящий сайт
 {{- else }}{{ . | html }}{{ end -}}
 {{- end }}
 
-{{ define "shosai.moscow" }}{{ (. | tz "Europe/Moscow").Format "02.01 в 15:04" }}{{ end }}
+{{ define "gorbusha.moscow" }}{{ (. | tz "Europe/Moscow").Format "02.01 в 15:04" }}{{ end }}
 
 {{/* Графики — только там, где Grafana доступна снаружи: с компьютера разработчика ссылка не откроется. */}}
-{{ define "shosai.links" -}}
+{{ define "gorbusha.links" -}}
 {{- $alert := index .Alerts 0 -}}
 {{- if eq (len .Alerts) 1 }}{{ with $alert.Annotations.admin_card }}👤 <a href="{{ . | html }}">Карточка в админке</a> · {{ end }}{{ end -}}
 {{- with $alert.Annotations.runbook }}📖 <a href="__RUNBOOK_URL__/{{ . | html }}">Что делать</a>{{ end -}}
@@ -35,9 +35,9 @@
 {{- end -}}
 {{- end }}
 
-{{ define "shosai.firing" -}}
+{{ define "gorbusha.firing" -}}
 {{- $alert := index .Alerts 0 -}}
-{{ template "shosai.class" . }} — {{ template "shosai.where" .CommonLabels.environment }}
+{{ template "gorbusha.class" . }} — {{ template "gorbusha.where" .CommonLabels.environment }}
 {{ if eq (len .Alerts) 1 -}}
 <b>{{ $alert.Annotations.summary | html }}</b>
 {{- else -}}
@@ -50,18 +50,18 @@
 {{ with $alert.Annotations.description }}
 {{ . | html }}
 {{ end }}
-Началось {{ template "shosai.moscow" $alert.StartsAt }} по Москве.
+Началось {{ template "gorbusha.moscow" $alert.StartsAt }} по Москве.
 
-{{ template "shosai.links" . }}
+{{ template "gorbusha.links" . }}
 {{- end }}
 
-{{ define "shosai.resolved" -}}
+{{ define "gorbusha.resolved" -}}
 {{- $alert := index .Alerts 0 -}}
-{{ template "shosai.class" . }} — {{ template "shosai.where" .CommonLabels.environment }}
+{{ template "gorbusha.class" . }} — {{ template "gorbusha.where" .CommonLabels.environment }}
 Было: <b>{{ $alert.Annotations.summary | html }}</b>
-Длилось с {{ template "shosai.moscow" $alert.StartsAt }} до {{ ($alert.EndsAt | tz "Europe/Moscow").Format "15:04" }} по Москве.
+Длилось с {{ template "gorbusha.moscow" $alert.StartsAt }} до {{ ($alert.EndsAt | tz "Europe/Moscow").Format "15:04" }} по Москве.
 {{- end }}
 
-{{ define "shosai.telegram" -}}
-{{- if eq .Status "resolved" }}{{ template "shosai.resolved" . }}{{ else }}{{ template "shosai.firing" . }}{{ end -}}
+{{ define "gorbusha.telegram" -}}
+{{- if eq .Status "resolved" }}{{ template "gorbusha.resolved" . }}{{ else }}{{ template "gorbusha.firing" . }}{{ end -}}
 {{- end }}

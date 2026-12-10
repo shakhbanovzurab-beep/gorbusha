@@ -20,7 +20,7 @@ from tests.features.billing.people_bench import bearer
 from tests.features.notes.recording_bench import RecordingBench
 from tests.features.notes.test_imports import TRANSCRIPTIONS, heard
 
-BOUNDARY = "shosai-probe-boundary"
+BOUNDARY = "gorbusha-probe-boundary"
 CHUNK = 64 * 1024
 type Json = dict[str, Any]
 

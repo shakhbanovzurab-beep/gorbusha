@@ -39,12 +39,12 @@ def test_a_v2_link_names_its_home_person_and_kind(home: Home, kind: EmailKind) -
     url = links.url(home, USER_ID, kind)
 
     assert url is not None
-    assert url.startswith("https://shosai.example/v1/unsubscribe?t=v2.")
+    assert url.startswith("https://gorbusha.example/v1/unsubscribe?t=v2.")
     assert links.read(token_of(url)) == Unsubscription(home, USER_ID, kind)
 
 
 def test_account_mail_has_no_link_and_development_without_the_secret_signs_none() -> None:
-    unsigned = UnsubscribeLinks("https://shosai.example", None, None)
+    unsigned = UnsubscribeLinks("https://gorbusha.example", None, None)
 
     assert mail_links().url(Home.EU, USER_ID, EmailKind.ACCOUNT) is None
     assert unsigned.url(Home.EU, USER_ID, EmailKind.NEWSLETTER) is None
@@ -68,7 +68,7 @@ def test_a_draft_link_suppresses_newsletters_in_the_russian_home() -> None:
         V2_TOKEN.replace(USER_ID.hex, UUID(int=1).hex),
         V2_TOKEN + "x",
         token_of(
-            UnsubscribeLinks("https://shosai.example", SecretStr("another-secret-" * 3), None).url(
+            UnsubscribeLinks("https://gorbusha.example", SecretStr("another-secret-" * 3), None).url(
                 Home.EU, USER_ID, EmailKind.NOTIFICATION
             )
         ),
@@ -83,14 +83,14 @@ def test_an_altered_or_foreign_token_is_no_token(token: str) -> None:
 
 
 def test_the_draft_secret_does_not_sign_v2_links_and_the_link_secret_not_draft_ones() -> None:
-    swapped = UnsubscribeLinks("https://shosai.example", DRAFT_SECRET, LINK_SECRET)
+    swapped = UnsubscribeLinks("https://gorbusha.example", DRAFT_SECRET, LINK_SECRET)
 
     assert swapped.read(V2_TOKEN) is None
     assert swapped.read(draft_token(USER_ID)) is None
 
 
 def test_a_draft_token_without_the_draft_secret_changes_nothing() -> None:
-    links = UnsubscribeLinks("https://shosai.example", LINK_SECRET, None)
+    links = UnsubscribeLinks("https://gorbusha.example", LINK_SECRET, None)
 
     assert links.read(draft_token(USER_ID)) is None
 

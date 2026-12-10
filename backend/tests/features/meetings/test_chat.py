@@ -23,7 +23,7 @@ from gorbusha.features.meetings.domain.chat import (
 SENT = datetime(2026, 10, 27, 12, 30, tzinfo=UTC)
 
 
-def message(seq: int = 1, text: str = "Ссылка: https://shosai.tech") -> ChatMessage:
+def message(seq: int = 1, text: str = "Ссылка: https://gorbusha.tech") -> ChatMessage:
     return ChatMessage(
         id=uuid.uuid4(),
         call_id=uuid.uuid4(),
@@ -79,7 +79,7 @@ def test_the_packet_on_topic_chat_is_versioned_json_with_id_and_seq() -> None:
         "seq": 7,
         "identity": "guest-0123456789ab__0a1b2c3d",
         "author": "Анна",
-        "text": "Ссылка: https://shosai.tech",
+        "text": "Ссылка: https://gorbusha.tech",
         "sent_at": "2026-10-27T12:30:00+00:00",
     }
     assert (RATE_COUNT, RATE_WINDOW_SECONDS) == (20, 10)

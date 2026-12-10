@@ -44,10 +44,10 @@ def test_reads_every_section_of_a_local_environment() -> None:
     assert settings.environment is Environment.DEVELOPMENT
     assert set(settings.homes) == set(Home)
     ru = settings.homes[Home.RU]
-    assert ru.database_url.get_secret_value().endswith("@127.0.0.1:16432/shosai")
+    assert ru.database_url.get_secret_value().endswith("@127.0.0.1:16432/gorbusha")
     assert {home: section.s3_bucket for home, section in settings.storage.items()} == {
-        Home.RU: "shosai-ru",
-        Home.EU: "shosai-eu",
+        Home.RU: "gorbusha-ru",
+        Home.EU: "gorbusha-eu",
     }
     assert settings.storage[Home.RU].s3_region == "local"
     assert settings.shared_services.valkey_url.get_secret_value().endswith(":16379/0")
@@ -124,10 +124,10 @@ def test_lists_are_comma_separated_and_normalized() -> None:
     ("variable", "value"),
     [
         ("ENVIRONMENT", "prod"),
-        ("HOME_RU_DATABASE_URL", "postgresql+asyncpg://shosai_app:x@127.0.0.1/shosai"),
-        ("HOME_EU_DATABASE_URL", "postgresql://shosai_app:x@127.0.0.1"),
-        ("HOME_EU_DATABASE_URL", "postgresql://u:x@127.0.0.1/shosai?application_name=x"),
-        ("HOME_RU_MIGRATION_DATABASE_URL", "postgresql://u:x@127.0.0.1/shosai#fragment"),
+        ("HOME_RU_DATABASE_URL", "postgresql+asyncpg://gorbusha_app:x@127.0.0.1/gorbusha"),
+        ("HOME_EU_DATABASE_URL", "postgresql://gorbusha_app:x@127.0.0.1"),
+        ("HOME_EU_DATABASE_URL", "postgresql://u:x@127.0.0.1/gorbusha?application_name=x"),
+        ("HOME_RU_MIGRATION_DATABASE_URL", "postgresql://u:x@127.0.0.1/gorbusha#fragment"),
         ("HOME_RU_S3_ENDPOINT_URL", "s3.example"),
         ("VALKEY_URL", "http://127.0.0.1:16379"),
         ("CORS_ALLOWED_ORIGINS", "*"),

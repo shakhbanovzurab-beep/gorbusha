@@ -2,8 +2,8 @@
 
 A watch starts when an attempt of the route is sent and ends with its outcome — `ok`, the
 `AiFailure` code, or `interrupted` when the caller went away. It feeds
-`shosai_ai_calls_total` and `shosai_ai_call_duration_seconds` by provider, kind, call
-class and outcome, and for streams `shosai_ai_time_to_first_piece_seconds`. Its span
+`gorbusha_ai_calls_total` and `gorbusha_ai_call_duration_seconds` by provider, kind, call
+class and outcome, and for streams `gorbusha_ai_time_to_first_piece_seconds`. Its span
 `ai.call` carries the provider, kind, model, class and outcome only: no prompt, text,
 audio or address, and no exception, whose message may quote the provider's answer (§16.8).
 """
@@ -60,20 +60,20 @@ class CallTelemetry:
         self._tracer = tracer_provider.get_tracer(TRACER_NAME)
         labels = ("provider", "kind", "call_class", "outcome")
         self._calls = Counter(
-            "shosai_ai_calls",
+            "gorbusha_ai_calls",
             "Вызовы, отправленные провайдеру, по виду, классу и исходу",
             labels,
             registry=registry,
         )
         self._duration = Histogram(
-            "shosai_ai_call_duration_seconds",
+            "gorbusha_ai_call_duration_seconds",
             "Длительность вызова провайдера; у потока — до последнего куска",
             labels,
             buckets=DURATION_BUCKETS,
             registry=registry,
         )
         self._first_piece = Histogram(
-            "shosai_ai_time_to_first_piece_seconds",
+            "gorbusha_ai_time_to_first_piece_seconds",
             "Время до первого куска потока ответа",
             ("provider", "kind"),
             buckets=FIRST_PIECE_BUCKETS,

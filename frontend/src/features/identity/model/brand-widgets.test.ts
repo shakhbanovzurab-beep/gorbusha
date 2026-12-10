@@ -9,7 +9,7 @@ const LOOK = { theme: "light", russian: true } as const;
 
 // Страница с подделкой SDK Яндекса: `init` отвечает так, как велит тест.
 function withYandexSdk(init: () => Promise<unknown>) {
-  vi.stubGlobal("window", { location: { origin: "https://shosai.test" }, YaAuthSuggest: { init } });
+  vi.stubGlobal("window", { location: { origin: "https://gorbusha.test" }, YaAuthSuggest: { init } });
 }
 
 afterEach(() => {

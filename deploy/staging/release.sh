@@ -19,11 +19,11 @@
 # миграций к образам releases/previous.env; повторный откат возвращает откаченные образы.
 set -euo pipefail
 
-readonly STAGING=/srv/shosai
+readonly STAGING=/srv/gorbusha
 readonly REGISTRY=ghcr.io/shakhbanovzurab-beep
 readonly RELEASES="$STAGING/releases"
 readonly OBSERVABILITY="$STAGING/observability"
-readonly PLANE_NETWORK=shosai-staging_plane
+readonly PLANE_NETWORK=gorbusha-staging_plane
 readonly CONSUMERS=(workers-critical workers-default workers-bulk workers-meeting scheduler)
 # Ходы Leo: передаётся без простоя, как api, и останавливается со своей отсрочкой (compose.yaml).
 readonly AGENT_WORKERS=workers-agent
@@ -51,16 +51,16 @@ telemetry() {
 plane_setting() { sed -n "s/^$1='\(.*\)'$/\1/p" "$STAGING/.env"; }
 
 images_line() {
-  printf "SHOSAI_BACKEND_IMAGE='%s'\nSHOSAI_EDGE_IMAGE='%s'\n" "$1" "$2"
-  [[ -z $3 ]] || printf "SHOSAI_OBSERVABILITY_IMAGE='%s'\n" "$3"
+  printf "GORBUSHA_BACKEND_IMAGE='%s'\nGORBUSHA_EDGE_IMAGE='%s'\n" "$1" "$2"
+  [[ -z $3 ]] || printf "GORBUSHA_OBSERVABILITY_IMAGE='%s'\n" "$3"
 }
 
-observability_setting() { sed -n "s/^SHOSAI_OBSERVABILITY_IMAGE='\(.*\)'$/\1/p" "$OBSERVABILITY/.env" 2>/dev/null || true; }
+observability_setting() { sed -n "s/^GORBUSHA_OBSERVABILITY_IMAGE='\(.*\)'$/\1/p" "$OBSERVABILITY/.env" 2>/dev/null || true; }
 
 # Меняет образ конфигурации в .env стека атомарно; COMPOSE_FILE не трогает.
 write_observability() {
   local next="$OBSERVABILITY/.env.next"
-  sed -e "s|^SHOSAI_OBSERVABILITY_IMAGE=.*|SHOSAI_OBSERVABILITY_IMAGE='$1'|" "$OBSERVABILITY/.env" >"$next"
+  sed -e "s|^GORBUSHA_OBSERVABILITY_IMAGE=.*|GORBUSHA_OBSERVABILITY_IMAGE='$1'|" "$OBSERVABILITY/.env" >"$next"
   chmod 600 "$next"
   mv "$next" "$OBSERVABILITY/.env"
 }
@@ -108,8 +108,8 @@ start_observability() {
 # Меняет образы в .env плоскости атомарно; остальные строки (домен, источники CSP) не трогает.
 write_images() {
   local next="$STAGING/.env.next"
-  sed -e "s|^SHOSAI_BACKEND_IMAGE=.*|SHOSAI_BACKEND_IMAGE='$1'|" \
-    -e "s|^SHOSAI_EDGE_IMAGE=.*|SHOSAI_EDGE_IMAGE='$2'|" "$STAGING/.env" >"$next"
+  sed -e "s|^GORBUSHA_BACKEND_IMAGE=.*|GORBUSHA_BACKEND_IMAGE='$1'|" \
+    -e "s|^GORBUSHA_EDGE_IMAGE=.*|GORBUSHA_EDGE_IMAGE='$2'|" "$STAGING/.env" >"$next"
   chmod 600 "$next"
   mv "$next" "$STAGING/.env"
 }
@@ -135,7 +135,7 @@ hand_over() {
 
 edge_health() {
   local domain
-  domain="$(plane_setting SHOSAI_SERVER_NAME)"
+  domain="$(plane_setting GORBUSHA_SERVER_NAME)"
   curl --fail --silent --show-error --max-time 10 --resolve "$domain:443:127.0.0.1" \
     "https://$domain/v1/health" >/dev/null
 }
@@ -189,7 +189,7 @@ prune_images() {
   local name reference
   local keep=" ${backend#*@} ${edge#*@} ${previous_backend#*@} ${previous_edge#*@} "
   keep+="${observability#*@} ${previous_observability#*@} "
-  for name in shosai-backend shosai-edge shosai-observability; do
+  for name in gorbusha-backend gorbusha-edge gorbusha-observability; do
     while read -r reference; do
       [[ $keep == *" ${reference#*@} "* ]] && continue
       docker image rm "$reference" >/dev/null || log "не удалось удалить $reference"
@@ -209,7 +209,7 @@ read_release_request() {
   local images=("backend:$backend" "edge:$edge")
   [[ -z $observability ]] || images+=("observability:$observability")
   for image in "${images[@]}"; do
-    pattern="^$registry_pattern/shosai-${image%%:*}:[0-9a-f]{40}@sha256:[0-9a-f]{64}$"
+    pattern="^$registry_pattern/gorbusha-${image%%:*}:[0-9a-f]{40}@sha256:[0-9a-f]{64}$"
     [[ ${image#*:} =~ $pattern ]] || fail "недопустимый образ: ${image#*:}"
   done
   commit="${backend%@*}"
@@ -252,14 +252,14 @@ install -d -m 700 "$RELEASES"
 exec 9>"$RELEASES/.lock"
 flock --wait 900 9 || fail "другая выкатка не закончилась за 15 минут"
 
-previous_backend="$(plane_setting SHOSAI_BACKEND_IMAGE)"
-previous_edge="$(plane_setting SHOSAI_EDGE_IMAGE)"
+previous_backend="$(plane_setting GORBUSHA_BACKEND_IMAGE)"
+previous_edge="$(plane_setting GORBUSHA_EDGE_IMAGE)"
 previous_observability="$(observability_setting)"
 if [[ $action == rollback ]]; then
   [[ -f $RELEASES/previous.env ]] || fail "нет прежней выкатки: releases/previous.env"
-  backend="$(sed -n "s/^SHOSAI_BACKEND_IMAGE='\(.*\)'$/\1/p" "$RELEASES/previous.env")"
-  edge="$(sed -n "s/^SHOSAI_EDGE_IMAGE='\(.*\)'$/\1/p" "$RELEASES/previous.env")"
-  observability="$(sed -n "s/^SHOSAI_OBSERVABILITY_IMAGE='\(.*\)'$/\1/p" "$RELEASES/previous.env")"
+  backend="$(sed -n "s/^GORBUSHA_BACKEND_IMAGE='\(.*\)'$/\1/p" "$RELEASES/previous.env")"
+  edge="$(sed -n "s/^GORBUSHA_EDGE_IMAGE='\(.*\)'$/\1/p" "$RELEASES/previous.env")"
+  observability="$(sed -n "s/^GORBUSHA_OBSERVABILITY_IMAGE='\(.*\)'$/\1/p" "$RELEASES/previous.env")"
   docker image inspect "$backend" "$edge" ${observability:+"$observability"} >/dev/null || fail "прежних образов нет на сервере"
   log "откат к $backend, $edge${observability:+, $observability}"
 else

@@ -1,8 +1,8 @@
 """Ratings of Leo's answers in numbers (ADR 0068 AG-D13; agent step 11a): closed label sets, no
 ids, no text.
 
-`shosai_agent_ratings_total{rating, model, tier, channel, language}` counts a rating each time
-it is given or changed, by what made the answer; `shosai_agent_rated_toolsets_total{rating,
+`gorbusha_agent_ratings_total{rating, model, tier, channel, language}` counts a rating each time
+it is given or changed, by what made the answer; `gorbusha_agent_rated_toolsets_total{rating,
 toolset}` counts it once per toolset the run offered. The operator sees ratings only as these
 counts and the rates they make — never a conversation or a person.
 """
@@ -34,13 +34,13 @@ class FeedbackMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._ratings = Counter(
-            "shosai_agent_ratings",
+            "gorbusha_agent_ratings",
             "Оценки ответов Leo по модели, классу, каналу и языку ответа",
             ("rating", "model", "tier", "channel", "language"),
             registry=registry,
         )
         self._toolsets = Counter(
-            "shosai_agent_rated_toolsets",
+            "gorbusha_agent_rated_toolsets",
             "Оценки ответов Leo по наборам инструментов хода",
             ("rating", "toolset"),
             registry=registry,

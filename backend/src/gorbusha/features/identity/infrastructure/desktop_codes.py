@@ -1,6 +1,6 @@
 """One-time desktop sign-in codes in Valkey: 120 seconds, taken by GETDEL (ADR 0045 point 9).
 
-A signed-in browser asks for a code and hands it to the desktop app through `shosai://auth`;
+A signed-in browser asks for a code and hands it to the desktop app through `gorbusha://auth`;
 the app exchanges it for its own tokens. The code is stored only as its SHA-256 with the
 account id, its home and the app's PKCE challenge, and GETDEL takes it atomically, so of
 twenty simultaneous exchanges exactly one succeeds (the draft read and then marked used).

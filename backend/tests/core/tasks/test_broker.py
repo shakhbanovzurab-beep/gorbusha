@@ -53,19 +53,19 @@ async def test_a_delivery_held_past_its_limit_loses_its_lease(valkey: Redis) -> 
         await broker.renew_leases()
 
     assert not delivery.renewing
-    assert registry.get_sample_value("shosai_task_leases_capped_total", {"queue": "default"}) == 1
+    assert registry.get_sample_value("gorbusha_task_leases_capped_total", {"queue": "default"}) == 1
     assert [line["level"] for line in logs.lines()] == ["error"]
 
 
 async def test_a_renewal_valkey_does_not_take_is_counted() -> None:
-    client = connect_redis(redis_url(closed_port()), "shosai-tests")
+    client = connect_redis(redis_url(closed_port()), "gorbusha-tests")
     broker, registry = broker_over(client, [0.0])
     broker.held.take(Delivery("1-0", "t-1", TASK, 1, taken_at=0.0))
 
     await broker.renew_leases()
 
     failures = registry.get_sample_value(
-        "shosai_task_valkey_failures_total", {"queue": "default", "operation": "renew"}
+        "gorbusha_task_valkey_failures_total", {"queue": "default", "operation": "renew"}
     )
     assert failures == 1
     await client.aclose()

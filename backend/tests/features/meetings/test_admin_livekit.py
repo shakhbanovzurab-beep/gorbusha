@@ -52,7 +52,7 @@ from tests.harness.connections import fetch_rows
 from tests.harness.run_slot import RunSlot
 
 MIB = 1024 * 1024
-FACTS = ServerFacts("wss://rtc.shosai.tech", configured=True, memory_limit_mb=384)
+FACTS = ServerFacts("wss://rtc.gorbusha.tech", configured=True, memory_limit_mb=384)
 
 
 @dataclass
@@ -164,7 +164,7 @@ async def test_the_overview_reads_the_sfu_and_prometheus(admin_bench: AdminBench
     body = answer.json()
     assert (body["server"]["health"], body["server"]["url"]) == (
         "degraded",
-        "wss://rtc.shosai.tech",
+        "wss://rtc.gorbusha.tech",
     )
     assert body["stats"] == {
         "active_rooms": 1, "participants": 2, "published_tracks": 3, "bandwidth_in_mbps": 1.5,

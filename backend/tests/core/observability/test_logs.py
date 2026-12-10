@@ -31,7 +31,7 @@ def test_an_event_becomes_one_json_line_with_the_process_fields() -> None:
     assert line["level"] == "info"
     assert line["logger"] == "tests.observability"
     assert line["role"] == "workers"
-    assert line["service"] == "shosai"
+    assert line["service"] == "gorbusha"
     assert line["queue"] == "default"
     assert line["attempts"] == 2
     assert line["timestamp"].endswith("Z")
@@ -143,7 +143,7 @@ def test_a_full_queue_drops_the_line_and_counts_it() -> None:
         handler.enqueue(record)
 
     dropped = registry.get_sample_value(
-        "shosai_telemetry_dropped_total", {"signal": "logs", "reason": "queue_full"}
+        "gorbusha_telemetry_dropped_total", {"signal": "logs", "reason": "queue_full"}
     )
     assert dropped == 3
 

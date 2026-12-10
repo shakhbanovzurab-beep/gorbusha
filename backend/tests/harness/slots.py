@@ -1,6 +1,6 @@
 """Claiming a test database slot with an advisory lock (ADR 0009, item 3).
 
-Slot `N` is the database `shosai_test_<N>` in every home. A run holds a direct
+Slot `N` is the database `gorbusha_test_<N>` in every home. A run holds a direct
 migration-role connection to each of them with a session lock on it; a crashed run
 loses its connections and PostgreSQL releases its locks by itself.
 """

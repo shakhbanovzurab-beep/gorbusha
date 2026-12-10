@@ -17,7 +17,7 @@ class CacheMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._operations = Counter(
-            "shosai_cache_operations",
+            "gorbusha_cache_operations",
             "Операции кэша по пространству имён и результату",
             ("namespace", "operation", "result"),
             registry=registry,

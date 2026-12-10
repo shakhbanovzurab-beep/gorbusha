@@ -8,8 +8,8 @@ owner names the window, the host and the people.
 - [ ] G0-G9 accepted; the release commit is green in CI and deployed to staging.
 - [ ] Production host, two managed PostgreSQL homes (RU/EU), buckets, Valkey, cache, LiveKit
       and TURN addresses, domains and certificates are ready.
-- [ ] `/root/shosai/.env` holds the production secrets (never in git); `render-env.py`
-      rendered `/srv/shosai`.
+- [ ] `/root/gorbusha/.env` holds the production secrets (never in git); `render-env.py`
+      rendered `/srv/gorbusha`.
 - [ ] Migrations run on a copy of the production schema; `gorbusha migrate current` matches
       the release.
 - [ ] Backup/PITR is on for both homes; a restore rehearsal passed

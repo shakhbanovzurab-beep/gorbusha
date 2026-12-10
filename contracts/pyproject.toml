@@ -1,5 +1,5 @@
 [project]
-name = "shosai-contracts"
+name = "gorbusha-contracts"
 version = "1.0.0"
 description = "Draft API and WebSocket contract baseline and the compatibility harness for v2 slices"
 requires-python = ">=3.14"
@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 dependencies = []
 
 [project.scripts]
-shosai-contracts = "shosai_contracts.cli:main"
+gorbusha-contracts = "gorbusha_contracts.cli:main"
 
 [dependency-groups]
 dev = [

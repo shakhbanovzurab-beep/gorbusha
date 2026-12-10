@@ -19,7 +19,7 @@ from gorbusha.core.db.engines import (
 from gorbusha.core.kernel.homes import Home
 
 URL = SecretStr(
-    "postgresql://shosai_app:sample-secret@db.ru.example:6432/shosai"
+    "postgresql://gorbusha_app:sample-secret@db.ru.example:6432/gorbusha"
     "?sslmode=verify-full&sslrootcert=system"
 )
 
@@ -61,7 +61,7 @@ def test_a_pool_is_bounded_fails_fast_and_prepares_nothing() -> None:
     assert options["connect_args"] == {
         "prepare_threshold": None,
         "connect_timeout": 5,
-        "application_name": "shosai-workers",
+        "application_name": "gorbusha-workers",
         "keepalives": 1,
         "keepalives_idle": 30,
         "keepalives_interval": 10,

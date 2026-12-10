@@ -150,14 +150,14 @@ class SocketMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._open = Gauge(
-            "shosai_ws_sockets_open", "WebSockets open now.", ("route",), registry=registry
+            "gorbusha_ws_sockets_open", "WebSockets open now.", ("route",), registry=registry
         )
         self._closed = Counter(
-            "shosai_ws_sockets_closed", "WebSockets closed, by close code.",
+            "gorbusha_ws_sockets_closed", "WebSockets closed, by close code.",
             ("route", "code"), registry=registry,
         )  # fmt: skip
         self._seconds = Histogram(
-            "shosai_ws_socket_seconds", "Lifetime of a WebSocket.", ("route",),
+            "gorbusha_ws_socket_seconds", "Lifetime of a WebSocket.", ("route",),
             buckets=SECONDS_BUCKETS, registry=registry,
         )  # fmt: skip
 

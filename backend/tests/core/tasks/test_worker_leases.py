@@ -66,13 +66,13 @@ async def test_a_long_task_is_not_redelivered_while_its_lease_is_renewed(valkey:
         await eventually(settled_by_one_of(benches, task.name), within=LEASE_SECONDS * 4)
 
     succeeded = [
-        bench.sample("shosai_task_runs_total", queue="default", task=task.name, outcome="succeeded")
+        bench.sample("gorbusha_task_runs_total", queue="default", task=task.name, outcome="succeeded")
         for bench in benches
     ]
     assert runs.notes == ["долго"]
     assert sorted(succeeded) == [0, 1]
     assert [
-        bench.sample("shosai_task_leases_lost_total", queue="default") for bench in benches
+        bench.sample("gorbusha_task_leases_lost_total", queue="default") for bench in benches
     ] == [
         0,
         0,
@@ -117,7 +117,7 @@ async def test_a_task_without_retries_abandoned_once_goes_to_the_dead_letter(
 
     async with running(bench.broker()):
         await eventually(
-            counted(bench, "shosai_task_dead_letters_total", queue="default", reason="abandoned")
+            counted(bench, "gorbusha_task_dead_letters_total", queue="default", reason="abandoned")
         )
 
     assert runs.notes == []
@@ -155,20 +155,20 @@ async def test_a_lease_taken_by_another_worker_is_reported_and_success_still_set
         [(stream_id, _)] = await stream_entries_of(valkey, QUEUE_KEY)
         await valkey.xclaim(QUEUE_KEY, CONSUMER_GROUP, "worker-other", 0, [stream_id])
         await bench.broker().renew_leases()
-        assert bench.sample("shosai_task_leases_lost_total", queue="default") == 1
+        assert bench.sample("gorbusha_task_leases_lost_total", queue="default") == 1
         await eventually(settled(bench, task.name, "succeeded"))
 
     assert await bench.depth() == 0
 
 
 async def test_a_worker_waits_out_a_valkey_outage_without_stopping() -> None:
-    client = connect_redis(redis_url(closed_port()), "shosai-tests")
+    client = connect_redis(redis_url(closed_port()), "gorbusha-tests")
     bench = workbench(client, [])
     stop = asyncio.Event()
     worker = asyncio.create_task(consume_queue(bench.broker(), stop))
 
     await eventually(
-        counted(bench, "shosai_task_valkey_failures_total", queue="default", operation="prune")
+        counted(bench, "gorbusha_task_valkey_failures_total", queue="default", operation="prune")
     )
     await asyncio.sleep(FAST.outage_pause.total_seconds() * 3)
     assert not worker.done()
@@ -203,7 +203,7 @@ async def test_stopping_waits_for_the_running_task(valkey: Redis) -> None:
         stop.set()
 
     assert (
-        bench.sample("shosai_task_runs_total", queue="default", task=task.name, outcome="succeeded")
+        bench.sample("gorbusha_task_runs_total", queue="default", task=task.name, outcome="succeeded")
         == 1
     )
     assert await bench.depth() == 0

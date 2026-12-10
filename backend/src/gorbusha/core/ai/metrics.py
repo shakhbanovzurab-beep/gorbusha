@@ -2,9 +2,9 @@
 
 Labels come from closed sets (F6-C17): a provider, a call kind, a call class, a failure
 code, a cost source. Three counters make the invariant monitor of §16.4: every call a
-provider charged for is `shosai_ai_calls_billed_total`; each becomes a row
-(`shosai_ai_cost_rows_recorded_total`), a deferred row, a recognised repeat of its effect
-key, or `shosai_ai_calls_without_cost_row_total`, which pages. The hourly reconciliation
+provider charged for is `gorbusha_ai_calls_billed_total`; each becomes a row
+(`gorbusha_ai_cost_rows_recorded_total`), a deferred row, a recognised repeat of its effect
+key, or `gorbusha_ai_calls_without_cost_row_total`, which pages. The hourly reconciliation
 holds the same balance against the table itself. Cost is counted in micro-USD per
 provider and class; Grafana shows its rate as cost per hour.
 """
@@ -20,52 +20,52 @@ class AiMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._refused = Counter(
-            "shosai_ai_calls_refused",
+            "gorbusha_ai_calls_refused",
             "Вызовы моделей, отклонённые до отправки провайдеру",
             ("kind", "code"),
             registry=registry,
         )
         self._rows = Counter(
-            "shosai_ai_cost_rows_recorded",
+            "gorbusha_ai_cost_rows_recorded",
             "Записанные строки стоимости вызовов по источнику суммы",
             ("source",),
             registry=registry,
         )
         self._deferred = Counter(
-            "shosai_ai_cost_rows_deferred",
+            "gorbusha_ai_cost_rows_deferred",
             "Строки стоимости, отложенные в задачу: дом не принял запись",
             registry=registry,
         )
         self._later = Counter(
-            "shosai_ai_cost_rows_sent_later",
+            "gorbusha_ai_cost_rows_sent_later",
             "Строки стоимости, сразу отданные задаче записи: вызов со сроком, решения Jev",
             registry=registry,
         )
         self._lost = Counter(
-            "shosai_ai_calls_without_cost_row",
+            "gorbusha_ai_calls_without_cost_row",
             "Оплаченные вызовы, стоимость которых не записана и не отложена",
             registry=registry,
         )
         self._unreported = Counter(
-            "shosai_ai_reported_cost_missing",
+            "gorbusha_ai_reported_cost_missing",
             "Ответы, где провайдер не назвал стоимость: она посчитана по ценам",
             ("kind",),
             registry=registry,
         )
         self._billed = Counter(
-            "shosai_ai_calls_billed",
+            "gorbusha_ai_calls_billed",
             "Вызовы, за которые провайдер взял деньги: каждому нужна строка стоимости",
             ("provider", "kind", "call_class"),
             registry=registry,
         )
         self._spent = Counter(
-            "shosai_ai_cost_microusd",
+            "gorbusha_ai_cost_microusd",
             "Стоимость записанных вызовов в микродолларах по провайдеру и классу",
             ("provider", "call_class"),
             registry=registry,
         )
         self._without_rate = Counter(
-            "shosai_ai_cost_rows_without_rate",
+            "gorbusha_ai_cost_rows_without_rate",
             "Строки стоимости без рублей: курса ЦБ ещё нет",
             registry=registry,
         )

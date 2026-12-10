@@ -1,4 +1,4 @@
-"""The `shosai` command line: one subcommand per role, a queue for a worker."""
+"""The `gorbusha` command line: one subcommand per role, a queue for a worker."""
 
 from pathlib import Path
 

@@ -8,7 +8,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_files_quota_drift",
+          "series": "gorbusha_files_quota_drift",
           "values": "0x10 1x10 0x40"
         }
       ],
@@ -42,7 +42,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_files_orphaned_objects",
+          "series": "gorbusha_files_orphaned_objects",
           "values": "0x10 1x10 0x40"
         }
       ],

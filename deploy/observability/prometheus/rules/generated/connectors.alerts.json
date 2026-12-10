@@ -5,7 +5,7 @@
       "rules": [
         {
           "alert": "ConnectorSecretUndecryptable",
-          "expr": "max(shosai_connectors_undecryptable_secrets) > 0",
+          "expr": "max(gorbusha_connectors_undecryptable_secrets) > 0",
           "labels": {
             "severity": "page",
             "invariant": "ADR 0075"
@@ -19,7 +19,7 @@
         },
         {
           "alert": "ConnectorRefreshLost",
-          "expr": "sum(increase(shosai_connectors_refresh_lost_total[15m])) > 0",
+          "expr": "sum(increase(gorbusha_connectors_refresh_lost_total[15m])) > 0",
           "labels": {
             "severity": "page",
             "invariant": "ADR 0075"
@@ -33,7 +33,7 @@
         },
         {
           "alert": "ConnectorClientMisconfigured",
-          "expr": "sum(increase(shosai_connectors_client_misconfigured_total[15m])) > 0",
+          "expr": "sum(increase(gorbusha_connectors_client_misconfigured_total[15m])) > 0",
           "labels": {
             "severity": "page",
             "invariant": "ADR 0075"
@@ -47,7 +47,7 @@
         },
         {
           "alert": "ConnectorQuotaNear",
-          "expr": "sum(increase(shosai_connectors_provider_quota_near_total[15m])) > 0",
+          "expr": "sum(increase(gorbusha_connectors_provider_quota_near_total[15m])) > 0",
           "labels": {
             "severity": "page",
             "invariant": "ADR 0075"

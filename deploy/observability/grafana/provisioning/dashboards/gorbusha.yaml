@@ -3,7 +3,7 @@
 apiVersion: 1
 
 providers:
-  - name: shosai
+  - name: gorbusha
     type: file
     folder: Gorbusha
     disableDeletion: true

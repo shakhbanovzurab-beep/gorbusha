@@ -36,7 +36,7 @@ class EmailMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._mail = Counter(
-            "shosai_email_messages",
+            "gorbusha_email_messages",
             "Письма по виду и исходу: записано, пропущено, отправлено, не отправлено",
             ("kind", "outcome"),
             registry=registry,

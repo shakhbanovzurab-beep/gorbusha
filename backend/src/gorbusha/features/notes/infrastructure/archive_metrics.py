@@ -1,9 +1,9 @@
 """What the transcript archive did (§16): meetings archived or refused, partitions dropped.
 
-`shosai_notes_transcripts_archived_total{home, outcome}` counts meetings: `archived` when the
+`gorbusha_notes_transcripts_archived_total{home, outcome}` counts meetings: `archived` when the
 object read back matched the lines and the pointer was set, `mismatch` when it did not or a
 line arrived meanwhile — the meeting is tried again on the next pass.
-`shosai_notes_transcript_partitions_dropped_total{home}` counts the months whose partition
+`gorbusha_notes_transcript_partitions_dropped_total{home}` counts the months whose partition
 went after every meeting in it was archived.
 """
 
@@ -26,13 +26,13 @@ class ArchiveMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._meetings = Counter(
-            "shosai_notes_transcripts_archived",
+            "gorbusha_notes_transcripts_archived",
             "Расшифровки встреч, ушедшие в архив бакета, и несовпадения при сверке",
             ("home", "outcome"),
             registry=registry,
         )
         self._dropped = Counter(
-            "shosai_notes_transcript_partitions_dropped",
+            "gorbusha_notes_transcript_partitions_dropped",
             "Месячные партиции расшифровок, удалённые после архива всех их встреч",
             ("home",),
             registry=registry,

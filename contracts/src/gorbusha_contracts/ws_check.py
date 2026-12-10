@@ -5,9 +5,9 @@ response (v2 must send what a draft client can read). New server frame types are
 allowed: under the §10 rule clients ignore unknown ones.
 """
 
-from shosai_contracts.model import CompatClass, Difference, Impact
-from shosai_contracts.schema_rules import types_covered
-from shosai_contracts.ws_catalogue import (
+from gorbusha_contracts.model import CompatClass, Difference, Impact
+from gorbusha_contracts.schema_rules import types_covered
+from gorbusha_contracts.ws_catalogue import (
     CloseCode,
     Endpoint,
     Frame,

@@ -20,7 +20,7 @@ metadata:
 - Title tag: 50-60 characters, includes primary keyword, unique
 - Meta description: 150-160 characters, compelling, includes keyword
 - Meta description is not a restatement of the title: run
-  `"/root/shosai/.claude/skills/seo/scripts/claude-seo" run metadata_template.py --title "<title>" --description "<desc>" --json`
+  `"/root/gorbusha/.claude/skills/seo/scripts/claude-seo" run metadata_template.py --title "<title>" --description "<desc>" --json`
   (heuristic, deterministic string comparison). A description that opens by
   repeating its own title and closes on a stock CTA ("Try it free now.",
   "Start free!") is templated metadata, the shape bulk generation jobs produce

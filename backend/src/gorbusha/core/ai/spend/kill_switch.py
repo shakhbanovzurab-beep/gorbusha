@@ -4,7 +4,7 @@ Engaged by the setting `AI_KILL_SWITCH`, or by an operator through this service 
 (24 hours unless said otherwise): a key in Valkey with that TTL holds who engaged it and
 why. While it is engaged an expensive call is refused with `expensive_paused`, or takes the
 standard model its route names; essential and standard calls never notice it. The service
-is what `studio`'s AI models screen and the CLI `shosai ai kill-switch` call; every change
+is what `studio`'s AI models screen and the CLI `gorbusha ai kill-switch` call; every change
 writes one log line with the operator and the reason.
 """
 

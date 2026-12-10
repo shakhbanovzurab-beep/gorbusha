@@ -37,7 +37,7 @@ def test_a_new_invite_token_has_12_url_safe_characters_and_old_ones_still_pass()
 
 def test_the_link_is_the_canonical_meet_path_at_the_origin() -> None:
     assert (
-        room_link("https://shosai.tech/", "abcDEF123_-x") == "https://shosai.tech/meet/abcDEF123_-x"
+        room_link("https://gorbusha.tech/", "abcDEF123_-x") == "https://gorbusha.tech/meet/abcDEF123_-x"
     )
 
 
@@ -69,7 +69,7 @@ def test_each_session_has_its_own_identity_and_the_same_principal() -> None:
     "identity",
     ["EG_abc123", "agent-1", "guest-0123456789ab", "guest-0123456789ab__xyz", "x__0123abcd"],
 )
-def test_an_identity_shosai_did_not_mint_has_no_principal(identity: str) -> None:
+def test_an_identity_gorbusha_did_not_mint_has_no_principal(identity: str) -> None:
     assert principal_of(identity) is None
 
 

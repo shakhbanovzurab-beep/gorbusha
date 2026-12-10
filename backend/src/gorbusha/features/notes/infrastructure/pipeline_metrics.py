@@ -1,10 +1,10 @@
 """The post-meeting pipeline's metrics (§16.3, §16.6).
 
-`shosai_notes_runs_total{source, outcome}` counts runs by their end; the post-meeting
-objective's failures are the `failed` ones. `shosai_notes_notes_ready_seconds{source}`
+`gorbusha_notes_runs_total{source, outcome}` counts runs by their end; the post-meeting
+objective's failures are the `failed` ones. `gorbusha_notes_notes_ready_seconds{source}`
 measures a run from its creation — the meeting's end — to its notes, for the objective of
-notes within 10 minutes. `shosai_notes_stage_seconds{stage, outcome}` times each stage
-attempt. `shosai_notes_oldest_open_run_seconds{home}` holds the age of the oldest
+notes within 10 minutes. `gorbusha_notes_stage_seconds{stage, outcome}` times each stage
+attempt. `gorbusha_notes_oldest_open_run_seconds{home}` holds the age of the oldest
 unfinished run, a ticket past 10 minutes.
 """
 
@@ -15,9 +15,9 @@ from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 from gorbusha.core.kernel.homes import Home
 from gorbusha.features.notes.domain.runs import RunSource, RunState, Stage
 
-RUNS: Final = "shosai_notes_runs_total"
-NOTES_READY: Final = "shosai_notes_notes_ready_seconds"
-OLDEST_OPEN_RUN: Final = "shosai_notes_oldest_open_run_seconds"
+RUNS: Final = "gorbusha_notes_runs_total"
+NOTES_READY: Final = "gorbusha_notes_notes_ready_seconds"
+OLDEST_OPEN_RUN: Final = "gorbusha_notes_oldest_open_run_seconds"
 # Границы корзин: 600 — цель «заметки за 10 минут» (§16.3), остальные — для панели.
 NOTES_BUCKETS: Final = (30, 60, 120, 300, 600, 900, 1800, 3600)
 STAGE_BUCKETS: Final = (1, 5, 15, 30, 60, 120, 300, 600, 900)
@@ -41,7 +41,7 @@ class PipelineMetrics:
             registry=registry,
         )
         self._stages = Histogram(
-            "shosai_notes_stage_seconds",
+            "gorbusha_notes_stage_seconds",
             "Длительность попытки стадии прогона по стадии и исходу",
             ("stage", "outcome"),
             buckets=STAGE_BUCKETS,

@@ -8,4 +8,4 @@ tenant's rows. The server's setup creates it, as it creates the other two roles.
 
 from typing import Final
 
-SWEEPER_ROLE: Final = "shosai_sweeper"
+SWEEPER_ROLE: Final = "gorbusha_sweeper"

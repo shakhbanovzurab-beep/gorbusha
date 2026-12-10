@@ -69,7 +69,7 @@ describe("the voice socket", () => {
     session.token = "token-1";
     session.renewed = "token-2";
     vi.stubGlobal("WebSocket", FakeSocket);
-    vi.stubGlobal("window", { location: { href: "https://shosai.example/app/productivity" } });
+    vi.stubGlobal("window", { location: { href: "https://gorbusha.example/app/productivity" } });
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -82,7 +82,7 @@ describe("the voice socket", () => {
     wire.hear('{"type":"ready","session":"s","thread_id":"t-1","input_rate":16000,"output_rate":24000}');
     wire.hear(new ArrayBuffer(4));
 
-    expect(wire.url).toBe("wss://shosai.example/v1/ws/voice");
+    expect(wire.url).toBe("wss://gorbusha.example/v1/ws/voice");
     expect(wire.binaryType).toBe("arraybuffer");
     expect(JSON.parse(wire.sent[0] as string)).toEqual({
       type: "hello",

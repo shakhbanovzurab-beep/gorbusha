@@ -61,7 +61,7 @@ export function useSlackHandoff(
   const start = async (installationId?: string) => {
     if (waiting) return;
     setWaiting(true);
-    const popup = window.open("", "shosai-slack-oauth", POPUP);
+    const popup = window.open("", "gorbusha-slack-oauth", POPUP);
     try {
       const { authorize_url: url } = await chatResources(workspaceId).api.beginSlack(
         installationId ? { installation_id: installationId } : {},

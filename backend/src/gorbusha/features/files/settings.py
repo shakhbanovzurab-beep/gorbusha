@@ -2,7 +2,7 @@
 
 `FILES_DOWNLOAD_BASE_URL` is the edge's address that streams downloads from the homes'
 buckets with `nosniff` and a sandbox (ADR 0055 point 8), for example
-`https://shosai.tech/dl`. Locally, without an edge, it may stay empty: links then point
+`https://gorbusha.tech/dl`. Locally, without an edge, it may stay empty: links then point
 straight at the bucket. Outside development it is required.
 """
 

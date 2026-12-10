@@ -3,7 +3,7 @@
   "title": "Решения Leo: кто решает",
   "description": "Jev или запасное правило, причины, опоздания и потерянные записи.",
   "tags": [
-    "shosai"
+    "gorbusha"
   ],
   "editable": false,
   "graphTooltip": 1,
@@ -11,7 +11,7 @@
     {
       "type": "dashboards",
       "tags": [
-        "shosai"
+        "gorbusha"
       ],
       "asDropdown": true,
       "title": "Другие панели",
@@ -61,7 +61,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{point=\"turn.route\",source=\"jev\"}[1h])) / sum(rate(shosai_decision_requests_total{point=\"turn.route\",reason!~\"nothing_to_decide|policy_off\"}[1h]))",
+          "expr": "sum(rate(gorbusha_decision_requests_total{point=\"turn.route\",source=\"jev\"}[1h])) / sum(rate(gorbusha_decision_requests_total{point=\"turn.route\",reason!~\"nothing_to_decide|policy_off\"}[1h]))",
           "legendFormat": "набор инструментов",
           "range": true,
           "exemplar": false
@@ -72,7 +72,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{point=\"action.friction\",source=\"jev\"}[1h])) / sum(rate(shosai_decision_requests_total{point=\"action.friction\",reason!~\"nothing_to_decide|policy_off\"}[1h]))",
+          "expr": "sum(rate(gorbusha_decision_requests_total{point=\"action.friction\",source=\"jev\"}[1h])) / sum(rate(gorbusha_decision_requests_total{point=\"action.friction\",reason!~\"nothing_to_decide|policy_off\"}[1h]))",
           "legendFormat": "карточка",
           "range": true,
           "exemplar": false
@@ -83,7 +83,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{point=\"content.injection\",source=\"jev\"}[1h])) / sum(rate(shosai_decision_requests_total{point=\"content.injection\",reason!~\"nothing_to_decide|policy_off\"}[1h]))",
+          "expr": "sum(rate(gorbusha_decision_requests_total{point=\"content.injection\",source=\"jev\"}[1h])) / sum(rate(gorbusha_decision_requests_total{point=\"content.injection\",reason!~\"nothing_to_decide|policy_off\"}[1h]))",
           "legendFormat": "проверка текста",
           "range": true,
           "exemplar": false
@@ -94,7 +94,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{point=\"voice.approval\",source=\"jev\"}[1h])) / sum(rate(shosai_decision_requests_total{point=\"voice.approval\",reason!~\"nothing_to_decide|policy_off\"}[1h]))",
+          "expr": "sum(rate(gorbusha_decision_requests_total{point=\"voice.approval\",source=\"jev\"}[1h])) / sum(rate(gorbusha_decision_requests_total{point=\"voice.approval\",reason!~\"nothing_to_decide|policy_off\"}[1h]))",
           "legendFormat": "голосовое «да»",
           "range": true,
           "exemplar": false
@@ -231,7 +231,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{source=\"fallback\",reason=\"deadline\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_requests_total{source=\"fallback\",reason=\"deadline\"}[5m])) * 60",
           "legendFormat": "Jev не успел",
           "range": true,
           "exemplar": false
@@ -242,7 +242,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{source=\"fallback\",reason=\"provider_error\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_requests_total{source=\"fallback\",reason=\"provider_error\"}[5m])) * 60",
           "legendFormat": "сбой провайдера",
           "range": true,
           "exemplar": false
@@ -253,7 +253,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{source=\"fallback\",reason=\"not_zdr\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_requests_total{source=\"fallback\",reason=\"not_zdr\"}[5m])) * 60",
           "legendFormat": "нет нулевого хранения",
           "range": true,
           "exemplar": false
@@ -264,7 +264,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_requests_total{source=\"fallback\",reason=\"busy\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_requests_total{source=\"fallback\",reason=\"busy\"}[5m])) * 60",
           "legendFormat": "много вызовов разом",
           "range": true,
           "exemplar": false
@@ -414,7 +414,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_late_total{point=\"turn.route\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_late_total{point=\"turn.route\"}[5m])) * 60",
           "legendFormat": "набор инструментов",
           "range": true,
           "exemplar": false
@@ -425,7 +425,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_late_total{point=\"action.friction\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_late_total{point=\"action.friction\"}[5m])) * 60",
           "legendFormat": "карточка",
           "range": true,
           "exemplar": false
@@ -436,7 +436,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_late_total{point=\"content.injection\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_late_total{point=\"content.injection\"}[5m])) * 60",
           "legendFormat": "проверка текста",
           "range": true,
           "exemplar": false
@@ -447,7 +447,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_late_total{point=\"voice.approval\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_late_total{point=\"voice.approval\"}[5m])) * 60",
           "legendFormat": "голосовое «да»",
           "range": true,
           "exemplar": false
@@ -584,7 +584,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_consents_total{point=\"voice.approval\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_consents_total{point=\"voice.approval\"}[5m])) * 60",
           "legendFormat": "согласия",
           "range": true,
           "exemplar": false
@@ -676,7 +676,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_decision_records_lost_total[5m])) * 60",
+          "expr": "sum(rate(gorbusha_decision_records_lost_total[5m])) * 60",
           "legendFormat": "записи",
           "range": true,
           "exemplar": false

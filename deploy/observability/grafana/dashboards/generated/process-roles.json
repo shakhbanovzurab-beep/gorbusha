@@ -3,7 +3,7 @@
   "title": "Процессы сервера",
   "description": "Как работают процессы сервера и их очереди.",
   "tags": [
-    "shosai"
+    "gorbusha"
   ],
   "editable": false,
   "graphTooltip": 1,
@@ -11,7 +11,7 @@
     {
       "type": "dashboards",
       "tags": [
-        "shosai"
+        "gorbusha"
       ],
       "asDropdown": true,
       "title": "Другие панели",
@@ -284,7 +284,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(shosai_event_loop_lag_seconds_bucket{job=\"api\"}[5m]))) * 1000",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(gorbusha_event_loop_lag_seconds_bucket{job=\"api\"}[5m]))) * 1000",
           "legendFormat": "API",
           "range": true,
           "exemplar": false
@@ -295,7 +295,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(shosai_event_loop_lag_seconds_bucket{job=\"ws\"}[5m]))) * 1000",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(gorbusha_event_loop_lag_seconds_bucket{job=\"ws\"}[5m]))) * 1000",
           "legendFormat": "живые соединения",
           "range": true,
           "exemplar": false
@@ -306,7 +306,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(shosai_event_loop_lag_seconds_bucket{job=\"workers\"}[5m]))) * 1000",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(gorbusha_event_loop_lag_seconds_bucket{job=\"workers\"}[5m]))) * 1000",
           "legendFormat": "фоновые задачи",
           "range": true,
           "exemplar": false
@@ -317,7 +317,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(shosai_event_loop_lag_seconds_bucket{job=\"scheduler\"}[5m]))) * 1000",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(gorbusha_event_loop_lag_seconds_bucket{job=\"scheduler\"}[5m]))) * 1000",
           "legendFormat": "планировщик",
           "range": true,
           "exemplar": false
@@ -641,7 +641,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_task_runs_total{outcome=\"succeeded\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_task_runs_total{outcome=\"succeeded\"}[5m])) * 60",
           "legendFormat": "выполнено",
           "range": true,
           "exemplar": false
@@ -652,7 +652,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_task_runs_total{outcome=\"retried\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_task_runs_total{outcome=\"retried\"}[5m])) * 60",
           "legendFormat": "на повтор",
           "range": true,
           "exemplar": false
@@ -663,7 +663,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(shosai_task_runs_total{outcome=\"dead_lettered\"}[5m])) * 60",
+          "expr": "sum(rate(gorbusha_task_runs_total{outcome=\"dead_lettered\"}[5m])) * 60",
           "legendFormat": "отложено",
           "range": true,
           "exemplar": false
@@ -785,7 +785,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_task_queue_oldest_age_seconds{queue=\"critical\"}) / 60",
+          "expr": "max(gorbusha_task_queue_oldest_age_seconds{queue=\"critical\"}) / 60",
           "legendFormat": "срочные",
           "range": true,
           "exemplar": false
@@ -796,7 +796,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_task_queue_oldest_age_seconds{queue=\"default\"}) / 60",
+          "expr": "max(gorbusha_task_queue_oldest_age_seconds{queue=\"default\"}) / 60",
           "legendFormat": "обычные",
           "range": true,
           "exemplar": false
@@ -807,7 +807,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_task_queue_oldest_age_seconds{queue=\"bulk\"}) / 60",
+          "expr": "max(gorbusha_task_queue_oldest_age_seconds{queue=\"bulk\"}) / 60",
           "legendFormat": "массовые",
           "range": true,
           "exemplar": false
@@ -818,7 +818,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_task_queue_oldest_age_seconds{queue=\"meeting\"}) / 60",
+          "expr": "max(gorbusha_task_queue_oldest_age_seconds{queue=\"meeting\"}) / 60",
           "legendFormat": "встречи",
           "range": true,
           "exemplar": false
@@ -959,7 +959,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_task_queue_depth{queue=\"critical\"})",
+          "expr": "max(gorbusha_task_queue_depth{queue=\"critical\"})",
           "legendFormat": "срочные",
           "range": true,
           "exemplar": false
@@ -970,7 +970,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_task_queue_depth{queue=\"default\"})",
+          "expr": "max(gorbusha_task_queue_depth{queue=\"default\"})",
           "legendFormat": "обычные",
           "range": true,
           "exemplar": false
@@ -981,7 +981,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_task_queue_depth{queue=\"bulk\"})",
+          "expr": "max(gorbusha_task_queue_depth{queue=\"bulk\"})",
           "legendFormat": "массовые",
           "range": true,
           "exemplar": false
@@ -992,7 +992,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_task_queue_depth{queue=\"meeting\"})",
+          "expr": "max(gorbusha_task_queue_depth{queue=\"meeting\"})",
           "legendFormat": "встречи",
           "range": true,
           "exemplar": false
@@ -1129,7 +1129,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_task_queue_oldest_age_seconds{queue=\"agent\"})",
+          "expr": "max(gorbusha_task_queue_oldest_age_seconds{queue=\"agent\"})",
           "legendFormat": "ходы Leo",
           "range": true,
           "exemplar": false
@@ -1221,7 +1221,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(sum by (instance) (shosai_db_pool_connections{home=\"ru\",state=\"in_use\"}) / sum by (instance) (shosai_db_pool_capacity{home=\"ru\"}))",
+          "expr": "max(sum by (instance) (gorbusha_db_pool_connections{home=\"ru\",state=\"in_use\"}) / sum by (instance) (gorbusha_db_pool_capacity{home=\"ru\"}))",
           "legendFormat": "Россия",
           "range": true,
           "exemplar": false
@@ -1232,7 +1232,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(sum by (instance) (shosai_db_pool_connections{home=\"eu\",state=\"in_use\"}) / sum by (instance) (shosai_db_pool_capacity{home=\"eu\"}))",
+          "expr": "max(sum by (instance) (gorbusha_db_pool_connections{home=\"eu\",state=\"in_use\"}) / sum by (instance) (gorbusha_db_pool_capacity{home=\"eu\"}))",
           "legendFormat": "ЕС",
           "range": true,
           "exemplar": false

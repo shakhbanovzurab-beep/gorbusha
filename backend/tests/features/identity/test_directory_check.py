@@ -11,7 +11,7 @@ from gorbusha.features.identity.infrastructure.records import DirectoryEntry, Us
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
-GAUGE = "shosai_identity_directory_orphans"
+GAUGE = "gorbusha_identity_directory_orphans"
 
 
 def orphans(registry: CollectorRegistry, home: Home) -> float | None:

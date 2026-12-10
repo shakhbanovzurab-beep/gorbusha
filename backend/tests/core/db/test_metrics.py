@@ -21,7 +21,7 @@ from tests.harness.run_slot import RunSlot
 TIGHT_POOL = DatabaseProfile(
     pool_size=1, statement_timeout=timedelta(seconds=10), pool_timeout=timedelta(seconds=0.2)
 )
-UNAVAILABLE = "shosai_db_unavailable_total"
+UNAVAILABLE = "gorbusha_db_unavailable_total"
 
 
 def occupancy(
@@ -31,9 +31,9 @@ def occupancy(
     labels = {"home": home.value}
     registry = access.registry
     return (
-        registry.get_sample_value("shosai_db_pool_connections", {**labels, "state": "in_use"}),
-        registry.get_sample_value("shosai_db_pool_connections", {**labels, "state": "idle"}),
-        registry.get_sample_value("shosai_db_pool_capacity", labels),
+        registry.get_sample_value("gorbusha_db_pool_connections", {**labels, "state": "in_use"}),
+        registry.get_sample_value("gorbusha_db_pool_connections", {**labels, "state": "idle"}),
+        registry.get_sample_value("gorbusha_db_pool_capacity", labels),
     )
 
 

@@ -158,7 +158,7 @@ def runs(bench: EventBench, queue: TaskQueue, task: str, outcome: str, at_least:
 
     async def check() -> bool:
         sample = bench.sample(
-            "shosai_task_runs_total", queue=queue.value, task=task, outcome=outcome
+            "gorbusha_task_runs_total", queue=queue.value, task=task, outcome=outcome
         )
         return sample >= at_least
 

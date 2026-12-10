@@ -305,7 +305,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_identity_directory_orphans",
+          "series": "gorbusha_identity_directory_orphans",
           "values": "0x10 1x10 0x40"
         }
       ],
@@ -339,7 +339,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_identity_erasure_leftovers_total",
+          "series": "gorbusha_identity_erasure_leftovers_total",
           "values": "0x10 1x50"
         }
       ],

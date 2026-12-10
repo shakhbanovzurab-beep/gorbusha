@@ -20,7 +20,7 @@ async def test_only_an_explicit_success_passes() -> None:
 
     def answer(request: httpx.Request) -> httpx.Response:
         sent.append(request.content)
-        return httpx.Response(200, json={"success": True, "hostname": "shosai.tech"})
+        return httpx.Response(200, json={"success": True, "hostname": "gorbusha.tech"})
 
     assert await turnstile(answer).passed("token-1", "203.0.113.7")
     assert b"secret=turnstile-secret" in sent[0]

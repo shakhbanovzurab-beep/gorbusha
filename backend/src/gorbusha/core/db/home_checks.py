@@ -72,7 +72,7 @@ class HomeCheck:
                 return f"{variable}: ведёт в базу дома {self.found_home}, а не {self.home}"
             case HomeState.BEHIND:
                 found = self.revision or "нет ревизии"
-                return f"{variable}: схема отстаёт от кода ({found}); нужна `shosai migrate`"
+                return f"{variable}: схема отстаёт от кода ({found}); нужна `gorbusha migrate`"
 
 
 class HomeMisconfiguredError(Exception):

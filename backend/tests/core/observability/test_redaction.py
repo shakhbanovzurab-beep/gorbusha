@@ -81,7 +81,7 @@ def test_a_secret_string_never_reaches_a_line_under_any_key(
 
 @given(key=plain_keys, password=secrets)
 def test_a_password_inside_a_url_never_reaches_a_line(key: str, password: str) -> None:
-    url = f"postgresql://shosai_app:{password}@db.ru.example:6432/shosai"
+    url = f"postgresql://gorbusha_app:{password}@db.ru.example:6432/gorbusha"
 
     # Адрес внутри самого сообщения: так его пишут, когда текст ошибки собран заранее.
     message = f"Нет соединения с {url}"
@@ -94,7 +94,7 @@ def test_a_password_inside_a_url_never_reaches_a_line(key: str, password: str) -
             log.exception("Сбой подключения")
 
     assert password not in captured.text()
-    assert "postgresql://shosai_app:***@db.ru.example:6432/shosai" in captured.text()
+    assert "postgresql://gorbusha_app:***@db.ru.example:6432/gorbusha" in captured.text()
 
 
 def test_logging_the_settings_reveals_no_secret() -> None:

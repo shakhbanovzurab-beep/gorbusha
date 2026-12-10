@@ -11,7 +11,7 @@ import { getInitials } from "@/lib/utils";
 
 import type { Meeting, MeetingSource } from "../domain/meeting";
 
-type CallService = Exclude<MeetingSource, "shosai" | "in_person" | "recording" | "upload">;
+type CallService = Exclude<MeetingSource, "gorbusha" | "in_person" | "recording" | "upload">;
 
 // The call services' own names, written the same in every language; Studio's words come from the catalog.
 const SERVICE_NAMES: Record<CallService, string> = {
@@ -29,7 +29,7 @@ function SourceIcon({ source }: { source: MeetingSource }) {
     return <SimpleIcon icon={siGooglemeet} aria-hidden="true" className={cn(className, "fill-current")} />;
   if (source === "zoom") return <Video className={className} aria-hidden="true" />;
   if (source === "teams") return <Users className={className} aria-hidden="true" />;
-  if (source === "shosai") return <GorbushaMark className={className} />;
+  if (source === "gorbusha") return <GorbushaMark className={className} />;
   if (source === "recording") return <Mic className={className} aria-hidden="true" />;
   if (source === "upload") return <Upload className={className} aria-hidden="true" />;
   return <MapPin className={className} aria-hidden="true" />;

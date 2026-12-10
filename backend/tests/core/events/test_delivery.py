@@ -115,7 +115,7 @@ async def test_a_redelivered_event_does_not_run_the_handler_again(
     assert applied.consumers() == [INDEX]
     assert await fetch_value(connection, "SELECT count(*) FROM processed_events") == 1
     assert await fetch_value(connection, "SELECT count(*) FROM probe_records") == 2
-    assert bench.sample("shosai_event_duplicate_deliveries_total", consumer=INDEX) == 1
+    assert bench.sample("gorbusha_event_duplicate_deliveries_total", consumer=INDEX) == 1
     [skipped] = [line for line in logs.lines() if line["message"].startswith("Событие уже")]
     assert (skipped["consumer"], skipped["event_id"]) == (INDEX, str(payload.event_id))
 
@@ -148,7 +148,7 @@ async def test_an_event_of_one_home_applies_its_effect_once_in_the_home_its_cons
     ]
     assert await fetch_value(ru, "SELECT count(*) FROM processed_events") == 0
     assert await fetch_value(ru, "SELECT count(*) FROM probe_records WHERE note <> 'note'") == 0
-    assert bench.sample("shosai_event_duplicate_deliveries_total", consumer=DIRECTORY) == 1
+    assert bench.sample("gorbusha_event_duplicate_deliveries_total", consumer=DIRECTORY) == 1
 
 
 async def test_a_failed_handler_applies_nothing_and_its_retry_applies_the_event_once(
@@ -167,7 +167,7 @@ async def test_a_failed_handler_applies_nothing_and_its_retry_applies_the_event_
     assert applied.consumers() == [INDEX, INDEX]
     assert (
         bench.sample(
-            "shosai_task_runs_total", queue="default", task=flaky.task_name, outcome="retried"
+            "gorbusha_task_runs_total", queue="default", task=flaky.task_name, outcome="retried"
         )
         == 1
     )

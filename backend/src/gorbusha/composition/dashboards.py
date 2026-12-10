@@ -49,8 +49,8 @@ def p95(selector: str) -> str:
 
 def pool_share(home: str) -> str:
     """The busiest process's share of its connections to a home."""
-    in_use = f'sum by (instance) (shosai_db_pool_connections{{home="{home}",state="in_use"}})'
-    return f'max({in_use} / sum by (instance) (shosai_db_pool_capacity{{home="{home}"}}))'
+    in_use = f'sum by (instance) (gorbusha_db_pool_connections{{home="{home}",state="in_use"}})'
+    return f'max({in_use} / sum by (instance) (gorbusha_db_pool_capacity{{home="{home}"}}))'
 
 
 POOLS = Chart(
@@ -102,7 +102,7 @@ def role_panels() -> list[Panel]:
                 Series(
                     name,
                     "histogram_quantile(0.99, sum by (le) (rate("
-                    f'shosai_event_loop_lag_seconds_bucket{{job="{role}"}}[5m]))) * 1000',
+                    f'gorbusha_event_loop_lag_seconds_bucket{{job="{role}"}}[5m]))) * 1000',
                 )
                 for role, name in ROLES.items()
             ],
@@ -130,7 +130,7 @@ def task_panels() -> list[Panel]:
             "разбора.",
             PER_MINUTE,
             [
-                Series(name, f'sum(rate(shosai_task_runs_total{{outcome="{outcome}"}}[5m])) * 60')
+                Series(name, f'sum(rate(gorbusha_task_runs_total{{outcome="{outcome}"}}[5m])) * 60')
                 for outcome, name in (
                     ("succeeded", "выполнено"),
                     ("retried", "на повтор"),
@@ -144,7 +144,7 @@ def task_panels() -> list[Panel]:
             "приходит тикет.",
             MINUTES,
             [
-                Series(name, f'max(shosai_task_queue_oldest_age_seconds{{queue="{queue}"}}) / 60')
+                Series(name, f'max(gorbusha_task_queue_oldest_age_seconds{{queue="{queue}"}}) / 60')
                 for queue, name in QUEUES.items()
             ],
             limit=10,
@@ -154,7 +154,7 @@ def task_panels() -> list[Panel]:
             "Сколько задач ждёт выполнения в каждой очереди.",
             PIECES,
             [
-                Series(name, f'max(shosai_task_queue_depth{{queue="{queue}"}})')
+                Series(name, f'max(gorbusha_task_queue_depth{{queue="{queue}"}})')
                 for queue, name in QUEUES.items()
             ],
         ).panel(),
@@ -164,7 +164,7 @@ def task_panels() -> list[Panel]:
             "Сколько секунд ждёт самый старый ход Leo, которого ещё не взял воркер ходов: эти "
             "секунды человек видит до первого слова ответа.",
             SECONDS,
-            [Series("ходы Leo", 'max(shosai_task_queue_oldest_age_seconds{queue="agent"})')],
+            [Series("ходы Leo", 'max(gorbusha_task_queue_oldest_age_seconds{queue="agent"})')],
         ).panel(),
         POOLS.panel(),
     ]
@@ -223,7 +223,7 @@ def homes() -> dict[str, Any]:
             "Пунктир — 5 минут: дольше — приходит срочное сообщение.",
             MINUTES,
             [
-                Series(name, f'max(shosai_outbox_oldest_age_seconds{{home="{home}"}}) / 60')
+                Series(name, f'max(gorbusha_outbox_oldest_age_seconds{{home="{home}"}}) / 60')
                 for home, name in HOMES.items()
             ],
             limit=5,

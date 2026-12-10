@@ -1796,7 +1796,7 @@
         "operationId": "read_admin_session_v1_admin_session_get",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -1845,7 +1845,7 @@
         "operationId": "sign_out_admin_v1_admin_session_delete",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -1957,7 +1957,7 @@
             "description": "The next_cursor of the previous page; absent for the first page."
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -2018,7 +2018,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -2079,7 +2079,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -2150,7 +2150,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -2211,7 +2211,7 @@
         "operationId": "create_supplier_v1_admin_suppliers_post",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -2282,7 +2282,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -2353,7 +2353,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -2414,7 +2414,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -3379,7 +3379,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -3443,7 +3443,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -10884,7 +10884,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -15779,7 +15779,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -15841,7 +15841,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -15901,7 +15901,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -15973,7 +15973,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -16056,7 +16056,7 @@
         "operationId": "canned_v1_admin_support_canned_replies_get",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -16373,7 +16373,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -16435,7 +16435,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -16495,7 +16495,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -16567,7 +16567,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -16639,7 +16639,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -17621,7 +17621,7 @@
         "operationId": "list_plans_v1_admin_plans_get",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -17670,7 +17670,7 @@
         "operationId": "create_plan_v1_admin_plans_post",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -17741,7 +17741,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -17810,7 +17810,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -17861,7 +17861,7 @@
         "operationId": "list_promo_codes_v1_admin_promo_codes_get",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -17910,7 +17910,7 @@
         "operationId": "create_promo_code_v1_admin_promo_codes_post",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -17981,7 +17981,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -18050,7 +18050,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -19562,7 +19562,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -19633,7 +19633,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -22600,7 +22600,7 @@
             "description": "The next_cursor of the previous page; absent for the first page."
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -22671,7 +22671,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -28641,7 +28641,7 @@
             "description": "The next_cursor of the previous page; absent for the first page."
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -28704,7 +28704,7 @@
             "description": "A key unique to one logical operation, repeated on each retry of it: a retry returns the first outcome and applies nothing again."
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -28775,7 +28775,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -28834,7 +28834,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -28903,7 +28903,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -28990,7 +28990,7 @@
             "description": "The next_cursor of the previous page; absent for the first page."
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -29065,7 +29065,7 @@
             "description": "A key unique to one logical operation, repeated on each retry of it: a retry returns the first outcome and applies nothing again."
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -29164,7 +29164,7 @@
             "description": "The last event's id seen."
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -29240,7 +29240,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -30213,7 +30213,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -33318,7 +33318,7 @@
         "operationId": "livekit_overview_v1_admin_livekit_overview_get",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -33380,7 +33380,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -33440,7 +33440,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -33506,7 +33506,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -33550,7 +33550,7 @@
         "operationId": "ai_models_v1_admin_ai_models_get",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -33599,7 +33599,7 @@
         "operationId": "add_model_v1_admin_ai_models_post",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -33669,7 +33669,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -33737,7 +33737,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -33790,7 +33790,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -33859,7 +33859,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -33920,7 +33920,7 @@
         "operationId": "connect_provider_v1_admin_ai_models_provider_put",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -33981,7 +33981,7 @@
         "operationId": "check_connection_v1_admin_ai_models_check_post",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -34032,7 +34032,7 @@
         "operationId": "platform_prompts_v1_admin_platform_prompts_get",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -34083,7 +34083,7 @@
         "operationId": "save_draft_v1_admin_platform_prompts_draft_patch",
         "parameters": [
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -34158,7 +34158,7 @@
             "description": "A key unique to one logical operation, repeated on each retry of it: a retry returns the first outcome and applies nothing again."
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -34252,7 +34252,7 @@
             "description": "The next_cursor of the previous page; absent for the first page."
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -34313,7 +34313,7 @@
             }
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -34388,7 +34388,7 @@
             "description": "A key unique to one logical operation, repeated on each retry of it: a retry returns the first outcome and applies nothing again."
           },
           {
-            "name": "shosai_admin",
+            "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -41676,7 +41676,7 @@
           "expires_in"
         ],
         "title": "DesktopCodeResponse",
-        "description": "The one-time code for `shosai://auth` and its lifetime in seconds."
+        "description": "The one-time code for `gorbusha://auth` and its lifetime in seconds."
       },
       "DesktopExchangeRequest": {
         "properties": {
@@ -41704,7 +41704,7 @@
           "code"
         ],
         "title": "DesktopExchangeRequest",
-        "description": "The code from `shosai://auth`, and the PKCE verifier if the app sent a challenge."
+        "description": "The code from `gorbusha://auth`, and the PKCE verifier if the app sent a challenge."
       },
       "DesktopRefreshRequest": {
         "properties": {

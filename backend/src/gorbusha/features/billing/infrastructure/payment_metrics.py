@@ -1,6 +1,6 @@
 """Billing's payment metrics: the inv-4 counter reconciliation feeds (§16.4).
 
-`shosai_billing_unrecorded_payments_total` counts acquirer payments found acknowledged
+`gorbusha_billing_unrecorded_payments_total` counts acquirer payments found acknowledged
 without a committed transaction row; it is exported from the start at zero, so the
 monitor can tell a healthy zero from a missing series.
 """
@@ -9,7 +9,7 @@ from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter
 
-UNRECORDED_PAYMENTS: Final = "shosai_billing_unrecorded_payments_total"
+UNRECORDED_PAYMENTS: Final = "gorbusha_billing_unrecorded_payments_total"
 
 
 class PaymentMetrics:

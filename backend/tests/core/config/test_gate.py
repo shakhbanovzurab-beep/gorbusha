@@ -53,7 +53,7 @@ def test_a_safe_staging_configuration_starts() -> None:
         ({"HOME_EU_S3_ENDPOINT_URL": "http://s3.eu.example"}, "HOME_EU_S3_ENDPOINT_URL"),
         ({"VALKEY_URL": f"redis://:{SAMPLE_SECRET}@valkey.eu.example:6379/0"}, "VALKEY_URL"),
         (
-            {"HOME_RU_DATABASE_URL": f"postgresql://shosai_app:{SAMPLE_SECRET}@db.ru/shosai"},
+            {"HOME_RU_DATABASE_URL": f"postgresql://gorbusha_app:{SAMPLE_SECRET}@db.ru/gorbusha"},
             "HOME_RU_DATABASE_URL",
         ),
     ],
@@ -119,14 +119,14 @@ def test_staging_without_trusted_proxies_refuses_start() -> None:
         ),
         (
             production_environ(
-                HOME_EU_DATABASE_URL=f"postgresql://shosai_app:{SAMPLE_SECRET}@db.eu/shosai"
+                HOME_EU_DATABASE_URL=f"postgresql://gorbusha_app:{SAMPLE_SECRET}@db.eu/gorbusha"
             ),
             "HOME_EU_DATABASE_URL",
         ),
         (
             production_environ(
                 HOME_EU_MIGRATION_DATABASE_URL=(
-                    f"postgresql://shosai_migrator:{SAMPLE_SECRET}@db.eu/shosai?sslmode=prefer"
+                    f"postgresql://gorbusha_migrator:{SAMPLE_SECRET}@db.eu/gorbusha?sslmode=prefer"
                 )
             ),
             "HOME_EU_MIGRATION_DATABASE_URL",
@@ -168,7 +168,7 @@ def test_valkey_without_tls_at_any_other_address_refuses_start(host: str) -> Non
 
 def test_a_migration_address_with_verified_tls_passes() -> None:
     environ = production_environ(
-        HOME_RU_MIGRATION_DATABASE_URL=production_database_url(Home.RU, role="shosai_migrator")
+        HOME_RU_MIGRATION_DATABASE_URL=production_database_url(Home.RU, role="gorbusha_migrator")
     )
 
     enforce_production_gate(load_settings(environ))

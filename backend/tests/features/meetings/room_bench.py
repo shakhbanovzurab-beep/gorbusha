@@ -66,7 +66,7 @@ from tests.features.billing.people_bench import BearerOfTheTest
 from tests.features.memory.facts_api_bench import Spaces
 from tests.harness.database_access import DatabaseAccess
 
-ORIGIN = "https://shosai.tech"
+ORIGIN = "https://gorbusha.tech"
 PLATFORM_CEILING = 6
 NOW = datetime(2026, 10, 27, 12, tzinfo=UTC)
 

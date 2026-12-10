@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from gorbusha.core.config.sections import CryptoSettings
 
-PURPOSE: Final = b"shosai agent profile boundary v1"
+PURPOSE: Final = b"gorbusha agent profile boundary v1"
 KEY_BYTES: Final = 32
 
 

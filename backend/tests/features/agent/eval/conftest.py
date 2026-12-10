@@ -1,6 +1,6 @@
 """The evaluation's runner over the slot's homes and Valkey (agent step 8).
 
-The runner is the one `shosai agent eval` builds: the slices' real tool specs answered by the
+The runner is the one `gorbusha agent eval` builds: the slices' real tool specs answered by the
 scenarios, the made-up people erased by agent's and core's handlers after each run.
 """
 

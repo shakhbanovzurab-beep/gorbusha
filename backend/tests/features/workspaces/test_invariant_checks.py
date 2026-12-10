@@ -62,10 +62,10 @@ async def test_the_self_test_is_quiet_on_the_policy_and_fires_on_a_broken_one(
     found = await PolicySelfTest(workers.transactions, OpenToAll(), resources, loud).run(Home.RU)
 
     assert clean == 0
-    assert gauge(quiet, "shosai_workspaces_policy_rls_disagreements", Home.RU) == 0
+    assert gauge(quiet, "gorbusha_workspaces_policy_rls_disagreements", Home.RU) == 0
     assert found is not None
     assert found > 0
-    assert gauge(loud, "shosai_workspaces_policy_rls_disagreements", Home.RU) == found
+    assert gauge(loud, "gorbusha_workspaces_policy_rls_disagreements", Home.RU) == found
 
 
 async def test_the_seat_check_counts_overfull_workspaces_and_waits_for_billing(
@@ -92,4 +92,4 @@ async def test_the_seat_check_counts_overfull_workspaces_and_waits_for_billing(
     assert unbound is None
     assert within == 0
     assert over == 1
-    assert gauge(registry, "shosai_workspaces_over_seats", Home.EU) == 1
+    assert gauge(registry, "gorbusha_workspaces_over_seats", Home.EU) == 1

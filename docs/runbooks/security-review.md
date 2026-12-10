@@ -52,7 +52,7 @@ the production cutover. A failure is fixed, not waived.
    trail, never the secret.
 2. Rotate the webhook signing secret and the Telegram token if they may have leaked; both
    are encrypted at rest and shown once.
-3. Rotate deploy, database and provider credentials in `/root/shosai/.env`, render the
+3. Rotate deploy, database and provider credentials in `/root/gorbusha/.env`, render the
    environment and release.
 4. Search logs/traces for the key prefix (never the secret); record the window and the
    actions in the incident.

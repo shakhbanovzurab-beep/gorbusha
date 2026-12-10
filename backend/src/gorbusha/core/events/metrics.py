@@ -3,7 +3,7 @@
 Labels come from closed sets: the home, the reason a row was held back, the table and
 the consumer — a name some slice declared. The pending gauges are properties of a home's
 database, set by one process (the scheduler), not by every worker. The monitor "outbox
-events older than 5 min" (§16.4) pages on `shosai_outbox_oldest_age_seconds`.
+events older than 5 min" (§16.4) pages on `gorbusha_outbox_oldest_age_seconds`.
 """
 
 from typing import Literal
@@ -25,57 +25,57 @@ class EventMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._published = Counter(
-            "shosai_outbox_published",
+            "gorbusha_outbox_published",
             "События outbox, доставки которых поставлены в очереди",
             HOME_LABEL,
             registry=registry,
         )
         self._held_back = Counter(
-            "shosai_outbox_held_back",
+            "gorbusha_outbox_held_back",
             "События outbox, отложенные relay с паузой: доставки не поставлены",
             ("home", "reason"),
             registry=registry,
         )
         self._purged = Counter(
-            "shosai_outbox_purged_rows",
+            "gorbusha_outbox_purged_rows",
             "Строки outbox и отметок доставки, удалённые по сроку хранения",
             ("home", "table"),
             registry=registry,
         )
         self._duplicates = Counter(
-            "shosai_event_duplicate_deliveries",
+            "gorbusha_event_duplicate_deliveries",
             "Повторные доставки событий, пропущенные по отметке потребителя",
             ("consumer",),
             registry=registry,
         )
         self._tick_passes = Histogram(
-            "shosai_outbox_relay_tick_passes",
+            "gorbusha_outbox_relay_tick_passes",
             "Проходы relay за один тик дома",
             HOME_LABEL,
             buckets=TICK_PASS_BUCKETS,
             registry=registry,
         )
         self._tick_rows = Histogram(
-            "shosai_outbox_relay_tick_rows",
+            "gorbusha_outbox_relay_tick_rows",
             "Строки outbox, взятые relay за один тик дома",
             HOME_LABEL,
             buckets=TICK_ROW_BUCKETS,
             registry=registry,
         )
         self._budget_exhausted = Counter(
-            "shosai_outbox_relay_budget_exhausted",
+            "gorbusha_outbox_relay_budget_exhausted",
             "Тики relay, прерванные бюджетом при готовых событиях: нагрузка выше пропускной",
             HOME_LABEL,
             registry=registry,
         )
         self.pending = Gauge(
-            "shosai_outbox_pending",
+            "gorbusha_outbox_pending",
             "Неопубликованные события outbox дома",
             HOME_LABEL,
             registry=registry,
         )
         self.oldest_age = Gauge(
-            "shosai_outbox_oldest_age_seconds",
+            "gorbusha_outbox_oldest_age_seconds",
             "Возраст самого старого неопубликованного события outbox дома",
             HOME_LABEL,
             registry=registry,

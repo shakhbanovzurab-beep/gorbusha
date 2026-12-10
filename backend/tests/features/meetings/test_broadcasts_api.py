@@ -36,7 +36,7 @@ async def test_a_paid_host_creates_a_broadcast_once_and_a_free_one_does_not(
     assert (first.status_code, made["title"], made["state"], made["waiting_room"]) == (
         201, "Обзор релиза", "scheduled", True,
     )  # fmt: skip
-    assert made["link"].startswith("https://shosai.tech/live/")
+    assert made["link"].startswith("https://gorbusha.tech/live/")
     assert again.json()["id"] == made["id"]
     assert (free.status_code, code_of(free)) == (403, "broadcast_not_in_plan")
 

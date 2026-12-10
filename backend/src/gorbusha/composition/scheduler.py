@@ -41,7 +41,7 @@ def home_tick(
     """Queue the task's tick for one home, with the home as its marker.
 
     Valkey that does not answer within the tick's 50 ms is an outage the sender already
-    counted (`shosai_task_send_failures_total`), not a broken iteration: it is logged once
+    counted (`gorbusha_task_send_failures_total`), not a broken iteration: it is logged once
     per interval and the next tick tries again, as the job walk does. A stalled relay still
     shows in the outbox age.
     """

@@ -31,7 +31,7 @@ class CacheKey:
         check_key_part(self.name)
 
     def render(self) -> str:
-        """The server key: `shosai:cache:<namespace>:<name>`."""
+        """The server key: `gorbusha:cache:<namespace>:<name>`."""
         return build_key("cache", self.namespace, self.name)
 
 

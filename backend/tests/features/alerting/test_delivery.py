@@ -31,7 +31,7 @@ from tests.core.events.relay_bench import RecordingSender
 from tests.core.tasks.workbench import bound_workbench, eventually, running, settled
 from tests.harness.database_access import DatabaseAccess
 
-SITE = "https://shosai.tech"
+SITE = "https://gorbusha.tech"
 USER_ID = uuid.UUID("0190f0f0-0000-7000-8000-0000000000a2")
 
 

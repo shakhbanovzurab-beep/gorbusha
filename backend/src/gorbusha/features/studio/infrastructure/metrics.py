@@ -10,9 +10,9 @@ from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter
 
-REFRESHES: Final = "shosai_studio_catalogue_refresh_total"
-BROKEN_DEFAULTS: Final = "shosai_studio_broken_defaults_total"
-WAITING_PROPOSALS: Final = "shosai_studio_waiting_tier_proposals_total"
+REFRESHES: Final = "gorbusha_studio_catalogue_refresh_total"
+BROKEN_DEFAULTS: Final = "gorbusha_studio_broken_defaults_total"
+WAITING_PROPOSALS: Final = "gorbusha_studio_waiting_tier_proposals_total"
 
 
 class RefreshOutcome(StrEnum):

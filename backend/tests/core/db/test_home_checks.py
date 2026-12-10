@@ -28,7 +28,7 @@ from tests.harness.slots import claim_slot
 
 FUTURE_REVISION = "f0f0f0f0f0f0"
 WRONG_PASSWORD = "not-the-application-password"
-HOME_STATE = "shosai_db_home_state"
+HOME_STATE = "gorbusha_db_home_state"
 
 
 class ManualClock:

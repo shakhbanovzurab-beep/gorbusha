@@ -1,8 +1,8 @@
 """The native model proxy in numbers (agent step 14): closed label sets, no ids, no text.
 
-`shosai_agent_proxy_answers_total{route, outcome}` counts each request by how it ended:
+`gorbusha_agent_proxy_answers_total{route, outcome}` counts each request by how it ended:
 `refused` before the stream (its code is the HTTP answer's), `answered` with the model's own
-finish, `interrupted` by a failure after the first byte. `shosai_agent_proxy_first_piece_seconds
+finish, `interrupted` by a failure after the first byte. `gorbusha_agent_proxy_first_piece_seconds
 {route}` times the wait for the model's first piece, which the client's headers wait for.
 """
 
@@ -33,13 +33,13 @@ class ProxyMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._answers = Counter(
-            "shosai_agent_proxy_answers",
+            "gorbusha_agent_proxy_answers",
             "Запросы нативного прокси модели по маршруту и исходу",
             ("route", "outcome"),
             registry=registry,
         )
         self._first = Histogram(
-            "shosai_agent_proxy_first_piece_seconds",
+            "gorbusha_agent_proxy_first_piece_seconds",
             "Ожидание первого куска ответа модели в нативном прокси",
             ("route",),
             buckets=FIRST_PIECE_BUCKETS,

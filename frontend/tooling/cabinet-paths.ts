@@ -26,7 +26,7 @@ const fallback =
 export function cabinetPaths(): Plugin {
   let base = "/";
   return {
-    name: "shosai:cabinet-paths",
+    name: "gorbusha:cabinet-paths",
     configResolved(config) {
       base = config.base;
     },

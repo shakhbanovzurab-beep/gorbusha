@@ -142,7 +142,7 @@ class ObservabilitySettings(SettingsSection):
     # Базовый адрес коллектора OTLP/HTTP, как в стандартной переменной OpenTelemetry;
     # путь /v1/traces добавляет экспортёр. Не задан — спаны никуда не отправляются.
     otel_exporter_otlp_endpoint: HttpUrl | None = None
-    otel_service_name: NonEmptyText = "shosai"
+    otel_service_name: NonEmptyText = "gorbusha"
 
 
 class CryptoSettings(SettingsSection):
@@ -231,8 +231,8 @@ class EmailSettings(SettingsSection):
     smtp_notifications_password: SecretStr | None = None
     email_sender_name: str = "Gorbusha"
     # Адреса в письмах: ссылки на сайт и кабинет, картинки макета, отписка.
-    public_base_url: HttpUrl = HttpUrl("https://shosai.tech")
-    support_email: str = "support@shosai.tech"
+    public_base_url: HttpUrl = HttpUrl("https://gorbusha.tech")
+    support_email: str = "support@gorbusha.tech"
     # Подпись ссылок отписки v2 (F6-C21): без неё в разработке письма уходят без ссылки.
     email_link_secret: SecretStr | None = None
     # Секрет JWT черновика: только для проверки ссылок отписки из уже отправленных писем,

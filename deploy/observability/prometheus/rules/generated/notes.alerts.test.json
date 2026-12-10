@@ -206,7 +206,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_notes_transcript_lines_missing_total",
+          "series": "gorbusha_notes_transcript_lines_missing_total",
           "values": "0x10 1x50"
         }
       ],
@@ -240,7 +240,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_notes_unsettled",
+          "series": "gorbusha_notes_unsettled",
           "values": "0x10 1x10 0x40"
         }
       ],

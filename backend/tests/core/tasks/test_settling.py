@@ -47,27 +47,27 @@ def delivery_settled_as(settlement: Settlement | None) -> Delivery:
 async def test_a_settlement_valkey_does_not_take_is_counted_not_raised(
     settlement: Settlement, operation: str
 ) -> None:
-    client = connect_redis(redis_url(closed_port()), "shosai-tests")
+    client = connect_redis(redis_url(closed_port()), "gorbusha-tests")
     settler, registry = settler_over(client)
 
     await settler.settle(delivery_settled_as(settlement))
 
     failures = registry.get_sample_value(
-        "shosai_task_valkey_failures_total", {"queue": "default", "operation": operation}
+        "gorbusha_task_valkey_failures_total", {"queue": "default", "operation": operation}
     )
     assert failures == 1
     await client.aclose()
 
 
 async def test_an_interrupted_run_is_left_for_another_worker_without_a_call() -> None:
-    client = connect_redis(redis_url(closed_port()), "shosai-tests")
+    client = connect_redis(redis_url(closed_port()), "gorbusha-tests")
     settler, registry = settler_over(client)
 
     await settler.settle(delivery_settled_as(LeavePending()))
 
     assert (
         registry.get_sample_value(
-            "shosai_task_valkey_failures_total", {"queue": "default", "operation": "acknowledge"}
+            "gorbusha_task_valkey_failures_total", {"queue": "default", "operation": "acknowledge"}
         )
         is None
     )

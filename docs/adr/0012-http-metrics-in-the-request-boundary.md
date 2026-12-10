@@ -58,7 +58,7 @@ Decision 2 kept the instrumentator's names for the draft's dashboards and alerts
 3. **The body-size metrics are dropped.** `http.server.request.body.size` and `http.server.response.body.size` are opt-in in the conventions, which give them no buckets; no SLO, dashboard or alert of §16 reads them, and they would triple the series. Upload sizes are bounded by the presigned uploads, not by API bodies. Restoring them is additive.
 4. **Series — the cost of this choice.** Per process: routes that answer × the codes each answers × 17 samples (15 buckets, sum, count). Upper bound with every one of 600 templates answering two codes over one scheme behind the edge: ≈ 20 400 series per API process, against ≈ 7 200 for the instrumentator's five metrics on the same table — about three times more. For three API processes, scraped every 30 s at ≈ 1.3 bytes a sample, that is ≈ 0.23 GB a day, ≈ 7 GB over the 30 days of §16.1, inside the 20 GB cap of §16.7. Real traffic touches far fewer templates; F5 measures it.
 
-The scheduler loops follow OpenTelemetry's naming rules as well: `shosai_loop_interval_seconds`, `shosai_loop_last_success_timestamp_seconds`, and `shosai_loop_iteration_duration_seconds{shosai_loop_name, error_type}`, whose `error_type` (the exception's class, empty on success) replaces the failure counter (`core/runtime/loops.py`).
+The scheduler loops follow OpenTelemetry's naming rules as well: `gorbusha_loop_interval_seconds`, `gorbusha_loop_last_success_timestamp_seconds`, and `gorbusha_loop_iteration_duration_seconds{gorbusha_loop_name, error_type}`, whose `error_type` (the exception's class, empty on success) replaces the failure counter (`core/runtime/loops.py`).
 
 ## Amendment (2026-10-16, F5 step 5)
 

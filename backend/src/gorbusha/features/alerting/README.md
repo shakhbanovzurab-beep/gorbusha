@@ -20,4 +20,4 @@ The subscription only queues `alerting.post_alert` in the delivery's transaction
 
 ## Settings
 
-`ALERTING_ENABLED` (off by default; on in staging and production) and `ALERTING_ALERTMANAGER_URL` — `.env.example` section 2. The card links use `PUBLIC_BASE_URL`. Metric: `shosai_alerting_posts_total{kind, outcome}` with `accepted`, `unavailable`, `rejected`.
+`ALERTING_ENABLED` (off by default; on in staging and production) and `ALERTING_ALERTMANAGER_URL` — `.env.example` section 2. The card links use `PUBLIC_BASE_URL`. Metric: `gorbusha_alerting_posts_total{kind, outcome}` with `accepted`, `unavailable`, `rejected`.

@@ -43,7 +43,7 @@ class Monitor:
 
     def gauge(self, home: Home = Home.EU) -> float | None:
         """The monitor's gauge of the home."""
-        return self.registry.get_sample_value("shosai_ai_cost_rows_missing", {"home": home.value})
+        return self.registry.get_sample_value("gorbusha_ai_cost_rows_missing", {"home": home.value})
 
 
 async def chat_bench(homes: DatabaseAccess, valkey: Redis) -> AiBench:
@@ -69,9 +69,9 @@ async def test_billed_calls_and_their_repeats_reconcile_to_zero(
     assert (marks.billed, marks.repeated) == (3, 1)
     assert await monitor.missing_now() == 0
     assert monitor.gauge() == 0
-    assert bench.sample("shosai_ai_calls_billed_total", provider="openrouter", kind="chat",
+    assert bench.sample("gorbusha_ai_calls_billed_total", provider="openrouter", kind="chat",
                         call_class="standard") == 3  # fmt: skip
-    assert bench.sample("shosai_ai_cost_microusd_total", provider="openrouter",
+    assert bench.sample("gorbusha_ai_cost_microusd_total", provider="openrouter",
                         call_class="standard") == 2000  # fmt: skip
 
 

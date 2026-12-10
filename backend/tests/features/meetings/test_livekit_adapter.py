@@ -35,7 +35,7 @@ KEY = "APItest"
 SECRET = "test-secret-of-at-least-thirty-two-characters"
 NOW = datetime(2026, 10, 27, 12, tzinfo=UTC)
 SETTINGS = LiveKitSettings(
-    livekit_url="wss://rtc.shosai.tech",  # type: ignore[arg-type]
+    livekit_url="wss://rtc.gorbusha.tech",  # type: ignore[arg-type]
     livekit_api_url="http://livekit:7880",  # type: ignore[arg-type]
     livekit_api_key=KEY,
     livekit_api_secret=SecretStr(SECRET),
@@ -74,7 +74,7 @@ def test_a_pass_carries_the_session_its_rights_and_attributes_for_ten_minutes() 
     )
     claims = jwt.decode(issued.token, SECRET, algorithms=["HS256"], issuer=KEY)
 
-    assert (issued.url, issued.expires_at) == ("wss://rtc.shosai.tech", NOW + timedelta(minutes=10))
+    assert (issued.url, issued.expires_at) == ("wss://rtc.gorbusha.tech", NOW + timedelta(minutes=10))
     assert claims["sub"] == "guest-0123456789ab__0a1b2c3d"
     assert claims["name"] == "Анна"
     assert claims["attributes"] == {"device.os": "macos"}

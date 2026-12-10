@@ -34,7 +34,7 @@ export function boardFonts(): Plugin {
   const root = fontsDirectory();
   let outDir = "dist";
   return {
-    name: "shosai:board-fonts",
+    name: "gorbusha:board-fonts",
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
     },

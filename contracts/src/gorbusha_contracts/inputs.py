@@ -9,8 +9,8 @@ part of the check is skipped and the report shows that in its coverage.
 from dataclasses import dataclass
 from pathlib import Path
 
-from shosai_contracts.http_check import normalize_path
-from shosai_contracts.jsonvalue import (
+from gorbusha_contracts.http_check import normalize_path
+from gorbusha_contracts.jsonvalue import (
     ContractInputError,
     Json,
     JsonObject,
@@ -20,8 +20,8 @@ from shosai_contracts.jsonvalue import (
     load_json,
     optional_str,
 )
-from shosai_contracts.model import CompatClass
-from shosai_contracts.ws_catalogue import Endpoint, parse_catalogue
+from gorbusha_contracts.model import CompatClass
+from gorbusha_contracts.ws_catalogue import Endpoint, parse_catalogue
 
 CONSUMERS_FORMAT = "whisperer-draft-consumers/1"
 ACCEPTANCES_FORMAT = "whisperer-contract-acceptances/1"

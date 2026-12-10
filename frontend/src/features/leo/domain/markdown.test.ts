@@ -22,7 +22,7 @@ describe("Leo's Markdown", () => {
   });
 
   it("links the web, mail and the cabinet's own pages", () => {
-    expect(safeHref("https://shosai.tech")).toBe("https://shosai.tech");
+    expect(safeHref("https://gorbusha.tech")).toBe("https://gorbusha.tech");
     expect(safeHref(" mailto:a@b.c")).toBe("mailto:a@b.c");
     expect(safeHref("/app/notes/1")).toBe("/app/notes/1");
     expect(["javascript:x", "JavaScript:x", "//x.y", "/\\x.y", "vbscript:x", "file:///etc"].map(safeHref)).toEqual([

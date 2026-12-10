@@ -25,9 +25,9 @@ tests:
 
   - interval: 1m
     input_series:
-      - series: 'shosai_db_pool_connections{state="in_use",home="ru",instance="a"}'
+      - series: 'gorbusha_db_pool_connections{state="in_use",home="ru",instance="a"}'
         values: "1x5 8x20 1x20"
-      - series: 'shosai_db_pool_capacity{home="ru",instance="a"}'
+      - series: 'gorbusha_db_pool_capacity{home="ru",instance="a"}'
         values: "10x45"
     alert_rule_test:
       - eval_time: 20m
@@ -44,7 +44,7 @@ tests:
 
   - interval: 1m
     input_series:
-      - series: 'shosai_ai_provider_slots_total{provider="openrouter",decision="full"}'
+      - series: 'gorbusha_ai_provider_slots_total{provider="openrouter",decision="full"}'
         values: "0x5 1x40"
     alert_rule_test:
       - eval_time: 10m
@@ -61,7 +61,7 @@ tests:
 
   - interval: 1m
     input_series:
-      - series: 'shosai_notes_oldest_open_run_seconds{home="ru"}'
+      - series: 'gorbusha_notes_oldest_open_run_seconds{home="ru"}'
         values: "0x5 900x20 0x20"
     alert_rule_test:
       - eval_time: 20m
@@ -78,7 +78,7 @@ tests:
 
   - interval: 1m
     input_series:
-      - series: 'shosai_task_queue_oldest_age_seconds{queue="default"}'
+      - series: 'gorbusha_task_queue_oldest_age_seconds{queue="default"}'
         values: "0x5 900x20 0x20"
     alert_rule_test:
       - eval_time: 20m
@@ -96,15 +96,15 @@ tests:
   # Отметка успеха идёт вровень со временем, с 6-й минуты стоит на 300 с, с 32-й снова идёт.
   - interval: 1m
     input_series:
-      - series: 'shosai_loop_last_success_timestamp_seconds{shosai_loop_name="email.sweep.ru"}'
+      - series: 'gorbusha_loop_last_success_timestamp_seconds{gorbusha_loop_name="email.sweep.ru"}'
         values: "0+60x5 300x25 1920+60x20"
-      - series: 'shosai_loop_interval_seconds{shosai_loop_name="email.sweep.ru"}'
+      - series: 'gorbusha_loop_interval_seconds{gorbusha_loop_name="email.sweep.ru"}'
         values: "5x52"
     alert_rule_test:
       - eval_time: 25m
         alertname: SchedulerLoopStalled
         exp_alerts:
-          - exp_labels: {severity: ticket, shosai_loop_name: email.sweep.ru}
+          - exp_labels: {severity: ticket, gorbusha_loop_name: email.sweep.ru}
             exp_annotations:
               summary: "Регулярная внутренняя работа сервера остановилась"
               description: "Повторяющаяся задача «email.sweep.ru» давно не завершалась успешно. То, что она делает (рассылки, очистка, синхронизация), сейчас не происходит."
@@ -115,7 +115,7 @@ tests:
 
   - interval: 1m
     input_series:
-      - series: 'shosai_db_home_state{home="ru",shosai_db_home_state="unreachable"}'
+      - series: 'gorbusha_db_home_state{home="ru",gorbusha_db_home_state="unreachable"}'
         values: "0x5 1x10 0x20"
     alert_rule_test:
       - eval_time: 14m
@@ -132,7 +132,7 @@ tests:
 
   - interval: 1m
     input_series:
-      - series: 'shosai_telemetry_dropped_total{signal="logs",reason="queue_full"}'
+      - series: 'gorbusha_telemetry_dropped_total{signal="logs",reason="queue_full"}'
         values: "0x5 3x40"
     alert_rule_test:
       - eval_time: 10m
@@ -271,9 +271,9 @@ tests:
 
   - interval: 1h
     input_series:
-      - series: 'shosai_agent_turns_total{channel="web",outcome="answered"}'
+      - series: 'gorbusha_agent_turns_total{channel="web",outcome="answered"}'
         values: "0+10x60"
-      - series: 'shosai_agent_load_toolset_total'
+      - series: 'gorbusha_agent_load_toolset_total'
         values: "0+1x24 24x36"
     alert_rule_test:
       - eval_time: 20h
@@ -290,11 +290,11 @@ tests:
 
   - interval: 1m
     input_series:
-      - series: 'shosai_memory_admission_lag_seconds_bucket{le="60"}'
+      - series: 'gorbusha_memory_admission_lag_seconds_bucket{le="60"}'
         values: "0x45 0+10x30"
-      - series: 'shosai_memory_admission_lag_seconds_bucket{le="120"}'
+      - series: 'gorbusha_memory_admission_lag_seconds_bucket{le="120"}'
         values: "0+10x75"
-      - series: 'shosai_memory_admission_lag_seconds_bucket{le="+Inf"}'
+      - series: 'gorbusha_memory_admission_lag_seconds_bucket{le="+Inf"}'
         values: "0+10x75"
     alert_rule_test:
       - eval_time: 40m
@@ -311,9 +311,9 @@ tests:
 
   - interval: 1m
     input_series:
-      - series: 'shosai_memory_extractions_total{source="user_statement",outcome="ok"}'
+      - series: 'gorbusha_memory_extractions_total{source="user_statement",outcome="ok"}'
         values: "0+19x125"
-      - series: 'shosai_memory_extractions_total{source="user_statement",outcome="failed"}'
+      - series: 'gorbusha_memory_extractions_total{source="user_statement",outcome="failed"}'
         values: "0+1x30 35+5x60 335+0x30"
     alert_rule_test:
       - eval_time: 75m
@@ -330,12 +330,12 @@ tests:
 
   - interval: 1h
     input_series:
-      - series: 'shosai_memory_candidates_total{source="user_statement",answer="accepted"}'
+      - series: 'gorbusha_memory_candidates_total{source="user_statement",answer="accepted"}'
         values: "0+1x200 220+20x600"
-      - series: 'shosai_memory_candidates_total{source="user_statement",answer="turned_down"}'
+      - series: 'gorbusha_memory_candidates_total{source="user_statement",answer="turned_down"}'
         values: "0+3x800"
       # Перенесённые кандидаты, отклонённые списком, — не отбор Leo: тикет их не считает.
-      - series: 'shosai_memory_candidates_total{source="imported",answer="turned_down"}'
+      - series: 'gorbusha_memory_candidates_total{source="imported",answer="turned_down"}'
         values: "0+50x800"
     alert_rule_test:
       - eval_time: 72h
@@ -352,7 +352,7 @@ tests:
 
   - interval: 1h
     input_series:
-      - series: 'shosai_studio_catalogue_refresh_total{outcome="done"}'
+      - series: 'gorbusha_studio_catalogue_refresh_total{outcome="done"}'
         values: "0 1 1+0x60"
     alert_rule_test:
       - eval_time: 30h
@@ -369,9 +369,9 @@ tests:
 
   - interval: 1h
     input_series:
-      - series: 'shosai_studio_broken_defaults_total{reason="unlisted"}'
+      - series: 'gorbusha_studio_broken_defaults_total{reason="unlisted"}'
         values: "0 0 1 1+0x40"
-      - series: 'shosai_studio_waiting_tier_proposals_total'
+      - series: 'gorbusha_studio_waiting_tier_proposals_total'
         values: "0 0 0 2 2+0x40"
     alert_rule_test:
       - eval_time: 4h
@@ -399,15 +399,15 @@ tests:
 
   - interval: 5m
     input_series:
-      - series: 'shosai_studio_role_unconfigured_total{studio_role="notes"}'
+      - series: 'gorbusha_studio_role_unconfigured_total{studio_role="notes"}'
         values: "0 0 1 1+0x20"
-      - series: 'shosai_studio_resolution_seconds_count{studio_role="code"}'
+      - series: 'gorbusha_studio_resolution_seconds_count{studio_role="code"}'
         values: "0+10x30"
-      - series: 'shosai_studio_route_substitutions_total{studio_role="code",reason="not_on_plan"}'
+      - series: 'gorbusha_studio_route_substitutions_total{studio_role="code",reason="not_on_plan"}'
         values: "0+1x30"
-      - series: 'shosai_studio_resolution_seconds_count{studio_role="notes"}'
+      - series: 'gorbusha_studio_resolution_seconds_count{studio_role="notes"}'
         values: "0+1x30"
-      - series: 'shosai_studio_route_substitutions_total{studio_role="notes",reason="disabled"}'
+      - series: 'gorbusha_studio_route_substitutions_total{studio_role="notes",reason="disabled"}'
         values: "0+1x30"
     alert_rule_test:
       - eval_time: 15m
@@ -463,9 +463,9 @@ tests:
         values: "460x45"
       - series: 'livekit_egress_cgroup_memory_bytes{job="egress",instance="livekit:9090"}'
         values: "100000000x5 1000000000x20 100000000x20"
-      - series: 'shosai_meetings_webhook_verifications_total{outcome="accepted",instance="api"}'
+      - series: 'gorbusha_meetings_webhook_verifications_total{outcome="accepted",instance="api"}'
         values: "0+10x45"
-      - series: 'shosai_meetings_webhook_verifications_total{outcome="rejected",instance="api"}'
+      - series: 'gorbusha_meetings_webhook_verifications_total{outcome="rejected",instance="api"}'
         values: "0x5 0+1x10 10x30"
     alert_rule_test:
       - eval_time: 12m
@@ -521,11 +521,11 @@ tests:
   # Записи звонков (meetings A15c): доля сбоев и потерянный egress.
   - interval: 1m
     input_series:
-      - series: 'shosai_meetings_recordings_total{outcome="complete",instance="api"}'
+      - series: 'gorbusha_meetings_recordings_total{outcome="complete",instance="api"}'
         values: "0+1x45"
-      - series: 'shosai_meetings_recordings_total{outcome="egress_failed",instance="api"}'
+      - series: 'gorbusha_meetings_recordings_total{outcome="egress_failed",instance="api"}'
         values: "0x5 0+1x5 5x35"
-      - series: 'shosai_meetings_recordings_total{outcome="egress_lost",instance="workers"}'
+      - series: 'gorbusha_meetings_recordings_total{outcome="egress_lost",instance="workers"}'
         values: "0x5 1x40"
     alert_rule_test:
       - eval_time: 10m

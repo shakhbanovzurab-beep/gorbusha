@@ -3,7 +3,7 @@
   "title": "Правила, которые не должны нарушаться",
   "description": "Каждая плитка — правило, которое всегда должно выполняться. «Нет ✓» — всё в порядке; «да ✗» — нарушено, и уже пришло срочное сообщение.",
   "tags": [
-    "shosai"
+    "gorbusha"
   ],
   "editable": false,
   "graphTooltip": 1,
@@ -11,7 +11,7 @@
     {
       "type": "dashboards",
       "tags": [
-        "shosai"
+        "gorbusha"
       ],
       "asDropdown": true,
       "title": "Другие панели",
@@ -48,7 +48,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(shosai_task_unknown_total[15m])) or vector(0)",
+          "expr": "sum(increase(gorbusha_task_unknown_total[15m])) or vector(0)",
           "instant": true
         }
       ],
@@ -136,7 +136,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_outbox_oldest_age_seconds) or vector(0)",
+          "expr": "max(gorbusha_outbox_oldest_age_seconds) or vector(0)",
           "instant": true
         }
       ],
@@ -224,7 +224,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_task_dead_letter_entries) or vector(0)",
+          "expr": "max(gorbusha_task_dead_letter_entries) or vector(0)",
           "instant": true
         }
       ],
@@ -312,7 +312,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(shosai_ai_calls_without_cost_row_total[15m])) or vector(0)",
+          "expr": "sum(increase(gorbusha_ai_calls_without_cost_row_total[15m])) or vector(0)",
           "instant": true
         }
       ],
@@ -400,7 +400,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_ai_cost_rows_missing) or vector(0)",
+          "expr": "max(gorbusha_ai_cost_rows_missing) or vector(0)",
           "instant": true
         }
       ],
@@ -488,7 +488,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_identity_directory_orphans) or vector(0)",
+          "expr": "max(gorbusha_identity_directory_orphans) or vector(0)",
           "instant": true
         }
       ],
@@ -576,7 +576,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(shosai_identity_erasure_leftovers_total[15m])) or vector(0)",
+          "expr": "sum(increase(gorbusha_identity_erasure_leftovers_total[15m])) or vector(0)",
           "instant": true
         }
       ],
@@ -664,7 +664,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_workspaces_policy_rls_disagreements) or vector(0)",
+          "expr": "max(gorbusha_workspaces_policy_rls_disagreements) or vector(0)",
           "instant": true
         }
       ],
@@ -752,7 +752,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_workspaces_over_seats) or vector(0)",
+          "expr": "max(gorbusha_workspaces_over_seats) or vector(0)",
           "instant": true
         }
       ],
@@ -840,7 +840,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(shosai_billing_unrecorded_payments_total[15m])) or vector(0)",
+          "expr": "sum(increase(gorbusha_billing_unrecorded_payments_total[15m])) or vector(0)",
           "instant": true
         }
       ],
@@ -928,7 +928,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_files_quota_drift) or vector(0)",
+          "expr": "max(gorbusha_files_quota_drift) or vector(0)",
           "instant": true
         }
       ],
@@ -1016,7 +1016,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_files_orphaned_objects) or vector(0)",
+          "expr": "max(gorbusha_files_orphaned_objects) or vector(0)",
           "instant": true
         }
       ],
@@ -1104,7 +1104,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(shosai_notes_transcript_lines_missing_total[15m])) or vector(0)",
+          "expr": "sum(increase(gorbusha_notes_transcript_lines_missing_total[15m])) or vector(0)",
           "instant": true
         }
       ],
@@ -1192,7 +1192,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_notes_unsettled) or vector(0)",
+          "expr": "max(gorbusha_notes_unsettled) or vector(0)",
           "instant": true
         }
       ],
@@ -1280,7 +1280,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_connectors_undecryptable_secrets) or vector(0)",
+          "expr": "max(gorbusha_connectors_undecryptable_secrets) or vector(0)",
           "instant": true
         }
       ],
@@ -1368,7 +1368,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(shosai_connectors_refresh_lost_total[15m])) or vector(0)",
+          "expr": "sum(increase(gorbusha_connectors_refresh_lost_total[15m])) or vector(0)",
           "instant": true
         }
       ],
@@ -1456,7 +1456,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(shosai_connectors_client_misconfigured_total[15m])) or vector(0)",
+          "expr": "sum(increase(gorbusha_connectors_client_misconfigured_total[15m])) or vector(0)",
           "instant": true
         }
       ],
@@ -1544,7 +1544,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(shosai_connectors_provider_quota_near_total[15m])) or vector(0)",
+          "expr": "sum(increase(gorbusha_connectors_provider_quota_near_total[15m])) or vector(0)",
           "instant": true
         }
       ],
@@ -1632,7 +1632,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_agent_items_executed_twice) or vector(0)",
+          "expr": "max(gorbusha_agent_items_executed_twice) or vector(0)",
           "instant": true
         }
       ],
@@ -1720,7 +1720,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_agent_items_executed_unapproved) or vector(0)",
+          "expr": "max(gorbusha_agent_items_executed_unapproved) or vector(0)",
           "instant": true
         }
       ],
@@ -1808,7 +1808,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(shosai_decision_unsafe_outcomes_total[15m])) or vector(0)",
+          "expr": "sum(increase(gorbusha_decision_unsafe_outcomes_total[15m])) or vector(0)",
           "instant": true
         }
       ],
@@ -1896,7 +1896,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(shosai_decision_outcomes_outside_bounds_total[15m])) or vector(0)",
+          "expr": "sum(increase(gorbusha_decision_outcomes_outside_bounds_total[15m])) or vector(0)",
           "instant": true
         }
       ],
@@ -1984,7 +1984,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(shosai_memory_written_while_off) or vector(0)",
+          "expr": "max(gorbusha_memory_written_while_off) or vector(0)",
           "instant": true
         }
       ],

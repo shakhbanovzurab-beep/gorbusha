@@ -99,4 +99,4 @@ File Manager is the only place the account's files are stored. Nothing else keep
 `npm run dev:api` proxies `/v1` to `BACKEND_URL` and `/dl/{ru,eu}/` to the local bucket (`BUCKET_URL`, default
 `http://127.0.0.1:18333`), as the edge does. For downloads to land there, start the API with
 `FILES_DOWNLOAD_BASE_URL=http://localhost:<vite port>/dl`; the buckets' CORS must allow that origin for the
-browser's part `PUT`s (`shosai files bucket-rules`, see `docs/development.md`).
+browser's part `PUT`s (`gorbusha files bucket-rules`, see `docs/development.md`).

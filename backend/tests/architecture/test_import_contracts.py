@@ -1,6 +1,6 @@
 """The import-linter contracts catch boundary violations (target architecture §5, §14 rule 12).
 
-The contracts run on a temporary `shosai` tree with two fixture features, so each rule
+The contracts run on a temporary `gorbusha` tree with two fixture features, so each rule
 is proven on a violation the real tree does not contain. The configuration is the
 backend's real pyproject.toml, not a copy of the rules.
 """

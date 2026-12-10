@@ -35,7 +35,7 @@ async def test_without_a_policy_in_force_the_rule_decides_and_nothing_is_recorde
     )  # fmt: skip
     assert (test.jev.asked, test.rows.decisions) == ([], [])
     labels = {"point": "action.friction", "source": "rule", "reason": "policy_off", "changed": "no"}
-    assert test.sample("shosai_decision_requests_total", **labels) == 1
+    assert test.sample("gorbusha_decision_requests_total", **labels) == 1
 
 
 @pytest.mark.parametrize(
@@ -159,7 +159,7 @@ async def test_a_late_answer_leaves_the_rule_and_is_recorded_when_it_lands() -> 
     [(_, row)] = test.rows.decisions
     assert (row["source"], row["reason"], row["outcome"]) == ("late", "deadline", "standard")
     assert row["probabilities"]["matches_request"] == 0.95
-    assert test.sample("shosai_decision_late_total", point="action.friction") == 1
+    assert test.sample("gorbusha_decision_late_total", point="action.friction") == 1
 
 
 async def test_calls_in_flight_at_their_cap_answer_busy() -> None:

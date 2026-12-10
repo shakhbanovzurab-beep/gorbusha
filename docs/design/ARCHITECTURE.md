@@ -91,8 +91,8 @@
 
 | Component | Where | Responsibility | Scaling |
 |---|---|---|---|
-| Clients | user devices | Web cabinet (Vite SPA, PWA); public site in the browser; macOS, iOS, Linux, Windows apps; external MCP clients. One base URL `shosai.tech` ([ADR 0040](../adr/0040-shosai-tech-is-the-domain.md)); the shipped native clients call `whisperer.one`, pointed at v2 at cutover Desktop clients buffer up to 30 s of unsent audio | — |
-| Edge | plane | NGINX ×2: TLS, static assets, rate limits; `/v1/ws/*` → WS gateway (least_conn), `/v1/*` and `/email/*` (images that mail points at) → API; cabinet paths (`/app/*`, `/admin/*`, OAuth callback, `/unauthorized`) → the cabinet's static files; every other path → public site; handshake closed with 1013 when the plane is full. A stream layer in front of HTTPS on 443 routes by SNI (`ssl_preread`): `turn.shosai.tech` to LiveKit's TURN/TLS, every other name to the HTTP edge with the proxy protocol, so client addresses survive ([ADR 0072](../adr/0072-meetings-slice.md)) | 2 nodes |
+| Clients | user devices | Web cabinet (Vite SPA, PWA); public site in the browser; macOS, iOS, Linux, Windows apps; external MCP clients. One base URL `gorbusha.tech` ([ADR 0040](../adr/0040-shosai-tech-is-the-domain.md)); the shipped native clients call `whisperer.one`, pointed at v2 at cutover Desktop clients buffer up to 30 s of unsent audio | — |
+| Edge | plane | NGINX ×2: TLS, static assets, rate limits; `/v1/ws/*` → WS gateway (least_conn), `/v1/*` and `/email/*` (images that mail points at) → API; cabinet paths (`/app/*`, `/admin/*`, OAuth callback, `/unauthorized`) → the cabinet's static files; every other path → public site; handshake closed with 1013 when the plane is full. A stream layer in front of HTTPS on 443 routes by SNI (`ssl_preread`): `turn.gorbusha.tech` to LiveKit's TURN/TLS, every other name to the HTTP edge with the proxy protocol, so client addresses survive ([ADR 0072](../adr/0072-meetings-slice.md)) | 2 nodes |
 | Public site | plane | Next.js: server-rendered and statically generated public pages — landing, pricing, documentation, blog, legal, help centre, shared-link pages with previews; real `404`; `sitemap.xml`, `robots.txt`. Reads data only from the API; holds no business logic, database connection or queue ([ADR 0021](../adr/0021-public-site-on-nextjs-cabinet-on-vite.md)) | N stateless processes |
 | API | plane | FastAPI: cabinet, Leo (turns admitted, committed and streamed from their event logs; run by the agent workers), billing, companies and access policy, administration, presigned uploads, acquirer webhooks | N processes; one pool per database |
 | WS gateway | plane | Live capture, voice, translation, ingest of room participant tracks from LiveKit egress. Meeting resume state lives in Redis; any process can resume any meeting | 250 meetings per process; 11–13 processes |
@@ -213,7 +213,7 @@
   - each transaction starts with `SET LOCAL app.org_id` (and `app.user_id`); the same statement turns JIT compilation off, since the policy's predicates make the planner overestimate short reads and compiling cost more than running them (notes plan step 7a: 74 of 106 ms for a library page);
   - policies on company-scoped tables reject foreign rows: a row is read when it has no company, belongs to the company of the scope, or belongs to a company the person is an active member of (`app_member_org_ids()`, once per statement, never cached); it is written only into the company of the scope;
   - tables that are personal by nature and never shared reject other people's rows (`user_id = app_user_id()`); shareable tables guard their personal rows by the access policy and the isolation tests; identity's account tables, read before a principal exists, have no policy;
-  - migrations run as the migration role; cross-tenant sweeps switch to the `shosai_sweeper` role inside their transaction (`SET LOCAL ROLE`, one pool), only in the `workers` and `scheduler` roles, and read-only in the `agent` engineer command on the host, which lists Leo's donated evaluation cases (ADR 0053 point 2, amended by the owner on 2026-10-26).
+  - migrations run as the migration role; cross-tenant sweeps switch to the `gorbusha_sweeper` role inside their transaction (`SET LOCAL ROLE`, one pool), only in the `workers` and `scheduler` roles, and read-only in the `agent` engineer command on the host, which lists Leo's donated evaluation cases (ADR 0053 point 2, amended by the owner on 2026-10-26).
 - **Search and Leo:**
   - Qdrant filters by tenant (`o_<id>` or `u_<id>`) and by the requester's access;
   - every hit is re-checked against PostgreSQL before it is returned, because index payload lags access changes by seconds;
@@ -387,7 +387,7 @@
 
 | Mechanism | Revisit when |
 |---|---|
-| Event delivery through the outbox and TaskIQ | a consumer outside the application process; or sustained > 20 events/s per home, or ticks cut by the drain budget (`shosai_outbox_relay_budget_exhausted`); or a new consumer needs history older than 7 days |
+| Event delivery through the outbox and TaskIQ | a consumer outside the application process; or sustained > 20 events/s per home, or ticks cut by the drain budget (`gorbusha_outbox_relay_budget_exhausted`); or a new consumer needs history older than 7 days |
 | Delayed actions as `errands` rows | a scenario with three or more steps that waits for external events with compensations |
 
 ## 13. Resilience

@@ -65,7 +65,7 @@ async def test_expired_rows_go_and_everything_else_stays(
     assert [row["event_id"] for row in marks] == [kept_mark]
     for table, count in (("outbox_messages", 3), ("processed_events", 2)):
         sample = registry.get_sample_value(
-            "shosai_outbox_purged_rows_total", {"home": home.value, "table": table}
+            "gorbusha_outbox_purged_rows_total", {"home": home.value, "table": table}
         )
         assert sample == count
 

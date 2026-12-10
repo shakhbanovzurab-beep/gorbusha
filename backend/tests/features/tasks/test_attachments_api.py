@@ -182,7 +182,7 @@ async def test_a_copied_files_object_stays_with_the_file_and_a_deleted_task_give
     assert not await task_bench.files.exists(f"u/{me}/h/{upload}")
 
 
-async def test_a_download_is_a_short_link_on_shosais_address(task_bench: TaskBench) -> None:
+async def test_a_download_is_a_short_link_on_gorbushas_address(task_bench: TaskBench) -> None:
     me = uuid.uuid4()
     task = await task_bench.task(me)
     upload = await task_bench.files.uploaded(me, b"%PDF-1.7", "application/pdf")

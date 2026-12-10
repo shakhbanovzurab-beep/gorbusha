@@ -36,10 +36,10 @@ async def test_live_services_are_ok(
 
 
 async def test_silent_and_stopped_services_are_down_within_the_bound() -> None:
-    stopped = connect_redis(redis_url(closed_port()), "shosai-tests")
+    stopped = connect_redis(redis_url(closed_port()), "gorbusha-tests")
     async with silent_server() as port:
-        silent = connect_redis(redis_url(port), "shosai-tests")
-        other_silent = connect_redis(redis_url(port), "shosai-tests")
+        silent = connect_redis(redis_url(port), "gorbusha-tests")
+        other_silent = connect_redis(redis_url(port), "gorbusha-tests")
         started = time.monotonic()
 
         statuses = await probe_dependencies(

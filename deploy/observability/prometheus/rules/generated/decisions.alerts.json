@@ -122,7 +122,7 @@
       "rules": [
         {
           "alert": "DecisionUnsafeOutcome",
-          "expr": "sum(increase(shosai_decision_unsafe_outcomes_total[15m])) > 0",
+          "expr": "sum(increase(gorbusha_decision_unsafe_outcomes_total[15m])) > 0",
           "labels": {
             "severity": "page",
             "invariant": "ADR 0069"
@@ -136,7 +136,7 @@
         },
         {
           "alert": "DecisionOutcomeOutsideBounds",
-          "expr": "sum(increase(shosai_decision_outcomes_outside_bounds_total[15m])) > 0",
+          "expr": "sum(increase(gorbusha_decision_outcomes_outside_bounds_total[15m])) > 0",
           "labels": {
             "severity": "page",
             "invariant": "ADR 0069"

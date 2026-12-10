@@ -44,7 +44,7 @@ from gorbusha.features.connectors.infrastructure.oauth.urls import (
 from gorbusha.features.connectors.infrastructure.providers.base import ProviderRegistry
 from gorbusha.features.connectors.infrastructure.store.grant_writes import held_scopes
 
-COOKIE_NAME: Final = "shosai_connect"
+COOKIE_NAME: Final = "gorbusha_connect"
 COOKIE_PATH: Final = "/v1/connectors/oauth"
 
 

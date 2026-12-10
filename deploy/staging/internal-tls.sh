@@ -2,10 +2,10 @@
 # Внутренний TLS staging (F4 шаг 3): свой CA и сертификат PgBouncer обоих домов.
 # Приложение ходит в PgBouncer с sslmode=verify-full (гейт, core/config/gate.py), поэтому
 # сертификат PgBouncer подписан этим CA и называет оба имени сервиса: pgbouncer-ru, pgbouncer-eu.
-# Запуск от root на сервере staging: sh deploy/staging/internal-tls.sh /srv/shosai
+# Запуск от root на сервере staging: sh deploy/staging/internal-tls.sh /srv/gorbusha
 # Повторный запуск ничего не меняет, пока сертификат действителен дольше 30 дней.
 set -eu
-target="${1:?каталог staging, например /srv/shosai}"
+target="${1:?каталог staging, например /srv/gorbusha}"
 repository="$(cd "$(dirname "$0")" && pwd)"
 ca_dir="$target/tls/ca"
 shared="$target/tls/shared"

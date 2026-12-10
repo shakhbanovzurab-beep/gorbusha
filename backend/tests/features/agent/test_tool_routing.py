@@ -63,7 +63,7 @@ async def test_a_toolset_routing_left_out_is_loaded_for_the_next_round_and_stick
     assert ("archive__search" in before, "archive__search" in after) == (False, True)
     assert turn_bench.tools.ran == ["archive"]
     assert load.description.endswith(f"{LOADABLE_TEXT}archive.")
-    assert sample(registry, "shosai_agent_load_toolset_total") == 1
+    assert sample(registry, "gorbusha_agent_load_toolset_total") == 1
     # Липкий архив занял место сегмента: теперь остальные наборы только названы.
     again = next(t for t in turn_bench.model.calls[0].tools if t.name == "core__load_toolset")
     assert "archive__search" in offered(turn_bench, 0)

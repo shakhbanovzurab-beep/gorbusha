@@ -33,13 +33,13 @@ class DatabaseMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._unavailable = Counter(
-            "shosai_db_unavailable",
+            "gorbusha_db_unavailable",
             "Транзакции, не получившие соединение с базой дома",
             ("home", "reason"),
             registry=registry,
         )
         self._home_state = Enum(
-            "shosai_db_home_state",
+            "gorbusha_db_home_state",
             "Результат проверки базы дома: чей это дом и подходит ли схема коду",
             ("home",),
             states=list(HOME_STATES),
@@ -66,12 +66,12 @@ class PoolOccupancy(Collector):
     def collect(self) -> Iterator[Metric]:
         """Read every home's pool once per scrape."""
         connections = GaugeMetricFamily(
-            "shosai_db_pool_connections",
+            "gorbusha_db_pool_connections",
             "Соединения пула базы дома: занятые и свободные",
             labels=("home", "state"),
         )
         capacity = GaugeMetricFamily(
-            "shosai_db_pool_capacity",
+            "gorbusha_db_pool_capacity",
             "Размер пула базы дома в процессе",
             labels=("home",),
         )

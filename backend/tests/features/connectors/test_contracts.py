@@ -91,8 +91,8 @@ def test_a_response_body_that_is_not_json_is_a_refusal() -> None:
 
 
 def test_the_flow_cookie_is_http_only_secure_and_lax() -> None:
-    header = FlowCookie("shosai_connect", "binder", "/v1/connectors/oauth", 600).header()
+    header = FlowCookie("gorbusha_connect", "binder", "/v1/connectors/oauth", 600).header()
 
-    assert header.startswith("shosai_connect=binder;")
+    assert header.startswith("gorbusha_connect=binder;")
     for part in ("HttpOnly", "Max-Age=600", "Path=/v1/connectors/oauth", "SameSite=Lax", "Secure"):
         assert part in header

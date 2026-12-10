@@ -33,7 +33,7 @@ class ObservabilityMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._telemetry_dropped = Counter(
-            "shosai_telemetry_dropped",
+            "gorbusha_telemetry_dropped",
             "Записи логов и спаны, отброшенные без доставки",
             ("signal", "reason"),
             registry=registry,
@@ -41,7 +41,7 @@ class ObservabilityMetrics:
         # Гистограмма, а не датчик последнего значения: всплеск между двумя опросами
         # Prometheus иначе не виден.
         self.event_loop_lag = Histogram(
-            "shosai_event_loop_lag_seconds",
+            "gorbusha_event_loop_lag_seconds",
             "Опоздание цикла событий против запланированного пробуждения",
             buckets=LOOP_LAG_BUCKETS,
             registry=registry,

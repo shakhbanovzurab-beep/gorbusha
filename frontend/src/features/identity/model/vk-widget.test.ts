@@ -6,7 +6,7 @@ import { mountVkOneTap } from "./vk-widget";
 const subscriptions = vi.hoisted(() => new Map<string, (payload: unknown) => void>());
 
 vi.mock("../api/social-api", () => ({
-  startVkWidget: vi.fn(async () => ({ state: "state-1", code_challenge: "hash", redirect_url: "https://shosai.test" })),
+  startVkWidget: vi.fn(async () => ({ state: "state-1", code_challenge: "hash", redirect_url: "https://gorbusha.test" })),
 }));
 
 vi.mock("@vkid/sdk", () => ({

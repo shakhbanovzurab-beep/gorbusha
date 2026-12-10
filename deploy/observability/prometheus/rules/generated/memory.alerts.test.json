@@ -8,7 +8,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "shosai_memory_written_while_off",
+          "series": "gorbusha_memory_written_while_off",
           "values": "0x10 1x10 0x40"
         }
       ],

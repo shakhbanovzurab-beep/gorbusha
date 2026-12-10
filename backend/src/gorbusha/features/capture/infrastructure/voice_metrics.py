@@ -19,13 +19,13 @@ class VoiceMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._ended = Counter(
-            "shosai_capture_voice_conversations",
+            "gorbusha_capture_voice_conversations",
             "Leo's voice conversations that opened, by why they ended.",
             ("end",),
             registry=registry,
         )
         self._seconds = Histogram(
-            "shosai_capture_voice_conversation_seconds",
+            "gorbusha_capture_voice_conversation_seconds",
             "Length of a voice conversation that opened.",
             buckets=SECONDS_BUCKETS,
             registry=registry,

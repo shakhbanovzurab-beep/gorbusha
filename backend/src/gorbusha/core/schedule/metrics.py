@@ -2,7 +2,7 @@
 
 Labels come from closed sets: `schedule` — a job declared in code, one of two homes, one
 of three outcomes. Lateness is read as now minus
-`shosai_periodic_job_last_queued_timestamp_seconds` against the job's interval. The label
+`gorbusha_periodic_job_last_queued_timestamp_seconds` against the job's interval. The label
 is not `job`: Prometheus gives every scraped series a `job` of its own, and a metric's
 `job` would arrive renamed `exported_job`.
 """
@@ -22,13 +22,13 @@ class ScheduleMetrics:
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._runs = Counter(
-            "shosai_periodic_job_runs",
+            "gorbusha_periodic_job_runs",
             "Захваченные запуски периодических задач: поставлен, пропущен, не поставлен",
             ("schedule", "home", "outcome"),
             registry=registry,
         )
         self._last_queued = Gauge(
-            "shosai_periodic_job_last_queued_timestamp_seconds",
+            "gorbusha_periodic_job_last_queued_timestamp_seconds",
             "Unix-время, когда периодическая задача последний раз поставлена в очередь",
             ("schedule", "home"),
             registry=registry,

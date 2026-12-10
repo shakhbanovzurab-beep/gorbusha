@@ -1,4 +1,4 @@
-# Rewrite plan: draft → shosai
+# Rewrite plan: draft → gorbusha
 
 > **Gorbusha (2026-11-22).** The product is being reworked into **Gorbusha**, a B2B electronics marketplace.
 > The plan of record for its backend is [docs/gorbusha/05-BACKEND_PLAN.md](../gorbusha/05-BACKEND_PLAN.md),
@@ -6,7 +6,7 @@
 > This Gorbusha plan remains a reference for the infrastructure and lessons it describes; it is no longer the
 > product specification.
 
-How Gorbusha is built in `/root/shosai`, with the draft (`/root/whisperer`) as a reference. The rules are in [.claude/CLAUDE.md](../../.claude/CLAUDE.md) ("Rewrite from the draft" and everything else) and the architecture in [docs/design/ARCHITECTURE.md](../design/ARCHITECTURE.md). This plan does not repeat them; it orders the work.
+How Gorbusha is built in `/root/gorbusha`, with the draft (`/root/whisperer`) as a reference. The rules are in [.claude/CLAUDE.md](../../.claude/CLAUDE.md) ("Rewrite from the draft" and everything else) and the architecture in [docs/design/ARCHITECTURE.md](../design/ARCHITECTURE.md). This plan does not repeat them; it orders the work.
 
 - **Status of every work package:** [STATUS.md](STATUS.md).
 - **The feature slices, their scope, data, routes, dependencies and build order:** [SLICE_MAP.md](SLICE_MAP.md) ([ADR 0038](../adr/0038-feature-slices-derived-from-the-product.md)).
@@ -16,10 +16,10 @@ How Gorbusha is built in `/root/shosai`, with the draft (`/root/whisperer`) as a
 
 ## 1. How the work runs
 
-1. The user starts **one agent per work package, each in a new session**, opened in `/root/shosai` with read access to the draft:
+1. The user starts **one agent per work package, each in a new session**, opened in `/root/gorbusha` with read access to the draft:
 
    ```bash
-   cd /root/shosai && claude --add-dir /root/whisperer
+   cd /root/gorbusha && claude --add-dir /root/whisperer
    ```
 
 2. The first message of the session is the package's launch line from [section 6](#6-launch-lines). It points the agent to its prompt file in [prompts/](prompts/).
@@ -32,8 +32,8 @@ How Gorbusha is built in `/root/shosai`, with the draft (`/root/whisperer`) as a
 | Fact | Value |
 |---|---|
 | Draft | `/root/whisperer` — read only. Production today runs the draft at `whisperer.one`. |
-| Final version | `/root/shosai` — the only place that changes. |
-| Domain of v2 | **https://shosai.tech** — today the test environment (staging): its own databases, storage and secrets, separate from the draft's production on `whisperer.one` ([ADR 0040](../adr/0040-shosai-tech-is-the-domain.md)). |
+| Final version | `/root/gorbusha` — the only place that changes. |
+| Domain of v2 | **https://gorbusha.tech** — today the test environment (staging): its own databases, storage and secrets, separate from the draft's production on `whisperer.one` ([ADR 0040](../adr/0040-shosai-tech-is-the-domain.md)). |
 | Hosting now | RU/EU data homes and EU Valkey are not available yet. Develop and test on local containers; the code stays home-aware (CLAUDE.md, "Hosting constraints now"). |
 | Local tooling | uv 0.12.21, Python 3.14.7 (uv-managed), Node.js 26.10.0, npm 11, Docker 29.8 with Compose 5.5, ffmpeg. |
 | Production data | Never read or write the draft's production database or storage. `backend/.env` of v2 holds production values of the draft — do not use them. |
@@ -66,7 +66,7 @@ These packages read the draft and produce the references that every later packag
 | F1 | Backend foundation | `backend/` project: `core/`, `composition/`, `entrypoints/` for `api`, `ws`, `workers`, `scheduler`; configuration; home-aware database sessions; Valkey, Redis cache and S3 clients; structured logging and telemetry; the error envelope; the model-facing-English test; import-linter contracts; test-database claiming; health endpoints |
 | F2 | Frontend foundation | The cabinet in `frontend/`: the new web UI moved from Next.js to a Vite SPA without visual change — React Router, TanStack Query, `use-intl` with 16 locales, a data layer generated from the OpenAPI contract, the sample API removed, npm scripts required by CI ([ADR 0021](../adr/0021-public-site-on-nextjs-cabinet-on-vite.md)) |
 | F3 | Local environment | `compose.dev.yaml`: PostgreSQL 18 with pgvector as **two databases standing in for the RU and EU homes**, Valkey, Redis cache, Qdrant, and later LiveKit; prepared test databases; one command to start and one to reset |
-| F4 | Delivery to staging | Dockerfile (one image, four roles), production Compose, NGINX, TLS, image registry, `scripts/release.sh`, CI build and deploy to https://shosai.tech |
+| F4 | Delivery to staging | Dockerfile (one image, four roles), production Compose, NGINX, TLS, image registry, `scripts/release.sh`, CI build and deploy to https://gorbusha.tech |
 | F5 | Observability | OpenTelemetry Collector, Prometheus, Alertmanager, Loki, Tempo, Grafana configuration per target architecture §16, including the `alerting` domain |
 | F6 | Platform services | The AI provider port that writes a cost row for every call, with spend control and per-user guards (ADR 0041); the email port; the periodic-job registry on `schedule_runs`; Jev decisions (`decide`) through the same port with a breaker per model ([ADR 0026](../adr/0026-leo-decision-layer-on-jev.md)); the agent tool contract `core/agent_tools` through which every slice exposes tools to Leo ([ADR 0029](../adr/0029-leo-tools-owned-by-domain-slices.md)). Added by D4 (decision FM-4) because most slices need them from their first step |
 
@@ -109,7 +109,7 @@ The home screen, the Meetings overview, the Settings dialog and the admin dashbo
 | ID | Package | Output |
 |---|---|---|
 | M1 | Data migration | Tooling that moves the draft's production data into the v2 schema per D3, rehearsed on a copy, with verification of counts, invariants and money |
-| M2 | Cutover | Runbook and rehearsal: maintenance window ≤ 30 min (nfr-12), v2 in production on `shosai.tech`, the native clients' `whisperer.one` API pointed at v2, rollback path, native clients verified against production |
+| M2 | Cutover | Runbook and rehearsal: maintenance window ≤ 30 min (nfr-12), v2 in production on `gorbusha.tech`, the native clients' `whisperer.one` API pointed at v2, rollback path, native clients verified against production |
 
 ## 4. Dependencies and parallelism
 
@@ -135,13 +135,13 @@ The waves, from [SLICE_MAP.md](SLICE_MAP.md) §5 — each gives the user a worki
 - Within a wave, a later slice may start when the contracts it needs are published; the order above is the default path of [prompts/BACKEND-next-step.md](prompts/BACKEND-next-step.md), which prefers the slice that unblocks the most others. A step of a slice that needs a later slice's contract waits for it; STATUS.md names those steps.
 - `telemetry` may be pulled into wave 1 when the desktop clients move to staging, so their crash reports are not lost.
 - Slices run in parallel. Each touches only its own paths. Shared registration points (router, composition root, navigation, locale bundles) take small, additive edits, committed with explicit paths.
-- F4 is needed before a slice can be checked on https://shosai.tech; until then slices are verified locally.
+- F4 is needed before a slice can be checked on https://gorbusha.tech; until then slices are verified locally.
 
 ## 5. Decisions the user must provide
 
 | Needed by | Decision |
 |---|---|
-| F4 | The server for https://shosai.tech, SSH access for deployment, the DNS record, and the image registry (GHCR is proposed) |
+| F4 | The server for https://gorbusha.tech, SSH access for deployment, the DNS record, and the image registry (GHCR is proposed) |
 | F4 | Whether deploys to staging run automatically after green CI and production deploys are manual with approval (proposed) |
 | D4 | Which draft modules without a place in the target architecture are kept, merged or dropped — **decided 2026-10-01**, [FEATURE_MAP.md](FEATURE_MAP.md) section 7 |
 | Slice map | The cut of the slices and its decisions SM-1…SM-15 — **decided 2026-10-13**, [SLICE_MAP.md](SLICE_MAP.md) §8.1 |

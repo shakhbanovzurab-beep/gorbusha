@@ -1,4 +1,4 @@
-# Локальное окружение Shosai: замена управляемых сервисов, которых у
+# Локальное окружение Gorbusha: замена управляемых сервисов, которых у
 # хостинга пока нет (CLAUDE.md, «Hosting constraints now»). Топология повторяет
 # target architecture §4: два дома данных — два отдельных сервера PostgreSQL,
 # каждый за своим PgBouncer, и бакет S3 у каждого дома (ADR 0044), плюс общие
@@ -8,7 +8,7 @@
 # Все порты слушают только 127.0.0.1. Пароли ниже — локальные значения по
 # умолчанию, только для этой машины; переопределяются в .env (см. .env.example).
 
-name: shosai-local
+name: gorbusha-local
 
 x-service-defaults: &service-defaults
   restart: unless-stopped
@@ -26,9 +26,9 @@ x-postgres-environment: &postgres-environment
   POSTGRES_USER: postgres
   POSTGRES_DB: postgres
   POSTGRES_PASSWORD: ${LOCAL_POSTGRES_PASSWORD:-local-postgres}
-  SHOSAI_MIGRATOR_PASSWORD: ${LOCAL_MIGRATOR_PASSWORD:-local-migrator}
-  SHOSAI_APP_PASSWORD: ${LOCAL_APP_PASSWORD:-local-app}
-  SHOSAI_TEST_DATABASE_COUNT: ${LOCAL_TEST_DATABASE_COUNT:-8}
+  GORBUSHA_MIGRATOR_PASSWORD: ${LOCAL_MIGRATOR_PASSWORD:-local-migrator}
+  GORBUSHA_APP_PASSWORD: ${LOCAL_APP_PASSWORD:-local-app}
+  GORBUSHA_TEST_DATABASE_COUNT: ${LOCAL_TEST_DATABASE_COUNT:-8}
 
 x-postgres: &postgres
   <<: *service-defaults
@@ -59,12 +59,12 @@ x-pgbouncer: &pgbouncer
   entrypoint: ["/bin/sh", "/etc/pgbouncer/start.sh"]
   command: []
   environment:
-    PGBOUNCER_APP_USER: shosai_app
+    PGBOUNCER_APP_USER: gorbusha_app
     PGBOUNCER_APP_PASSWORD: ${LOCAL_APP_PASSWORD:-local-app}
   tmpfs:
     - /run/pgbouncer:uid=70,gid=70,mode=0700
   healthcheck:
-    test: ["CMD", "pg_isready", "--host=127.0.0.1", "--port=6432", "--username=shosai_app", "--dbname=shosai"]
+    test: ["CMD", "pg_isready", "--host=127.0.0.1", "--port=6432", "--username=gorbusha_app", "--dbname=gorbusha"]
     interval: 30s
     timeout: 3s
     retries: 3
@@ -81,7 +81,7 @@ services:
     <<: *postgres
     environment:
       <<: *postgres-environment
-      SHOSAI_HOME: ru
+      GORBUSHA_HOME: ru
     volumes:
       - postgres-ru-data:/var/lib/postgresql
       - ./deploy/local/postgres/init-home.sh:/docker-entrypoint-initdb.d/10-init-home.sh:ro
@@ -93,7 +93,7 @@ services:
     <<: *postgres
     environment:
       <<: *postgres-environment
-      SHOSAI_HOME: eu
+      GORBUSHA_HOME: eu
     volumes:
       - postgres-eu-data:/var/lib/postgresql
       - ./deploy/local/postgres/init-home.sh:/docker-entrypoint-initdb.d/10-init-home.sh:ro
@@ -233,7 +233,7 @@ services:
         limits:
           memory: 1g
 
-  # S3-совместимое хранилище: бакет у каждого дома свой — shosai-ru и shosai-eu
+  # S3-совместимое хранилище: бакет у каждого дома свой — gorbusha-ru и gorbusha-eu
   # (§4.1, ADR 0044). SeaweedFS выбран вместо MinIO, чьи образы больше не
   # публикуются (ADR 0001). Бакеты создаются при старте; автосоздание бакетов при
   # загрузке выключено, как у настоящего S3. Тесты пишут только под
@@ -245,7 +245,7 @@ services:
     command:
       - mini
       - -dir=/data
-      - -bucket=shosai-ru,shosai-eu
+      - -bucket=gorbusha-ru,gorbusha-eu
       - -s3.autoCreateBucket=false
       - -webdav=false
       - -admin.ui=false
@@ -267,8 +267,8 @@ services:
         - CMD-SHELL
         - >-
           curl -fsS -o /dev/null http://127.0.0.1:8333/healthz &&
-          curl -fsS -o /dev/null http://127.0.0.1:8888/buckets/shosai-ru/ &&
-          curl -fsS -o /dev/null http://127.0.0.1:8888/buckets/shosai-eu/
+          curl -fsS -o /dev/null http://127.0.0.1:8888/buckets/gorbusha-ru/ &&
+          curl -fsS -o /dev/null http://127.0.0.1:8888/buckets/gorbusha-eu/
       interval: 30s
       timeout: 3s
       retries: 3
