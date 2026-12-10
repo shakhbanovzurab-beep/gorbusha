@@ -10,6 +10,7 @@ import { useSearchParams } from "@/lib/navigation";
 
 import type { StockFilter, StoreProduct } from "../domain/product";
 import { loadCategories, loadProducts } from "../model/products";
+import { resultsStatus } from "../model/results-status";
 import { useProductActions } from "../model/use-product-actions";
 import { useProductBulk } from "../model/use-product-bulk";
 import { CategoryDialog } from "./category-dialog";
@@ -18,7 +19,7 @@ import { ProductForm } from "./product-form";
 import { ProductSheet } from "./product-sheet";
 import { ProductsBulkBar } from "./products-bulk-bar";
 import { ProductsBulkDialog } from "./products-bulk-dialog";
-import { ProductsResults, resultsStatus } from "./products-results";
+import { ProductsResults } from "./products-results";
 import { ProductsStats } from "./products-stats";
 import { ProductsTable } from "./products-table";
 import { ProductsToolbar } from "./products-toolbar";

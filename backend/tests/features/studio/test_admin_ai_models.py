@@ -10,6 +10,7 @@ import httpx
 import pytest_asyncio
 from cryptography.fernet import Fernet
 from pydantic import SecretStr
+from sqlalchemy.dialects.postgresql import insert
 
 from gorbusha.core.ai.costs.entries import CostEntry
 from gorbusha.core.ai.keys import ProviderKeyStore
@@ -18,10 +19,12 @@ from gorbusha.core.ai.spend.standing import Credits, OpenRouterCredits
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import ADMIN_COOKIE, ADMIN_GATE
 from gorbusha.features.studio.application.ai_models_screen import AiModelsScreen
 from gorbusha.features.studio.channels.http.admin_ai_models import build_admin_ai_models_router
+from gorbusha.features.studio.infrastructure.platform_records import CatalogueRecord
 from tests.core.ai.bench import USER_ID, ai_bench
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.doubles.business_calendar import MOSCOW
@@ -107,6 +110,22 @@ async def spent(homes: DatabaseAccess, model: str, cost: str, *, when: datetime 
     await ai_bench(homes.transactions).writer.write(entry)
 
 
+async def scribe_in_catalogue(homes: DatabaseAccess) -> None:
+    """The transcription model the migration seeds; the harness clears the catalogue between
+    tests, so the test puts the row back itself instead of depending on running first."""
+    async with homes.transactions.begin(TenancyScope(Home.EU)) as session:
+        await session.execute(
+            insert(CatalogueRecord)
+            .values(
+                id="elevenlabs-scribe-v2", openrouter_id=SCRIBE, name="ElevenLabs Scribe v2",
+                maker="ElevenLabs", context_length=0, max_output_tokens=0,
+                capabilities=["text"], supports_temperature=False, supports_reasoning=False,
+                tier="standard", enabled=True,
+            )
+            .on_conflict_do_nothing(index_elements=["openrouter_id"])
+        )  # fmt: skip
+
+
 async def test_the_screen_shows_the_catalogue_its_prices_spend_and_the_balance(
     screen: ScreenBench, homes: DatabaseAccess
 ) -> None:
@@ -117,6 +136,7 @@ async def test_the_screen_shows_the_catalogue_its_prices_spend_and_the_balance(
     await screen.admin.patch(f"/v1/admin/ai-models/{model_id}", json={"enabled": True})
     await screen.admin.put("/v1/admin/ai-models/defaults/leo", json={"model_id": model_id})
     await spent(homes, FLASH, "0.40")
+    await scribe_in_catalogue(homes)
     await spent(homes, SCRIBE, "0.10")
     screen.management.answer("credits", balance(25.0, 5.5))
 

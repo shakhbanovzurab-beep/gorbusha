@@ -6,14 +6,7 @@ import { Package } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-export type ResultsStatus = "pending" | "error" | "empty" | "ready";
-
-/** What the list area shows: loading, an error with retry, an empty state, or the table. */
-export function resultsStatus(query: { isPending: boolean; isError: boolean }, count: number): ResultsStatus {
-  if (query.isPending) return "pending";
-  if (query.isError) return "error";
-  return count === 0 ? "empty" : "ready";
-}
+import type { ResultsStatus } from "../model/results-status";
 
 /** The list area of «Мои товары»; the table comes in as children once there are rows. */
 export function ProductsResults({

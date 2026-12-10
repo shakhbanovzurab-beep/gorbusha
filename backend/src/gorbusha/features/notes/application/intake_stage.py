@@ -31,6 +31,7 @@ from gorbusha.features.notes.domain.minutes import (
     added_by_recording,
     capped,
     meeting_seconds,
+    recording_fits,
     seconds_between,
 )
 from gorbusha.features.notes.domain.recordings import (
@@ -96,6 +97,10 @@ class IntakeStage:
         duration_ms = (
             (await self._measured(work.scope.home, key)).duration_ms if key else channels_ms
         )
+        # Импорт ограничен 6 часами встречи (MT-D3): длиннее — отказ до проверки минут и до
+        # любого платного вызова. Запись с компьютера ограничена только потолком в 10 часов.
+        if work.source is RunSource.IMPORT and not recording_fits(duration_ms / 1000):
+            raise StageFailedError(TOO_LONG)
         async with self._transactions.begin(work.scope) as session:
             meeting = await session.scalar(
                 select(MeetingRecord).where(MeetingRecord.id == work.meeting_id).with_for_update()

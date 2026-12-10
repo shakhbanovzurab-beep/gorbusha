@@ -84,8 +84,7 @@ export function PriceImportDialog({
   const run = async () => {
     if (files.length === 0) return;
     setPending(true);
-    const done = await importOneByOne(files);
-    setPending(false);
+    const done = await importOneByOne(files).finally(() => setPending(false));
     setResults(done);
     setFiles([]);
     onImported();

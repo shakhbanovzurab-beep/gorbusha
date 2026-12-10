@@ -40,10 +40,8 @@ export function Component() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (shareHome === null) {
-      setFailed(true);
-      return;
-    }
+    // Неизвестный дом в адресе отрисовывается как недействительная ссылка без запроса.
+    if (shareHome === null) return;
     let live = true;
     filesApi
       .publicShare(shareHome, token)

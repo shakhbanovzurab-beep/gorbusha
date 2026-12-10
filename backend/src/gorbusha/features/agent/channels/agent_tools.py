@@ -105,7 +105,7 @@ LOAD_TOOLSET: Final = ToolSpec(
     name=tool_names.LOAD_TOOLSET,
     toolset="core",
     description=(
-        "Load another toolset of the user's Gorbusha when none of your tools fits the request. "
+        "Load another toolset of Gorbusha when none of your tools fits the request. "
         "Its tools become available from your next round."
     ),
     input=LoadToolsetInput,

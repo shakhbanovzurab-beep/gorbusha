@@ -68,6 +68,13 @@ ROWS: Final = (
     PersonRows(TABLES["storage_usage"], tuple(TABLES["storage_usage"].columns.keys()), "user_id"),
     replace(whole_rows(TABLES["held_objects"], key="id"), only=lambda _user: personal_held()),
 )
+# Ссылки на файлы выгружаются без хешей токена и пароля: человеку они ничего не дают,
+# а хеш пароля в архиве — лишняя копия секрета. Переносятся они вместе с файлом целиком.
+SHARE_LINKS: Final = PersonRows(
+    TABLES["file_share_links"],
+    ("id", "user_id", "file_id", "created_at", "revoked_at"),
+    "id",
+)
 
 
 def personal_held() -> ColumnElement[bool]:
@@ -99,7 +106,7 @@ class FilesAccountData:
     async def export(self, account: AccountRef) -> AsyncIterator[ExportFile]:
         """The rows, then the bytes of each personal file that is not hidden."""
         scope = TenancyScope(account.home, account.user_id)
-        for rows in ROWS:
+        for rows in (*ROWS, SHARE_LINKS):
             lines = person_lines(self._transactions, scope, rows, account.user_id)
             yield ExportFile(f"{rows.table.name}.jsonl", lines)
         statement = select(

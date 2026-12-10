@@ -99,7 +99,7 @@ WEB_SEARCH_SPEC: Final = ToolSpec(
     name="web.search",
     toolset="web",
     description=(
-        "Search the web for current or public information the user's Gorbusha does not hold: "
+        "Search the web for current or public information Gorbusha does not hold: "
         "news, prices, public facts, documentation. Never put the user's private data into "
         "the query."
     ),
