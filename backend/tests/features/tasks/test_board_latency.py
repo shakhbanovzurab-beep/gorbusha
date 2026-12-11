@@ -25,7 +25,9 @@ from tests.harness.connections import Connection
 from tests.harness.run_slot import RunSlot
 
 OBJECTIVE: Final = 0.3
-SAMPLES: Final = 30
+# 60 замеров: p95 из 30 — почти максимум, и одна пауза раннера CI роняла тест при медиане вдвое
+# ниже цели (2026-12-11). Из 60 он выдерживает два выброса; порог прежний.
+SAMPLES: Final = 60
 SEED: Final = """
 INSERT INTO tasks (id, user_id, title, status, completed_at, created_at, updated_at)
 SELECT md5(%(board)s || 't' || g)::uuid, %(person)s::uuid, 'Карточка ' || g,
