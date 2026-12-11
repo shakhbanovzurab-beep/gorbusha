@@ -40,4 +40,21 @@ export interface AccountDraft {
   company_name: string;
   // Только магазин: регистрационный взнос он оплачивает в кабинете.
   awaiting_payment: boolean;
+  // Имя ящика до «@» на домене платформы; null — имя выводится из названия компании.
+  mailbox: string | null;
+}
+
+/** Ящик аккаунта сразу после открытия: ready или failed с кодом причины; null — у платформы нет почты. */
+export interface OpenedMailbox {
+  address: string | null;
+  status: "ready" | "failed";
+  error: string | null;
+}
+
+/** Открытый администратором аккаунт: владелец, аккаунт и его ящик. */
+export interface OpenedAccount {
+  user_id: string;
+  account_id: string;
+  slug: string;
+  mailbox: OpenedMailbox | null;
 }

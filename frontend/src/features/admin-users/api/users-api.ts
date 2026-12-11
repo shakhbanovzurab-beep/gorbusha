@@ -1,7 +1,7 @@
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 
-import type { AccountAction, AccountDraft, AdminUserCard, UsersPage } from "../domain/contract";
+import type { AccountAction, AccountDraft, AdminUserCard, OpenedAccount, UsersPage } from "../domain/contract";
 import type { UserSearch } from "../domain/search";
 
 const PAGE_SIZE = 25;
@@ -27,7 +27,7 @@ export async function readUser(id: string): Promise<AdminUserCard> {
 }
 
 /** The admin opens a supplier or a store login and its account; nobody registers on their own (ADR 0095). */
-export function openAccount(draft: AccountDraft): Promise<{ user_id: string; account_id: string; slug: string }> {
+export function openAccount(draft: AccountDraft): Promise<OpenedAccount> {
   return dataOf(apiClient.POST("/v1/admin/accounts", { body: draft }));
 }
 

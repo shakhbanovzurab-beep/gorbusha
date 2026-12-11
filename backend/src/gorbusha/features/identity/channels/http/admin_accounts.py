@@ -30,6 +30,18 @@ class AccountOpenIn(BaseModel):
     company_name: Annotated[str, Field(min_length=1, max_length=60, pattern=r"\S")]
     # Только для магазина: регистрационный взнос он оплачивает в кабинете.
     awaiting_payment: bool = False
+    # Имя ящика до «@» на домене платформы; не задано — выводится из названия компании.
+    mailbox: Annotated[
+        str | None, Field(min_length=2, max_length=40, pattern=r"^[A-Za-z0-9._-]+$")
+    ] = None
+
+
+class OpenedMailboxOut(BaseModel):
+    """The account's mailbox right after opening: `ready`, or `failed` with the reason's code."""
+
+    address: str | None
+    status: Literal["ready", "failed"]
+    error: str | None
 
 
 class AccountOpenedOut(BaseModel):
@@ -38,6 +50,7 @@ class AccountOpenedOut(BaseModel):
     user_id: UUID
     account_id: UUID
     slug: str
+    mailbox: OpenedMailboxOut | None
 
 
 class PasswordAssignIn(BaseModel):
@@ -64,11 +77,17 @@ def build_admin_accounts_router(
                 kind=AccountKind(body.kind), email=body.email, password=body.password,
                 full_name=body.full_name, company_name=body.company_name,
                 awaiting_payment=body.awaiting_payment,
+                mailbox=body.mailbox.lower() if body.mailbox else None,
             )
         )  # fmt: skip
+        box = opened.mailbox
         return AccountOpenedOut(
-            user_id=opened.user_id, account_id=opened.account.account_id, slug=opened.account.slug
-        )
+            user_id=opened.user_id, account_id=opened.account.account_id, slug=opened.account.slug,
+            mailbox=OpenedMailboxOut(
+                address=box.address, status="ready" if box.status == "ready" else "failed",
+                error=box.error,
+            ) if box else None,
+        )  # fmt: skip
 
     @router.post("/users/{user_id}/password", status_code=HTTPStatus.NO_CONTENT)
     async def assign_password(user_id: UUID, body: PasswordAssignIn) -> None:

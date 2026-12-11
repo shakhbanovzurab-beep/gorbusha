@@ -34388,6 +34388,20 @@
             "type": "boolean",
             "title": "Awaiting Payment",
             "default": false
+          },
+          "mailbox": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 2,
+                "pattern": "^[A-Za-z0-9._-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mailbox"
           }
         },
         "additionalProperties": false,
@@ -34417,13 +34431,24 @@
           "slug": {
             "type": "string",
             "title": "Slug"
+          },
+          "mailbox": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpenedMailboxOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "user_id",
           "account_id",
-          "slug"
+          "slug",
+          "mailbox"
         ],
         "title": "AccountOpenedOut",
         "description": "The person and the account the admin just opened."
@@ -50523,6 +50548,48 @@
           "next_cursor"
         ],
         "title": "OpenSalePageOut"
+      },
+      "OpenedMailboxOut": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "status",
+          "error"
+        ],
+        "title": "OpenedMailboxOut",
+        "description": "The account's mailbox right after opening: `ready`, or `failed` with the reason's code."
       },
       "OpportunityOut": {
         "properties": {

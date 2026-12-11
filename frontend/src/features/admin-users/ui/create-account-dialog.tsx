@@ -17,8 +17,10 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import type { AccountDraft } from "../domain/contract";
+import { mailboxNameProblem } from "../domain/mailbox";
 import { useOpenAccount } from "../model/users";
 import { LoginFields } from "./login-fields";
+import { MailboxField } from "./mailbox-field";
 
 type Kind = AccountDraft["kind"];
 
@@ -41,9 +43,14 @@ function AccountForm({ onClose }: { onClose: () => void }) {
   const [fullName, setFullName] = useState("");
   const [company, setCompany] = useState("");
   const [awaitingPayment, setAwaitingPayment] = useState(false);
+  const [mailbox, setMailbox] = useState("");
 
   const valid =
-    email.trim().length >= 3 && password.length >= 8 && fullName.trim().length > 0 && company.trim().length > 0;
+    email.trim().length >= 3 &&
+    password.length >= 8 &&
+    fullName.trim().length > 0 &&
+    company.trim().length > 0 &&
+    mailboxNameProblem(mailbox) === null;
 
   const submit = () => {
     create.mutate(
@@ -54,6 +61,7 @@ function AccountForm({ onClose }: { onClose: () => void }) {
         full_name: fullName.trim(),
         company_name: company.trim(),
         awaiting_payment: kind === "store" && awaitingPayment,
+        mailbox: mailbox === "" ? null : mailbox,
       },
       { onSuccess: onClose },
     );
@@ -103,6 +111,8 @@ function AccountForm({ onClose }: { onClose: () => void }) {
             maxLength={60}
           />
         </div>
+
+        <MailboxField value={mailbox} onChange={setMailbox} />
 
         {kind === "store" ? (
           <div className="flex items-start justify-between gap-4">

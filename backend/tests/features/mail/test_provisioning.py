@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 import httpx
+import pytest
 from cryptography.fernet import Fernet
 from pydantic import SecretStr
 from sqlalchemy import select
@@ -11,7 +12,7 @@ from sqlalchemy import select
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.mail.application.provisioning import MailboxProvisioner
-from gorbusha.features.mail.contracts import MailboxRequest
+from gorbusha.features.mail.contracts import MailboxOutcome, MailboxRequest
 from gorbusha.features.mail.infrastructure.connections import MailboxTransport
 from gorbusha.features.mail.infrastructure.records import Mailbox
 from gorbusha.features.mail.settings import TimewebMailSettings
@@ -46,14 +47,15 @@ async def test_a_new_account_gets_a_connected_mailbox_once(db: DatabaseAccess) -
         opened.append(target)
 
     async with httpx.AsyncClient(
-        base_url="https://timeweb.cloud", transport=httpx.MockTransport(handler)
+        base_url="https://api.timeweb.cloud", transport=httpx.MockTransport(handler)
     ) as client:
         mailboxes = MailboxProvisioner(db.transactions, settings(), ring, client, check)
-        await mailboxes.provision(MailboxRequest(store, user, "acme", "Acme", "supplier"))
+        outcome = await mailboxes.provision(MailboxRequest(store, user, "acme", "Acme", "supplier"))
         facts = await mailboxes.facts(store)
 
+    assert outcome == MailboxOutcome("acme@x-trajectory.ru", "ready", None)
     assert seen["path"] == "/api/v2/mail/domains/x-trajectory.ru"
-    assert seen["body"]["login"] == "acme"
+    assert seen["body"]["mailbox"] == "acme"
     assert facts is not None
     assert (facts.address, facts.status, facts.last_error) == (
         "acme@x-trajectory.ru",
@@ -76,7 +78,7 @@ async def test_a_refused_provider_leaves_a_retryable_failed_row(db: DatabaseAcce
         return httpx.Response(401, json={"message": "no"})
 
     async with httpx.AsyncClient(
-        base_url="https://timeweb.cloud", transport=httpx.MockTransport(handler)
+        base_url="https://api.timeweb.cloud", transport=httpx.MockTransport(handler)
     ) as client:
         mailboxes = MailboxProvisioner(db.transactions, settings(), keys(), client)
         await mailboxes.provision(MailboxRequest(store, user, "acme", "Acme", "supplier"))
@@ -84,3 +86,60 @@ async def test_a_refused_provider_leaves_a_retryable_failed_row(db: DatabaseAcce
 
     assert facts is not None
     assert (facts.status, facts.last_error) == ("failed", "provider_refused")
+
+
+async def test_the_admins_name_is_used_as_it_is(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
+    created: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(404, json={})
+        created.append(json.loads(request.content)["mailbox"])
+        return httpx.Response(201, json={})
+
+    async def check(target: MailboxTransport) -> None:
+        del target
+
+    async with httpx.AsyncClient(
+        base_url="https://api.timeweb.cloud", transport=httpx.MockTransport(handler)
+    ) as client:
+        mailboxes = MailboxProvisioner(db.transactions, settings(), keys(), client, check)
+        outcome = await mailboxes.provision(
+            MailboxRequest(store, user, "acme", "Acme", "store", local_part="sales.acme")
+        )
+
+    assert created == ["sales.acme"]
+    assert outcome == MailboxOutcome("sales.acme@x-trajectory.ru", "ready", None)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("sales", 404, None),
+        ("sales", 200, "mailbox_taken"),
+        ("sales", 401, "provider_refused"),
+        ("postmaster", 404, "mailbox_reserved"),
+        ("-sales", 404, "mailbox_invalid"),
+        ("a..b", 404, "mailbox_invalid"),
+    ],
+)
+async def test_a_chosen_name_is_vetted(
+    db: DatabaseAccess, case: tuple[str, int, str | None]
+) -> None:
+    name, answer, problem = case
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(answer, json={})
+
+    async with httpx.AsyncClient(
+        base_url="https://api.timeweb.cloud", transport=httpx.MockTransport(handler)
+    ) as client:
+        mailboxes = MailboxProvisioner(db.transactions, settings(), keys(), client)
+        assert await mailboxes.vet(name) == problem
+
+
+async def test_without_a_provider_no_name_passes(db: DatabaseAccess) -> None:
+    async with httpx.AsyncClient() as client:
+        mailboxes = MailboxProvisioner(db.transactions, TimewebMailSettings(), keys(), client)
+        assert await mailboxes.vet("sales") == "provider_unavailable"

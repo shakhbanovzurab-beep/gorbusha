@@ -1,8 +1,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { ApiError } from "@/lib/api/errors";
+
 import { actOnAccount, assignPassword, listUsers, openAccount, readUser, searchUsers } from "../api/users-api";
 import type { AccountAction, AccountDraft, AdminUser, AdminUserCard } from "../domain/contract";
+import { mailboxSummary, openingProblem } from "../domain/mailbox";
 import type { UserSearch } from "../domain/search";
 
 const USERS_KEY = ["admin", "users"] as const;
@@ -35,16 +38,20 @@ export function useOpenAccount() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (draft: AccountDraft) => openAccount(draft),
-    onSuccess: (_, draft) => {
+    onSuccess: (opened, draft) => {
       void client.invalidateQueries({ queryKey: USERS_KEY });
-      toast.success(draft.kind === "supplier" ? "Поставщик создан" : "Магазин создан", {
-        description: draft.awaiting_payment
-          ? "Передайте email и пароль: после входа магазин оплатит взнос в кабинете."
-          : "Передайте владельцу email и пароль: вход уже подтверждён.",
+      const login = draft.awaiting_payment
+        ? "Передайте email и пароль: после входа магазин оплатит взнос в кабинете."
+        : "Передайте владельцу email и пароль: вход уже подтверждён.";
+      const mail = mailboxSummary(opened.mailbox);
+      const notify = opened.mailbox?.error ? toast.warning : toast.success;
+      notify(draft.kind === "supplier" ? "Поставщик создан" : "Магазин создан", {
+        description: mail ? `${login} ${mail}` : login,
       });
     },
     onError: (error: unknown) => {
-      toast.error("Не удалось создать аккаунт", { description: String(error) });
+      const known = error instanceof ApiError ? openingProblem(error.code) : null;
+      toast.error("Не удалось создать аккаунт", { description: known ?? String(error) });
     },
   });
 }

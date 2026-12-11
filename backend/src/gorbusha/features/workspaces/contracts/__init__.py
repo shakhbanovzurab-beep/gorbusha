@@ -24,6 +24,7 @@ from gorbusha.core.access.shareable import ShareableResource
 from gorbusha.core.events.domain_event import EventCode
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.keys import PortKey
+from gorbusha.features.mail.contracts import MailboxOutcome
 from gorbusha.features.workspaces.contracts.directory import PublicStore as PublicStore
 from gorbusha.features.workspaces.contracts.directory import (
     StoreDirectoryReader as StoreDirectoryReader,
@@ -169,8 +170,10 @@ class RegistrationAccounts(Protocol):
         user_id: UUID,
         name: str,
         kind: AccountKind,
-    ) -> None:
-        """Give the committed account its mailbox; a mail failure never undoes the account."""
+        mailbox: str | None = None,
+    ) -> MailboxOutcome | None:
+        """Give the committed account its mailbox (the admin's name, or one from the slug);
+        a mail failure never undoes the account. None when the platform has no mail."""
         ...
 
     async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:

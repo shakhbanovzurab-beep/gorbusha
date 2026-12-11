@@ -1,4 +1,4 @@
-"""A mailbox's address and password: derived from the account, never typed by its owner."""
+"""A mailbox's address and password: chosen by the admin or derived from the account."""
 
 import re
 import secrets
@@ -36,6 +36,15 @@ def local_part(slug: str) -> str:
     if not cleaned or cleaned in RESERVED:
         cleaned = f"account-{cleaned or 'mail'}"[:LOCAL_MAX].strip("-._")
     return cleaned or "account"
+
+
+def name_problem(local: str) -> str | None:
+    """Why a name the admin chose cannot be a mailbox (a code), or None when it can."""
+    if not LOCAL_PATTERN.fullmatch(local) or ".." in local:
+        return "mailbox_invalid"
+    if local in RESERVED:
+        return "mailbox_reserved"
+    return None
 
 
 def address_for(domain: str, slug: str) -> str:

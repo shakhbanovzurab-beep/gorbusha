@@ -1,7 +1,8 @@
 """Making an account's mailbox at creation (G8.11).
 
-The address comes from the account's slug, the password is generated and encrypted, and
-Timeweb creates the mailbox; the platform then proves the password opens IMAP and SMTP.
+The address is the name the admin chose, or else comes from the account's slug; the password
+is generated and encrypted, and Timeweb creates the mailbox; the platform then proves the
+password opens IMAP and SMTP.
 A provider or transport failure never fails the account: the row stays `failed` with a
 retryable code, and `POST /v1/mail/mailbox/retry` asks again.
 """
@@ -20,8 +21,13 @@ from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.mail.contracts import MailboxRequest
-from gorbusha.features.mail.domain.addresses import address_for, local_part, new_password
+from gorbusha.features.mail.contracts import MailboxOutcome, MailboxRequest
+from gorbusha.features.mail.domain.addresses import (
+    address_for,
+    local_part,
+    name_problem,
+    new_password,
+)
 from gorbusha.features.mail.infrastructure.connections import (
     MailboxTransport,
     MailboxUnreachableError,
@@ -82,26 +88,42 @@ class MailboxProvisioner:
         self._client = client
         self._checks = checks or check_transports
 
-    async def provision(self, request: MailboxRequest) -> None:
-        """Make the mailbox ready; every failure is recorded, none escapes."""
+    async def vet(self, local_part: str) -> str | None:
+        """Why the admin's mailbox name cannot be made, or None: shape, reserved, taken."""
+        problem = name_problem(local_part)
+        if problem is not None:
+            return problem
+        if not self._settings.configured:
+            return "provider_unavailable"
+        try:
+            taken = await timeweb_mail(self._settings, self._client).exists(local_part)
+        except MailProviderRefusedError as error:
+            return error.code
+        return "mailbox_taken" if taken else None
+
+    async def provision(self, request: MailboxRequest) -> MailboxOutcome:
+        """Make the mailbox ready; every failure is recorded and returned, none escapes."""
         org_id, user_id, slug = (
             request.org_id,
             request.user_id,
             request.slug,
         )
         if not self._settings.configured:
-            await self._status(
+            return await self._status(
                 ProvisionStatus(org_id, user_id, "failed", "provider_unavailable", slug)
             )
-            return
         if self._keys is None:
-            await self._status(
+            return await self._status(
                 ProvisionStatus(org_id, user_id, "failed", "encryption_unavailable", slug)
             )
-            return
         password = new_password()
         ciphertext = self._keys.encrypt(password)
-        address, local = await self._record(org_id, user_id, slug, ciphertext)
+        claimed = await self._record(request, ciphertext)
+        if claimed is None:
+            # Имя администратора заняли между проверкой и записью: другой ящик не подставляем.
+            log.warning("Имя почтового ящика уже занято", org_id=str(org_id))
+            return MailboxOutcome(None, "failed", "mailbox_taken")
+        address, local = claimed
         settings = self._settings
         try:
             await timeweb_mail(settings, self._client).create(local, password, request.name)
@@ -116,13 +138,13 @@ class MailboxProvisioner:
                 )
             )
         except (MailProviderRefusedError, MailboxUnreachableError) as error:
-            await self._status(ProvisionStatus(org_id, user_id, "failed", error.code, slug))
-            return
+            return await self._status(ProvisionStatus(org_id, user_id, "failed", error.code, slug))
         except Exception:
             log.exception("Почтовый ящик аккаунта не создан", org_id=str(org_id))
-            await self._status(ProvisionStatus(org_id, user_id, "failed", "provision_failed", slug))
-            return
-        await self._status(ProvisionStatus(org_id, user_id, "ready", transport_error, slug))
+            return await self._status(
+                ProvisionStatus(org_id, user_id, "failed", "provision_failed", slug)
+            )
+        return await self._status(ProvisionStatus(org_id, user_id, "ready", transport_error, slug))
 
     async def retry(self, org_id: UUID, user_id: UUID) -> None:
         """Ask the provider again for an account whose mailbox was not made."""
@@ -150,10 +172,10 @@ class MailboxProvisioner:
             last_error=row.last_error,
         )
 
-    async def _record(
-        self, org_id: UUID, user_id: UUID, slug: str, ciphertext: bytes
-    ) -> tuple[str, str]:
-        """The row marked `provisioning`; the address and local part it holds."""
+    async def _record(self, request: MailboxRequest, ciphertext: bytes) -> tuple[str, str] | None:
+        """The row marked `provisioning`; the address and local part it holds, or None when
+        the admin's name is taken."""
+        org_id, user_id, slug = request.org_id, request.user_id, request.slug
         settings = self._settings
         domain = settings.timeweb_mail_domain or ""
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
@@ -164,12 +186,9 @@ class MailboxProvisioner:
                 row.updated_at = datetime.now(UTC)
                 await session.flush()
                 return row.address, row.local_part
-            for attempt in range(ADDRESS_ATTEMPTS):
-                local = local_part(slug)
-                if local == "account-mail":
-                    local = f"account-{org_id.hex[:6]}"
-                if attempt:
-                    local = f"{local[:32]}-{org_id.hex[: 6 + attempt]}"
+            chosen = request.local_part
+            for attempt in range(1 if chosen else ADDRESS_ATTEMPTS):
+                local = chosen or _derived(slug, org_id, attempt)
                 address = address_for(domain, local)
                 try:
                     async with session.begin_nested():
@@ -192,14 +211,27 @@ class MailboxProvisioner:
                 except IntegrityError:
                     continue
                 return address, local
+        if chosen:
+            return None
         raise RuntimeError("mailbox address cannot be claimed")
 
-    async def _status(self, outcome: ProvisionStatus) -> None:
-        """Record the outcome on the account's row, when the row was made."""
+    async def _status(self, outcome: ProvisionStatus) -> MailboxOutcome:
+        """Record the outcome on the account's row, when the row was made, and return it."""
         org_id = outcome.org_id
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.scalar(select(Mailbox).where(Mailbox.org_id == org_id))
             if row is None:
-                return
+                return MailboxOutcome(None, outcome.status, outcome.error)
             row.status, row.last_error = outcome.status, outcome.error
             row.updated_at = datetime.now(UTC)
+            return MailboxOutcome(row.address, outcome.status, outcome.error)
+
+
+def _derived(slug: str, org_id: UUID, attempt: int) -> str:
+    """The mailbox name from the account's slug; a later attempt adds the account's id."""
+    local = local_part(slug)
+    if local == "account-mail":
+        local = f"account-{org_id.hex[:6]}"
+    if attempt:
+        local = f"{local[:32]}-{org_id.hex[: 6 + attempt]}"
+    return local

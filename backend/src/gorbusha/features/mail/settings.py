@@ -17,9 +17,10 @@ class TimewebMailSettings(SettingsSection):
 
     # Токен личного кабинета Timeweb Cloud: только управление ящиками, письма идут по IMAP/SMTP.
     timeweb_token: SecretStr | None = None
-    # Домен, на котором создаются ящики аккаунтов: x-trajectory.ru.
+    # Домен, на котором создаются ящики аккаунтов: gorbusha.tech.
     timeweb_mail_domain: str | None = None
-    timeweb_api_url: HttpUrl = HttpUrl("https://timeweb.cloud")
+    # Адрес API из спецификации Timeweb Cloud (servers); на timeweb.cloud живёт сайт, не API.
+    timeweb_api_url: HttpUrl = HttpUrl("https://api.timeweb.cloud")
     # Серверы Timeweb Mail; порты проверены на доступность из этой сети.
     timeweb_imap_host: str = "imap.timeweb.ru"
     timeweb_imap_port: int = 993

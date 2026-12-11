@@ -12,7 +12,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.mail.contracts import MAILBOX_PROVISIONER, MailboxRequest
+from gorbusha.features.mail.contracts import MAILBOX_PROVISIONER, MailboxOutcome, MailboxRequest
 from gorbusha.features.workspaces.application.lifecycle import claim_slug
 from gorbusha.features.workspaces.contracts import (
     AccountKind,
@@ -120,23 +120,26 @@ class RegistrationAccountsService:
         user_id: UUID,
         name: str,
         kind: AccountKind,
-    ) -> None:
+        mailbox: str | None = None,
+    ) -> MailboxOutcome | None:
         """Give the committed account its mailbox; a mail failure never undoes the account."""
         provisioners = self._ports.all(MAILBOX_PROVISIONER)
         if not provisioners:
-            return
+            return None
         try:
-            await provisioners[0].provision(
+            return await provisioners[0].provision(
                 MailboxRequest(
                     org_id=account.account_id,
                     user_id=user_id,
                     slug=account.slug,
                     name=name,
                     kind=kind.value,
+                    local_part=mailbox,
                 )
             )
         except Exception:
             log.exception("Почта аккаунта не создана", org_id=str(account.account_id))
+            return MailboxOutcome(None, "failed", "provision_failed")
 
     async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
         """Open a paid account, point it at its plan and tell billing's consumers."""

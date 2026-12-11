@@ -164,8 +164,9 @@ class FakeAccounts:
         user_id: UUID,
         name: str,
         kind: AccountKind,
+        mailbox: str | None = None,
     ) -> None:
-        del account, user_id, name, kind
+        del account, user_id, name, kind, mailbox
         raise AssertionError("the payment never provisions an account")
 
     async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:

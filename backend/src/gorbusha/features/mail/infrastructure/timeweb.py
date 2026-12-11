@@ -30,19 +30,27 @@ class TimewebMail:
     token: str
     domain: str
 
-    async def create(self, local_part: str, password: str, owner_name: str) -> None:
-        """Create the mailbox; an existing one gets the platform's password."""
-        existing = await self._call(
+    async def exists(self, local_part: str) -> bool:
+        """Whether the domain already has this mailbox."""
+        response = await self._call(
             "GET", f"/api/v2/mail/domains/{self.domain}/mailboxes/{local_part}"
         )
-        if existing.status_code == 200:
+        if response.status_code == 404:
+            return False
+        if response.status_code != 200:
+            raise MailProviderRefusedError(_code(response.status_code))
+        return True
+
+    async def create(self, local_part: str, password: str, owner_name: str) -> None:
+        """Create the mailbox; an existing one gets the platform's password."""
+        if await self.exists(local_part):
             await self.set_password(local_part, password)
             return
         response = await self._call(
             "POST",
             f"/api/v2/mail/domains/{self.domain}",
             {
-                "login": local_part,
+                "mailbox": local_part,
                 "password": password,
                 "comment": "Gorbusha account",
                 "owner_full_name": owner_name,

@@ -7356,6 +7356,8 @@ export interface components {
              * @default false
              */
             awaiting_payment: boolean;
+            /** Mailbox */
+            mailbox?: string | null;
         };
         /**
          * AccountOpenedOut
@@ -7374,6 +7376,7 @@ export interface components {
             account_id: string;
             /** Slug */
             slug: string;
+            mailbox: components["schemas"]["OpenedMailboxOut"] | null;
         };
         /**
          * AccountState
@@ -13898,6 +13901,21 @@ export interface components {
             items: components["schemas"]["OpenSaleOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * OpenedMailboxOut
+         * @description The account's mailbox right after opening: `ready`, or `failed` with the reason's code.
+         */
+        OpenedMailboxOut: {
+            /** Address */
+            address: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "failed";
+            /** Error */
+            error: string | null;
         };
         /**
          * OpportunityOut

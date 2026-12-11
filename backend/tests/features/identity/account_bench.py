@@ -53,6 +53,7 @@ from gorbusha.features.identity.infrastructure.desktop_codes import DesktopCodes
 from gorbusha.features.identity.infrastructure.directory import Directory
 from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
 from gorbusha.features.identity.infrastructure.token_codec import TokenCodec
+from gorbusha.features.mail.contracts import MAILBOX_PROVISIONER, MailboxProvisioner
 from gorbusha.features.workspaces.application.registration_accounts import (
     RegistrationAccountsService,
 )
@@ -115,8 +116,9 @@ class NoopRegistrationAccounts:
         user_id: UUID,
         name: str,
         kind: AccountKind,
+        mailbox: str | None = None,
     ) -> None:
-        del account, user_id, name, kind
+        del account, user_id, name, kind, mailbox
 
     async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
         del user_id, account_id, plan_id
@@ -154,6 +156,8 @@ class BenchOptions:
     client: tuple[str, int] = DEFAULT_CLIENT
     # Заводить ли настоящий аккаунт: тестам входа и профиля он не нужен.
     create_account: bool = False
+    # Почта аккаунтов: подделка провайдера; None — на стенде почты нет.
+    mailboxes: MailboxProvisioner | None = None
 
 
 @asynccontextmanager
@@ -198,6 +202,7 @@ async def account_bench(
             ADMIN_GATE.bind(admin),
             ACCOUNT_READER.bind(AccountDirectory()),
             REGISTRATION_ACCOUNTS.bind(accounts),
+            *([MAILBOX_PROVISIONER.bind(chosen.mailboxes)] if chosen.mailboxes else []),
         ]
     )
     sign_in = SignIn(

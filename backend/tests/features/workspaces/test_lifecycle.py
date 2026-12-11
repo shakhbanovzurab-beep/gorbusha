@@ -12,6 +12,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.mail.contracts import (
     MAILBOX_PROVISIONER,
+    MailboxOutcome,
     MailboxProvisioner,
     MailboxRequest,
 )
@@ -105,8 +106,13 @@ async def test_a_new_store_account_asks_mail_for_its_mailbox(db: DatabaseAccess)
     class Mailboxes(MailboxProvisioner):
         requests: ClassVar[list[MailboxRequest]] = []
 
-        async def provision(self, request: MailboxRequest) -> None:
+        async def vet(self, local_part: str) -> str | None:
+            del local_part
+            return None
+
+        async def provision(self, request: MailboxRequest) -> MailboxOutcome:
             self.requests.append(request)
+            return MailboxOutcome(None, "ready", None)
 
     boxes = Mailboxes()
     ports = PortDirectory()

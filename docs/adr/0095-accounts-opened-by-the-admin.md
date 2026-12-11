@@ -43,6 +43,19 @@ platform and a separate attack surface.
    - the counter of failed sign-ins that brought the captcha after three failures is removed.
    The shipped native Windows client of the draft signs in without a token and no longer signs
    in; the owner accepted this (nfr-12 does not apply to a client Gorbusha does not use).
+6. **The admin names the account's mailbox** on the platform's domain (`TIMEWEB_MAIL_DOMAIN`,
+   `gorbusha.tech`; amended 2026-12-11):
+   - the form takes the part before «@» (2–40 characters, Latin letters, digits, «.», «_», «-»);
+     left empty, the name comes from the company's slug as before;
+   - before anything is written the mail slice vets the name: its shape (422
+     `mailbox_invalid`), a reserved name such as `postmaster` (422 `mailbox_reserved`), an
+     existing mailbox in Timeweb (409 `mailbox_taken`); when Timeweb cannot be asked the form is
+     refused with 503 `mailbox_provider_unavailable`, since the admin asked for that mailbox;
+   - after the account is committed, Timeweb's API (`https://api.timeweb.cloud`, `/api/v2/mail`)
+     creates the mailbox with a generated, encrypted password and the platform proves it opens
+     IMAP and SMTP; the answer to the admin carries the address, `ready` or `failed` and the
+     reason, and a mail failure never undoes the account (`POST /v1/mail/mailbox/retry` asks
+     again).
 
 ## Consequences
 
