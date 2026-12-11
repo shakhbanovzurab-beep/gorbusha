@@ -132,7 +132,7 @@ export async function focusMessage(
   ]);
   const loaded = [...older.items, ...newer.items].map(messageOf);
   set((state) => ({
-    chats: state.chats.map((item) => (item.id === chatId ? mergeHistory([item], chatId, loaded)[0] ?? item : item)),
+    chats: state.chats.map((item) => (item.id === chatId ? (mergeHistory([item], chatId, loaded)[0] ?? item) : item)),
   }));
 }
 
@@ -152,7 +152,7 @@ export async function loadPinned(set: SetMessenger, get: GetMessenger, chatId: s
 /** Re-read the list after a message for a conversation this tab does not know. */
 export async function refreshChats(set: SetMessenger): Promise<void> {
   try {
-    const [account, page] = await Promise.all([currentAccount(), listConversations()]);
+    const page = await listConversations();
     set((state) => {
       let chats: Chat[] = state.chats;
       for (const row of page.items.filter((item) => !item.hidden)) {

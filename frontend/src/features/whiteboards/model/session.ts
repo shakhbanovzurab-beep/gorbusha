@@ -1,5 +1,7 @@
 "use client";
 
+import { accessToken } from "@/features/identity/model/session";
+
 import { whiteboardsApi } from "../api/whiteboards-api";
 import type { BoardMessage, Scene } from "../domain/contract";
 import { SceneSaver } from "./saver";
@@ -7,10 +9,8 @@ import {
   CURSOR_MS,
   changedElements,
   changedFiles,
-  isElement,
   mergeScene,
   PATCH_MS,
-  type SaveState,
   type SessionState,
   seen,
   uniquePeople,
@@ -25,6 +25,8 @@ export class WhiteboardSession {
   private patchTimer: number | undefined;
   private lastCursor = 0;
   private self = "";
+  // Сессия закрыта: поздний ответ start() уже не открывает сокет, иначе он живёт после ухода с доски.
+  private closed = false;
   private state: SessionState = { save: "loading", self: "", people: [], cursors: [] };
   private readonly stateListeners = new Set<() => void>();
   private readonly remoteListeners = new Set<(scene: Scene) => void>();
@@ -79,6 +81,7 @@ export class WhiteboardSession {
   }
 
   close() {
+    this.closed = true;
     window.clearTimeout(this.patchTimer);
     this.flushPatch();
     if (this.ws?.readyState === WebSocket.OPEN) {
@@ -90,19 +93,17 @@ export class WhiteboardSession {
   }
 
   private open() {
-    import("@/features/identity/model/session").then(({ accessToken }) => {
-      const token = accessToken();
-      if (!token) return;
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const ws = new WebSocket(`${protocol}//${window.location.host}/v1/whiteboards/${this.boardId}/live`);
-      this.ws = ws;
-      ws.onopen = () => ws.send(JSON.stringify({ type: "hello", v: 1, token, account_id: this.accountId }));
-      ws.onmessage = (event) => this.receive(event.data);
-      ws.onclose = () => {
-        this.ws = null;
-        if (this.state.save !== "failed") this.update({ people: [], cursors: [] });
-      };
-    });
+    const token = accessToken();
+    if (this.closed || !token) return;
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(`${protocol}//${window.location.host}/v1/whiteboards/${this.boardId}/live`);
+    this.ws = ws;
+    ws.onopen = () => ws.send(JSON.stringify({ type: "hello", v: 1, token, account_id: this.accountId }));
+    ws.onmessage = (event) => this.receive(event.data);
+    ws.onclose = () => {
+      this.ws = null;
+      if (this.state.save !== "failed") this.update({ people: [], cursors: [] });
+    };
   }
 
   private receive(raw: string) {

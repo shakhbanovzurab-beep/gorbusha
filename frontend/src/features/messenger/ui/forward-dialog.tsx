@@ -7,6 +7,17 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import type { Chat, Message } from "../domain/types";
 import { ChatAvatar } from "./chat-avatar";
 
+// Мессенджер написан только по-русски; форма слова «сообщение» по правилам русского языка (2 сообщения, 11 сообщений).
+const RUSSIAN_PLURAL = new Intl.PluralRules("ru");
+const MESSAGE_FORMS: Readonly<Record<Intl.LDMLPluralRule, string>> = {
+  zero: "сообщений",
+  one: "сообщение",
+  two: "сообщения",
+  few: "сообщения",
+  many: "сообщений",
+  other: "сообщения",
+};
+
 /** Chooses where to forward one message or a whole selection. */
 export function ForwardDialog({
   messages,
@@ -20,13 +31,14 @@ export function ForwardDialog({
   onForward: (targetId: string) => void;
 }) {
   const count = messages?.length ?? 0;
-  const noun = count === 1 ? "сообщение" : count >= 2 && count <= 4 ? "сообщения" : "сообщений";
 
   return (
     <Dialog open={count > 0} onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Переслать {count === 1 ? "сообщение" : `${count} сообщений`}</DialogTitle>
+          <DialogTitle>
+            Переслать {count === 1 ? "сообщение" : `${count} ${MESSAGE_FORMS[RUSSIAN_PLURAL.select(count)]}`}
+          </DialogTitle>
           <DialogDescription>Выберите чат, в который нужно переслать.</DialogDescription>
         </DialogHeader>
         <div className="-mx-1 flex max-h-[55vh] flex-col gap-1 overflow-y-auto px-1">
