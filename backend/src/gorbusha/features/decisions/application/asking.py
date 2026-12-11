@@ -9,7 +9,7 @@ A failure of the port becomes the reason of the rule's outcome; it never reaches
 """
 
 import time
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, Final, Protocol
@@ -65,8 +65,9 @@ class Payer:
 class Asker:
     """Sends a decision's questions to Jev and reports what came back."""
 
-    def __init__(self, jev: JevPort, route: ModelRoute) -> None:
+    def __init__(self, jev: JevPort, route: Callable[[], Awaitable[ModelRoute]]) -> None:
         self._jev = jev
+        # Маршрут читается на каждое решение: оператор меняет модель без перезапуска.
         self._route = route
 
     async def ask(
@@ -84,7 +85,7 @@ class Asker:
             deadline=min(policy.deadline * LATE_FACTOR, LATEST),
         )
         try:
-            decision = await self._jev.decide(context, self._route, request)
+            decision = await self._jev.decide(context, await self._route(), request)
         except AiCallError as error:
             reason = FAILURES.get(error.failure, DecisionReason.PROVIDER_ERROR)
             return Answered(None, reason, elapsed_ms(started))

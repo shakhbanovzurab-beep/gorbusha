@@ -17,8 +17,11 @@ from functools import partial
 from typing import Final
 
 import httpx
+import structlog
 
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
+from gorbusha.core.ai.adapters.openrouter_endpoints import zero_retention
+from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.agent.contracts import FRICTION_JUDGE, INJECTION_JUDGE, TURN_ROUTER
 from gorbusha.features.agent.contracts.effort import TURN_EFFORT_JUDGE
@@ -26,6 +29,7 @@ from gorbusha.features.agent.contracts.voice import VOICE_APPROVAL_JUDGE
 from gorbusha.features.decisions.application.asking import Asker
 from gorbusha.features.decisions.application.engine import DecisionEngine
 from gorbusha.features.decisions.application.in_force import PoliciesInForce
+from gorbusha.features.decisions.application.model_admin import DecisionModelAdmin
 from gorbusha.features.decisions.application.recording import Recorder
 from gorbusha.features.decisions.application.reliability import ReliabilityPass
 from gorbusha.features.decisions.channels.agent_ports import (
@@ -35,6 +39,7 @@ from gorbusha.features.decisions.channels.agent_ports import (
     AgentTurnRouter,
     AgentVoiceApprovalJudge,
 )
+from gorbusha.features.decisions.channels.http.admin_model import build_admin_decision_model_router
 from gorbusha.features.decisions.channels.tasks import (
     PERIODIC_JOBS,
     reliability_count,
@@ -43,6 +48,7 @@ from gorbusha.features.decisions.channels.tasks import (
 from gorbusha.features.decisions.contracts import DECISION_LAYER
 from gorbusha.features.decisions.domain.policies import policies_by_key
 from gorbusha.features.decisions.infrastructure.metrics import DecisionMetrics
+from gorbusha.features.decisions.infrastructure.model_choice import DecisionModelChoice
 from gorbusha.features.decisions.infrastructure.policy_store import PolicyStore
 from gorbusha.features.decisions.infrastructure.provider_terms import ProviderTerms
 from gorbusha.features.decisions.infrastructure.record_writer import RecordWriter
@@ -60,6 +66,7 @@ from gorbusha.features.decisions.objectives import (
 from gorbusha.features.decisions.settings import DecisionsSettings
 
 # Трассировщик среза: спаны decision.<точка> без состояния и текста.
+log = structlog.stdlib.get_logger(__name__)
 TRACER_NAME: Final = "gorbusha.decisions"
 # Записи — только идентификаторы, числа и коды без id человека: истекают со своей партицией.
 ACCOUNT_DATA: Final = AccountDataSpec(
@@ -77,7 +84,12 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The engine and its writer for this process; on stop, the calls in flight land first."""
     settings = services.settings.features.get(DecisionsSettings)
     metrics = DecisionMetrics(services.registry)
-    terms = ProviderTerms(services.valkey, settings.decisions_jev_model, services.registry)
+    choice = DecisionModelChoice(services.transactions, settings.decisions_jev_model)
+    terms = ProviderTerms(services.valkey, choice.current, services.registry)
+
+    async def route() -> ModelRoute:
+        return ModelRoute(ModelRef(Provider.OPENROUTER, await choice.current()))
+
     writer = RecordWriter(services.transactions, metrics)
     recorder = Recorder(
         writer, terms, metrics, partial(datetime.now, UTC), state_hash_key(services.settings.crypto)
@@ -85,17 +97,27 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     engine = DecisionEngine(
         (
             PoliciesInForce(PolicyStore(services.transactions), policies_by_key()),
-            Asker(services.ai, settings.jev_route()),
+            Asker(services.ai, route),
             recorder,
         ),
         (metrics, services.tracer_provider.get_tracer(TRACER_NAME)),
         max_in_flight=settings.decisions_max_in_flight,
     )
-    check = partial(zero_retention_check, terms=terms, model=settings.decisions_jev_model)
+    check = partial(zero_retention_check, terms=terms, model_in_force=choice.current)
     counting = ReliabilityPass(services.transactions, policies_by_key(), partial(datetime.now, UTC))
     async with httpx.AsyncClient(timeout=PUBLIC_API_TIMEOUT) as client, writer.running():
+
+        async def zero_retention_of(model: str) -> bool | None:
+            try:
+                return await zero_retention(client, model)
+            except httpx.HTTPError as error:
+                log.warning("Нулевое хранение модели не проверено", error=type(error).__name__)
+                return None
+
+        admin = DecisionModelAdmin(choice, terms, services.ai_listing.openrouter, zero_retention_of)
         try:
             yield FeatureParts(
+                http_routers=(build_admin_decision_model_router(admin, services.ports),),
                 task_handlers=(check(client), reliability_count(counting)),
                 periodic_jobs=PERIODIC_JOBS,
                 provides=(

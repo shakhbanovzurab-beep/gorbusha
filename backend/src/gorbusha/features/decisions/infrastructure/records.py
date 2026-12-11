@@ -32,6 +32,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from gorbusha.core.db.model_base import ModelBase, table_info
 from gorbusha.core.db.partitions.policy import monthly_partition_range
 from gorbusha.features.decisions.domain.outcomes import DecisionReason, DecisionSource, SubjectKind
+from gorbusha.features.decisions.infrastructure.model_choice import DecisionModelRow
 
 POINT_FORM: Final = "~ '^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$'"
 CODE_FORM: Final = "~ '^[a-z0-9_.,:-]+$'"
@@ -223,4 +224,5 @@ class ReliabilityRow(ModelBase):
 
 DECISION_MODELS: Final = (
     DecisionRow, DecisionOutcomeRow, PolicyStateRow, ThresholdRevisionRow, ReliabilityRow,
+    DecisionModelRow,
 )  # fmt: skip

@@ -29587,6 +29587,171 @@
         }
       }
     },
+    "/v1/admin/decisions/model": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Decision Model",
+        "description": "The model in force and its zero-retention status.",
+        "operationId": "decision_model_v1_admin_decisions_model_get",
+        "parameters": [
+          {
+            "name": "gorbusha_admin",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Gorbusha Admin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDecisionModel"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Choose Decision Model",
+        "description": "Put a pinned decisions model in force; it must keep nothing.",
+        "operationId": "choose_decision_model_v1_admin_decisions_model_put",
+        "parameters": [
+          {
+            "name": "gorbusha_admin",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Gorbusha Admin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminDecisionModelChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDecisionModel"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/decisions/models": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Decision Models",
+        "description": "OpenRouter's pinned decisions models, by name.",
+        "operationId": "decision_models_v1_admin_decisions_models_get",
+        "parameters": [
+          {
+            "name": "gorbusha_admin",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Gorbusha Admin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminDecisionModelOption"
+                  },
+                  "title": "Response Decision Models V1 Admin Decisions Models Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/agent/memory/summary": {
       "get": {
         "tags": [
@@ -35095,6 +35260,66 @@
         ],
         "title": "AdminDailySpend",
         "description": "One business day's spend."
+      },
+      "AdminDecisionModel": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "zero_retention": {
+            "type": "boolean",
+            "title": "Zero Retention"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "zero_retention"
+        ],
+        "title": "AdminDecisionModel",
+        "description": "The model every decision asks and whether it may read people's text now."
+      },
+      "AdminDecisionModelChoice": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Model"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model"
+        ],
+        "title": "AdminDecisionModelChoice",
+        "description": "The pinned OpenRouter model to put in force."
+      },
+      "AdminDecisionModelOption": {
+        "properties": {
+          "openrouter_id": {
+            "type": "string",
+            "title": "Openrouter Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "context_length": {
+            "type": "integer",
+            "title": "Context Length"
+          }
+        },
+        "type": "object",
+        "required": [
+          "openrouter_id",
+          "name",
+          "context_length"
+        ],
+        "title": "AdminDecisionModelOption",
+        "description": "One model of OpenRouter's decisions list."
       },
       "AdminFeaturePrompt": {
         "properties": {

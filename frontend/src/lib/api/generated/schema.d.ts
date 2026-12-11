@@ -6153,6 +6153,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/decisions/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Decision Model
+         * @description The model in force and its zero-retention status.
+         */
+        get: operations["decision_model_v1_admin_decisions_model_get"];
+        /**
+         * Choose Decision Model
+         * @description Put a pinned decisions model in force; it must keep nothing.
+         */
+        put: operations["choose_decision_model_v1_admin_decisions_model_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/decisions/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Decision Models
+         * @description OpenRouter's pinned decisions models, by name.
+         */
+        get: operations["decision_models_v1_admin_decisions_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agent/memory/summary": {
         parameters: {
             query?: never;
@@ -7596,6 +7640,36 @@ export interface components {
             date: string;
             /** Cost */
             cost: number;
+        };
+        /**
+         * AdminDecisionModel
+         * @description The model every decision asks and whether it may read people's text now.
+         */
+        AdminDecisionModel: {
+            /** Model */
+            model: string;
+            /** Zero Retention */
+            zero_retention: boolean;
+        };
+        /**
+         * AdminDecisionModelChoice
+         * @description The pinned OpenRouter model to put in force.
+         */
+        AdminDecisionModelChoice: {
+            /** Model */
+            model: string;
+        };
+        /**
+         * AdminDecisionModelOption
+         * @description One model of OpenRouter's decisions list.
+         */
+        AdminDecisionModelOption: {
+            /** Openrouter Id */
+            openrouter_id: string;
+            /** Name */
+            name: string;
+            /** Context Length */
+            context_length: number;
         };
         /**
          * AdminFeaturePrompt
@@ -33075,6 +33149,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decision_model_v1_admin_decisions_model_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                gorbusha_admin?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDecisionModel"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    choose_decision_model_v1_admin_decisions_model_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                gorbusha_admin?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDecisionModelChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDecisionModel"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decision_models_v1_admin_decisions_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                gorbusha_admin?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDecisionModelOption"][];
+                };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {

@@ -115,11 +115,19 @@ class Valkey:
         self.values[key], self.ttls[key] = value, ex
 
 
+JEV_MODEL = "typesafe/jev-1.13"
+
+
+async def pinned_jev() -> str:
+    """The model in force on the bench: the pinned Jev."""
+    return JEV_MODEL
+
+
 def terms(valkey: Valkey, clock: Clock | None = None) -> ProviderTerms:
     """The status over the in-memory Valkey."""
     # Двойнику хватает двух команд Valkey, которые нужны статусу.
     redis = cast("Redis", valkey)
-    return ProviderTerms(redis, "typesafe/jev-1.13", CollectorRegistry(), clock or Clock())
+    return ProviderTerms(redis, pinned_jev, CollectorRegistry(), clock or Clock())
 
 
 async def test_a_fresh_yes_is_kept_three_days_and_read_once_a_minute() -> None:
@@ -127,7 +135,7 @@ async def test_a_fresh_yes_is_kept_three_days_and_read_once_a_minute() -> None:
     status = terms(valkey, clock)
 
     assert await status.zero_retention() is False
-    await status.record(keeps_nothing=True)
+    await status.record(JEV_MODEL, keeps_nothing=True)
     assert await status.zero_retention() is True
     valkey.values.clear()
     clock.now += 30
@@ -181,7 +189,7 @@ async def test_the_daily_check_records_whether_every_endpoint_keeps_nothing(
     valkey = Valkey()
     status = terms(valkey)
     async with openrouter(listed, endpoints) as client:
-        await zero_retention_check(client, status, "typesafe/jev-1.13").handle(ScopedTaskPayload())
+        await zero_retention_check(client, status, pinned_jev).handle(ScopedTaskPayload())
 
     assert valkey.values[status_key(JEV)] == expected
 
@@ -191,9 +199,7 @@ async def test_a_check_that_cannot_read_keeps_the_last_status() -> None:
     failing = httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(503)))
 
     async with failing:
-        await zero_retention_check(failing, terms(valkey), "typesafe/jev-1.13").handle(
-            ScopedTaskPayload()
-        )
+        await zero_retention_check(failing, terms(valkey), pinned_jev).handle(ScopedTaskPayload())
 
     assert valkey.values == {status_key("typesafe/jev-1.13"): b"1"}
 

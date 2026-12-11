@@ -4,19 +4,19 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { aiModelsApi } from "../api/ai-models-api";
-import type { AiModel, OpenRouterOutput } from "../domain/contract";
+import type { AiModel, OpenRouterOutput, PickerSource } from "../domain/contract";
 import { defaultOf } from "../domain/roles";
 import { aiModelsResource } from "./ai-models-store";
 import { problemOf } from "./problem-description";
 
-/** Список OpenRouter читается при открытии выбора и живёт пять минут, как кэш списка на сервере. */
-export function useOpenRouterModels(output: OpenRouterOutput, enabled: boolean) {
-  return useQuery({
-    queryKey: ["admin", "openrouter-models", output],
-    queryFn: () => aiModelsApi.openrouter(output),
-    enabled,
-    staleTime: 5 * 60_000,
-  });
+/** Список читается при открытии выбора и живёт пять минут, как кэш списка OpenRouter на сервере. */
+export function usePickerModels(source: PickerSource, enabled: boolean) {
+  return useQuery({ queryKey: source.key, queryFn: source.load, enabled, staleTime: 5 * 60_000 });
+}
+
+/** Модели OpenRouter с этим выходом: текстовые — для Leo, транскрибации — для встреч. */
+export function openRouterSource(output: OpenRouterOutput): PickerSource {
+  return { key: ["admin", "openrouter-models", output], load: () => aiModelsApi.openrouter(output) };
 }
 
 /** Куда ставится выбранная модель: основная и запасная Leo, модель транскрибации встреч. */

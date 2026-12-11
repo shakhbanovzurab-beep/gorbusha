@@ -1,13 +1,14 @@
 """The slice's daily tasks: Jev's zero-retention check (ADR 0069 DL-D1, plan §1.4) and the
 reliability pass (DL-D7, step 8b).
 
-The check reads OpenRouter's zero-data-retention list and the pinned model's endpoints and
+The check reads OpenRouter's zero-data-retention list and the endpoints of the model in force and
 keeps the answer for three days. A read that fails keeps the last answer: three failed days
 in a row let it expire, and the points run their rules until a read succeeds again. The pass
 counts the database's last two full days into the database's reliability rows; it is idempotent, so
 a run lost or repeated changes nothing the next one would not.
 """
 
+from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from typing import Final
 
@@ -46,11 +47,12 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 def zero_retention_check(
-    client: httpx.AsyncClient, terms: ProviderTerms, model: str
+    client: httpx.AsyncClient, terms: ProviderTerms, model_in_force: Callable[[], Awaitable[str]]
 ) -> TaskHandler[ScopedTaskPayload]:
     """The daily check bound to the process's HTTP client."""
 
     async def check(_payload: ScopedTaskPayload) -> None:
+        model = await model_in_force()
         try:
             keeps_nothing = await zero_retention(client, model)
         except httpx.HTTPError as error:
@@ -58,7 +60,7 @@ def zero_retention_check(
                 "Список нулевого хранения OpenRouter не прочитан", error=type(error).__name__
             )
             return
-        await terms.record(keeps_nothing=keeps_nothing)
+        await terms.record(model, keeps_nothing=keeps_nothing)
         if keeps_nothing:
             log.info("Эндпоинты Jev в списке нулевого хранения", model=model)
         else:

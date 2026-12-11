@@ -11,7 +11,8 @@ import type { AiModel, RoleDefault } from "../domain/contract";
 import { formatInteger } from "../domain/format";
 import { defaultOf } from "../domain/roles";
 import { aiModelsResource } from "../model/ai-models-store";
-import { chooseRoleModel } from "../model/role-models";
+import { chooseRoleModel, openRouterSource } from "../model/role-models";
+import { DecisionModelField } from "./decision-model-field";
 import { OpenRouterModelPicker } from "./openrouter-model-picker";
 
 /** Leo's own model, the one the agent system reads the platform prompts with. */
@@ -75,7 +76,7 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="leo-primary-model" className="text-xs">
               Основная модель
@@ -83,7 +84,7 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
             <OpenRouterModelPicker
               id="leo-primary-model"
               label="Основная модель Leo"
-              output="text"
+              source={openRouterSource("text")}
               needsVision
               selected={chosen(current?.model_id)}
               onPick={(id) => (id ? void chooseRoleModel("leo_primary", id) : undefined)}
@@ -96,7 +97,7 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
             <OpenRouterModelPicker
               id="leo-fallback-model"
               label="Запасная модель Leo"
-              output="text"
+              source={openRouterSource("text")}
               needsVision
               noneLabel="Нет"
               disabled={current === undefined}
@@ -111,11 +112,12 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
             <OpenRouterModelPicker
               id="transcript-model"
               label="Модель транскрибации встреч"
-              output="transcription"
+              source={openRouterSource("transcription")}
               selected={chosen(transcript?.model_id)}
               onPick={(id) => (id ? void chooseRoleModel("transcript", id) : undefined)}
             />
           </div>
+          <DecisionModelField />
         </div>
 
         {primary ? (

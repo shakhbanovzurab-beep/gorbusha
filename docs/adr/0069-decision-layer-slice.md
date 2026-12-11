@@ -46,6 +46,17 @@ ADR 0026 made Leo's judgement calls one layer of versioned policies over Jev, wi
 | Pull outcomes from each consumer's tables | One more reader port per consumer, and a cycle between contracts once memory and proactive both use and feed decisions |
 | Synthetic data only | Labels by construction can drift from human judgement unnoticed; a small human reference catches it before release |
 
+**Amendment, 2026-12-11 (the owner): the operator chooses the decisions model.** Admin > AI
+models has a "Решения" picker over OpenRouter's models whose output is `decisions`. A choice
+is taken only if it is a pinned snapshot (no alias, no `-latest`), on OpenRouter's decisions
+list and keeps nothing on every endpoint now (DL-D1 holds: the server reads the ZDR list and
+the model's endpoints before it stores the choice; 422 `decisions_model_not_zdr` otherwise).
+The choice lives in the one-row table `decision_model`; without a row `DECISIONS_JEV_MODEL`
+answers. Each deciding process reads it at most twice a minute, and the zero-retention status
+is kept per model, so the daily check and every decision follow the model in force. The
+thresholds stay as calibrated for `typesafe/jev-1.13`: the owner accepted that another model is
+judged by them until it is calibrated, and the screen says so.
+
 ## Consequences
 
 - The layer ships whole and acts as soon as each policy passes its gates and shadow; until then every point runs its rule, recorded.

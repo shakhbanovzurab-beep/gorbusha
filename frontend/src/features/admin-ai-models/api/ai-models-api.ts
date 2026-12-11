@@ -5,9 +5,11 @@ import type {
   AiModel,
   AiModelsResponse,
   ConnectionCheckResponse,
+  DecisionModel,
   ModelRole,
   OpenRouterModel,
   OpenRouterOutput,
+  PickerModel,
   ProviderStatus,
   RoleDefault,
   Tier,
@@ -31,6 +33,10 @@ export const aiModelsApi = {
     ),
   openrouter: (output: OpenRouterOutput): Promise<OpenRouterModel[]> =>
     dataOf(apiClient.GET("/v1/admin/ai-models/openrouter", { params: { query: { output } } })),
+  decisionModel: (): Promise<DecisionModel> => dataOf(apiClient.GET("/v1/admin/decisions/model")),
+  decisionModels: (): Promise<PickerModel[]> => dataOf(apiClient.GET("/v1/admin/decisions/models")),
+  chooseDecisionModel: (model: string): Promise<DecisionModel> =>
+    dataOf(apiClient.PUT("/v1/admin/decisions/model", { body: { model } })),
   check: (): Promise<ConnectionCheckResponse> => dataOf(apiClient.POST("/v1/admin/ai-models/check")),
   connectProvider: (apiKey: string): Promise<ProviderStatus> =>
     dataOf(apiClient.PUT("/v1/admin/ai-models/provider", { body: { api_key: apiKey } })),

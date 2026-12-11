@@ -8,14 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-import type { OpenRouterOutput } from "../domain/contract";
+import type { PickerSource } from "../domain/contract";
 import { formatInteger } from "../domain/format";
-import { useOpenRouterModels } from "../model/role-models";
+import { usePickerModels } from "../model/role-models";
 
 type OpenRouterModelPickerProps = {
   id: string;
   label: string;
-  output: OpenRouterOutput;
+  source: PickerSource;
   // Что выбрано сейчас: id модели в OpenRouter и её имя; null — ничего.
   selected: { openrouterId: string; name: string } | null;
   // Основная и запасная модели Leo обязаны читать изображения: остальные видны, но не выбираются.
@@ -30,7 +30,7 @@ type OpenRouterModelPickerProps = {
 export function OpenRouterModelPicker({
   id,
   label,
-  output,
+  source,
   selected,
   needsVision = false,
   noneLabel,
@@ -38,7 +38,7 @@ export function OpenRouterModelPicker({
   onPick,
 }: OpenRouterModelPickerProps) {
   const [open, setOpen] = useState(false);
-  const listed = useOpenRouterModels(output, open);
+  const listed = usePickerModels(source, open);
   const pick = (value: string | null) => {
     setOpen(false);
     if (value !== (selected?.openrouterId ?? null)) onPick(value);

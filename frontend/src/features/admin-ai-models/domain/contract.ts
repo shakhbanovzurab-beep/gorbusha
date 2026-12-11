@@ -20,3 +20,8 @@ export type TierDecision = Schemas["AdminTierDecision"]["decision"];
 export type OpenRouterModel = Schemas["AdminOpenRouterModel"];
 /** Какие модели OpenRouter показывает выбор: текстовые — для Leo, транскрибации — для встреч. */
 export type OpenRouterOutput = "text" | "transcription";
+export type DecisionModel = Schemas["AdminDecisionModel"];
+/** Строка выбора модели: id в OpenRouter, имя, контекст; vision — только у списков для Leo. */
+export type PickerModel = { openrouter_id: string; name: string; context_length: number; vision?: boolean };
+/** Откуда выбор берёт список: ключ кэша и загрузка. */
+export type PickerSource = { key: readonly string[]; load: () => Promise<PickerModel[]> };

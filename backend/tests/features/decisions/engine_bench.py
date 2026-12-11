@@ -34,6 +34,11 @@ NOW = datetime(2026, 10, 27, 9, tzinfo=UTC)
 FRICTION_CUTS = {"matches": Cut(lower=0.5, upper=0.6), "wide": Cut(lower=0.4, upper=0.5)}
 
 
+async def jev_route() -> ModelRoute:
+    """The bench's route: Jev, pinned."""
+    return ModelRoute(JEV)
+
+
 @dataclass
 class ScriptedJev:
     """Jev as the port: answers, a delay, or a failure; every request kept."""
@@ -134,7 +139,7 @@ def bench(
     engine = DecisionEngine(
         (
             PoliciesInForce(store, policies_by_key() | {p.key: p for p in known}),
-            Asker(jev, ModelRoute(JEV)),
+            Asker(jev, jev_route),
             recorder,
         ),
         (metrics, provider.get_tracer("test")),
