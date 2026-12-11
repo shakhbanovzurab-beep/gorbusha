@@ -435,7 +435,7 @@ No hook automates these gates yet. Run them yourself.
 
 ### CI
 
-[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every push to `main`. It repeats the gates above and adds checks the agent does not run by hand. A red CI on `main` is fixed before any other work.
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) is started by hand (`gh workflow run ci.yml --ref main`) after a large batch of changes, not on every push (owner's decision, 2026-12-11); a green run on `main` triggers the Release. It repeats the gates above and adds checks the agent does not run by hand. A red CI on `main` is fixed before any other work.
 
 | Job | Runs | Checks |
 |---|---|---|

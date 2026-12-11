@@ -1,13 +1,12 @@
-# Quality gates for every push to main. The rules behind each job are in
+# Quality gates, started by hand: gh workflow run ci.yml --ref main (or "Run workflow" on GitHub).
+# The owner decided on 2026-12-11 to run CI after large batches of changes, not on every push:
+# small changes are released from an image built on the host (deploy/staging/README.md). The rules behind each job are in
 # .claude/CLAUDE.md ("Checks") and docs/design/ARCHITECTURE.md (§14, §17).
 # Backend and frontend jobs run only once their project files exist.
 # The contracts job guards the draft API baseline and its harness (contracts/README.md).
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:

@@ -1,5 +1,5 @@
-# Release to staging (F4 step 4, target architecture §17, ADR 0050). After CI passes on a push to
-# main, this workflow builds the backend, edge and observability configuration (F5-D6) images of
+# Release to staging (F4 step 4, target architecture §17, ADR 0050). After CI passes on
+# main (CI is started by hand since 2026-12-11), this workflow builds the backend, edge and observability configuration (F5-D6) images of
 # that commit, pushes them to GHCR and
 # deploys them to https://gorbusha.tech over SSH. The SSH key may run only deploy/staging/release.sh;
 # the application's secrets stay on the host, so GitHub holds the key, the host's public key and
@@ -30,7 +30,7 @@ jobs:
     # of the latest run whose deploy succeeded; runs before 2026-10-27 released their head.
     if: >-
       github.event.workflow_run.conclusion == 'success'
-      && github.event.workflow_run.event == 'push'
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event.workflow_run.event)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
