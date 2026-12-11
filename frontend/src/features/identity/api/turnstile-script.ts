@@ -10,7 +10,8 @@ export interface TurnstileOptions {
   callback: (token: string) => void;
   "error-callback": () => void;
   "expired-callback": () => void;
-  theme: "auto";
+  // Тема сайта, а не системы: иначе на тёмном сайте при светлой ОС виджет выпадает светлым пятном.
+  theme: "light" | "dark";
   language: string;
   // Форма, на которой стоит виджет: сервер сверяет её с ответом Siteverify (ADR 0095).
   action: string;

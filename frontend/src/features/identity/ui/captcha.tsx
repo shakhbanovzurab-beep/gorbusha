@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { useDarkTheme } from "@/hooks/use-dark-theme";
 
 import type { CaptchaAction } from "../model/captcha-token";
 import { mountTurnstile, turnstileLanguage, turnstileSiteKey } from "../model/turnstile-host";
@@ -33,6 +34,8 @@ function CaptchaWidget({
   const t = useTranslations("identity");
   const locale = useLocale();
   const siteKey = turnstileSiteKey();
+  // Turnstile не меняет тему на лету: при переключении темы виджет ставится заново.
+  const theme = useDarkTheme() ? "dark" : "light";
   const container = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<CaptchaState>("loading");
 
@@ -49,7 +52,7 @@ function CaptchaWidget({
         setState("failed");
       },
       "expired-callback": () => onToken(null),
-      theme: "auto",
+      theme,
       language: turnstileLanguage(locale),
       action,
     })
@@ -67,7 +70,7 @@ function CaptchaWidget({
       cancelled = true;
       remove?.();
     };
-  }, [siteKey, locale, action, onToken]);
+  }, [siteKey, locale, action, onToken, theme]);
 
   if (siteKey === null) {
     return (
@@ -77,16 +80,16 @@ function CaptchaWidget({
     );
   }
   return (
-    <fieldset className="flex min-h-16 flex-col gap-2">
+    <fieldset className="flex min-h-16 flex-col items-center gap-2 text-center">
       <legend className="sr-only">{t("captcha.label")}</legend>
-      <div ref={container} />
+      <div ref={container} className="flex w-full justify-center" />
       {state === "loading" ? (
         <p aria-live="polite" className="text-muted-foreground text-sm">
           {t("captcha.loading")}
         </p>
       ) : null}
       {state === "failed" ? (
-        <div role="alert" className="flex flex-col items-start gap-2 text-destructive text-sm">
+        <div role="alert" className="flex flex-col items-center gap-2 text-destructive text-sm">
           <p>{t("captcha.failed")}</p>
           <Button type="button" variant="outline" size="sm" onClick={onRetry}>
             {t("captcha.retry")}
