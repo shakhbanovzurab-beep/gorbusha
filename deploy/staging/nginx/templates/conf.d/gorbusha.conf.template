@@ -318,3 +318,22 @@ server {
         return 404;
     }
 }
+
+# www — тот же сайт: постоянный редирект на основной домен с тем же путём (2026-12-11). Имя есть в
+# сертификате edge (certificate.sh), поэтому браузер видит редирект, а не ошибку сертификата.
+server {
+    listen 127.0.0.1:8444 ssl proxy_protocol;
+    set_real_ip_from 127.0.0.1;
+    real_ip_header proxy_protocol;
+    http2 on;
+    server_name www.${GORBUSHA_SERVER_NAME};
+
+    ssl_certificate ${GORBUSHA_TLS_CERTIFICATE};
+    ssl_certificate_key ${GORBUSHA_TLS_CERTIFICATE_KEY};
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_tickets off;
+
+    include /tmp/nginx/gorbusha/security-headers.conf;
+    return 308 https://${GORBUSHA_SERVER_NAME}$request_uri;
+}

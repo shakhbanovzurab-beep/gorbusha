@@ -86,10 +86,21 @@ expected_loki_rules() {
 
 # Стек с образом конфигурации коммита: службы, что его читают, пересоздаются; затем правила, которые
 # загрузились, сверяются с правилами образа. Правитель Loki перечитывает правила раз в минуту.
+# Docker 29 кодирует имя образа тома типа image в путь монтирования: у ghcr.io/…:<коммит>@sha256:…
+# путь длиннее предела имени файла, и стек не стартует («file name too long», 2026-12-11). Стек
+# получает тот же образ под коротким локальным тегом из начала его id.
+short_tag() {
+  local id
+  id="$(docker image inspect --format '{{.Id}}' "$1")" || return 1
+  id="${id#sha256:}"
+  docker tag "$1" "gobs:${id:0:12}" && printf 'gobs:%s' "${id:0:12}"
+}
+
 start_observability() {
   local image="$1" expected loaded attempt
   [[ -n $image ]] || return 0
   [[ -f $OBSERVABILITY/.env ]] || { log "нет $OBSERVABILITY/.env: стек наблюдаемости не установлен"; return 1; }
+  image="$(short_tag "$image")" || return 1
   write_observability "$image"
   telemetry up --detach --pull never --wait --wait-timeout "$WAIT_SECONDS" --remove-orphans || return 1
   expected="$(expected_prometheus_rules)" || return 1
