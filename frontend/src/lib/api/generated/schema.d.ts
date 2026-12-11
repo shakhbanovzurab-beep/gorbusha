@@ -7045,6 +7045,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/ai-models/openrouter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Openrouter Models
+         * @description OpenRouter's text models for Leo, or its transcription models for meetings.
+         */
+        get: operations["openrouter_models_v1_admin_ai_models_openrouter_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/platform-prompts": {
         parameters: {
             query?: never;
@@ -7594,6 +7614,20 @@ export interface components {
         AdminFeatures: {
             meeting_summary: components["schemas"]["AdminFeaturePrompt"];
             voice_mode: components["schemas"]["AdminFeaturePrompt"];
+        };
+        /**
+         * AdminOpenRouterModel
+         * @description A model of OpenRouter's list, as the admin's picker shows it.
+         */
+        AdminOpenRouterModel: {
+            /** Openrouter Id */
+            openrouter_id: string;
+            /** Name */
+            name: string;
+            /** Context Length */
+            context_length: number;
+            /** Vision */
+            vision: boolean;
         };
         /**
          * AdminOutsideCatalogue
@@ -34943,6 +34977,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminConnectionCheck"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    openrouter_models_v1_admin_ai_models_openrouter_get: {
+        parameters: {
+            query?: {
+                output?: "text" | "transcription";
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                gorbusha_admin?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOpenRouterModel"][];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

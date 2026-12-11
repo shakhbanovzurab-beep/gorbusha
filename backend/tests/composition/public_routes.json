@@ -71,6 +71,7 @@
     "GET /v1/admin/agent/threads/{thread_id}",
     "GET /v1/admin/agent/threads/{thread_id}/messages",
     "GET /v1/admin/ai-models",
+    "GET /v1/admin/ai-models/openrouter",
     "GET /v1/admin/analytics/ecosystem",
     "GET /v1/admin/complaints",
     "GET /v1/admin/complaints/{complaint_id}",

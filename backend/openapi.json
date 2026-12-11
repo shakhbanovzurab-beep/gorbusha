@@ -33359,6 +33359,75 @@
         }
       }
     },
+    "/v1/admin/ai-models/openrouter": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Openrouter Models",
+        "description": "OpenRouter's text models for Leo, or its transcription models for meetings.",
+        "operationId": "openrouter_models_v1_admin_ai_models_openrouter_get",
+        "parameters": [
+          {
+            "name": "output",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "text",
+                "transcription"
+              ],
+              "type": "string",
+              "default": "text",
+              "title": "Output"
+            }
+          },
+          {
+            "name": "gorbusha_admin",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Gorbusha Admin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminOpenRouterModel"
+                  },
+                  "title": "Response Openrouter Models V1 Admin Ai Models Openrouter Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/platform-prompts": {
       "get": {
         "tags": [
@@ -35063,6 +35132,35 @@
         ],
         "title": "AdminFeatures",
         "description": "The addenda of the features with their own model call."
+      },
+      "AdminOpenRouterModel": {
+        "properties": {
+          "openrouter_id": {
+            "type": "string",
+            "title": "Openrouter Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "context_length": {
+            "type": "integer",
+            "title": "Context Length"
+          },
+          "vision": {
+            "type": "boolean",
+            "title": "Vision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "openrouter_id",
+          "name",
+          "context_length",
+          "vision"
+        ],
+        "title": "AdminOpenRouterModel",
+        "description": "A model of OpenRouter's list, as the admin's picker shows it."
       },
       "AdminOutsideCatalogue": {
         "properties": {

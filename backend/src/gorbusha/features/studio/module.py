@@ -45,6 +45,7 @@ from gorbusha.features.studio.application.prompt_resolver import StudioPromptRes
 from gorbusha.features.studio.channels.agent_tool_handlers import StudioTools
 from gorbusha.features.studio.channels.agent_tools import STUDIO_TOOLS
 from gorbusha.features.studio.channels.http.admin_ai_models import build_admin_ai_models_router
+from gorbusha.features.studio.channels.http.admin_openrouter import build_admin_openrouter_router
 from gorbusha.features.studio.channels.http.admin_platform_prompts import (
     build_admin_platform_prompts_router,
 )
@@ -109,6 +110,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     yield FeatureParts(
         http_routers=(
             build_admin_ai_models_router((admin, screen), services.ports),
+            build_admin_openrouter_router(screen, services.ports),
             build_admin_platform_prompts_router(prompts, services.ports),
             build_studio_router(person, services.ports),
         ),

@@ -17,3 +17,6 @@ export type ConnectionCheckResponse = Schemas["AdminConnectionCheck"];
 export type ModelRole = Schemas["ModelRole"];
 export type Tier = Schemas["Tier"];
 export type TierDecision = Schemas["AdminTierDecision"]["decision"];
+export type OpenRouterModel = Schemas["AdminOpenRouterModel"];
+/** Какие модели OpenRouter показывает выбор: текстовые — для Leo, транскрибации — для встреч. */
+export type OpenRouterOutput = "text" | "transcription";

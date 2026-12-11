@@ -23,7 +23,7 @@ from sqlalchemy import select
 from gorbusha.core.ai.calls import ModelRef, Provider
 from gorbusha.core.ai.errors import AiCallError
 from gorbusha.core.ai.keys import ProviderKeyStore
-from gorbusha.core.ai.listing import ModelListing
+from gorbusha.core.ai.listing import ListedModel, ModelListing, ModelListUnavailableError
 from gorbusha.core.ai.results import Unit
 from gorbusha.core.ai.spend.reports import ReportPeriod, SpendReports, SummaryGroup, SummaryRow
 from gorbusha.core.ai.spend.standing import Credits
@@ -188,6 +188,16 @@ class AiModelsScreen:
             log.warning("Баланс OpenRouter не прочитан", failure=error.failure.value)
             return KeyState(configured, hint, None, UNREACHABLE)
         return KeyState(configured, hint, credits, None)
+
+    async def openrouter_models(self, output: str) -> list[ListedModel]:
+        """OpenRouter's models with this output (`text` for Leo, `transcription` for meetings),
+        by name: the admin picks a role's model from them."""
+        try:
+            listed = await self._listing.openrouter.listed()
+        except ModelListUnavailableError as error:
+            raise StudioRuleError(StudioRule.OPENROUTER_UNREACHABLE) from error
+        chosen = (model for model in listed.values() if output in model.output_modalities)
+        return sorted(chosen, key=lambda model: model.name.lower())
 
     async def store_key(self, token: str) -> KeyState:
         """Check the token against OpenRouter, then keep it encrypted; force a fresh balance."""

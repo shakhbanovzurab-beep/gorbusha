@@ -4,16 +4,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePollingResource } from "@/hooks/use-polling-resource";
 
 import type { AiModel, RoleDefault } from "../domain/contract";
 import { formatInteger } from "../domain/format";
-import { candidatesFor, defaultOf, transcriptCandidates } from "../domain/roles";
-import { aiModelsResource, setRoleDefault } from "../model/ai-models-store";
-
-const NONE = "";
+import { defaultOf } from "../domain/roles";
+import { aiModelsResource } from "../model/ai-models-store";
+import { chooseRoleModel } from "../model/role-models";
+import { OpenRouterModelPicker } from "./openrouter-model-picker";
 
 /** Leo's own model, the one the agent system reads the platform prompts with. */
 export function LeoModelCard() {
@@ -24,7 +23,9 @@ export function LeoModelCard() {
       <Card aria-busy="true">
         <CardHeader>
           <CardTitle className="font-normal">Модели Leo и Studio</CardTitle>
-          <CardDescription>Leo работает через OpenRouter; транскрибация встреч — отдельная модель Studio.</CardDescription>
+          <CardDescription>
+            Leo работает через OpenRouter; транскрибация встреч — отдельная модель Studio.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Skeleton className="h-20 rounded-lg" />
@@ -53,13 +54,13 @@ export function LeoModelCard() {
 
 function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: RoleDefault[] }) {
   const current = defaultOf(defaults, "leo");
-  const candidates = candidatesFor(models, true);
-  const primary = candidates.find((model) => model.id === current?.model_id);
-  const fallbacks = candidates.filter((model) => model.id !== current?.model_id);
   const transcript = defaultOf(defaults, "transcript");
-  const transcribers = transcriptCandidates(models);
-
-  const change = (modelId: string, fallbackId: string | null) => void setRoleDefault("leo", modelId, fallbackId);
+  const byId = new Map(models.map((model) => [model.id, model]));
+  const primary = current ? byId.get(current.model_id) : undefined;
+  const chosen = (id: string | null | undefined) => {
+    const model = id ? byId.get(id) : undefined;
+    return model ? { openrouterId: model.openrouter_id, name: model.name } : null;
+  };
 
   return (
     <Card>
@@ -69,75 +70,51 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
           {primary ? <Badge variant="secondary">{primary.provider}</Badge> : null}
         </CardTitle>
         <CardDescription>
-          Основная модель ведёт разговор и вызывает инструменты; запасная отвечает, если основная недоступна.
+          Основная модель ведёт разговор и вызывает инструменты; запасная отвечает, если основная недоступна. Модели
+          выбираются из списка OpenRouter.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="grid gap-3 md:grid-cols-3">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="leo-primary-model" className="text-xs">
               Основная модель
             </Label>
-            <NativeSelect
+            <OpenRouterModelPicker
               id="leo-primary-model"
-              aria-label="Основная модель Leo"
-              value={current?.model_id ?? NONE}
-              onChange={(event) => {
-                const chosen = event.currentTarget.value;
-                const fallback = current?.fallback_model_id === chosen ? null : (current?.fallback_model_id ?? null);
-                if (chosen) change(chosen, fallback);
-              }}
-              disabled={candidates.length === 0}
-            >
-              {current ? null : <NativeSelectOption value={NONE}>Не выбрана</NativeSelectOption>}
-              {candidates.map((model) => (
-                <NativeSelectOption key={model.id} value={model.id}>
-                  {model.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              label="Основная модель Leo"
+              output="text"
+              needsVision
+              selected={chosen(current?.model_id)}
+              onPick={(id) => (id ? void chooseRoleModel("leo_primary", id) : undefined)}
+            />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="leo-fallback-model" className="text-xs">
               Запасная модель
             </Label>
-            <NativeSelect
+            <OpenRouterModelPicker
               id="leo-fallback-model"
-              aria-label="Запасная модель Leo"
-              value={current?.fallback_model_id ?? NONE}
-              onChange={(event) => (current ? change(current.model_id, event.currentTarget.value || null) : undefined)}
+              label="Запасная модель Leo"
+              output="text"
+              needsVision
+              noneLabel="Нет"
               disabled={current === undefined}
-            >
-              <NativeSelectOption value={NONE}>Нет</NativeSelectOption>
-              {fallbacks.map((model) => (
-                <NativeSelectOption key={model.id} value={model.id}>
-                  {model.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              selected={chosen(current?.fallback_model_id)}
+              onPick={(id) => void chooseRoleModel("leo_fallback", id)}
+            />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="transcript-model" className="text-xs">
               Транскрибация встреч (Studio)
             </Label>
-            <NativeSelect
+            <OpenRouterModelPicker
               id="transcript-model"
-              aria-label="Модель транскрибации встреч"
-              value={transcript?.model_id ?? NONE}
-              onChange={(event) =>
-                event.currentTarget.value
-                  ? void setRoleDefault("transcript", event.currentTarget.value, null)
-                  : undefined
-              }
-              disabled={transcribers.length === 0}
-            >
-              {transcript ? null : <NativeSelectOption value={NONE}>Не выбрана</NativeSelectOption>}
-              {transcribers.map((model) => (
-                <NativeSelectOption key={model.id} value={model.id}>
-                  {model.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              label="Модель транскрибации встреч"
+              output="transcription"
+              selected={chosen(transcript?.model_id)}
+              onPick={(id) => (id ? void chooseRoleModel("transcript", id) : undefined)}
+            />
           </div>
         </div>
 
@@ -163,7 +140,7 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
             </div>
           </dl>
         ) : (
-          <p className="text-muted-foreground text-sm">Нет включённых стандартных моделей с поддержкой изображений.</p>
+          <p className="text-muted-foreground text-sm">Основная модель Leo не выбрана.</p>
         )}
       </CardContent>
     </Card>

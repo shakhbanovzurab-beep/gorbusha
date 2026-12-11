@@ -11,6 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gorbusha.core.ai.listing import ListedModel
 from gorbusha.features.studio.application.ai_models_screen import (
     ConnectionCheck,
     KeyState,
@@ -246,4 +247,24 @@ def check_of(check: ConnectionCheck) -> AdminConnectionCheck:
         code=check.code,
         checked_at=check.checked_at,
         provider=provider_of(check.provider),
+    )
+
+
+class AdminOpenRouterModel(BaseModel):
+    """A model of OpenRouter's list, as the admin's picker shows it."""
+
+    openrouter_id: str
+    name: str
+    context_length: int
+    # Читает ли модель изображения: основная и запасная модели Leo обязаны (ADR 0074).
+    vision: bool
+
+
+def openrouter_model_of(model: ListedModel) -> AdminOpenRouterModel:
+    """The picker's row of one listed model."""
+    return AdminOpenRouterModel(
+        openrouter_id=model.id,
+        name=model.name,
+        context_length=model.context_length,
+        vision="image" in model.input_modalities,
     )
